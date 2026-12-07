@@ -1,0 +1,30 @@
+{
+  "suite_name": "e0_bwrap_baseline",
+  "policy_name": "baseline",
+  "policy_prompt_chars": 496,
+  "workspace_tools": [],
+  "model": "qwen4-35b-a3b",
+  "max_steps": 25,
+  "thinking_budget": 6144,
+  "max_tokens": 12288,
+  "temperature": 0.2,
+  "sandbox": "bwrap_unshare_net_ro_data",
+  "tasks": [
+    [
+      "t02_probe_offset",
+      4
+    ],
+    [
+      "t01c_calendar",
+      4
+    ],
+    [
+      "t01c_probe_oneway",
+      4
+    ],
+    [
+      "t01c_probe_topology",
+      2
+    ]
+  ]
+}

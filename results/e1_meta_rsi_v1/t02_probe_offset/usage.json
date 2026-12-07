@@ -1,0 +1,50 @@
+{
+  "a01": {
+    "llm_turns": 22,
+    "tool_uses": 22,
+    "seconds": 90.7,
+    "tokens": 12383,
+    "prompt_tokens": 244121,
+    "cached_tokens": 223488,
+    "reasoning_tokens": 3769,
+    "est_cost_rmb": 0.0424,
+    "termination": "final",
+    "leaked": false
+  },
+  "a03": {
+    "llm_turns": 11,
+    "tool_uses": 11,
+    "seconds": 36.0,
+    "tokens": 4937,
+    "prompt_tokens": 61501,
+    "cached_tokens": 51712,
+    "reasoning_tokens": 1238,
+    "est_cost_rmb": 0.0168,
+    "termination": "final",
+    "leaked": false
+  },
+  "a02": {
+    "llm_turns": 10,
+    "tool_uses": 10,
+    "seconds": 40.8,
+    "tokens": 8630,
+    "prompt_tokens": 54691,
+    "cached_tokens": 39680,
+    "reasoning_tokens": 1661,
+    "est_cost_rmb": 0.0275,
+    "termination": "final",
+    "leaked": false
+  },
+  "a04": {
+    "llm_turns": 25,
+    "tool_uses": 27,
+    "seconds": 75.4,
+    "tokens": 12977,
+    "prompt_tokens": 277751,
+    "cached_tokens": 251392,
+    "reasoning_tokens": 2084,
+    "est_cost_rmb": 0.0467,
+    "termination": "max_steps",
+    "leaked": false
+  }
+}

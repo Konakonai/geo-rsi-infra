@@ -1,0 +1,19 @@
+{
+  "suite_name": "e3_toolkit_only",
+  "policy_name": "toolkit",
+  "sandbox": "bwrap_unshare_net_ro_data",
+  "elapsed_seconds": 99.2,
+  "total_runs": 4,
+  "total_est_cost_rmb": 0.087,
+  "tasks": {
+    "t02_probe_offset": {
+      "attempts": 4,
+      "passed": 2,
+      "labels": {
+        "trap_offset_wrong_sign": 1,
+        "pass": 2,
+        "reference": 1
+      }
+    }
+  }
+}

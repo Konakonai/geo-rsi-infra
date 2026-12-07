@@ -1,0 +1,32 @@
+{
+  "suite_name": "m0_baseline_native",
+  "mode": "baseline",
+  "model": "qwen4-35b-a3b",
+  "max_steps": 25,
+  "thinking_budget": 6144,
+  "max_tokens": 12288,
+  "temperature": 0.2,
+  "tasks": [
+    [
+      "t02_control",
+      2
+    ],
+    [
+      "t02_probe_offset",
+      4
+    ],
+    [
+      "t01c_calendar",
+      4
+    ],
+    [
+      "t01c_probe_oneway",
+      4
+    ],
+    [
+      "t01c_probe_topology",
+      2
+    ]
+  ],
+  "extra_files": []
+}

@@ -1,0 +1,20 @@
+{
+  "suite_name": "e3_toolkit_only",
+  "policy_name": "toolkit",
+  "policy_prompt_chars": 1370,
+  "workspace_tools": [
+    "inspect_geo.py"
+  ],
+  "model": "qwen4-35b-a3b",
+  "max_steps": 25,
+  "thinking_budget": 6144,
+  "max_tokens": 12288,
+  "temperature": 0.2,
+  "sandbox": "bwrap_unshare_net_ro_data",
+  "tasks": [
+    [
+      "t02_probe_offset",
+      4
+    ]
+  ]
+}

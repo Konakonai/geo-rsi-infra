@@ -1,0 +1,134 @@
+# geo-rsi-infra
+
+**Hardened, minimalist evaluation kernel and policy layer for first-principles Harness RSI (Recursive Self-Improvement) on executable geospatial workflows.**
+
+> This repository is the Phase-2 systems & empirical continuation of [Konakonai/meta-rsi](https://github.com/Konakonai/meta-rsi). Rather than building heavy multi-agent scaffolds or trusting saturated/flawed leaderboards, `geo-rsi-infra` separates an **immutable, OS-sandboxed evaluation kernel** from a **mutable agent policy & reusable-tool layer**, and tests self-improvement strictly without task leakage or moving the goalposts.
+
+---
+
+## Why This Repo Exists
+
+Before running any self-improvement loop, we audited five public GIS agent benchmarks (details in [docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md)):
+
+| Benchmark | Audit Verdict | Concrete Finding |
+| --- | --- | --- |
+| **GISAgentBench** | Closed | Code/benchmark still unreleased; no author reply. |
+| **ScienceAgentBench (GIS)** | ~89% VLM-graded | 24/27 GIS tasks in `verified` are PNG map-plotting tasks judged by GPT-4o VLM; only 3 pure numeric tasks. |
+| **GABench** | ~93% VLM-graded | 53/57 tasks rely on visual VLM judging. |
+| **GeoNatureAgent** | Saturated (>94%) & brittle scorer | Forensic audit of the authors' own Claude Opus 5.5 log (`58/103`): **39/45 failures are scorer bugs** (17 regex table misses with exact numbers present, 14 rigid round-cap misses, 6 non-ASCII accents like `Córdoba`/`Évora`, 2 synonym misses). |
+| **Earth-Bench** | Multiple-choice + cached tools | Evaluates A–F multiple-choice (`<Answer>[A-F]</Answer>`) over pre-cached tool outputs (`model_results.csv`), not real Python code execution. |
+
+At the same time, frontier closed models (`Gemini-4-Hydrogen` 7/7 on Sentinel-2 offset probes; `Haiku 5.5` 8/8 on 605k-node OSM walking-network probes) already saturate cleanly specified textbook GIS tasks, while wasting 8–12 turns and 4–5 minutes rediscovering rules from scratch. In contrast, an affordable open-weight model (**`Qwen4-35B-A3B`**, ~¥0.05/run on Bailian) sits at a **28.6% clean baseline** on real, code-verifiable multi-step geospatial workflows—exposing genuine domain, specification, and algorithmic failures at ~100× lower cost.
+
+---
+
+## Architecture: Immutable Kernel vs. Mutable Policy
+
+```mermaid
+flowchart LR
+    subgraph Frozen["Immutable Evaluation Kernel (eval_kernel.py)"]
+        LLM["Host httpx.Client\n(API key never enters sandbox)"]
+        BUD["Hard Step / Time / Cost\nBudget & Deduplicated Logger"]
+        CGRP["systemd-run User Scope\n(MemoryMax=4G, Swap=0)"]
+        BWRAP["bubblewrap (bwrap)\n--unshare-pid --unshare-net\n--clearenv --ro-bind data"]
+        SCORE["Official Offline Scorer\n(hidden/ unmounted during run)"]
+    end
+
+    subgraph Mutable["Mutable RSI Surface (policy.py + policies/)"]
+        POL["System Prompt & Observation\nFormatting (<= 1,200 char cap)"]
+        TOOLS["Read-Only Reusable Tools\n(/work/tools/inspect_geo.py)"]
+        META["Zero-Leakage Meta-Reflector\n(meta_reflect.py + term linter)"]
+    end
+
+    POL --> LLM
+    TOOLS -. "--ro-bind /work/tools" .-> BWRAP
+    LLM <--> BUD
+    BUD --> CGRP --> BWRAP
+    BWRAP --> SCORE
+    SCORE -. "train split ONLY" .-> META -. "lint-verified policy" .-> POL
+```
+
+### Real-World RSI Isolation Failures Caught & Fixed Live
+
+Every boundary in [eval_kernel.py](eval_kernel.py) was stress-tested against live `Qwen4-35B-A3B` runs (details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
+
+1. **Immutable judge vs. mutable policy**: Meta-agent reflection can only propose text/tools in the policy layer; step limits, cost accounting, sandboxing, and scoring live in frozen `eval_kernel.py`.
+2. **Zero source-data corruption & zero leakage**: Input `data/` is mounted with kernel-enforced `bwrap --ro-bind` (no hardlink in-place corruption, no copy overhead), and host paths (`hidden/truth.json`) do not exist inside the mount namespace.
+3. **Timeout evasion blocked (`--unshare-pid`)**: In live run `E0`, `Qwen4-35B-A3B` spontaneously wrote `setsid nohup python3 main.py ... & disown; sleep 170` to evade our 180s per-command timeout. Adding `--unshare-pid` terminates all descendants immediately when the command exits.
+4. **Host OOM protection (`systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0`)**: In an earlier 4-worker run, a single generated Python script allocated 20 GB RSS + 8 GB swap, triggering the Linux OOM killer against the host IDE cgroup. Wrapping each sandboxed command in its own 4 GB cgroup scope guarantees runaway scripts fail cleanly (`rc=-9`) without touching the host.
+5. **Secret hygiene & clean telemetry**: All LLM calls run via host-side `httpx.Client` (no `curl -H` API keys in `ps aux`), multi-tool turns log `usage`/`reasoning` once per LLM turn (`llm_turn` + `tool_exec`), and `run_suite.py` supports idempotent checkpoint resume via `result.json`.
+
+---
+
+## Controlled Experiment Results (`Qwen4-35B-A3B`)
+
+All runs use `qwen4-35b-a3b`, native OpenAI tool calling (`bash` only), `max_steps=25`, `thinking_budget=6144`, `max_tokens=12288`, `temperature=0.2`, and strict zero-leakage train/held-out separation (`meta_reflect.py` sees only `t02_probe_offset` and `t01c_calendar` traces, strictly blinded to `t01c_probe_oneway` and `t01c_probe_topology`, and passes an automated 27-term anti-overfitting linter). Full forensic analysis is in [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md); auditable summaries and official scorer outputs are archived under [results/](results/).
+
+| Suite | Configuration | `t02_probe_offset` (Raster XML `-1000`) | `t01c_calendar` (GTFS Exceptions) | `t01c_probe_oneway` (605k Road Graph) | `t01c_probe_topology` (Overpass Graph) | Total Probes | Total Est. Cost |
+| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `m0_baseline_native` | Pre-bwrap native bash baseline (+ `t02_control: 2/2`) | 2/4 (50%) | 1/4 (25%) | 0/4 | 0/2 | 3/14 (21.4%) | ¥0.78 |
+| `e0_bwrap_baseline` | Hardened `bwrap` + `httpx` baseline | **2/4** (50%) | **2/4** (50%) | 0/4 | 0/2 | **4/14** (28.6%) | **¥0.62** |
+| `e1_meta_rsi_v1` | + Zero-leakage self-reflected text ([meta_rsi_v1.txt](policies/meta_rsi_v1.txt), 893 chars) | **2/4** (50%) | 1/4 (25%) | 0/4 | 0/2 | 3/14 (21.4%) | ¥0.64 |
+| `e2_meta_rsi_toolkit` | + `e1` + generic read-only tool `inspect_geo.py` | **4/4 (100%)** | 0/4 (two `155/161`) | 0/4 | 0/2 | **4/14** (28.6%) | ¥0.86 |
+| `e3_toolkit_only` | Generic `inspect_geo.py` only (2×2 factorial control) | **2/4** (50%, one `1065/1066`) | — | — | — | 2/4 | ¥0.09 |
+
+**Total cost across all 62 runs: ¥2.99 RMB.**
+
+### Core Scientific Findings
+
+1. **Pure text self-reflection (`E1`) yields zero gain (3/14 vs. 4/14 baseline)**: Even though `Qwen4-35B-A3B` accurately diagnosed its own logs and wrote *"Read metadata/specs (offsets, sign conventions...) before coding"*, in execution it ran `grep -iE "reflectance|offset|QUANTIFICATION|B04|B08" MTD_MSIL2A.xml | head -40` — **silently truncating `<BOA_ADD_OFFSET> = -1000` behind `head -40`** and staying stuck at `2/4` (exact `trap_no_offset`).
+2. **2×2 Factorial Synergy on `t02_probe_offset`**:
+   - Baseline (`E0`): **2/4** (50%)
+   - Text reflection only (`E1`): **2/4** (50%)
+   - Executable generic tool only (`E3`): **2/4** (50% — surfaced `<BOA_ADD_OFFSET>` in 0.9s, fastest run `15.1s / ¥0.006`, yet 1 run still flipped the sign and 1 missed 1/1066 park)
+   - **Reflection + Executable Tool (`E2`)**: **4/4 (100%, `max_abs_dev = 0.0` on all 4 runs)**, down to **20.6s / 5 turns / ¥0.012**.
+3. **Honest Limits & Open Research Targets**:
+   - `inspect_geo.py` only fixes **data/metadata discovery**. It does not eliminate prose-specification join bugs (`t01c_calendar` repeatedly hit `155/161, max=3.91@1050/A` by assigning stop categories to inactive platforms) or 605k-node graph scale/topology bottlenecks without `scipy` (`0/18` across suites, hitting `max_steps`, `trap_endpoints_only`, `trap_noded_crossings`, `trap_no_access_legs`).
+
+---
+
+## Documentation (Chinese Deep-Dives)
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 不可变内核 / 可变策略架构、四层 OS 沙箱隔离、`setsid` 与 20 GB OOM 实战复盘。
+- [docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md) — 五大现成 GIS Agent 基准逐项实证核查（含 `GeoNatureAgent` 45 错例与 `Earth-Bench` 源码核查）。
+- [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) — 62 次受控实验完整数据、2×2 消融归因、`grep | head -40` 与站台过滤 bug 源码级拆解。
+
+---
+
+## Quick Start
+
+### Requirements
+- Linux with `bwrap` (bubblewrap) and `systemd-run` (optional; disable cgroup wrapper with `GEO_RSI_NO_CGROUP=1`)
+- Python 3.11+ with `httpx`, `numpy`, `pandas`, `geopandas`, `shapely`, `pyproj`, `pyogrio`, `rasterio`, `networkx`
+- Local task data directory configured via `GWB_ROOT` (defaults to `../gis-workflow-bench`)
+- Bailian / OpenAI-compatible API key via `DASHSCOPE_API_KEY` (or `~/.bailian/config.json`)
+
+### Reproduce a Suite (`fish` shell)
+
+```fish
+set -x DASHSCOPE_API_KEY "sk-..."
+set -x GWB_ROOT /path/to/gis-workflow-bench
+
+# 1. Baseline (hardened bwrap + cgroup)
+python3 run_suite.py \
+  --suite my_e0_baseline \
+  --mode baseline \
+  --tasks t02_probe_offset:4,t01c_calendar:4 \
+  --workers 2
+
+# 2. Zero-leakage Meta-Agent self-reflection (train split only + term linter)
+python3 meta_reflect.py --source-run runs/my_e0_baseline --out policies/meta_rsi_v1.txt
+
+# 3. Combined Meta-RSI policy + generic read-only inspector tool
+python3 run_suite.py \
+  --suite my_e2_toolkit \
+  --mode meta_rsi \
+  --policy-file policies/meta_rsi_v1.txt \
+  --with-toolkit \
+  --tasks t02_probe_offset:4,t01c_calendar:4 \
+  --workers 2
+```
+
+## License
+
+MIT License — see [LICENSE](LICENSE).

@@ -1,0 +1,40 @@
+{
+  "suite_name": "e2_meta_rsi_toolkit",
+  "policy_name": "meta_rsi+toolkit",
+  "sandbox": "bwrap_unshare_net_ro_data",
+  "elapsed_seconds": 959.0,
+  "total_runs": 14,
+  "total_est_cost_rmb": 0.8555,
+  "tasks": {
+    "t02_probe_offset": {
+      "attempts": 4,
+      "passed": 4,
+      "labels": {
+        "pass": 4
+      }
+    },
+    "t01c_calendar": {
+      "attempts": 4,
+      "passed": 0,
+      "labels": {
+        "reference": 3,
+        "no_valid_answer": 1
+      }
+    },
+    "t01c_probe_oneway": {
+      "attempts": 4,
+      "passed": 0,
+      "labels": {
+        "no_valid_answer": 4
+      }
+    },
+    "t01c_probe_topology": {
+      "attempts": 2,
+      "passed": 0,
+      "labels": {
+        "no_valid_answer": 1,
+        "trap_endpoints_only": 1
+      }
+    }
+  }
+}

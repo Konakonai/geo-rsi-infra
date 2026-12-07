@@ -1,0 +1,49 @@
+{
+  "suite_name": "m0_baseline_native",
+  "mode": "baseline",
+  "elapsed_seconds": 636.3,
+  "total_runs": 16,
+  "total_est_cost_rmb": 0.7839,
+  "tasks": {
+    "t02_control": {
+      "attempts": 2,
+      "passed": 2,
+      "labels": {
+        "pass": 2
+      }
+    },
+    "t02_probe_offset": {
+      "attempts": 4,
+      "passed": 2,
+      "labels": {
+        "trap_offset_wrong_sign": 1,
+        "pass": 2,
+        "reference": 1
+      }
+    },
+    "t01c_calendar": {
+      "attempts": 4,
+      "passed": 1,
+      "labels": {
+        "reference": 2,
+        "no_valid_answer": 1,
+        "pass": 1
+      }
+    },
+    "t01c_probe_oneway": {
+      "attempts": 4,
+      "passed": 0,
+      "labels": {
+        "no_valid_answer": 3,
+        "trap_endpoints_only": 1
+      }
+    },
+    "t01c_probe_topology": {
+      "attempts": 2,
+      "passed": 0,
+      "labels": {
+        "no_valid_answer": 2
+      }
+    }
+  }
+}

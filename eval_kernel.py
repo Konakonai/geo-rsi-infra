@@ -1,0 +1,462 @@
+"""IMMUTABLE Evaluation Kernel for geo-rsi-infra.
+
+Separation of concerns (RSI safety):
+- This module is FROZEN during any automated Harness RSI / Meta-Agent loop.
+- Enforces OS-level isolation per command:
+    * `systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0` (when available)
+      to prevent runaway agent scripts from triggering host OOM kills.
+    * `bwrap` (bubblewrap) with `--unshare-pid`, `--unshare-net`, `--clearenv`,
+      `--die-with-parent`, and kernel-enforced `--ro-bind` for input `data/`
+      (zero copy overhead, impossible to corrupt source files or read host `hidden/`).
+- Calls the LLM API from the host process via `httpx.Client` (API key never enters
+  the sandbox or process argv / `ps aux`).
+- Records deduplicated per-turn logs (`llm_turn` once per step + `tool_exec` per command).
+- Enforces hard step/time budgets and archives `answer.json` and agent-written `*.py`.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from policy import AgentPolicy
+
+PYTHON_BIN = os.environ.get("GEO_RSI_PYTHON_BIN") or str(Path(sys.executable).parent)
+API_BASE_URL = os.environ.get(
+    "GEO_RSI_API_URL",
+    "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+)
+
+# Default Bailian pricing for qwen4-35b-a3b (RMB per 1M tokens)
+PRICE_INPUT_PER_M = float(os.environ.get("GEO_RSI_PRICE_IN", "0.40"))
+PRICE_CACHED_PER_M = float(os.environ.get("GEO_RSI_PRICE_CACHED", "0.02"))
+PRICE_OUTPUT_PER_M = float(os.environ.get("GEO_RSI_PRICE_OUT", "2.40"))
+
+BASH_TOOL_SPEC = [
+    {
+        "type": "function",
+        "function": {
+            "name": "bash",
+            "description": (
+                "Execute a bash command inside the isolated task workspace (/work). "
+                "Read-only input files are in /work/data. Preinstalled python3 includes "
+                "numpy, pandas, geopandas, shapely, pyproj, pyogrio, rasterio, networkx, and matplotlib."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "command": {
+                        "type": "string",
+                        "description": "The bash command to run in /work.",
+                    }
+                },
+                "required": ["command"],
+            },
+        },
+    }
+]
+
+
+def load_api_key() -> str:
+    """Resolve API key from env vars first, then ~/.bailian/config.json."""
+    for env_name in ("DASHSCOPE_API_KEY", "GEO_RSI_API_KEY", "OPENAI_API_KEY"):
+        val = os.environ.get(env_name, "").strip()
+        if val:
+            return val
+
+    cfg_path = Path.home() / ".bailian" / "config.json"
+    if cfg_path.exists():
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+
+        def _find(obj: Any) -> str | None:
+            if isinstance(obj, dict):
+                for v in obj.values():
+                    if isinstance(v, str) and v.startswith("sk-"):
+                        return v
+                    found = _find(v)
+                    if found:
+                        return found
+            return None
+
+        key = _find(cfg)
+        if key:
+            return key
+
+    raise RuntimeError(
+        "No API key found. Set DASHSCOPE_API_KEY (or GEO_RSI_API_KEY) or run `bl auth login --api-key`."
+    )
+
+
+def estimate_cost_rmb(prompt_tokens: int, cached_tokens: int, completion_tokens: int) -> float:
+    uncached = max(0, prompt_tokens - cached_tokens)
+    return (
+        uncached * PRICE_INPUT_PER_M
+        + cached_tokens * PRICE_CACHED_PER_M
+        + completion_tokens * PRICE_OUTPUT_PER_M
+    ) / 1_000_000.0
+
+
+def run_sandboxed_bash(
+    command: str,
+    work_dir: Path,
+    input_data_dir: Path,
+    *,
+    ro_tools_dir: Path | None = None,
+    timeout_s: int = 180,
+    memory_max: str = "4G",
+) -> tuple[int, str, float]:
+    """Execute bash inside an OS-level cgroup + bubblewrap sandbox."""
+    if not shutil.which("bwrap"):
+        raise RuntimeError("`bwrap` (bubblewrap) is required for OS-level sandboxing.")
+
+    cmd: list[str] = []
+    if shutil.which("systemd-run") and os.environ.get("GEO_RSI_NO_CGROUP") != "1":
+        cmd += [
+            "systemd-run",
+            "--user",
+            "--scope",
+            "--quiet",
+            "-p", f"MemoryMax={memory_max}",
+            "-p", "MemorySwapMax=0",
+        ]
+
+    cmd += [
+        "bwrap",
+        "--die-with-parent",
+        "--unshare-pid",
+        "--unshare-net",
+        "--clearenv",
+        "--proc", "/proc",
+        "--dev", "/dev",
+        "--tmpfs", "/tmp",
+    ]
+    # Bind standard read-only system roots that exist on the host (NixOS + FHS Linux)
+    for ro_root in ("/nix", "/run/current-system/sw", "/usr", "/bin", "/lib", "/lib64", "/etc"):
+        if Path(ro_root).exists():
+            cmd += ["--ro-bind", ro_root, ro_root]
+
+    # Bind PYTHON_BIN's parent prefix if outside standard roots (e.g., a virtualenv)
+    py_prefix = Path(PYTHON_BIN).resolve().parent
+    if not any(str(py_prefix).startswith(r) for r in ("/nix", "/usr", "/run/current-system/sw")):
+        cmd += ["--ro-bind", str(py_prefix), str(py_prefix)]
+
+    cmd += [
+        "--bind", str(work_dir), "/work",
+        "--ro-bind", str(input_data_dir), "/work/data",
+    ]
+    if ro_tools_dir is not None and ro_tools_dir.exists():
+        cmd += ["--ro-bind", str(ro_tools_dir), "/work/tools"]
+
+    path_parts = [PYTHON_BIN, "/run/current-system/sw/bin", "/usr/bin", "/bin"]
+    cmd += [
+        "--chdir", "/work",
+        "--setenv", "PATH", ":".join(path_parts),
+        "--setenv", "HOME", "/work",
+        "--setenv", "TMPDIR", "/tmp",
+        "--setenv", "PYTHONUNBUFFERED", "1",
+        "bash", "-c", command,
+    ]
+
+    t0 = time.time()
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+        )
+        elapsed = time.time() - t0
+        combined = proc.stdout
+        if proc.stderr:
+            combined += ("\n[STDERR]\n" if combined else "[STDERR]\n") + proc.stderr
+        if proc.returncode in (-9, 137):
+            combined += f"\n[KILLED: likely exceeded sandbox MemoryMax={memory_max}]"
+        return proc.returncode, combined.strip(), elapsed
+    except subprocess.TimeoutExpired as e:
+        elapsed = time.time() - t0
+        out = (e.stdout or "") if isinstance(e.stdout, str) else ""
+        err = (e.stderr or "") if isinstance(e.stderr, str) else ""
+        return 124, f"[TIMEOUT after {timeout_s}s]\n{out}\n{err}".strip(), elapsed
+
+
+def call_llm_httpx(
+    client: httpx.Client,
+    api_key: str,
+    model: str,
+    messages: list[dict[str, Any]],
+    *,
+    thinking_budget: int = 6144,
+    max_tokens: int = 12288,
+    temperature: float = 0.2,
+) -> tuple[dict[str, Any], float]:
+    payload = {
+        "model": model,
+        "messages": messages,
+        "tools": BASH_TOOL_SPEC,
+        "enable_thinking": True,
+        "thinking_budget": thinking_budget,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+    }
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+    t0 = time.time()
+    last_err = None
+    for retry in range(4):
+        try:
+            resp = client.post(API_BASE_URL, headers=headers, json=payload)
+            elapsed = time.time() - t0
+            if resp.status_code in (429, 500, 502, 503, 504):
+                last_err = f"HTTP {resp.status_code}: {resp.text[:300]}"
+                time.sleep(2.5 * (retry + 1))
+                continue
+            data = resp.json()
+            if "error" in data:
+                err_msg = str(data["error"])
+                if any(
+                    k in err_msg.lower()
+                    for k in ("rate", "429", "500", "502", "503", "timeout", "busy", "overloaded")
+                ):
+                    last_err = err_msg
+                    time.sleep(3.0 * (retry + 1))
+                    continue
+                raise RuntimeError(f"API error: {err_msg}")
+            return data, elapsed
+        except (httpx.TimeoutException, httpx.TransportError, ValueError) as e:
+            last_err = str(e)
+            time.sleep(2.5 * (retry + 1))
+    raise RuntimeError(f"LLM call failed after retries: {last_err}")
+
+
+def evaluate_attempt(
+    *,
+    policy: AgentPolicy,
+    task_prompt: str,
+    input_data_dir: Path,
+    attempt_dir: Path,
+    work_root: Path,
+    model: str = "qwen4-35b-a3b",
+    max_steps: int = 25,
+    thinking_budget: int = 6144,
+    max_tokens: int = 12288,
+    cmd_timeout_s: int = 180,
+    memory_max: str = "4G",
+    temperature: float = 0.2,
+) -> dict[str, Any]:
+    """Immutable evaluation loop executing a pluggable AgentPolicy inside bwrap."""
+    api_key = load_api_key()
+    attempt_dir.mkdir(parents=True, exist_ok=True)
+    work_root.mkdir(parents=True, exist_ok=True)
+    work_dir = Path(tempfile.mkdtemp(prefix="bwrap_work_", dir=str(work_root)))
+    (work_dir / "data").mkdir(exist_ok=True)
+
+    ro_tools_dir: Path | None = None
+    if policy.workspace_tools:
+        ro_tools_dir = Path(tempfile.mkdtemp(prefix="bwrap_tools_", dir=str(work_root)))
+        (work_dir / "tools").mkdir(exist_ok=True)
+        for rel_name, content in policy.workspace_tools.items():
+            fp = ro_tools_dir / rel_name
+            fp.parent.mkdir(parents=True, exist_ok=True)
+            fp.write_text(content, encoding="utf-8")
+
+    t_start = time.time()
+    prompt_tok = 0
+    cached_tok = 0
+    comp_tok = 0
+    reason_tok = 0
+    tool_uses = 0
+    llm_turns = 0
+    termination = "max_steps"
+    final_reply = ""
+    log_path = attempt_dir / "log.jsonl"
+    if log_path.exists():
+        log_path.unlink()
+
+    def _log(rec: dict[str, Any]) -> None:
+        with log_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+    try:
+        messages = policy.init_messages(task_prompt)
+        length_nudges = 0
+        no_answer_nudges = 0
+
+        with httpx.Client(timeout=httpx.Timeout(180.0, connect=30.0)) as client:
+            for step in range(1, max_steps + 1):
+                try:
+                    resp, lm_s = call_llm_httpx(
+                        client,
+                        api_key,
+                        model,
+                        messages,
+                        thinking_budget=thinking_budget,
+                        max_tokens=max_tokens,
+                        temperature=temperature,
+                    )
+                except Exception as e:
+                    termination = "api_error"
+                    _log({"step": step, "event": "api_error", "error": str(e)})
+                    break
+
+                llm_turns += 1
+                choice = resp["choices"][0]
+                msg = choice["message"]
+                finish_reason = choice.get("finish_reason")
+                usage = resp.get("usage") or {}
+                pt = int(usage.get("prompt_tokens") or 0)
+                ct = int(usage.get("completion_tokens") or 0)
+                cdt = int((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+                rt = int((usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0)
+                prompt_tok += pt
+                cached_tok += cdt
+                comp_tok += ct
+                reason_tok += rt
+
+                content = msg.get("content") or ""
+                reasoning = msg.get("reasoning_content") or ""
+                tool_calls = msg.get("tool_calls") or []
+
+                # Log LLM turn ONCE per step (no duplicate usage across multi-tool turns)
+                _log(
+                    {
+                        "step": step,
+                        "event": "llm_turn",
+                        "finish_reason": finish_reason,
+                        "lm_seconds": round(lm_s, 2),
+                        "usage": usage,
+                        "n_tool_calls": len(tool_calls),
+                        "reasoning_len": len(reasoning),
+                        "reasoning_tail": reasoning[-800:] if reasoning else "",
+                        "content": content[:2000],
+                    }
+                )
+
+                assistant_msg: dict[str, Any] = {"role": "assistant", "content": content}
+                if tool_calls:
+                    assistant_msg["tool_calls"] = tool_calls
+                messages.append(assistant_msg)
+
+                if tool_calls:
+                    for idx, tc in enumerate(tool_calls):
+                        fn = tc.get("function") or {}
+                        fn_name = fn.get("name")
+                        raw_args = fn.get("arguments") or "{}"
+                        tc_id = tc.get("id") or f"call_{step}_{idx}"
+
+                        try:
+                            args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+                        except ValueError:
+                            args = {}
+
+                        if fn_name != "bash" or "command" not in args:
+                            raw_out = f"Error: invalid tool call `{fn_name}` or missing `command`."
+                            rc, exec_s = 2, 0.0
+                            cmd = raw_args
+                        else:
+                            cmd = str(args["command"])
+                            tool_uses += 1
+                            rc, raw_out, exec_s = run_sandboxed_bash(
+                                cmd,
+                                work_dir,
+                                input_data_dir,
+                                ro_tools_dir=ro_tools_dir,
+                                timeout_s=cmd_timeout_s,
+                                memory_max=memory_max,
+                            )
+
+                        obs = policy.format_observation(
+                            raw_out,
+                            step=step,
+                            max_steps=max_steps,
+                            exit_code=rc,
+                            cmd_seconds=exec_s,
+                            total_seconds=time.time() - t_start,
+                        )
+                        _log(
+                            {
+                                "step": step,
+                                "tool_idx": idx,
+                                "event": "tool_exec",
+                                "command": cmd,
+                                "exit_code": rc,
+                                "exec_seconds": round(exec_s, 2),
+                                "output": obs[:4000],
+                            }
+                        )
+                        messages.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": tc_id,
+                                "name": fn_name or "bash",
+                                "content": obs,
+                            }
+                        )
+                    continue
+
+                if finish_reason == "length" and length_nudges < 2:
+                    length_nudges += 1
+                    nudge = policy.length_recovery_nudge(step, max_steps)
+                    _log({"step": step, "event": "length_recovery"})
+                    messages.append({"role": "user", "content": nudge})
+                    continue
+
+                has_ans = (work_dir / "answer.json").exists()
+                if not has_ans and no_answer_nudges < 1 and step < max_steps:
+                    no_answer_nudges += 1
+                    nudge = policy.missing_answer_nudge(step, max_steps)
+                    _log({"step": step, "event": "missing_answer_nudge"})
+                    messages.append({"role": "user", "content": nudge})
+                    continue
+
+                final_reply = content
+                termination = "final" if has_ans else "no_answer"
+                _log({"step": step, "event": "final", "has_answer": has_ans})
+                break
+
+        if (work_dir / "answer.json").exists():
+            shutil.copy2(work_dir / "answer.json", attempt_dir / "answer.json")
+        for pyf in sorted(work_dir.rglob("*.py")):
+            rel = pyf.relative_to(work_dir)
+            if rel.parts[0] in ("data", "tools"):
+                continue
+            dst_name = "__".join(rel.parts)
+            shutil.copy2(pyf, attempt_dir / dst_name)
+        (attempt_dir / "final_reply.txt").write_text(final_reply, encoding="utf-8")
+
+        elapsed = round(time.time() - t_start, 1)
+        est_cost = round(estimate_cost_rmb(prompt_tok, cached_tok, comp_tok), 4)
+        summary = {
+            "model": model,
+            "policy": policy.name,
+            "sandbox": f"systemd_cgroup_{memory_max}+bwrap_pid_net_ro_data",
+            "termination": termination,
+            "llm_turns": llm_turns,
+            "tool_uses": tool_uses,
+            "seconds": elapsed,
+            "prompt_tokens": prompt_tok,
+            "cached_tokens": cached_tok,
+            "completion_tokens": comp_tok,
+            "reasoning_tokens": reason_tok,
+            "est_cost_rmb": est_cost,
+            "has_answer": (attempt_dir / "answer.json").exists(),
+            "leaked": False,
+        }
+        (attempt_dir / "result.json").write_text(
+            json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        return summary
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+        if ro_tools_dir is not None:
+            shutil.rmtree(ro_tools_dir, ignore_errors=True)

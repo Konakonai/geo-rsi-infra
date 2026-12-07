@@ -1,0 +1,46 @@
+{
+  "a01": {
+    "tool_uses": 16,
+    "seconds": 103.9,
+    "tokens": 15815,
+    "prompt_tokens": 122751,
+    "cached_tokens": 106496,
+    "reasoning_tokens": 9523,
+    "est_cost_rmb": 0.0466,
+    "termination": "final",
+    "leaked": false
+  },
+  "a04": {
+    "tool_uses": 14,
+    "seconds": 67.8,
+    "tokens": 10174,
+    "prompt_tokens": 97856,
+    "cached_tokens": 84736,
+    "reasoning_tokens": 5929,
+    "est_cost_rmb": 0.0314,
+    "termination": "final",
+    "leaked": false
+  },
+  "a02": {
+    "tool_uses": 27,
+    "seconds": 172.6,
+    "tokens": 22395,
+    "prompt_tokens": 279885,
+    "cached_tokens": 253952,
+    "reasoning_tokens": 11961,
+    "est_cost_rmb": 0.0692,
+    "termination": "max_steps",
+    "leaked": false
+  },
+  "a03": {
+    "tool_uses": 19,
+    "seconds": 181.9,
+    "tokens": 13046,
+    "prompt_tokens": 134923,
+    "cached_tokens": 114944,
+    "reasoning_tokens": 6467,
+    "est_cost_rmb": 0.0416,
+    "termination": "final",
+    "leaked": false
+  }
+}

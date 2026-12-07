@@ -1,0 +1,43 @@
+{
+  "suite_name": "e0_bwrap_baseline",
+  "policy_name": "baseline",
+  "sandbox": "bwrap_unshare_net_ro_data",
+  "elapsed_seconds": 1261.3,
+  "total_runs": 14,
+  "total_est_cost_rmb": 0.623,
+  "tasks": {
+    "t02_probe_offset": {
+      "attempts": 4,
+      "passed": 2,
+      "labels": {
+        "pass": 2,
+        "trap_no_cloud_mask": 1,
+        "trap_offset_wrong_sign": 1
+      }
+    },
+    "t01c_calendar": {
+      "attempts": 4,
+      "passed": 2,
+      "labels": {
+        "pass": 2,
+        "reference": 2
+      }
+    },
+    "t01c_probe_oneway": {
+      "attempts": 4,
+      "passed": 0,
+      "labels": {
+        "no_valid_answer": 3,
+        "trap_no_access_legs": 1
+      }
+    },
+    "t01c_probe_topology": {
+      "attempts": 2,
+      "passed": 0,
+      "labels": {
+        "no_valid_answer": 1,
+        "trap_noded_crossings": 1
+      }
+    }
+  }
+}

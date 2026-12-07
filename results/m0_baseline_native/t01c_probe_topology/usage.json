@@ -1,0 +1,24 @@
+{
+  "a01": {
+    "tool_uses": 27,
+    "seconds": 129.1,
+    "tokens": 18803,
+    "prompt_tokens": 227626,
+    "cached_tokens": 212224,
+    "reasoning_tokens": 13251,
+    "est_cost_rmb": 0.0555,
+    "termination": "max_steps",
+    "leaked": false
+  },
+  "a02": {
+    "tool_uses": 29,
+    "seconds": 151.3,
+    "tokens": 20181,
+    "prompt_tokens": 256730,
+    "cached_tokens": 238592,
+    "reasoning_tokens": 11705,
+    "est_cost_rmb": 0.0605,
+    "termination": "max_steps",
+    "leaked": false
+  }
+}
