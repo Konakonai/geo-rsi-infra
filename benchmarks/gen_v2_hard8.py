@@ -644,7 +644,7 @@ def build_v2_04_dirty_vector_multilayer() -> dict[str, Any]:
             cx, cy = 0.5 * (minx + maxx), 0.5 * (miny + maxy)
             # Two valid triangles touching via swapped edge (bowtie -> invalid under OGC Simple Features!)
             bowtie = Polygon([(minx, miny), (maxx, maxy), (maxx, miny), (minx, maxy), (minx, miny)])
-            active_rows.append({"parcel_id": f"P_{idx:04d}", "designation": "park_survey", "geometry": bowtie})
+            active_rows.append({"parcel_id": f"P_{idx:04d}", "designation": "park_primary", "geometry": bowtie})
         else:
             active_rows.append({"parcel_id": f"P_{idx:04d}", "designation": "park_primary", "geometry": g})
         # Add overlapping secondary designation parcel covering ~75% of the same area!
