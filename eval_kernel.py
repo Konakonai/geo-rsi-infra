@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -56,7 +57,7 @@ BASH_TOOL_SPEC = [
                 "Execute a bash command inside the isolated task workspace. "
                 "Read-only input files are in `data/` (mounted at `/work/data` under bwrap). "
                 "Preinstalled python3 includes numpy, scipy, pandas, geopandas, shapely, "
-                "pyproj, pyogrio, rasterio, networkx, and matplotlib. "
+                "pyproj, pyogrio, rasterio, xarray, netCDF4, networkx, and matplotlib. "
                 "Full command output is saved to `.obs/step_XX_Y.txt` when truncated."
             ),
             "parameters": {
@@ -84,16 +85,37 @@ def _resolve_api_style(api_base_url: str, api_style: str = API_STYLE) -> str:
     low = api_base_url.lower()
     if "dashscope" in low or "aliyuncs.com" in low:
         return "dashscope"
+    if "aiplatform.googleapis.com" in low:
+        return "vertex"
     if "127.0.0.1" in low or "localhost" in low:
         return "vllm"
     return "openai"
 
 
+_GCLOUD_TOK_LOCK = threading.Lock()
+_GCLOUD_TOK_CACHE: tuple[str, float] = ("", 0.0)
+
+
+def _get_gcloud_access_token(force_refresh: bool = False) -> str:
+    global _GCLOUD_TOK_CACHE
+    with _GCLOUD_TOK_LOCK:
+        tok, ts = _GCLOUD_TOK_CACHE
+        if (not force_refresh) and tok and (time.time() - ts) < 2700:
+            return tok
+        tok = subprocess.check_output(["gcloud", "auth", "print-access-token"], text=True, timeout=20).strip()
+        _GCLOUD_TOK_CACHE = (tok, time.time())
+        return tok
+
+
 def load_api_key(api_base_url: str | None = None) -> str:
     """Resolve API key from env vars first, then ~/.bailian/config.json.
-    Local vLLM endpoints (127.0.0.1 / localhost) default to `"EMPTY"` without error.
+    Local vLLM endpoints default to `"EMPTY"`; Vertex AI uses live gcloud OAuth tokens.
     """
     url = api_base_url or API_BASE_URL
+    if "aiplatform.googleapis.com" in url.lower():
+        env_tok = os.environ.get("GEO_RSI_API_KEY", "").strip()
+        return env_tok if env_tok else "__GCLOUD_ADC__"
+
     for env_name in ("GEO_RSI_API_KEY", "DASHSCOPE_API_KEY", "OPENAI_API_KEY"):
         val = os.environ.get(env_name, "").strip()
         if val:
@@ -372,26 +394,32 @@ def call_llm_httpx(
     elif style == "vllm":
         payload["chat_template_kwargs"] = {"enable_thinking": True}
 
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-    }
     t0 = time.time()
     last_err = None
     for retry in range(4):
         try:
+            bearer = _get_gcloud_access_token(force_refresh=(retry > 0)) if api_key == "__GCLOUD_ADC__" else api_key
+            headers = {
+                "Authorization": f"Bearer {bearer}",
+                "Content-Type": "application/json",
+            }
             resp = client.post(api_base_url, headers=headers, json=payload)
             elapsed = time.time() - t0
+            if resp.status_code == 401 and api_key == "__GCLOUD_ADC__" and retry < 3:
+                last_err = f"HTTP 401 (refreshing gcloud token): {resp.text[:200]}"
+                continue
             if resp.status_code in (429, 500, 502, 503, 504):
                 last_err = f"HTTP {resp.status_code}: {resp.text[:300]}"
                 time.sleep(2.5 * (retry + 1))
                 continue
             data = resp.json()
+            if isinstance(data, list) and data and isinstance(data[0], dict) and "error" in data[0]:
+                data = data[0]
             if "error" in data:
                 err_msg = str(data["error"])
                 if any(
                     k in err_msg.lower()
-                    for k in ("rate", "429", "500", "502", "503", "timeout", "busy", "overloaded")
+                    for k in ("rate", "429", "500", "502", "503", "timeout", "busy", "overloaded", "resource_exhausted")
                 ):
                     last_err = err_msg
                     time.sleep(3.0 * (retry + 1))
@@ -530,6 +558,8 @@ def evaluate_attempt(
                 assistant_msg: dict[str, Any] = {"role": "assistant", "content": content}
                 if tool_calls:
                     assistant_msg["tool_calls"] = tool_calls
+                if "extra_content" in msg:
+                    assistant_msg["extra_content"] = msg["extra_content"]
                 messages.append(assistant_msg)
 
                 if tool_calls:

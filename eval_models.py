@@ -154,6 +154,14 @@ def run_eval(
             st: _agg([r for r in rows if r.get("stratum") == st])
             for st in sorted({r.get("stratum", "unknown") for r in rows})
         },
+        "by_family": {
+            fam: _agg([r for r in rows if r.get("family") == fam])
+            for fam in sorted({r.get("family", "unknown") for r in rows})
+        },
+        "by_transfer_tier": {
+            tr: _agg([r for r in rows if r.get("transfer_tier") == tr])
+            for tr in sorted({r.get("transfer_tier", "unknown") for r in rows})
+        },
         "by_city": {
             c: _agg([r for r in rows if r.get("city") == c])
             for c in sorted({r.get("city", "unknown") for r in rows})
