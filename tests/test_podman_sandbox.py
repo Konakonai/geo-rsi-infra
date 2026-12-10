@@ -71,7 +71,7 @@ def test_podman_isolation_boundaries():
             rc_chk, out_chk, _ = sb.exec_bash(
                 "python3 -c \"import os; me=os.getpid(); "
                 "ps=[(p, open(f'/proc/{p}/cmdline','rb').read()) for p in os.listdir('/proc') if p.isdigit() and int(p) not in (1, me)]; "
-                "print([x for x in ps if b'sleep' in x[1]])\""
+                "print([x for x in ps if b'sleep' in x[1] and x[1] != b'sleep\\x00infinity\\x00'])\""
             )
             assert rc_chk == 0 and out_chk.strip() == "[]", f"Orphan survived! out={out_chk}"
             print("[4/4] Per-step setsid/nohup orphan reaper (0 survivors): PASS")

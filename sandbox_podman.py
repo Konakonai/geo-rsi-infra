@@ -27,8 +27,18 @@ from pathlib import Path
 _REAPER_PY = (
     "import os, signal, time\n"
     "me = os.getpid()\n"
+    "def keep(pid):\n"
+    "    if pid in (1, me):\n"
+    "        return True\n"
+    "    try:\n"
+    "        cmd = open(f'/proc/{pid}/cmdline', 'rb').read()\n"
+    "        if cmd == b'sleep\\x00infinity\\x00':\n"
+    "            return True\n"
+    "    except OSError:\n"
+    "        return True\n"
+    "    return False\n"
     "for _ in range(3):\n"
-    "    victims = [int(p) for p in os.listdir('/proc') if p.isdigit() and int(p) not in (1, me)]\n"
+    "    victims = [int(p) for p in os.listdir('/proc') if p.isdigit() and not keep(int(p))]\n"
     "    if not victims:\n"
     "        break\n"
     "    for pid in victims:\n"
@@ -81,6 +91,7 @@ class OCITaskSandbox:
             "run",
             "-d",
             "--rm",
+            "--init",
             "--name", self.container_name,
             "--network=none",
             "--read-only",
