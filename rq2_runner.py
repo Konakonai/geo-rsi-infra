@@ -149,7 +149,115 @@ Workspace Helper Script:
 - Run `python3 /work/tools/inspect_geo.py data` to inspect raster, vector, tabular, and XML metadata files in one call.
 """
 
+ACTIVE_TOOL_POINTER = """
+Workspace Helper Scripts:
+- `/work/tools/inspect_geo.py`: read-only inspector (`python3 /work/tools/inspect_geo.py data`).
+- `/work/tools/calibrate_raster.py`: generic metadata-driven raster calibrator (`python3 /work/tools/calibrate_raster.py data calibrated_data`). It reads calibration parameters from XML metadata and writes calibrated float32 physical-unit GeoTIFFs (leaving masks/vectors unchanged) while printing the exact transform applied.
+"""
+
+RQ2_INSPECT_WITH_RULE_PY = RQ2_INSPECT_GEO_PY.replace(
+    'if __name__ == "__main__":',
+    '''    if xmls:
+        print(
+            "\\n[CALIBRATION RULE] Before converting stored pixel values to physical quantities, "
+            "apply the calibration metadata above; verify sign conventions (whether an offset is "
+            "added or subtracted) and scaling divisors directly from the metadata rather than assuming defaults."
+        )
+
+
+if __name__ == "__main__":''',
+)
+
+RQ2_CALIBRATE_RASTER_PY = r'''"""Generic metadata-driven radiometric calibrator for integer raster bands.
+
+Reads calibration parameters (additive offset and quantification/scale factor) from sidecar XML
+metadata in each directory, converts integer spectral band GeoTIFFs to float32 physical units,
+and copies non-band classification masks and vector/table files unchanged to `<output_dir>`.
+Does NOT compute derived indices (e.g., NDVI), apply QA/cloud masks, or perform zonal statistics.
+"""
+import re
+import shutil
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+import numpy as np
+import rasterio
+
+
+def _parse_xml_calib(xml_path: Path) -> tuple[float, float, str]:
+    quant = None
+    offset = None
+    for _, elem in ET.iterparse(xml_path, events=("end",)):
+        tag = elem.tag.split("}")[-1].lower()
+        txt = (elem.text or "").strip()
+        if txt:
+            if tag in ("boa_quantification_value", "quantification_value") and quant is None:
+                try:
+                    quant = float(txt)
+                except ValueError:
+                    pass
+            elif tag in ("boa_add_offset", "add_offset", "radiometric_add_offset") and offset is None:
+                try:
+                    offset = float(txt)
+                except ValueError:
+                    pass
+        elem.clear()
+    q = quant if quant is not None else 1.0
+    o = offset if offset is not None else 0.0
+    return o, q, f"physical = (DN + ({o:g})) / {q:g}"
+
+
+def calibrate_dir(src_root: str = "data", dst_root: str = "calibrated_data") -> None:
+    src = Path(src_root)
+    dst = Path(dst_root)
+    dst.mkdir(parents=True, exist_ok=True)
+
+    # Discover per-directory XML calibration metadata
+    xml_by_dir: dict[Path, Path] = {}
+    for x in sorted(src.rglob("*.xml")):
+        xml_by_dir.setdefault(x.parent, x)
+
+    mask_pat = re.compile(r"(^|[_\-/])(scl|qa|mask|class|cloud)", re.I)
+    n_cal = 0
+    for f in sorted(p for p in src.rglob("*") if p.is_file()):
+        rel = f.relative_to(src)
+        out_f = dst / rel
+        out_f.parent.mkdir(parents=True, exist_ok=True)
+        xml_p = xml_by_dir.get(f.parent)
+        if f.suffix.lower() in (".tif", ".tiff", ".jp2") and xml_p is not None and not mask_pat.search(f.stem):
+            with rasterio.open(f) as ds:
+                dt = str(ds.dtypes[0])
+                if dt in ("uint16", "int16", "uint32", "int32"):
+                    offset, quant, formula = _parse_xml_calib(xml_p)
+                    arr = ds.read(1)
+                    nodata = ds.nodata
+                    phys = (arr.astype(np.float32) + np.float32(offset)) / np.float32(quant)
+                    if nodata is not None:
+                        phys = np.where(arr == nodata, np.nan, phys)
+                    prof = ds.profile.copy()
+                    prof.update(dtype="float32", nodata=np.nan, driver="GTiff", compress="deflate")
+                    with rasterio.open(out_f, "w", **prof) as out_ds:
+                        out_ds.write(phys.astype(np.float32), 1)
+                    valid = phys[np.isfinite(phys)]
+                    p5, p50, p95 = (np.percentile(valid, [5, 50, 95]).tolist() if valid.size else [None] * 3)
+                    print(
+                        f"CALIBRATED {rel} -> {out_f} | xml={xml_p.name} | {formula} | "
+                        f"valid_p5/50/95={[round(v, 4) if v is not None else None for v in (p5, p50, p95)]}"
+                    )
+                    n_cal += 1
+                    continue
+        shutil.copy2(f, out_f)
+    print(f"Done: calibrated {n_cal} spectral raster(s) into {dst} (all other files copied unchanged).")
+
+
+if __name__ == "__main__":
+    s = sys.argv[1] if len(sys.argv) > 1 else "data"
+    d = sys.argv[2] if len(sys.argv) > 2 else "calibrated_data"
+    calibrate_dir(s, d)
+'''
+
 ARMS = ["a1_none", "a2_rules", "a3_rules_notrunc", "a4_tool", "a5_rules_tool"]
+ALL_ARMS = ARMS + ["a6_tool_with_rule", "a7_active_calib_tool", "a8_active_rules_tool"]
 
 
 def make_rq2_policy(arm: str) -> AgentPolicy:
@@ -176,6 +284,30 @@ def make_rq2_policy(arm: str) -> AgentPolicy:
             system_prompt=BASE_SYSTEM_PROMPT + TOOL_POINTER + RULES_TEXT,
             workspace_tools={"inspect_geo.py": RQ2_INSPECT_GEO_PY},
         )
+    if arm == "a6_tool_with_rule":
+        return AgentPolicy(
+            name=arm,
+            system_prompt=BASE_SYSTEM_PROMPT + TOOL_POINTER,
+            workspace_tools={"inspect_geo.py": RQ2_INSPECT_WITH_RULE_PY},
+        )
+    if arm == "a7_active_calib_tool":
+        return AgentPolicy(
+            name=arm,
+            system_prompt=BASE_SYSTEM_PROMPT + ACTIVE_TOOL_POINTER,
+            workspace_tools={
+                "inspect_geo.py": RQ2_INSPECT_GEO_PY,
+                "calibrate_raster.py": RQ2_CALIBRATE_RASTER_PY,
+            },
+        )
+    if arm == "a8_active_rules_tool":
+        return AgentPolicy(
+            name=arm,
+            system_prompt=BASE_SYSTEM_PROMPT + ACTIVE_TOOL_POINTER + RULES_TEXT,
+            workspace_tools={
+                "inspect_geo.py": RQ2_INSPECT_GEO_PY,
+                "calibrate_raster.py": RQ2_CALIBRATE_RASTER_PY,
+            },
+        )
     raise ValueError(f"Unknown RQ2 arm: {arm}")
 
 
@@ -193,6 +325,7 @@ def annotate_trajectory(attempt_dir: Path, meta: dict[str, Any]) -> dict[str, An
     attempted_meta_read = False
     used_self_truncation = False
     invoked_tool = False
+    invoked_active_calib = False
     key_fact_in_obs = False
     quant_in_obs = False
     all_cmds: list[str] = []
@@ -210,9 +343,11 @@ def annotate_trajectory(attempt_dir: Path, meta: dict[str, Any]) -> dict[str, An
             all_cmds.append(cmd)
             low_cmd = cmd.lower()
 
-            if "inspect_geo.py" in low_cmd:
+            if "inspect_geo.py" in low_cmd or "calibrate_raster.py" in low_cmd:
                 invoked_tool = True
                 attempted_meta_read = True
+            if "calibrate_raster.py" in low_cmd and rec.get("exit_code") == 0 and "calibrated" in out.lower():
+                invoked_active_calib = True
             if ".xml" in low_cmd or "metadata" in low_cmd or "mtd_" in low_cmd:
                 attempted_meta_read = True
                 if re.search(r"(\|\s*(head|tail)\b|\b(head|tail)\s+-[nc]?\s*\d+)", low_cmd):
@@ -220,18 +355,23 @@ def annotate_trajectory(attempt_dir: Path, meta: dict[str, Any]) -> dict[str, An
 
             # Check if the true offset value + offset tag appeared in observation shown to the model
             low_out = out.lower()
-            if ("boa_add_offset" in low_out or "offset" in low_out) and any(tok in out for tok in off_tokens):
+            if ("boa_add_offset" in low_out or "offset" in low_out or "calibrated" in low_out) and any(
+                tok in out for tok in off_tokens
+            ):
                 key_fact_in_obs = True
-            if ("quantification" in low_out or "quantif" in low_out) and quant_str in out:
+            if ("quantification" in low_out or "quantif" in low_out or "calibrated" in low_out) and quant_str in out:
                 quant_in_obs = True
 
-    # Check whether final code/commands actually used the true offset (or parsed XML dynamically)
+    # Check whether final code/commands actually used the true offset (or parsed XML / used calibrated output)
     code_blobs = list(all_cmds)
     for pyf in sorted(attempt_dir.glob("*.py")):
         code_blobs.append(pyf.read_text(encoding="utf-8", errors="ignore"))
     joined_code = "\n".join(code_blobs)
     parsed_xml_in_code = bool(
         re.search(r"(ElementTree|etree|minidom|xmltodict|BOA_ADD_OFFSET)", joined_code)
+    )
+    used_calibrated_dir = invoked_active_calib and bool(
+        re.search(r"(calibrated_data|calibrated/)", joined_code)
     )
     abs_off = str(abs(off_int))
     used_offset_literal = bool(
@@ -245,12 +385,13 @@ def annotate_trajectory(attempt_dir: Path, meta: dict[str, Any]) -> dict[str, An
             and re.search(rf"(?:\+\s*{re.escape(abs_off)}|offset\s*=\s*\+?\s*{re.escape(abs_off)})(?!\d)", joined_code, re.I)
         )
     )
-    used_fact_in_code = parsed_xml_in_code or used_offset_literal
+    used_fact_in_code = parsed_xml_in_code or used_offset_literal or used_calibrated_dir
 
     return {
         "attempted_meta_read": attempted_meta_read,
         "used_self_truncation": used_self_truncation,
         "invoked_tool": invoked_tool,
+        "invoked_active_calib": invoked_active_calib,
         "key_fact_in_obs": key_fact_in_obs,
         "quant_in_obs": quant_in_obs,
         "used_fact_in_code": used_fact_in_code,
@@ -390,8 +531,17 @@ def analyze_rq2(instances_dir: Path, out_dir: Path, arms: list[str]) -> dict[str
             ("mech_notrunc_vs_rules", "a3_rules_notrunc", "a2_rules"),
             ("mech_tool_vs_notrunc", "a4_tool", "a3_rules_notrunc"),
             ("both_vs_tool", "a5_rules_tool", "a4_tool"),
+            ("both_vs_rules", "a5_rules_tool", "a2_rules"),
             ("both_vs_none", "a5_rules_tool", "a1_none"),
             ("rules_vs_none", "a2_rules", "a1_none"),
+            ("e1_active_vs_rules", "a7_active_calib_tool", "a2_rules"),
+            ("e1_active_vs_passive", "a7_active_calib_tool", "a4_tool"),
+            ("e1_active_vs_none", "a7_active_calib_tool", "a1_none"),
+            ("e1_toolrule_vs_rules", "a6_tool_with_rule", "a2_rules"),
+            ("e1_toolrule_vs_passive", "a6_tool_with_rule", "a4_tool"),
+            ("e1_active_vs_toolrule", "a7_active_calib_tool", "a6_tool_with_rule"),
+            ("e1_actrules_vs_rules", "a8_active_rules_tool", "a2_rules"),
+            ("e1_actrules_vs_active", "a8_active_rules_tool", "a7_active_calib_tool"),
         ]
         for name, a, b in pair_specs:
             if a in records and b in records:
@@ -408,14 +558,16 @@ def analyze_rq2(instances_dir: Path, out_dir: Path, arms: list[str]) -> dict[str
         for c in ("vienna", "berlin", "helsinki", "melbourne")
     }
 
-    # Stopping rule evaluation (alpha = 0.015, primary = a4_tool - a2_rules)
-    prim = overall["paired_contrasts"].get("primary_tool_vs_rules")
+    # Fork verdict (explicitly includes SIGNIFICANT_REVERSAL branch!)
+    prim = overall["paired_contrasts"].get("e1_active_vs_rules") or overall["paired_contrasts"].get("primary_tool_vs_rules")
     verdict = "INCOMPLETE"
     if prim and prim["n"] >= 20:
         if prim["diff"] >= 0.05 and prim["mcnemar_exact_p"] <= 0.015:
             verdict = "SIGNIFICANT_TOOL_ADVANTAGE (p <= 0.015)"
-        elif prim["diff"] < 0.05 and prim["ci95"][1] < 0.15:
-            verdict = "STOPPING_RULE_TRIGGERED (form effect < 5pp, 95% CI excludes +15pp)"
+        elif prim["diff"] <= -0.05 and prim["mcnemar_exact_p"] <= 0.015:
+            verdict = "SIGNIFICANT_REVERSAL_RULES_OVER_TOOL (p <= 0.015)"
+        elif abs(prim["diff"]) < 0.05 and prim["ci95"][1] < 0.15:
+            verdict = "EQUIVALENCE_OR_NULL_FORM_EFFECT (|diff| < 5pp, CI excludes +15pp)"
         else:
             verdict = "INCONCLUSIVE_OR_MODEST_EFFECT"
 

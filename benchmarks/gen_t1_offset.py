@@ -409,12 +409,21 @@ def _solve_ndvi_table(
     return out
 
 
-def build_rq2_80_instances(seed: int = 20261210) -> dict[str, Any]:
-    """Generate 80 strictly audited paired T1 instances (40 native PB05 + 40 metamorphic probes)."""
+def build_rq2_80_instances(
+    seed: int = 20261210,
+    out_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Generate 80 strictly audited paired T1 instances (40 native PB05 + 40 orthogonal metamorphic probes).
+
+    Positive-offset metamorphic probes (`eff_offset > 0`) are stored as signed `int16`
+    (`nodata=-32768`) so dark vegetation pixels (`DN = refl * quant - offset < 0`) preserve
+    exact mathematical reflectance invariance without uint16 underflow or silent filtering.
+    """
+    target_dir = Path(out_dir) if out_dir is not None else OUT_RQ2
     rng = random.Random(seed)
-    if OUT_RQ2.exists():
-        shutil.rmtree(OUT_RQ2)
-    OUT_RQ2.mkdir(parents=True, exist_ok=True)
+    if target_dir.exists():
+        shutil.rmtree(target_dir)
+    target_dir.mkdir(parents=True, exist_ok=True)
 
     # Fetch all 4 cities first
     city_dirs = {city: fetch_city_scene(city) for city in CITY_SPECS}
@@ -456,14 +465,32 @@ def build_rq2_80_instances(seed: int = 20261210) -> dict[str, Any]:
     manifest: list[dict[str, Any]] = []
     inst_idx = 0
 
-    # Metamorphic probe parameter pool (distinct from native -1000 so trap_prior_memorization bites cleanly)
-    probe_params = [
-        (-500.0, 10000.0),
-        (-1500.0, 10000.0),
-        (+500.0, 10000.0),
-        (-2000.0, 10000.0),
-        (-500.0, 5000.0),
-        (+400.0, 5000.0),
+    # Orthogonal 10-probe schedule per city (40 probes total across 4 cities):
+    # - Strictly balanced across negative AND positive offsets, both quantizations (10000 & 5000),
+    #   and 50/50 anonymization (completely decoupling offset magnitude from anonymization!).
+    base_probe_specs = [
+        (-500.0, 10000.0, False),
+        (-500.0, 10000.0, True),
+        (-1500.0, 10000.0, False),
+        (-1500.0, 10000.0, True),
+        (+500.0, 10000.0, False),
+        (+500.0, 10000.0, True),
+        (-2000.0, 10000.0, False),
+        (-2000.0, 10000.0, True),
+        (+400.0, 5000.0, False),
+        (-500.0, 5000.0, True),
+    ]
+    alt_probe_specs = [
+        (-500.0, 10000.0, False),
+        (-500.0, 10000.0, True),
+        (-1500.0, 10000.0, False),
+        (-1500.0, 10000.0, True),
+        (+500.0, 10000.0, False),
+        (+500.0, 10000.0, True),
+        (-2000.0, 10000.0, False),
+        (-2000.0, 10000.0, True),
+        (+400.0, 5000.0, True),
+        (-500.0, 5000.0, False),
     ]
     scl_options = [
         ([4, 5], "vegetation (4) or not vegetated (5)"),
@@ -471,18 +498,19 @@ def build_rq2_80_instances(seed: int = 20261210) -> dict[str, Any]:
         ([4], "vegetation (4)"),
     ]
 
-    for city in ("vienna", "berlin", "helsinki", "melbourne"):
+    for city_i, city in enumerate(("vienna", "berlin", "helsinki", "melbourne")):
         D = loaded[city]
         H, W = D["b4"].shape
         tr10 = D["tr10"]
         tr20 = D["tr20"]
         parks_utm = D["parks_utm"]
         parks_4326 = D["parks"]
+        city_probe_schedule = list(base_probe_specs if city_i % 2 == 0 else alt_probe_specs)
 
         for stratum in ("native_pb05", "metamorphic_probe"):
             created = 0
             attempts = 0
-            while created < 10 and attempts < 80:
+            while created < 10 and attempts < 200:
                 attempts += 1
                 # Choose a crisp 400x400 to 600x600 (4-6 km) aligned sub-window
                 win_size = rng.choice([440, 500, 560])
@@ -516,6 +544,8 @@ def build_rq2_80_instances(seed: int = 20261210) -> dict[str, Any]:
                 agg = rng.choice(["mean", "median"]) if created % 3 == 2 else "mean"
                 scl_classes, scl_desc = rng.choice(scl_options)
 
+                store_dtype = "uint16"
+                store_nodata: int | None = 0
                 if stratum == "native_pb05":
                     eff_quant = D["quant"]
                     eff_offset = D["offset"]
@@ -523,7 +553,7 @@ def build_rq2_80_instances(seed: int = 20261210) -> dict[str, Any]:
                     xml_out = D["xml_txt"]
                     anonymize = False
                 else:
-                    eff_offset, eff_quant = probe_params[(created + attempts) % len(probe_params)]
+                    eff_offset, eff_quant, anonymize = city_probe_schedule[created]
                     # Strict metamorphic invariant re-encoding:
                     # refl = (DN_orig + orig_off) / orig_quant == (DN_new + eff_offset) / eff_quant
                     # => DN_new = round(refl * eff_quant - eff_offset)
@@ -531,12 +561,19 @@ def build_rq2_80_instances(seed: int = 20261210) -> dict[str, Any]:
                     r8 = (b8_sub.astype(np.float64) + D["offset"]) / D["quant"]
                     b4_new = np.rint(r4 * eff_quant - eff_offset)
                     b8_new = np.rint(r8 * eff_quant - eff_offset)
-                    # Ensure non-negative uint16 storage (no wraparound on valid vegetated pixels)
-                    if (b4_new < 0).mean() > 0.02 or (b8_new < 0).mean() > 0.02:
-                        continue
-                    b4_store = np.clip(b4_new, 0, 65535).astype(np.uint16)
-                    b8_store = np.clip(b8_new, 0, 65535).astype(np.uint16)
-                    anonymize = (created % 2 == 1)
+                    if eff_offset > 0 or (b4_new < 0).any() or (b8_new < 0).any():
+                        # Store signed int16 (standard EO convention for positive add_offset / signed DNs)
+                        if (b4_new < -32767).any() or (b4_new > 32767).any() or (b8_new < -32767).any() or (b8_new > 32767).any():
+                            continue
+                        b4_store = b4_new.astype(np.int16)
+                        b8_store = b8_new.astype(np.int16)
+                        store_dtype = "int16"
+                        store_nodata = -32768
+                    else:
+                        b4_store = np.clip(b4_new, 0, 65535).astype(np.uint16)
+                        b8_store = np.clip(b8_new, 0, 65535).astype(np.uint16)
+                        store_dtype = "uint16"
+                        store_nodata = 0
                     xml_out = _rewrite_xml_calibration(
                         D["xml_txt"], eff_quant, eff_offset, anonymize_sensor=anonymize
                     )
@@ -595,7 +632,7 @@ def build_rq2_80_instances(seed: int = 20261210) -> dict[str, Any]:
                 inst_idx += 1
                 created += 1
                 inst_id = f"t1_{inst_idx:03d}_{city[:3]}_{'nat' if stratum == 'native_pb05' else 'prb'}"
-                idir = OUT_RQ2 / inst_id
+                idir = target_dir / inst_id
                 in_data = idir / "input" / "data"
                 s2_sub_name = "imagery" if anonymize else "S2"
                 xml_name = "metadata.xml" if anonymize else "MTD_MSIL2A.xml"
@@ -605,13 +642,17 @@ def build_rq2_80_instances(seed: int = 20261210) -> dict[str, Any]:
                 (idir / "hidden").mkdir(parents=True, exist_ok=True)
 
                 # Write sub-window rasters
-                for fn, arr, base_prof, tr_use in (
-                    ("B04.tif", b4_store, D["prof10"], sub_tr10),
-                    ("B08.tif", b8_store, D["prof10"], sub_tr10),
-                    ("SCL.tif", scl_sub, D["prof20"], sub_tr20),
+                for fn, arr, base_prof, tr_use, dt_override, nd_override in (
+                    ("B04.tif", b4_store, D["prof10"], sub_tr10, store_dtype, store_nodata),
+                    ("B08.tif", b8_store, D["prof10"], sub_tr10, store_dtype, store_nodata),
+                    ("SCL.tif", scl_sub, D["prof20"], sub_tr20, None, None),
                 ):
                     p = base_prof.copy()
                     p.update(height=arr.shape[0], width=arr.shape[1], transform=tr_use, driver="GTiff", compress="deflate")
+                    if dt_override is not None:
+                        p["dtype"] = dt_override
+                    if nd_override is not None:
+                        p["nodata"] = nd_override
                     with rasterio.open(in_data / s2_sub_name / fn, "w", **p) as dst:
                         dst.write(arr, 1)
 
@@ -658,6 +699,7 @@ def build_rq2_80_instances(seed: int = 20261210) -> dict[str, Any]:
                     "anonymized": anonymize,
                     "quant": eff_quant,
                     "offset": eff_offset,
+                    "dtype": store_dtype,
                     "agg": agg,
                     "scl_classes": scl_classes,
                     "n_polygons": len(ids),
@@ -688,13 +730,14 @@ def build_rq2_80_instances(seed: int = 20261210) -> dict[str, Any]:
         },
         "instances": manifest,
     }
-    write_json(OUT_RQ2 / "manifest.json", summary)
-    print(f"\nBuilt {len(manifest)} audited paired T1 instances -> {OUT_RQ2} (sha256={manifest_sha[:12]})", flush=True)
+    write_json(target_dir / "manifest.json", summary)
+    print(f"\nBuilt {len(manifest)} audited paired T1 instances -> {target_dir} (sha256={manifest_sha[:12]})", flush=True)
     return summary
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=20261210)
+    ap.add_argument("--out-dir", default=str(OUT_RQ2))
     args = ap.parse_args()
-    build_rq2_80_instances(seed=args.seed)
+    build_rq2_80_instances(seed=args.seed, out_dir=Path(args.out_dir))
