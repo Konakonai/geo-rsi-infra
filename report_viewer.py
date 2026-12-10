@@ -1,7 +1,17 @@
-"""Generate a unified, presentation-ready single-file HTML report + interactive evolution workbench.
+"""Generate the Week 3 evolution report (docs/evolution_report.html) for local presentation.
 
-Combines the spoken weekly research presentation and the interactive Gen 0 -> Gen 3
-Harness RSI trajectory/diff/answer inspector into one cohesive editorial document.
+Reads the evolution run archive (``evolution/evo_v1``: lineage + every attempt's
+score, answer, log and final reply) and the benchmark truth files
+(``benchmarks/cases/*/hidden/truth.json``) and writes one HTML page:
+
+* a run matrix (5 cases x 4 generations x 3 attempts, one dot per real run),
+* the method rationale (Freehand finding + 2x2 ablation),
+* the five cases, the four-generation timeline with gates and full metrics,
+* an interactive inspector: per-attempt answers checked against tolerance,
+  execution traces, final replies, and each generation's code/rule diff.
+
+The page is meant to be opened on the presenting machine and uses its locally
+installed fonts (Noto Serif/Sans CJK SC, Inter, JetBrains Mono).
 """
 
 from __future__ import annotations
@@ -12,1129 +22,1482 @@ import json
 from pathlib import Path
 from typing import Any
 
+ROOT = Path(__file__).resolve().parent
+GEN_ORDER = ["gen_00", "gen_01", "gen_02", "gen_03"]
+
+# ---------------------------------------------------------------------------
+# Content (report copy, formal written Chinese)
+# ---------------------------------------------------------------------------
 
 CASE_META: dict[str, dict[str, Any]] = {
     "c01_park_ndvi": {
-        "short": "案例 1 · 公园绿地监测",
+        "no": 1,
+        "name": "公园绿地",
         "title": "城市公园绿地植被健康度监测",
-        "split": "训练集",
-        "meaning": "基于夏季卫星遥感测算全市 1,066 个公共公园的去云植被指数（NDVI），服务城市园林生态评估。",
-        "data": "2025 Sentinel-2 L2A（10m 红光/近红外 + 20m 云分类 + XML 元数据）+ 1,066 个公园多边形",
-        "trap": "XML 内藏 BOA_ADD_OFFSET = -1000 辐射定标偏移，且 20m 云掩膜需与 10m 波段精确对齐；漏减偏移会导致超 700 个公园严重偏低。",
-        "sample_keys": [("r1066098", "大型绿地公园 r1066098"), ("r178718", "街区公园 r178718"), ("r1641197", "社区公园 r1641197"), ("r1545776", "全云覆盖公园 r1545776")],
+        "split": "train",
+        "meaning": "基于 2025 年夏季 Sentinel-2 影像，计算全市 1,066 个公共公园去云后的平均归一化植被指数（NDVI），用于评估城市园林生态状况。",
+        "data": "Sentinel-2 L2A 产品（10 m 红光与近红外波段、20 m 场景分类图层、XML 元数据）；1,066 个公园多边形。",
+        "trap": "XML 元数据给出 BOA_ADD_OFFSET = −1000 的辐射定标偏移，且 20 m 云掩膜须与 10 m 波段精确对齐。若未扣除该偏移，700 余个公园的结果将显著偏低。",
+        "unit": "",
+        "fields": None,
+        "sample_keys": [
+            ("r1066098", "大型绿地 r1066098"),
+            ("r178718", "街区公园 r178718"),
+            ("r1641197", "社区公园 r1641197"),
+            ("r1545776", "全云覆盖公园 r1545776"),
+        ],
     },
     "c02_metro_walk15": {
-        "short": "案例 2 · 地铁步行可达",
-        "title": "地铁站 15 分钟真实人行道可达率",
-        "split": "训练集",
-        "meaning": "测算全市 23 个行政区各自扣除水域后的陆地中，沿真实街道步行 1,200 米内可到达地铁站的面积占比（%）。",
-        "data": "99 个地铁站 + 60.5 万节点 OSM 真实步行路网（17.2 万条道路）+ 23 个行政区 + 永久水体",
-        "trap": "步行不受机动车单行道限制；立交桥与桥下道路无共享顶点不可错连成平面交叉口；严禁用直线圆缓冲替代真实路网最短路。",
+        "no": 2,
+        "name": "地铁步行",
+        "title": "地铁站 15 分钟步行可达率",
+        "split": "train",
+        "meaning": "计算 23 个行政区扣除水域后的陆地面积中，沿真实步行路网 1,200 米以内可到达地铁站的面积占比。",
+        "data": "99 个地铁站；OSM 步行路网（60.5 万个节点、17.2 万条道路）；23 个行政区边界；永久水体。",
+        "trap": "步行不受机动车单行限制；立交桥与其下方道路没有共享顶点，不得视为平面交叉；不得以圆形缓冲区代替路网最短路径。",
+        "unit": "%",
+        "fields": None,
         "sample_keys": [("1040", "内城区 1040"), ("1020", "跨河区 1020"), ("1230", "外围区 1230"), ("1130", "西郊区 1130")],
     },
     "c03_flood_dem": {
-        "short": "案例 3 · 暴雨低洼筛查",
-        "title": "暴雨内涝低洼平地地形风险筛查",
-        "split": "训练集",
-        "meaning": "筛查各行政区扣除永久水体后平均高程，以及高程低于 170m 且坡度小于 2° 的易积水低洼平地占比（%）。",
-        "data": "Copernicus GLO-30 数字高程模型（30m）+ 23 个行政区 + 永久水体",
-        "trap": "原始 DEM 坐标系为经纬度（度）而高程为米；若不重投影至米制坐标系就直接求导算坡度，结果偏差高达 54.9 个百分点。",
+        "no": 3,
+        "name": "暴雨低洼",
+        "title": "暴雨内涝低洼平地筛查",
+        "split": "train",
+        "meaning": "计算各行政区扣除永久水体后的平均高程，以及高程低于 170 m 且坡度小于 2° 的低洼平地面积占比。",
+        "data": "Copernicus GLO-30 数字高程模型（30 m）；23 个行政区边界；永久水体。",
+        "trap": "DEM 的平面坐标以度为单位，而高程以米为单位。若未先投影至米制坐标系即计算坡度，结果偏差可达 54.9 个百分点。",
+        "unit": "",
+        "fields": {"mean_elev_m": ("平均高程", "m"), "low_flat_pct": ("低洼占比", "%")},
         "sample_keys": [("1020", "沿河低洼区 1020"), ("1130", "西部丘陵区 1130"), ("1040", "建成区 1040"), ("1230", "南部区 1230")],
     },
     "c04_change_ndvi": {
-        "short": "案例 4 · 跨年植被变化（盲测）",
-        "title": "2021 至 2025 跨年夏季植被变化监测",
-        "split": "留出盲测集",
-        "meaning": "对比 2021 与 2025 两期夏季卫星影像，测算 23 个行政区双期无云像元的平均绿地变化量（ΔNDVI）。",
-        "data": "2021 Sentinel-2（PB 03.00）+ 2025 Sentinel-2（PB 05.11）+ 23 个行政区",
-        "trap": "防过拟合试金石：2021 旧基线偏移量为 0，2025 新基线偏移量为 -1000；若工具死板硬编码减 1000，误差将飙升至容差的 368 倍（1.842）。",
+        "no": 4,
+        "name": "跨年变化",
+        "title": "2021—2025 年夏季植被变化监测",
+        "split": "heldout",
+        "meaning": "对比 2021 年与 2025 年两期夏季影像，在两期均无云的像元上计算 23 个行政区的平均 NDVI 变化量（ΔNDVI）。",
+        "data": "2021 年 Sentinel-2（处理基线 03.00）与 2025 年 Sentinel-2（处理基线 05.11）；23 个行政区边界。",
+        "trap": "用于检验过拟合：2021 年数据的偏移量为 0，2025 年为 −1000。若工具将“减去 1000”固定写入，误差将达到容差的 368 倍（1.842）。",
+        "unit": "",
+        "fields": None,
         "sample_keys": [("1130", "行政区 1130"), ("1040", "行政区 1040"), ("1020", "行政区 1020"), ("1230", "行政区 1230")],
     },
     "c05_pop_equity": {
-        "short": "案例 5 · 绿地人口公平（盲测）",
-        "title": "公共绿地 500 米服务半径人口公平性评估",
-        "split": "留出盲测集",
-        "meaning": "统计各行政区总常住人口，以及居住在所有公共公园 500 米服务范围之外（绿地盲区）的人口占比（%）。",
-        "data": "WorldPop 100m 人口分布栅格 + 1,066 个公园多边形 + 23 个行政区",
-        "trap": "人口栅格空值为 -99999.0（漏掩膜会算出负人口）；且 500m 缓冲必须在当地米制投影下合并计算（用 Web 墨卡托 EPSG:3857 会产生 19 个百分点偏差）。",
+        "no": 5,
+        "name": "绿地公平",
+        "title": "公园 500 米服务范围的人口公平性评估",
+        "split": "heldout",
+        "meaning": "统计各行政区的常住人口，以及居住在所有公园 500 米服务范围以外（绿地服务盲区）的人口占比。",
+        "data": "WorldPop 100 m 人口栅格；1,066 个公园多边形；23 个行政区边界。",
+        "trap": "人口栅格的无效值为 −99999.0，未掩膜将得到负人口；500 m 缓冲区须在当地米制投影下合并计算，若使用 Web 墨卡托（EPSG:3857），偏差可达 19 个百分点。",
+        "unit": "",
+        "fields": {"total_pop": ("总人口", ""), "underserved_pct": ("盲区人口", "%")},
         "sample_keys": [("1020", "行政区 1020"), ("1230", "行政区 1230"), ("1130", "行政区 1130"), ("1040", "行政区 1040")],
     },
 }
 
-GEN_CN_SUMMARY: dict[str, dict[str, str]] = {
+GEN_TEXT: dict[str, dict[str, str]] = {
     "gen_00": {
-        "tab": "第 0 代 · 裸 Freehand 基线",
-        "verdict": "初始基线（空工具、空规则）",
-        "headline": "不带任何预设工具与领域规则，暴露中小模型三类典型真实失误",
-        "diagnosis": "模型直接用裸 bash 手写探索命令：在案例 1 和盲测案例 4 中频繁漏读 XML 里的 -1000 辐射偏移（踩入 trap_no_offset）；在案例 2 中把真实路网偷换为直线圆缓冲或仅连接线段首尾端点；盲测集平均耗时达 170.8 秒。",
+        "headline": "极简基线：不提供工具与附加规则",
+        "body": "模型仅通过 bash 自行编写探索命令。在案例 1 与盲测案例 4 中多次遗漏 XML 中的 −1000 辐射偏移；在案例 2 中以圆形缓冲区代替真实路网，或仅连接线段首尾端点。盲测集平均单题耗时 170.8 秒。",
     },
     "gen_01": {
-        "tab": "第 1 代 · 自主造工具（采纳）",
-        "verdict": "通过门禁采纳 · 训练集 44.4% 升至 55.6%，盲测集 50.0% 跃升至 83.3%",
-        "headline": "Meta-Agent 仅读训练集失败日志，零人工干预自主写出 3 个通用 Python 工具",
-        "diagnosis": "自动诊断出『栅格侧车元数据漏读、地理坐标系直接算米制距离、输出 JSON 未校验键集』三大根因，一次性写出 dsinfo.py（全格式数据与 XML 参数扫描 + 投影预警）、netdist.py（线网最短路）、checkans.py（结果键集与值域审计）。案例 1 直接拉满 3/3；从未接触的盲测集升至 5/6（83.3%），耗时骤降 76%（40.5 秒）！",
+        "headline": "依据失败日志归纳根因，自主编写三个通用工具",
+        "body": "Meta-Agent 从训练集失败日志中归纳出三类根因：忽略栅格附属元数据、在地理坐标系下直接计算米制距离、未校验输出 JSON。据此编写了 dsinfo.py（扫描全部数据与 XML 参数并提示投影风险）、netdist.py（基于线网计算最短路径）与 checkans.py（校验结果的键集与取值范围）。案例 1 提升至 3/3；盲测集提升至 5/6，平均单题耗时降至 40.5 秒。但训练集平均单题耗时升至 384 秒，主要消耗在案例 2 的路网计算上。",
     },
     "gen_02": {
-        "tab": "第 2 代 · 最优谱系（采纳）",
-        "verdict": "通过门禁采纳 · 训练集达最高 66.7%（6/9），平均步数反降至 13.8 轮",
-        "headline": "针对路网接驳与步数消耗定向升级 netdist.py，稳固训练集双满贯",
-        "diagnosis": "静态门禁先自动拦下了初稿夹带的 district_code 字段名，迫使 Meta-Agent 重写出完全数据集无关的 netdist.py v2（补齐点到路网接驳距离、多边形内部采样与时间预算控制）。案例 1 与案例 3 均达 3/3 满分，盲测集保持 66.7%（高于基线 +16.7 个百分点，耗时仅 51.6 秒，零过拟合）。",
+        "headline": "重写 netdist.py，训练集通过数达到最高的 6/9",
+        "body": "静态门禁首先拦截了初稿中出现的 district_code 字段名。Meta-Agent 随后重写出与数据集无关的 netdist.py v2，补充了站点至路网的接入距离、多边形内部采样与时间预算控制。案例 1 与案例 3 均为 3/3，平均交互轮数降至 13.8；盲测集为 4/6，较基线高 16.7 个百分点，平均单题耗时 51.6 秒。",
     },
     "gen_03": {
-        "tab": "第 3 代 · 回退拦截（拒收）",
-        "verdict": "触发防退化门禁自动拒收 · 训练集 6/9 回退至 5/9，系统自动回滚保留 gen_02",
-        "headline": "实战验证防退化护栏：候选改动未能攻破大路网且引起案例 1 轻微波动，当场拦截",
-        "diagnosis": "本轮试图收紧提示词强制调用 netdist.py v3，但在 60.5 万节点路网上仍受限于 unary_union 内存开销（由 4 GB cgroup 安全熔断），且案例 1 出现 1 次漏偏移波动（3/3 降至 2/3）。防退化门禁判定无净收益并自动回滚，证明进化循环不会因后期噪声破坏已有最优成果。",
+        "headline": "重写 netdist.py v3 并收紧规则，训练集无净收益（6/9→5/9），被门禁拒收",
+        "body": "本代收紧了规则，要求不得以手写图代码或缓冲区替代 netdist.py。v3 虽去掉了 unary_union，但障碍物分支为空操作，且 coverage 模式误输出可达站点数而非面积占比；执行模型检查源码后仍退回手写脚本（案例 2 维持 0/3），同时案例 1 出现一次未扣偏移波动（3/3→2/3）。训练集总通过数由 6/9 降至 5/9，门禁判定无净收益（no gain），系统自动回滚至第 2 代。",
     },
 }
+
+LABEL_CN: dict[str, str] = {
+    "pass": "通过",
+    "trap_no_offset": "未扣除 −1000 辐射偏移",
+    "trap_both_no_offset": "两期均按零偏移处理",
+    "trap_euclidean_buffer": "以圆形缓冲区代替路网",
+    "trap_endpoints_only": "仅连接线段首尾端点",
+    "trap_no_access_legs": "未计站点至路网的接入距离",
+    "reference": "超出容差（非已知陷阱）",
+    "no_valid_answer": "未生成有效答案",
+}
+
+TERMINATION_CN = {"final": "正常结束", "max_steps": "达到步数上限"}
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
 
 
 def _esc(s: Any) -> str:
     return html.escape(str(s if s is not None else ""))
 
 
-def _fmt_val(v: Any) -> str:
+def _isnum(x: Any) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def _fmt_num(v: Any, unit: str = "") -> str:
     if v is None:
         return "null"
-    if isinstance(v, dict):
+    if not _isnum(v):
+        return str(v)
+    f = float(v)
+    if f.is_integer() and abs(f) >= 1000:
+        s = f"{int(f):,}"
+    elif abs(f) < 1:
+        s = f"{f:.3f}"
+    else:
+        s = f"{f:.1f}"
+    s = s.replace("-", "−")
+    return f"{s}{' ' + unit if unit == 'm' else unit}"
+
+
+def _leaf_tol(spec: dict[str, Any], field: str | None) -> tuple[str, float]:
+    """Mirror benchmarks/score.py::_field_tol (missing 'type' means 'abs')."""
+    ttype = spec.get("type", "abs")
+    if ttype == "per_field":
+        sub = spec["fields"].get(field or "", {"type": "abs", "value": 1.0})
+        return sub.get("type", "abs"), float(sub["value"])
+    return ttype, float(spec["value"])
+
+
+def _within(truth: Any, got: Any, spec: dict[str, Any], field: str | None) -> bool:
+    """Mirror benchmarks/score.py::score_answer for a single value."""
+    if truth is None:
+        return got is None
+    if not _isnum(got):
+        return False
+    ttype, tval = _leaf_tol(spec, field)
+    limit = abs(float(truth)) * tval if ttype == "rel" else tval
+    return abs(float(got) - float(truth)) <= limit + 1e-9
+
+
+def _value_lines(meta: dict[str, Any], truth: Any, got: Any, spec: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Render one answer value as display lines; with spec, mark each line in/out of tolerance."""
+    lines: list[dict[str, Any]] = []
+    if meta["fields"]:
+        for fk, (flabel, funit) in meta["fields"].items():
+            tv = truth.get(fk) if isinstance(truth, dict) else None
+            if spec is None:
+                lines.append({"f": flabel, "t": _fmt_num(tv, funit)})
+                continue
+            present = isinstance(got, dict) and fk in got
+            gv = got.get(fk) if present else None
+            lines.append({"f": flabel, "t": _fmt_num(gv, funit) if present else "缺失", "ok": present and _within(tv, gv, spec, fk)})
+    elif spec is None:
+        lines.append({"f": "", "t": _fmt_num(truth, meta["unit"])})
+    else:
+        lines.append({"f": "", "t": _fmt_num(got, meta["unit"]), "ok": _within(truth, got, spec, None)})
+    return lines
+
+
+def _tol_text(meta: dict[str, Any], spec: dict[str, Any]) -> str:
+    def one(ttype: str, tval: float, unit: str) -> str:
+        if ttype == "rel":
+            return f"相对误差不超过 {tval * 100:g}%"
+        if unit == "%":
+            return f"误差不超过 {tval:g} 个百分点"
+        return f"误差不超过 {tval:g}{' ' + unit if unit else ''}"
+
+    if meta["fields"]:
         parts = []
-        for k, sub in v.items():
-            if isinstance(sub, float) and sub.is_integer():
-                parts.append(f"{k}: {int(sub):,}")
-            elif isinstance(sub, int):
-                parts.append(f"{k}: {sub:,}")
-            else:
-                parts.append(f"{k}: {sub}")
-        return "{ " + ", ".join(parts) + " }"
-    if isinstance(v, float):
-        return f"{v:.3f}" if abs(v) < 10 and round(v, 1) != v else f"{v:.1f}"
-    return str(v)
+        for fk, (flabel, funit) in meta["fields"].items():
+            ttype, tval = _leaf_tol(spec, fk)
+            parts.append(f"{flabel}{one(ttype, tval, funit)}")
+        return "，".join(parts)
+    ttype, tval = _leaf_tol(spec, None)
+    return one(ttype, tval, meta["unit"])
 
 
-def _pick_representative_attempt(case_dir: Path, prefer_pass: bool) -> dict[str, Any]:
+def _load_steps(log_path: Path, cap: int = 24) -> tuple[list[dict[str, Any]], int]:
+    steps: list[dict[str, Any]] = []
+    if not log_path.exists():
+        return steps, 0
+    for raw in log_path.read_text(encoding="utf-8").splitlines():
+        try:
+            rec = json.loads(raw)
+        except ValueError:
+            continue
+        if rec.get("event") != "tool_exec":
+            continue
+        cmd = (rec.get("command") or "").strip()
+        first = cmd.splitlines()[0] if cmd else ""
+        head = first if len(first) <= 150 else first[:147] + "…"
+        full = cmd if len(cmd) <= 2000 else cmd[:1997] + "…"
+        step = {"s": rec.get("step"), "rc": rec.get("exit_code"), "sec": rec.get("exec_seconds"), "head": head}
+        if full != head:
+            step["full"] = full
+        steps.append(step)
+    more = max(0, len(steps) - cap)
+    return steps[:cap], more
+
+
+def _load_case_runs(case_dir: Path, meta: dict[str, Any], truth: dict[str, Any] | None, prefer_pass: bool) -> dict[str, Any]:
     sc_path = case_dir / "score.json"
     if not sc_path.exists():
-        return {}
+        return {"ran": False}
     sc = json.loads(sc_path.read_text(encoding="utf-8"))
-    rows = sc.get("attempts", [])
-    if not rows:
-        return {}
-    chosen = rows[0]
-    for r in rows:
-        if prefer_pass and r.get("pass"):
-            chosen = r
-            break
-        if not prefer_pass and not r.get("pass"):
-            chosen = r
-            break
+    spec = (truth or {}).get("tolerance", {"type": "abs", "value": 0})
+    t_ans = (truth or {}).get("answer", {})
 
-    att = chosen["attempt"]
-    adir = case_dir / att
-    ans = {}
-    if (adir / "answer.json").exists():
-        try:
-            ans = json.loads((adir / "answer.json").read_text(encoding="utf-8"))
-        except Exception:
-            ans = {}
+    runs = []
+    for row in sc.get("attempts", []):
+        adir = case_dir / row["attempt"]
+        ans: Any = None
+        if (adir / "answer.json").exists():
+            try:
+                ans = json.loads((adir / "answer.json").read_text(encoding="utf-8"))
+            except ValueError:
+                ans = None
+        samples = None
+        if isinstance(ans, dict):
+            samples = []
+            for k, _lbl in meta["sample_keys"]:
+                if k not in ans:
+                    samples.append([{"f": "", "t": "缺失", "ok": False}])
+                else:
+                    samples.append(_value_lines(meta, t_ans.get(k), ans.get(k), spec))
+        steps, more = _load_steps(adir / "log.jsonl")
+        reply = ""
+        if (adir / "final_reply.txt").exists():
+            reply = (adir / "final_reply.txt").read_text(encoding="utf-8").strip()
+        label = row.get("label", "unknown")
+        runs.append(
+            {
+                "id": row["attempt"],
+                "pass": bool(row.get("pass")),
+                "label": label,
+                "label_cn": LABEL_CN.get(label, label),
+                "n_ok": row.get("n_ok"),
+                "n": row.get("n"),
+                "turns": row.get("llm_turns"),
+                "seconds": row.get("seconds"),
+                "cost": row.get("est_cost_rmb"),
+                "term": TERMINATION_CN.get(row.get("termination", ""), row.get("termination", "")),
+                "samples": samples,
+                "steps": steps,
+                "more": more,
+                "reply": reply,
+            }
+        )
 
-    cmds = []
-    lp = adir / "log.jsonl"
-    if lp.exists():
-        for raw in lp.read_text(encoding="utf-8").splitlines():
-            rec = json.loads(raw)
-            if rec.get("event") == "tool_exec":
-                c = (rec.get("command") or "").strip().replace("\n", " ")
-                if len(c) > 130:
-                    c = c[:127] + "..."
-                cmds.append(
-                    {
-                        "step": rec.get("step"),
-                        "rc": rec.get("exit_code"),
-                        "sec": rec.get("exec_seconds"),
-                        "cmd": c,
-                    }
-                )
-    rep = ""
-    if (adir / "final_reply.txt").exists():
-        rep = (adir / "final_reply.txt").read_text(encoding="utf-8").strip()[:420]
+    # Baseline opens on a failing attempt (the real failure mode); evolved gens on a passing one,
+    # or, when none passed, on the attempt with the most values within tolerance.
+    matches = [i for i, r in enumerate(runs) if r["pass"] == prefer_pass]
+    if matches:
+        default = matches[0]
+    elif runs:
+        default = max(range(len(runs)), key=lambda i: runs[i]["n_ok"] or 0)
+    else:
+        default = 0
+    summ = sc.get("summary", {})
     return {
-        "attempt": att,
-        "pass": bool(chosen.get("pass")),
-        "label": chosen.get("label", "unknown"),
-        "n_ok": chosen.get("n_ok"),
-        "n": chosen.get("n"),
-        "turns": chosen.get("llm_turns"),
-        "seconds": chosen.get("seconds"),
-        "cost": chosen.get("est_cost_rmb"),
-        "answer": ans,
-        "commands": cmds[:10],
-        "reply": rep,
+        "ran": True,
+        "passed": summ.get("passed", sum(r["pass"] for r in runs)),
+        "attempts": summ.get("attempts", len(runs)),
+        "def": default,
+        "runs": runs,
     }
 
 
-def _svg_freehand_and_ablation() -> str:
-    """Bespoke dual SVG: Left = Freehand Crutch->Cage reversal; Right = Our 2x2 causal ablation."""
-    return """
-<svg viewBox="0 0 1080 320" role="img" aria-label="Freehand 拐杖与牢笼反转及 2x2 因果消融对比图" style="width:100%;height:auto;display:block;">
-  <rect x="0" y="0" width="520" height="320" rx="8" fill="#ECEFED"/>
-  <text x="24" y="36" font-size="16" font-weight="700" fill="#111815">Freehand 论文核心反转：强模型松绑涨分，中小模型裸跑掉分</text>
-  <text x="24" y="58" font-size="14" fill="#4A5852">相对各家官方重型脚手架的平均得分变化（百分点 pp）</text>
-
-  <line x1="260" y1="88" x2="260" y2="252" stroke="#94A39E" stroke-width="1.5" stroke-dasharray="4,3"/>
-  <text x="260" y="80" text-anchor="middle" font-size="14" fill="#4A5852">0 pp（官方脚手架基线）</text>
-
-  <text x="24" y="108" font-size="14" font-weight="700" fill="#111815">前沿强模型（11 组基准）· <tspan font-weight="400" fill="#4A5852">重框架成牢笼，极简省钱 49%</tspan></text>
-  <rect x="260" y="120" width="156" height="26" rx="4" fill="#0B6B4F"/>
-  <text x="426" y="138" font-size="15" font-weight="700" fill="#0B6B4F">+5.1 pp</text>
-
-  <text x="24" y="186" font-size="14" font-weight="700" fill="#111815">中小/低档模型（TB4 实测）· <tspan font-weight="400" fill="#4A5852">缺通用工具拐杖，裸跑失分</tspan></text>
-  <rect x="96" y="198" width="164" height="26" rx="4" fill="#B42318"/>
-  <text x="86" y="216" text-anchor="end" font-size="15" font-weight="700" fill="#B42318">-5.9 pp</text>
-
-  <line x1="24" y1="268" x2="496" y2="268" stroke="#D5DBD7" stroke-width="1"/>
-  <text x="24" y="294" font-size="14" font-weight="600" fill="#111815">结论：极简底座不能丢，但中小模型需要自动生长出『可执行工具拐杖』</text>
-
-  <rect x="544" y="0" width="536" height="320" rx="8" fill="#ECEFED"/>
-  <text x="568" y="36" font-size="16" font-weight="700" fill="#111815">前期 2×2 因果消融：为什么选『可执行工具 + 轻量核验』？</text>
-  <text x="568" y="58" font-size="14" fill="#4A5852">Qwen4-35B-A3B 在遥感偏移探针上的通过率对比（每组 4 次独立运行）</text>
-
-  <g transform="translate(568, 90)">
-    <text x="0" y="18" font-size="14" font-weight="600" fill="#111815">E0 裸基线（无反思 · 无工具）</text>
-    <rect x="236" y="2" width="110" height="24" rx="4" fill="#8A9992"/>
-    <rect x="346" y="2" width="110" height="24" rx="4" fill="#D5DBD7"/>
-    <text x="466" y="19" font-size="14" font-weight="700" fill="#4A5852">2/4</text>
-
-    <text x="0" y="64" font-size="14" font-weight="600" fill="#111815">E1 纯文本反思（grep | head 截断）</text>
-    <rect x="236" y="48" width="110" height="24" rx="4" fill="#8A9992"/>
-    <rect x="346" y="48" width="110" height="24" rx="4" fill="#D5DBD7"/>
-    <text x="466" y="65" font-size="14" font-weight="700" fill="#4A5852">2/4</text>
-
-    <text x="0" y="110" font-size="14" font-weight="600" fill="#111815">E3 仅挂通用检查脚本（偶发反号）</text>
-    <rect x="236" y="94" width="110" height="24" rx="4" fill="#8A9992"/>
-    <rect x="346" y="94" width="110" height="24" rx="4" fill="#D5DBD7"/>
-    <text x="466" y="111" font-size="14" font-weight="700" fill="#4A5852">2/4</text>
-
-    <text x="0" y="156" font-size="14" font-weight="700" fill="#0B6B4F">E2 可执行工具 + 核验纪律协同</text>
-    <rect x="236" y="140" width="220" height="24" rx="4" fill="#0B6B4F"/>
-    <text x="466" y="157" font-size="15" font-weight="700" fill="#0B6B4F">4/4</text>
-  </g>
-
-  <line x1="568" y1="268" x2="1056" y2="268" stroke="#D5DBD7" stroke-width="1"/>
-  <text x="568" y="294" font-size="14" font-weight="600" fill="#111815">纯改提示词纹丝不动；工具保看全元数据 + 核验保符号正确 = 100% 零误差</text>
-</svg>
-"""
+def _tool_changes(tools: dict[str, str], parent_tools: dict[str, str], rules: str, parent_rules: str) -> list[tuple[str, str]]:
+    out: list[tuple[str, str]] = []
+    for name in sorted(tools):
+        if name not in parent_tools:
+            out.append(("新增", name))
+        elif tools[name] != parent_tools[name]:
+            out.append(("重写", name))
+    for name in sorted(parent_tools):
+        if name not in tools:
+            out.append(("删除", name))
+    if rules.strip() != parent_rules.strip():
+        n_rules = sum(1 for ln in rules.splitlines() if ln.strip().startswith("- "))
+        out.append(("新增" if not parent_rules.strip() else "修订", f"核验规则 {n_rules} 条"))
+    return out
 
 
-def _svg_evolution_overview(lineage: list[dict[str, Any]]) -> str:
-    """Bespoke dual SVG: Left = Train & Blind Held-Out trajectory; Right = Blind runtime drop + 5x4 heatmap."""
-    W1, H = 552, 350
-    pad_l, pad_r, pad_t, pad_b = 84, 58, 72, 62
-    pw, ph = W1 - pad_l - pad_r, H - pad_t - pad_b
-    n = len(lineage)
-
-    def x_at(i: int) -> float:
-        return pad_l + (pw * i / max(n - 1, 1))
-
-    def y_at(r: float) -> float:
-        return pad_t + ph * (1.0 - max(0.0, min(1.0, r)))
-
-    parts = [
-        '<svg viewBox="0 0 1080 350" role="img" aria-label="四代自主进化准确率与盲测耗时对比图" style="width:100%;height:auto;display:block;">',
-        '<rect x="0" y="0" width="552" height="350" rx="8" fill="#ECEFED"/>',
-        '<text x="24" y="34" font-size="16" font-weight="700" fill="#111815">训练集稳步爬升，留出盲测集零退化且大幅正向迁移</text>',
-        '<circle cx="28" cy="54" r="5" fill="#1D4ED8"/><text x="38" y="58" font-size="14" fill="#111815">训练集（3 题 × 3）</text>',
-        '<rect x="182" y="49" width="10" height="10" rx="2" fill="#0B6B4F"/><text x="198" y="58" font-size="14" fill="#111815">留出盲测集（2 题 × 3，进化零接触）</text>',
-        '<circle cx="436" cy="54" r="5" fill="#B42318"/><text x="446" y="58" font-size="14" fill="#B42318">门禁拒收</text>',
-    ]
-
-    for pct in (0, 25, 50, 75, 100):
-        y = y_at(pct / 100.0)
-        parts.append(f'<line x1="{pad_l-22}" y1="{y:.1f}" x2="{W1-24}" y2="{y:.1f}" stroke="#D5DBD7" stroke-width="1"/>')
-        parts.append(f'<text x="{pad_l-30}" y="{y+5:.1f}" text-anchor="end" font-size="14" fill="#4A5852">{pct}%</text>')
-
-    tr_acc_pts = []
-    ho_pts = []
-    for i, e in enumerate(lineage):
-        x = x_at(i)
-        tr = e["train_summary"]["pass_rate"]
-        yt = y_at(tr)
-        if e["accepted"]:
-            tr_acc_pts.append((i, x, yt, tr, e))
-        hs = e.get("heldout_summary")
-        if hs:
-            hr = hs["pass_rate"]
-            ho_pts.append((i, x, y_at(hr), hr, hs))
-
-    #Accepted train polyline
-    if len(tr_acc_pts) >= 2:
-        pts_s = " ".join(f"{x:.1f},{y:.1f}" for _, x, y, _, _ in tr_acc_pts)
-        parts.append(f'<polyline fill="none" stroke="#1D4ED8" stroke-width="3" points="{pts_s}"/>')
-
-    # Rejected dashed segment from gen_02 to gen_03
-    if len(lineage) >= 4 and not lineage[3]["accepted"]:
-        x2, y2 = x_at(2), y_at(lineage[2]["train_summary"]["pass_rate"])
-        x3, y3 = x_at(3), y_at(lineage[3]["train_summary"]["pass_rate"])
-        parts.append(f'<line x1="{x2:.1f}" y1="{y2:.1f}" x2="{x3:.1f}" y2="{y3:.1f}" stroke="#B42318" stroke-width="2.5" stroke-dasharray="6,5"/>')
-
-    # Held-out polyline
-    if len(ho_pts) >= 2:
-        h_s = " ".join(f"{x:.1f},{y:.1f}" for _, x, y, _, _ in ho_pts)
-        parts.append(f'<polyline fill="none" stroke="#0B6B4F" stroke-width="3" points="{h_s}"/>')
-
-    # Draw points and crisp labels
-    for i, e in enumerate(lineage):
-        x = x_at(i)
-        ts = e["train_summary"]
-        tr = ts["pass_rate"]
-        yt = y_at(tr)
-        c = "#1D4ED8" if e["accepted"] else "#B42318"
-        parts.append(f'<circle cx="{x:.1f}" cy="{yt:.1f}" r="6.5" fill="{c}" stroke="#ECEFED" stroke-width="2"/>')
-        dy_t = 22 if (e.get("heldout_summary") and e["heldout_summary"]["pass_rate"] >= tr) else -12
-        parts.append(f'<text x="{x:.1f}" y="{yt+dy_t:.1f}" text-anchor="middle" font-size="14" font-weight="700" fill="{c}">{ts["total_passed"]}/{ts["total_attempts"]} ({tr:.0%})</text>')
-
-        hs = e.get("heldout_summary")
-        if hs:
-            hr = hs["pass_rate"]
-            yh = y_at(hr)
-            parts.append(f'<rect x="{x-6:.1f}" y="{yh-6:.1f}" width="12" height="12" rx="2.5" fill="#0B6B4F" stroke="#ECEFED" stroke-width="2"/>')
-            dy_h = -13 if hr >= tr else 22
-            parts.append(f'<text x="{x:.1f}" y="{yh+dy_h:.1f}" text-anchor="middle" font-size="14" font-weight="700" fill="#0B6B4F">{hs["total_passed"]}/{hs["total_attempts"]} ({hr:.0%})</text>')
-
-        g_label = f"第 {i} 代"
-        sub_label = "初始基线" if i == 0 else ("门禁采纳" if e["accepted"] else "回退拒收")
-        sub_col = "#4A5852" if e["accepted"] else "#B42318"
-        parts.append(f'<text x="{x:.1f}" y="{H-28}" text-anchor="middle" font-size="14" font-weight="700" fill="#111815">{g_label}</text>')
-        parts.append(f'<text x="{x:.1f}" y="{H-10}" text-anchor="middle" font-size="14" fill="{sub_col}">{sub_label}</text>')
-
-    # Right panel: Blind Held-Out latency collapse + 5x4 case matrix
-    parts += [
-        '<rect x="572" y="0" width="508" height="350" rx="8" fill="#ECEFED"/>',
-        '<text x="596" y="34" font-size="16" font-weight="700" fill="#111815">盲测集平均耗时骤降 70%–76%，且各案例无一退化</text>',
-        '<text x="596" y="56" font-size="14" fill="#4A5852">留出盲测集（案例 4 + 案例 5）单次平均耗时对比</text>',
-    ]
-
-    bars = [
-        ("第 0 代（裸底座）", 170.8, "170.8s · 14.5 轮", "#8A9992"),
-        ("第 1 代（自主工具）", 40.5, "40.5s (-76%) · 7.5 轮", "#0B6B4F"),
-        ("第 2 代（最优谱系）", 51.6, "51.6s (-70%) · 8.5 轮", "#0B6B4F"),
-    ]
-    for idx, (lbl, sec, val_txt, col) in enumerate(bars):
-        by = 74 + idx * 34
-        bw = max(12.0, (sec / 180.0) * 190.0)
-        parts.append(f'<text x="596" y="{by+17}" font-size="14" font-weight="600" fill="#111815">{lbl}</text>')
-        parts.append(f'<rect x="742" y="{by+2}" width="{bw:.1f}" height="20" rx="4" fill="{col}"/>')
-        parts.append(f'<text x="{750+bw:.1f}" y="{by+17}" font-size="14" font-weight="700" fill="{col}">{val_txt}</text>')
-
-    # 5 cases x 4 gens mini matrix at bottom right
-    parts.append('<line x1="596" y1="184" x2="1056" y2="184" stroke="#D5DBD7" stroke-width="1"/>')
-    parts.append('<text x="596" y="206" font-size="14" font-weight="700" fill="#111815">五个案例逐代通过次数矩阵（每格 3 次独立采样）</text>')
-    col_x = [776, 852, 928, 1004]
-    for gi, gx in enumerate(col_x):
-        parts.append(f'<text x="{gx+24}" y="226" text-anchor="middle" font-size="14" font-weight="600" fill="#4A5852">第{gi}代</text>')
-
-    case_order = [
-        ("c01_park_ndvi", "1 公园遥感 NDVI"),
-        ("c02_metro_walk15", "2 地铁步行路网"),
-        ("c03_flood_dem", "3 暴雨低洼 DEM"),
-        ("c04_change_ndvi", "4 跨年变化 [盲]"),
-        ("c05_pop_equity", "5 绿地公平 [盲]"),
-    ]
-    for ri, (ck, clbl) in enumerate(case_order):
-        ry = 234 + ri * 22
-        parts.append(f'<text x="596" y="{ry+15}" font-size="14" fill="#111815">{clbl}</text>')
-        for gi, e in enumerate(lineage):
-            gx = col_x[gi]
-            sp_sum = e["train_summary"] if ri < 3 else e.get("heldout_summary")
-            if not sp_sum or ck not in sp_sum.get("per_case", {}):
-                parts.append(f'<rect x="{gx}" y="{ry}" width="48" height="19" rx="3" fill="#DDE2DF"/>')
-                parts.append(f'<text x="{gx+24}" y="{ry+14}" text-anchor="middle" font-size="14" fill="#64748B">拦截</text>')
-                continue
-            p_cnt = sp_sum["per_case"][ck]["passed"]
-            a_cnt = sp_sum["per_case"][ck]["attempts"]
-            bg = "#0B6B4F" if p_cnt == a_cnt else ("#C7DED5" if p_cnt == 2 else ("#E2E7E4" if p_cnt == 1 else "#F3D8D6"))
-            fg = "#FFFFFF" if p_cnt == a_cnt else ("#111815" if p_cnt >= 1 else "#991B1B")
-            parts.append(f'<rect x="{gx}" y="{ry}" width="48" height="19" rx="3" fill="{bg}"/>')
-            parts.append(f'<text x="{gx+24}" y="{ry+14}" text-anchor="middle" font-size="14" font-weight="700" fill="{fg}">{p_cnt}/{a_cnt}</text>')
-
-    parts.append("</svg>")
-    return "".join(parts)
+# ---------------------------------------------------------------------------
+# Data assembly
+# ---------------------------------------------------------------------------
 
 
-def generate_html(exp_dir: Path, cases_root: Path, out_paths: list[Path], brand: str = "Geo-RSI · 第 3 周进展汇报") -> None:
+def build_data(exp_dir: Path, cases_root: Path) -> dict[str, Any]:
     lineage = json.loads((exp_dir / "lineage.json").read_text(encoding="utf-8"))
+    by_id = {e["gen_id"]: e for e in lineage}
+    gen_order = [g for g in GEN_ORDER if g in by_id] + [e["gen_id"] for e in lineage if e["gen_id"] not in GEN_ORDER]
 
-    # Load ground truth samples + representative attempts for all 4 gens x 5 cases
-    truth_samples: dict[str, dict[str, Any]] = {}
-    for cname, meta in CASE_META.items():
-        tp = cases_root / cname / "hidden/truth.json"
-        if tp.exists():
-            t_ans = json.loads(tp.read_text(encoding="utf-8"))["answer"]
-            truth_samples[cname] = {k: _fmt_val(t_ans.get(k)) for k, _ in meta["sample_keys"]}
-        else:
-            truth_samples[cname] = {}
+    truths: dict[str, dict[str, Any] | None] = {}
+    cases_out: dict[str, Any] = {}
+    for cid, meta in CASE_META.items():
+        tp = cases_root / cid / "hidden/truth.json"
+        truth = json.loads(tp.read_text(encoding="utf-8")) if tp.exists() else None
+        truths[cid] = truth
+        t_ans = (truth or {}).get("answer", {})
+        cases_out[cid] = {
+            "no": meta["no"],
+            "name": meta["name"],
+            "title": meta["title"],
+            "split": meta["split"],
+            "meaning": meta["meaning"],
+            "trap": meta["trap"],
+            "tol": _tol_text(meta, truth["tolerance"]) if truth else "",
+            "n_units": len(t_ans),
+            "samples": [{"key": k, "label": lbl, "truth": _value_lines(meta, t_ans.get(k), None, None)} for k, lbl in meta["sample_keys"]],
+        }
 
-    workbench_data: dict[str, Any] = {}
-    for e in lineage:
-        gid = e["gen_id"]
+    accepted = [e for e in lineage if e["accepted"]]
+    best = max(accepted, key=lambda e: (e["train_summary"]["total_passed"], gen_order.index(e["gen_id"])))["gen_id"]
+
+    gens_out: dict[str, Any] = {}
+    for idx, gid in enumerate(gen_order):
+        e = by_id[gid]
         gdir = exp_dir / gid
-        tools_src = {}
-        if (gdir / "tools").exists():
-            for tf in sorted((gdir / "tools").glob("*.py")):
-                tools_src[tf.name] = tf.read_text(encoding="utf-8")
-        prompt_rules = (gdir / "prompt_rules.txt").read_text(encoding="utf-8") if (gdir / "prompt_rules.txt").exists() else ""
+        tools = {tf.name: tf.read_text(encoding="utf-8") for tf in sorted((gdir / "tools").glob("*.py"))} if (gdir / "tools").exists() else {}
+        rules = (gdir / "prompt_rules.txt").read_text(encoding="utf-8") if (gdir / "prompt_rules.txt").exists() else ""
+        parent = e.get("parent_id")
+        if parent and (exp_dir / parent).exists():
+            pdir = exp_dir / parent
+            p_tools = {tf.name: tf.read_text(encoding="utf-8") for tf in sorted((pdir / "tools").glob("*.py"))} if (pdir / "tools").exists() else {}
+            p_rules = (pdir / "prompt_rules.txt").read_text(encoding="utf-8") if (pdir / "prompt_rules.txt").exists() else ""
+        else:
+            p_tools, p_rules = {}, ""
 
         cases_payload = {}
-        for cname, meta in CASE_META.items():
-            split_dir = gdir / ("train" if meta["split"] == "训练集" else "heldout") / cname
-            # For gen_00 prefer a failing attempt to show the authentic failure mode; for evolved gens prefer passing
-            rep = _pick_representative_attempt(split_dir, prefer_pass=(gid != "gen_00")) if split_dir.exists() else {}
-            sample_rows = []
-            ans_dict = rep.get("answer") or {}
-            for k, klbl in meta["sample_keys"]:
-                sample_rows.append(
-                    {
-                        "key": k,
-                        "label": klbl,
-                        "truth": truth_samples[cname].get(k, "-"),
-                        "got": _fmt_val(ans_dict.get(k)) if ans_dict else "(未产出)",
-                    }
-                )
-            split_sum = e["train_summary"] if meta["split"] == "训练集" else e.get("heldout_summary")
-            cs = (split_sum or {}).get("per_case", {}).get(cname)
-            cases_payload[cname] = {
-                "score_str": f"{cs['passed']}/{cs['attempts']} ({cs['pass_rate']:.0%})" if cs else "门禁拦截未运行",
-                "labels_str": ", ".join(f"{k}×{v}" for k, v in (cs or {}).get("labels", {}).items()) or "-",
-                "rep": {
-                    "attempt": rep.get("attempt", "-"),
-                    "pass": rep.get("pass", False),
-                    "label": rep.get("label", "未运行"),
-                    "ok": f"{rep.get('n_ok')}/{rep.get('n')}" if rep.get("n") else "-",
-                    "turns": rep.get("turns", "-"),
-                    "seconds": rep.get("seconds", "-"),
-                    "cost": rep.get("cost", "-"),
-                    "commands": rep.get("commands", []),
-                    "reply": rep.get("reply", ""),
-                },
-                "samples": sample_rows,
-            }
+        for cid, meta in CASE_META.items():
+            split_dir = gdir / ("train" if meta["split"] == "train" else "heldout") / cid
+            cases_payload[cid] = _load_case_runs(split_dir, meta, truths[cid], prefer_pass=(idx != 0))
 
-        cn = GEN_CN_SUMMARY.get(gid, {"tab": gid, "verdict": e["decision_reason"], "headline": e["rationale"], "diagnosis": e["rationale"]})
-        workbench_data[gid] = {
-            "gen_id": gid,
+        txt = GEN_TEXT.get(gid, {"headline": e["decision_reason"], "body": e["rationale"]})
+        hs = e.get("heldout_summary")
+        ts = e["train_summary"]
+        gens_out[gid] = {
+            "n": idx,
             "accepted": e["accepted"],
-            "tab": cn["tab"],
-            "verdict": cn["verdict"],
-            "headline": cn["headline"],
-            "diagnosis": cn["diagnosis"],
-            "raw_rationale": e["rationale"],
-            "prompt_rules": prompt_rules,
+            "parent_n": gen_order.index(parent) if parent in gen_order else None,
+            "headline": txt["headline"],
+            "body": txt["body"],
+            "decision": e["decision_reason"],
+            "rules": rules,
             "diff": e.get("diff", ""),
-            "tools": tools_src,
+            "tools": tools,
+            "changes": _tool_changes(tools, p_tools, rules, p_rules),
+            "train": ts,
+            "held": hs,
+            "cost": round(ts.get("total_cost_rmb", 0) + (hs or {}).get("total_cost_rmb", 0), 4),
             "cases": cases_payload,
         }
 
-    svg1 = _svg_freehand_and_ablation()
-    svg2 = _svg_evolution_overview(lineage)
-    json_blob = json.dumps({"cases": CASE_META, "gens": workbench_data}, ensure_ascii=False).replace("</", "<\\/")
+    return {"genOrder": gen_order, "caseOrder": list(CASE_META), "best": best, "cases": cases_out, "gens": gens_out}
 
-    html_doc = f"""<!DOCTYPE html>
+
+# ---------------------------------------------------------------------------
+# Static HTML sections
+# ---------------------------------------------------------------------------
+
+
+def _gen_tag(data: dict[str, Any], gid: str) -> str:
+    g = data["gens"][gid]
+    if g["n"] == 0:
+        return '<span class="tag">基线</span>'
+    if not g["accepted"]:
+        return '<span class="tag tag-rej">拒收</span>'
+    if gid == data["best"]:
+        return '<span class="tag tag-best">采纳（最优）</span>'
+    return '<span class="tag tag-acc">采纳</span>'
+
+
+def _pips(runs: list[dict[str, Any]], split: str, col: int) -> str:
+    out = []
+    # Passes first so the count reads at a glance; the tooltip keeps attempt order.
+    for j, r in enumerate(sorted(runs, key=lambda r: not r["pass"])):
+        cls = "ok " + split if r["pass"] else "no"
+        out.append(f'<span class="pip {cls}" style="--d:{180 + col * 160 + j * 55}ms"></span>')
+    return "".join(out)
+
+
+def render_matrix(data: dict[str, Any]) -> str:
+    gens, best = data["genOrder"], data["best"]
+    head = ['<th scope="col" class="rh"><span class="sr">案例</span></th>']
+    for gid in gens:
+        g = data["gens"][gid]
+        cls = "gh best" if gid == best else "gh"
+        head.append(f'<th scope="col" class="{cls}"><span class="gh-n">第 {g["n"]} 代</span>{_gen_tag(data, gid)}</th>')
+
+    def case_rows(split: str) -> str:
+        rows = []
+        for cid in data["caseOrder"]:
+            c = data["cases"][cid]
+            if c["split"] != split:
+                continue
+            cells = []
+            for col, gid in enumerate(gens):
+                g = data["gens"][gid]
+                cp = g["cases"][cid]
+                td_cls = ' class="best"' if gid == best else ""
+                if not cp["ran"]:
+                    cells.append(f'<td{td_cls}><span class="na">未运行</span></td>')
+                    continue
+                full = cp["passed"] == cp["attempts"]
+                aria = f'第 {g["n"]} 代，案例 {c["no"]}（{c["name"]}）：3 次运行中通过 {cp["passed"]} 次。打开逐次运行检视'
+                cells.append(
+                    f'<td{td_cls}><button type="button" class="cell" data-gen="{gid}" data-case="{cid}" aria-label="{_esc(aria)}">'
+                    f'<span class="pips">{_pips(cp["runs"], split, col)}</span>'
+                    f'<span class="cnt{" full" if full else ""}{" zero" if cp["passed"] == 0 else ""}">{cp["passed"]}/{cp["attempts"]}</span>'
+                    f"</button></td>"
+                )
+            rows.append(
+                f'<tr><th scope="row" class="rh"><div class="rh-in"><span class="c-no">{c["no"]}</span>'
+                f'<span class="c-name">{_esc(c["name"])}</span></div></th>{"".join(cells)}</tr>'
+            )
+        return "".join(rows)
+
+    def foot_row(label: str, fn) -> str:
+        tds = []
+        for gid in gens:
+            cls = ' class="best"' if gid == best else ""
+            tds.append(f"<td{cls}>{fn(data['gens'][gid])}</td>")
+        return f'<tr><th scope="row" class="rh">{label}</th>{"".join(tds)}</tr>'
+
+    def frac(s: dict[str, Any] | None) -> str:
+        return f'<span class="fig">{s["total_passed"]}/{s["total_attempts"]}</span>' if s else '<span class="na">—</span>'
+
+    n_cols = len(gens) + 1
+    return (
+        '<div class="runs-scroll"><table class="runs">'
+        f'<thead><tr>{"".join(head)}</tr></thead>'
+        f'<tbody><tr class="grp grp-train"><th colspan="{n_cols}" scope="rowgroup"><b>训练集</b>Meta-Agent 可读取其失败日志</th></tr>{case_rows("train")}</tbody>'
+        f'<tbody><tr class="grp grp-held"><th colspan="{n_cols}" scope="rowgroup"><b>盲测集</b>进化过程中不可见，仅用于检验迁移效果</th></tr>{case_rows("heldout")}</tbody>'
+        "<tfoot>"
+        + foot_row("训练集通过数", lambda g: frac(g["train"]))
+        + foot_row("盲测集通过数", lambda g: frac(g["held"]))
+        + foot_row("盲测平均单题耗时", lambda g: f'<span class="fig">{g["held"]["avg_seconds"]:.1f} 秒</span>' if g["held"] else '<span class="na">—</span>')
+        + "</tfoot></table></div>"
+    )
+
+
+def render_hero(data: dict[str, Any]) -> str:
+    G = data["gens"]
+    g0, gb = G["gen_00"], G[data["best"]]
+    peak_h = max((g for g in G.values() if g["held"]), key=lambda g: g["held"]["total_passed"])
+    n_runs = sum(g["train"]["total_attempts"] + (g["held"]["total_attempts"] if g["held"] else 0) for g in G.values())
+    total_cost = sum(g["cost"] for g in G.values())
+    rej = [g for g in G.values() if not g["accepted"]]
+    drop = 1 - gb["held"]["avg_seconds"] / g0["held"]["avg_seconds"]
+
+    lede = (
+        "实验以不含任何工具与附加规则的极简智能体为第 0 代。Meta-Agent 仅依据训练集的失败日志，"
+        "自主编写了 dsinfo.py、netdist.py 与 checkans.py 三个通用工具。"
+        f"最终保留的第 {gb['n']} 代将训练集通过数由 {g0['train']['total_passed']}/9 提升至 {gb['train']['total_passed']}/9；"
+        f"在进化过程中完全不可见的留出盲测集（以下简称盲测集）上，通过数由 {g0['held']['total_passed']}/6 提升至 {gb['held']['total_passed']}/6"
+        f"（第 {peak_h['n']} 代最高达到 {peak_h['held']['total_passed']}/6），"
+        f"平均单题耗时由 {g0['held']['avg_seconds']:.1f} 秒降至 {gb['held']['avg_seconds']:.1f} 秒，下降 {drop:.0%}。"
+    )
+
+    notes = [
+        ("训练集通过数逐代上升", f"第 {gb['n']} 代达到 {gb['train']['total_passed']}/9，为最终保留版本（图中蓝色底纹列）。"),
+        ("盲测集未出现退化", "第 1、2 代均高于基线；案例 4 的跨期偏移差异未引发“统一减去 1000”的过拟合错误。"),
+    ]
+    if rej:
+        r = rej[0]
+        notes.append(("回退候选被门禁拒收", f"第 {r['n']} 代训练集降至 {r['train']['total_passed']}/9，系统自动回滚至第 {gb['n']} 代，因此未进行盲测评估。"))
+    notes.append(("案例 2 尚未解决", "60.5 万节点步行路网案例在四代中均为 0/3，是下一阶段的工作重点。"))
+    notes_html = "".join(f"<p><b>{_esc(a)}</b>{_esc(b)}</p>" for a, b in notes)
+
+    return f"""
+<section class="hero wrap" id="result" aria-labelledby="hero-title">
+  <h1 id="hero-title">可执行工具自主进化：四代实验后，训练集与盲测集通过数均高于基线</h1>
+  <p class="hero-lede">{_esc(lede)}</p>
+  <dl class="meta">
+    <div><dt>课题</dt><dd>面向地理空间分析的大语言模型智能体递归自我改进方法研究</dd></div>
+    <div><dt>基座模型</dt><dd>Qwen4-35B-A3B，同时用作执行模型与 Meta-Agent</dd></div>
+    <div><dt>运行环境</dt><dd>bubblewrap 无网络只读沙箱，内存上限 4 GB</dd></div>
+    <div><dt>运行规模</dt><dd>共 <span class="fig">{n_runs}</span> 次运行，API 成本合计 <span class="fig">¥{total_cost:.2f}</span></dd></div>
+  </dl>
+
+  <div class="board">
+    <figure class="board-fig">
+      <figcaption class="board-cap">
+        <span class="cap-t">图 1　各案例逐代运行结果。每个圆点代表一次独立运行，每个案例在每一代运行 3 次。</span>
+        <span class="legend">
+          <span><i class="pip ok train"></i>训练集通过</span>
+          <span><i class="pip ok heldout"></i>盲测集通过</span>
+          <span><i class="pip no"></i>未通过</span>
+        </span>
+      </figcaption>
+      <div class="graticule">{render_matrix(data)}</div>
+      <p class="board-hint">鼠标悬停于单元格可查看每次运行的失败原因；点击单元格可在“逐次运行检视”中查看答案、执行轨迹与代码修改。</p>
+    </figure>
+    <aside class="board-notes" aria-labelledby="notes-title">
+      <h3 id="notes-title">主要发现</h3>
+      {notes_html}
+    </aside>
+  </div>
+</section>
+"""
+
+
+def render_why() -> str:
+    return """
+<section class="sec wrap" id="why" aria-labelledby="why-title">
+  <h2 id="why-title">方法依据：为何进化可执行工具</h2>
+  <p class="lede">以下两项证据表明，中小模型的主要瓶颈不在于提示词的长度，而在于缺少能够稳定获取关键信息的工具。</p>
+  <div class="why-grid">
+    <div>
+      <h3>Freehand：重型脚手架限制强模型，中小模型则依赖工具</h3>
+      <p>微软 Freehand 论文（arXiv:2612.02442v1）及其官方源码表明：主流重型脚手架预设了上万字的流程与二三十个工具；前沿模型改用极简 bash 环境后，平均得分提高 5.1 个百分点，成本降低 49%。然而，中小模型在同样的极简环境中得分下降 5.1–6.7 个百分点，原因是缺少合适的工具支撑。</p>
+      <figure class="dv" aria-label="相对官方重型脚手架的平均得分变化">
+        <figcaption>图 2　相对官方重型脚手架的平均得分变化（中线为官方脚手架基线）</figcaption>
+        <div class="dv-row">
+          <span class="dv-l">前沿模型（11 组基准）</span>
+          <span class="dv-track"><span class="dv-neg"></span><span class="dv-pos"><i style="width:42.5%"></i><b>+5.1 pp</b></span></span>
+        </div>
+        <div class="dv-row">
+          <span class="dv-l">中小模型（TB4 实测）</span>
+          <span class="dv-track"><span class="dv-neg"><i style="width:49.2%"></i><b>−5.9 pp</b></span><span class="dv-pos"></span></span>
+        </div>
+      </figure>
+    </div>
+    <div>
+      <h3>2×2 消融：可执行工具与核验规则须协同使用</h3>
+      <p>在遥感辐射偏移探针任务上，以 Qwen4-35B-A3B 进行 2×2 消融，每组独立运行 4 次。仅加入文本反思或仅挂载通用检查脚本时，通过数均为 2/4：手写的 grep | head 会截断 XML 中的偏移参数，检查脚本偶尔还会导致符号错误。两者结合后达到 4/4。</p>
+      <figure class="abl" aria-label="四组消融的通过次数">
+        <figcaption>图 3　遥感偏移探针通过次数（每组 4 次）</figcaption>
+        <div class="abl-row"><span class="abl-l">E0　基线（无反思、无工具）</span><span class="pips"><i class="pip ok train"></i><i class="pip ok train"></i><i class="pip no"></i><i class="pip no"></i></span><span class="fig">2/4</span></div>
+        <div class="abl-row"><span class="abl-l">E1　仅文本反思</span><span class="pips"><i class="pip ok train"></i><i class="pip ok train"></i><i class="pip no"></i><i class="pip no"></i></span><span class="fig">2/4</span></div>
+        <div class="abl-row"><span class="abl-l">E3　仅通用检查脚本</span><span class="pips"><i class="pip ok train"></i><i class="pip ok train"></i><i class="pip no"></i><i class="pip no"></i></span><span class="fig">2/4</span></div>
+        <div class="abl-row win"><span class="abl-l">E2　可执行工具 + 核验规则</span><span class="pips"><i class="pip ok train"></i><i class="pip ok train"></i><i class="pip ok train"></i><i class="pip ok train"></i></span><span class="fig">4/4</span></div>
+      </figure>
+    </div>
+  </div>
+  <div class="approach">
+    <h3>本课题的设计</h3>
+    <p>保留 Freehand 的极简底座，并沿用其三项机制：由模型自行设定命令超时、超长输出自动落盘、实时显示上下文用量与费用的状态行。在不可变的操作系统级沙箱之上，仅允许模型进化两类内容：通用的可执行 Python 工具，以及简短的核验规则。</p>
+  </div>
+</section>
+"""
+
+
+def render_cases(data: dict[str, Any]) -> str:
+    def entry(cid: str) -> str:
+        m = CASE_META[cid]
+        return f"""
+      <article class="case">
+        <h3><span class="c-no">{m["no"]}</span>{_esc(m["title"])}</h3>
+        <p>{_esc(m["meaning"])}</p>
+        <dl>
+          <div><dt>数据</dt><dd>{_esc(m["data"])}</dd></div>
+          <div class="trap"><dt>陷阱</dt><dd>{_esc(m["trap"])}</dd></div>
+        </dl>
+      </article>"""
+
+    train = "".join(entry(c) for c in data["caseOrder"] if CASE_META[c]["split"] == "train")
+    held = "".join(entry(c) for c in data["caseOrder"] if CASE_META[c]["split"] == "heldout")
+    return f"""
+<section class="sec wrap" id="cases" aria-labelledby="cases-title">
+  <h2 id="cases-title">实验案例</h2>
+  <p class="lede">本周以五个基于公开数据的真实地理空间任务，替换了上一版的奥地利公交等级查表题。数据包括 Sentinel-2、OSM、Copernicus 30 m DEM 与 WorldPop 100 m 人口栅格；评分由程序将输出与离线真值逐值比对。每个案例均包含一个典型的地理空间专业陷阱。</p>
+  <h3 class="group group-train">训练集：案例 1–3，用于进化循环</h3>
+  <div class="case-grid">{train}</div>
+  <h3 class="group group-held">盲测集：案例 4–5，进化过程中不可见</h3>
+  <div class="case-grid">{held}</div>
+</section>
+"""
+
+
+def render_evolution(data: dict[str, Any]) -> str:
+    G = data["gens"]
+    items = []
+    for gid in data["genOrder"]:
+        g = G[gid]
+        state = "base" if g["n"] == 0 else ("acc" if g["accepted"] else "rej")
+        if g["changes"]:
+            chips = "".join(
+                f'<li><span>{_esc(k)}</span>' + (f"<code>{_esc(v)}</code>" if v.endswith(".py") else f"<b>{_esc(v)}</b>") + "</li>"
+                for k, v in g["changes"]
+            )
+        else:
+            chips = '<li class="none">仅 bash，无工具与附加规则</li>'
+        ts, hs = g["train"], g["held"]
+        held_txt = f'<span class="fig">{hs["total_passed"]}/{hs["total_attempts"]}</span>' if hs else '<span class="na">未运行</span>'
+        held_sec = f'<span class="fig">{hs["avg_seconds"]:.1f} 秒</span>' if hs else '<span class="na">—</span>'
+        best_note = '<p class="kept">最终保留版本</p>' if gid == data["best"] else ""
+        items.append(
+            f"""
+    <li class="gen gen-{state}">
+      <div class="gen-rail">
+        <span class="gen-n">第 {g["n"]} 代</span>
+        {_gen_tag(data, gid)}
+        {best_note}
+      </div>
+      <div class="gen-body">
+        <h3>{_esc(g["headline"])}</h3>
+        <p>{_esc(g["body"])}</p>
+        <ul class="chips" aria-label="本代修改">{chips}</ul>
+      </div>
+      <dl class="gen-stats">
+        <div><dt>训练集</dt><dd><span class="fig">{ts["total_passed"]}/{ts["total_attempts"]}</span></dd></div>
+        <div><dt>盲测集</dt><dd>{held_txt}</dd></div>
+        <div><dt>盲测耗时</dt><dd>{held_sec}</dd></div>
+      </dl>
+    </li>"""
+        )
+
+    # Full metrics table with in-cell bars (one time scale shared by both splits).
+    max_sec = max(max(g["train"]["avg_seconds"], (g["held"] or {}).get("avg_seconds", 0)) for g in G.values())
+
+    def sec_cell(v: float | None) -> str:
+        if v is None:
+            return '<td><span class="na">—</span></td>'
+        return f'<td class="barcell"><span class="fig">{v:.1f} 秒</span><span class="bar" style="width:{v / max_sec * 100:.1f}%"></span></td>'
+
+    rows = []
+    for gid in data["genOrder"]:
+        g = G[gid]
+        ts, hs = g["train"], g["held"]
+        tr_cls = ' class="best"' if gid == data["best"] else ""
+        rows.append(
+            f"<tr{tr_cls}>"
+            f'<th scope="row">第 {g["n"]} 代</th><td>{_gen_tag(data, gid)}</td>'
+            f'<td><span class="fig">{ts["total_passed"]}/{ts["total_attempts"]}</span><span class="pct">{ts["pass_rate"]:.0%}</span></td>'
+            + (f'<td><span class="fig">{hs["total_passed"]}/{hs["total_attempts"]}</span><span class="pct">{hs["pass_rate"]:.0%}</span></td>' if hs else '<td><span class="na">未运行</span></td>')
+            + f'<td><span class="fig">{ts["avg_turns"]:.1f}</span></td>'
+            + sec_cell(ts["avg_seconds"])
+            + (f'<td><span class="fig">{hs["avg_turns"]:.1f}</span></td>' if hs else '<td><span class="na">—</span></td>')
+            + sec_cell(hs["avg_seconds"] if hs else None)
+            + f'<td><span class="fig">¥{g["cost"]:.3f}</span></td></tr>'
+        )
+
+    return f"""
+<section class="sec wrap" id="evolution" aria-labelledby="evo-title">
+  <h2 id="evo-title">四代进化过程</h2>
+  <p class="lede">Meta-Agent 与执行模型均为 Qwen4-35B-A3B。每一代中，Meta-Agent 仅读取 3 个训练案例的失败摘要，并据此提出工具与规则的修改；候选版本须依次通过三道门禁方可入库，全过程无人工干预。</p>
+
+  <ol class="gates" aria-label="候选版本入库前的三道门禁">
+    <li class="gate-end"><b>候选版本</b><span>Meta-Agent 提出工具与规则补丁</span></li>
+    <li><b><span class="gate-n">1</span>静态防泄露检查</b><span>以词边界正则屏蔽 36 个城市名、文件名、传感器名与数值常数，防止将特定题目信息写入工具</span></li>
+    <li><b><span class="gate-n">2</span>沙箱冒烟测试</b><span>在无网络、只读、内存上限 1 GB 的沙箱中试运行每个工具，退出码非零即退回重写</span></li>
+    <li><b><span class="gate-n">3</span>多样本晋级与防退化</b><span>训练案例各重复运行 3 次：总通过数须增加（或持平且平均轮数降低 15% 以上、成本不增），且任一案例减少 2 次即拒收</span></li>
+    <li class="gate-end"><b>入库或回滚</b><span>通过者成为新的父代，否则保留上一代</span></li>
+  </ol>
+
+  <ol class="gens">{"".join(items)}</ol>
+
+  <h3 class="sub">表 1　各代完整指标</h3>
+  <p class="cap">训练集每代 9 次运行（3 个案例 × 3 次），盲测集每代 6 次运行（2 个案例 × 3 次）。两列耗时条采用同一刻度。</p>
+  <div class="table-scroll">
+    <table class="metrics">
+      <thead>
+        <tr><th scope="col">代</th><th scope="col">门禁结论</th><th scope="col">训练集通过</th><th scope="col">盲测集通过</th><th scope="col">训练集<br/>平均轮数</th><th scope="col">训练集<br/>平均单题耗时</th><th scope="col">盲测集<br/>平均轮数</th><th scope="col">盲测集<br/>平均单题耗时</th><th scope="col">本代<br/>API 成本</th></tr>
+      </thead>
+      <tbody>{"".join(rows)}</tbody>
+    </table>
+  </div>
+</section>
+"""
+
+
+def render_inspector() -> str:
+    return """
+<section class="sec wrap" id="inspect" aria-labelledby="insp-title">
+  <h2 id="insp-title" tabindex="-1">逐次运行检视</h2>
+  <p class="lede">选择进化代数与案例后，可与第 0 代基线对照查看：每次运行输出的数值是否落在容差范围内、模型实际执行的命令、模型的最终说明，以及该代对工具与规则所做的修改。</p>
+
+  <div class="controls">
+    <div class="ctl"><span class="ctl-l" id="ctl-gen-l">进化代数</span><div class="seg" id="ctl-gen" role="group" aria-labelledby="ctl-gen-l"></div></div>
+    <div class="ctl"><span class="ctl-l" id="ctl-case-l">案例</span><div class="seg" id="ctl-case" role="group" aria-labelledby="ctl-case-l"></div></div>
+  </div>
+
+  <div class="insp" id="insp" aria-live="polite">
+    <header class="insp-head" id="insp-head"></header>
+    <div class="cols" id="insp-runs"></div>
+    <h3 class="sub">输出数值与离线真值对比</h3>
+    <p class="cap" id="insp-tol"></p>
+    <div class="table-scroll"><table class="answers" id="insp-answers"></table></div>
+    <h3 class="sub">执行轨迹</h3>
+    <div class="cols" id="insp-traces"></div>
+    <h3 class="sub">模型最终说明</h3>
+    <div class="cols" id="insp-replies"></div>
+  </div>
+
+  <div class="code-block">
+    <h3 class="sub" id="code-title"></h3>
+    <div class="tabs" id="code-tabs" role="tablist" aria-label="选择查看的文件"></div>
+    <pre class="code" id="code-box" role="tabpanel" tabindex="0"></pre>
+  </div>
+</section>
+"""
+
+
+def render_ask() -> str:
+    qa = [
+        (
+            "如何确认改进由模型自主完成，而非人工提供答案？",
+            "第 0 代不含任何工具与附加规则。Meta-Agent 仅读取 3 个训练案例的简短失败摘要；静态门禁以词边界正则屏蔽 36 个城市名、文件名、传感器名与数值常数，并在实验中拦截了第 2 代初稿中夹带的字段名。所有工具均由模型自行编写，并须通过沙箱冒烟测试。",
+        ),
+        (
+            "进化后的智能体为何更准确且更快？",
+            "第 0 代每题需要十余轮零散的探索命令，且常遗漏 XML 偏移或忽略投影转换。进化得到的 dsinfo.py 在第一步即以约 0.9 秒列出栅格统计、XML 定标参数与坐标系警告；checkans.py 在提交前强制校验键集与空值。易错的手工试探由此被确定性的工具调用所取代。",
+        ),
+        (
+            "未参与训练的案例为何没有退化？",
+            "盲测案例 4 刻意混合了零偏移的 2021 年影像与 −1000 偏移的 2025 年影像，进化后的工具从未出现“统一减去 1000”的过拟合错误。此外，防退化门禁提供了第二层保护：第 3 代训练集由 6/9 降至 5/9，随即被拒收。",
+        ),
+        (
+            "目前尚未解决的问题是什么？",
+            "案例 2（60.5 万节点的真实步行路网）在四代中均未通过。第 1 代的最佳结果为 18/23 个行政区达标，最大偏差仅 1.4 个百分点；但第 1 代 netdist.py 使用 unary_union 对全网做平面合并（既高内存又会错连立交桥），第 2、3 代改写后仍未同时处理好大规模多源最短路效率、水域扣除与面积占比计算。",
+        ),
+    ]
+    qa_html = "".join(f'<div class="qa"><h3>{_esc(q)}</h3><p>{_esc(a)}</p></div>' for q, a in qa)
+    return f"""
+<section class="sec wrap" id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title">答疑与请教</h2>
+  <div class="qa-grid">{qa_html}</div>
+  <div class="ask">
+    <h3>请张老师指导的两个问题</h3>
+    <ol>
+      <li><b>案例设计与展示形式。</b>本周采用的五个真实场景（公园绿地、地铁 15 分钟步行圈、暴雨低洼、跨年遥感变化、绿地人口公平），以及将汇报内容与逐代代码、输出对比整合在同一页面的展示方式，是否符合毕业设计实验与答辩的要求？</li>
+      <li><b>12 月 21 日托福考试结束后的工作重点。</b>一是在进化循环中引入工具级的小样本基准反馈，引导 Meta-Agent 将路网工具由高内存的平面合并改为基于共享顶点的稀疏图最短路径，以解决 60 万节点路网案例；二是补充第二个城市的跨城盲测集，并将小模型进化出的工具迁移至强模型，测量成本与耗时的降低幅度。上述安排是否合适？</li>
+    </ol>
+  </div>
+</section>
+"""
+
+
+# ---------------------------------------------------------------------------
+# Stylesheet and script (plain strings: no f-string brace escaping)
+# ---------------------------------------------------------------------------
+
+CSS = r"""
+:root {
+  --paper: #FFFFFF;
+  --ink: #15202B;
+  --muted: #4E5B66;
+  --faint: #76838E;
+  --rule: #DCE3E8;
+  --grid: #EBF0F3;
+  --tint: #F4F7F9;
+  --lake: #1D5C8F;
+  --lake-wash: #EAF2F9;
+  --moss: #3B7737;
+  --moss-wash: #EDF5EB;
+  --signal: #B3322A;
+  --signal-wash: #FBEDEB;
+  --serif: "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", serif;
+  --sans: "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --fig: "Inter", "Segoe UI", var(--sans);
+  --mono: "JetBrains Mono", "JetBrains Maple Mono", "Noto Sans Mono CJK SC", ui-monospace, monospace;
+  --fs-body: 17px;
+  --fs-small: 15px;
+  --fs-code: 14px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--fs-body);
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.wrap { max-width: 1260px; margin: 0 auto; padding: 0 40px; }
+.fig { font-family: var(--fig); font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.na { color: var(--faint); font-size: var(--fs-small); }
+a { color: var(--lake); }
+:focus-visible { outline: 2px solid var(--lake); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { color: var(--ink); }
+h1, h2 { font-family: var(--serif); font-weight: 700; }
+h3 { font-weight: 700; }
+p { margin: 0 0 1em; }
+
+/* ---------- top bar ---------- */
+.topbar { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+.topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 60px; }
+.brand { font-weight: 700; font-size: 17px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.brand .fig { font-weight: 600; margin-right: 8px; }
+.topnav { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.topnav a { padding: 6px 12px; font-size: 16px; color: var(--muted); text-decoration: none; border-radius: 6px; white-space: nowrap; }
+.topnav a:hover { color: var(--ink); background: var(--tint); }
+.topnav a[aria-current="true"] { color: var(--ink); background: var(--lake-wash); }
+
+/* ---------- hero ---------- */
+.hero { padding-top: 64px; }
+.hero h1 { margin: 0; max-width: 20em; font-size: clamp(2rem, 3.2vw, 2.75rem); line-height: 1.4; letter-spacing: 0.01em; }
+.hero-lede { margin: 24px 0 0; max-width: 44em; font-size: 18px; line-height: 1.85; color: var(--muted); }
+.meta { display: grid; grid-template-columns: 1.6fr 1.3fr 1.3fr 1.1fr; gap: 0 36px; margin: 36px 0 0; padding: 18px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.meta dt { font-size: var(--fs-small); color: var(--faint); }
+.meta dd { margin: 2px 0 0; font-size: 16px; line-height: 1.65; }
+
+.board { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; margin-top: 44px; align-items: start; }
+.board-fig { margin: 0; min-width: 0; }
+.board-notes { min-width: 0; }
+.board-cap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 28px; margin-bottom: 14px; }
+.cap-t { font-size: 16px; color: var(--ink); }
+.legend { display: inline-flex; flex-wrap: wrap; gap: 4px 18px; font-size: var(--fs-small); color: var(--muted); }
+.legend > span { display: inline-flex; align-items: center; gap: 7px; }
+.graticule {
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 14px 20px 10px;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+.board-hint { margin: 12px 0 0; font-size: var(--fs-small); color: var(--muted); }
+.board-notes h3 { margin: 0 0 8px; font-size: 18px; }
+.board-notes p { margin: 0 0 16px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 16px; line-height: 1.75; color: var(--muted); }
+.board-notes b { display: block; color: var(--ink); font-size: 17px; }
+
+/* run matrix */
+.runs-scroll { overflow-x: auto; }
+.runs { width: 100%; min-width: 680px; border-collapse: separate; border-spacing: 0; }
+.runs th, .runs td { padding: 5px 6px; text-align: center; vertical-align: middle; }
+.runs .rh { text-align: left; font-weight: 400; padding-left: 0; }
+.runs thead th { padding-bottom: 12px; }
+.gh-n { display: block; font-family: var(--serif); font-size: 19px; font-weight: 700; margin-bottom: 4px; }
+.runs .best { background: rgba(29, 92, 143, 0.07); }
+.runs thead .best { border-radius: 6px 6px 0 0; }
+.runs tfoot tr:last-child .best { border-radius: 0 0 6px 6px; }
+.grp th { text-align: left; padding: 16px 0 6px; font-size: var(--fs-small); font-weight: 400; color: var(--muted); }
+.grp b { margin-right: 12px; font-size: 16px; }
+.grp-train b { color: var(--lake); }
+.grp-held b { color: var(--moss); }
+.c-no { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 12px; border-radius: 50%; border: 1px solid var(--rule); background: var(--paper); font-family: var(--fig); font-size: var(--fs-small); color: var(--muted); flex: none; }
+.rh-in { display: flex; align-items: center; }
+.c-name { font-weight: 700; font-size: 17px; white-space: nowrap; }
+.cell {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border: 1px solid transparent; border-radius: 8px;
+  background: var(--paper); cursor: pointer; font: inherit; color: inherit;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.cell:hover { border-color: var(--lake); }
+.linked .cell[aria-current="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.pips { display: inline-flex; gap: 6px; }
+.pip { display: inline-block; width: 15px; height: 15px; border-radius: 50%; flex: none; }
+.pip.ok.train { background: var(--lake); }
+.pip.ok.heldout { background: var(--moss); }
+.pip.no { box-shadow: inset 0 0 0 2px var(--signal); background: var(--paper); }
+.cell .pip { animation: pip-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+@keyframes pip-in { from { transform: scale(0.2); opacity: 0; } }
+.cnt { font-family: var(--fig); font-size: 16px; color: var(--muted); min-width: 2.2em; text-align: left; }
+.cnt.full { color: var(--ink); font-weight: 600; }
+.cnt.zero { color: var(--signal); }
+.runs tfoot th, .runs tfoot td { padding-top: 7px; padding-bottom: 7px; font-size: 16px; }
+.runs tfoot tr:first-child th, .runs tfoot tr:first-child td { border-top: 1px solid var(--rule); padding-top: 14px; }
+.runs tfoot th { color: var(--muted); }
+.runs tfoot .fig { font-size: 18px; }
+
+.tag { display: inline-block; padding: 0 10px; border-radius: 999px; font-size: var(--fs-small); line-height: 26px; white-space: nowrap; background: var(--tint); color: var(--muted); font-weight: 400; font-family: var(--sans); }
+.tag-acc { background: var(--moss-wash); color: var(--moss); }
+.tag-best { background: var(--lake); color: #FFFFFF; }
+.tag-rej { background: var(--signal-wash); color: var(--signal); }
+
+/* tooltip */
+.tip { position: fixed; z-index: 50; width: 360px; padding: 14px 16px; border-radius: 8px; background: var(--ink); color: #F1F5F8; font-size: var(--fs-small); line-height: 1.65; pointer-events: none; opacity: 0; transition: opacity 120ms ease; box-shadow: 0 8px 24px rgba(21, 32, 43, 0.18); }
+.tip.on { opacity: 1; }
+.tip h4 { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: #FFFFFF; }
+.tip ul { margin: 0; padding: 0; list-style: none; }
+.tip li { display: grid; grid-template-columns: 16px 36px 1fr; gap: 8px; align-items: center; }
+.tip .pip { width: 12px; height: 12px; }
+.tip .pip.no { box-shadow: inset 0 0 0 2px #F08A82; background: transparent; }
+.tip .pip.ok.train { background: #7FB3DF; }
+.tip .pip.ok.heldout { background: #8BC584; }
+.tip .fig { color: #C3CFD8; }
+
+/* ---------- sections ---------- */
+.sec { padding-top: 104px; }
+.sec h2 { margin: 0 0 12px; font-size: 30px; line-height: 1.4; }
+.lede { max-width: 44em; color: var(--muted); font-size: 17.5px; margin-bottom: 36px; }
+.sec h3 { font-size: 19px; line-height: 1.5; margin: 0 0 10px; }
+.sub { margin: 44px 0 12px !important; }
+.cap { font-size: var(--fs-small); color: var(--muted); margin: -4px 0 14px; max-width: 60em; }
+.table-scroll { overflow-x: auto; }
+
+/* why */
+.why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+.why-grid p { max-width: 36em; }
+.dv, .abl { margin: 22px 0 0; padding: 20px 22px; background: var(--tint); border-radius: 8px; }
+.dv figcaption, .abl figcaption { font-size: var(--fs-small); color: var(--muted); margin-bottom: 16px; }
+.dv-row { display: grid; grid-template-columns: 190px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+.dv-row:last-child { margin-bottom: 0; }
+.dv-l { font-size: 16px; font-weight: 700; line-height: 1.4; }
+.dv-track { display: grid; grid-template-columns: 1fr 1fr; height: 34px; }
+.dv-neg, .dv-pos { position: relative; display: flex; align-items: center; }
+.dv-neg { justify-content: flex-end; border-right: 2px solid var(--ink); }
+.dv-neg i, .dv-pos i { display: block; height: 24px; }
+.dv-neg i { background: var(--signal); border-radius: 3px 0 0 3px; }
+.dv-pos i { background: var(--lake); border-radius: 0 3px 3px 0; }
+.dv-neg b, .dv-pos b { position: absolute; font-family: var(--fig); font-size: 17px; white-space: nowrap; }
+.dv-pos b { left: calc(42.5% + 10px); color: var(--lake); }
+.dv-neg b { right: calc(49.2% + 10px); color: var(--signal); }
+.abl-row { display: grid; grid-template-columns: 1fr auto 44px; gap: 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 16px; }
+.abl-row:first-of-type { border-top: 0; }
+.abl-row .fig { text-align: right; color: var(--muted); font-size: 17px; }
+.abl-row .pip { width: 15px; height: 15px; }
+.abl-row.win .abl-l, .abl-row.win .fig { font-weight: 700; color: var(--lake); }
+.approach { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--rule); }
+.approach p { max-width: 46em; }
+
+/* cases */
+.group { margin: 32px 0 6px !important; font-size: 17px !important; }
+.group-train { color: var(--lake); }
+.group-held { color: var(--moss); }
+.case-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 44px; }
+.case { padding: 20px 0 8px; border-top: 2px solid var(--ink); }
+.case h3 { display: flex; align-items: flex-start; }
+.case h3 .c-no { margin-top: 1px; }
+.case p { font-size: 16.5px; }
+.case dl { margin: 0; font-size: 16px; line-height: 1.75; }
+.case dl div { display: grid; grid-template-columns: 40px 1fr; gap: 8px; margin-bottom: 12px; }
+.case dt { color: var(--faint); }
+.case dd { margin: 0; color: var(--muted); }
+.case .trap dt { color: var(--signal); font-weight: 700; }
+.case .trap dd { color: var(--ink); }
+
+/* gates */
+.gates { list-style: none; margin: 0 0 52px; padding: 0; display: grid; grid-template-columns: 0.85fr 1fr 1fr 1.25fr 0.95fr; }
+.gates li { position: relative; padding: 16px 24px 16px 18px; border-top: 2px solid var(--ink); font-size: var(--fs-small); line-height: 1.7; color: var(--muted); }
+.gates li + li::before { content: ""; position: absolute; top: -7px; left: -6px; width: 10px; height: 10px; border-top: 2px solid var(--ink); border-right: 2px solid var(--ink); transform: rotate(45deg); background: var(--paper); }
+.gates b { display: block; margin-bottom: 6px; font-size: 17px; color: var(--ink); }
+.gates .gate-end { border-top-style: dashed; border-top-color: var(--faint); }
+.gate-n { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: var(--ink); color: #FFFFFF; font-family: var(--fig); font-size: var(--fs-small); vertical-align: 1px; }
+
+/* generation timeline */
+.gens { list-style: none; margin: 0; padding: 0; }
+.gen { position: relative; display: grid; grid-template-columns: 160px minmax(0, 1fr) 210px; gap: 36px; padding: 28px 16px 28px 0; border-top: 1px solid var(--rule); }
+.gen:last-child { border-bottom: 1px solid var(--rule); }
+.gen-rail { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.gen-n { font-family: var(--serif); font-size: 28px; line-height: 1.1; font-weight: 700; }
+.kept { margin: 0; font-size: var(--fs-small); color: var(--lake); }
+.gen-rej .gen-n { color: var(--signal); }
+.gen-body h3 { font-size: 20px !important; }
+.gen-body p { max-width: 42em; color: var(--muted); font-size: 16.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.chips li { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 3px 10px; border: 1px solid var(--rule); border-radius: 6px; font-size: var(--fs-small); color: var(--muted); }
+.chips code { font-family: var(--mono); font-size: var(--fs-small); color: var(--ink); }
+.chips b { font-weight: 400; color: var(--ink); }
+.chips .none { border-style: dashed; }
+.gen-stats { margin: 0; display: grid; gap: 10px; align-content: start; }
+.gen-stats div { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dotted var(--rule); padding-bottom: 6px; }
+.gen-stats dt { font-size: var(--fs-small); color: var(--muted); }
+.gen-stats dd { margin: 0; }
+.gen-stats .fig { font-size: 20px; }
+.gen:has(.tag-best) { background: linear-gradient(90deg, var(--lake-wash), rgba(234, 242, 249, 0) 70%); }
+
+/* metrics */
+.metrics { width: 100%; border-collapse: collapse; font-size: 16px; min-width: 960px; }
+.metrics th, .metrics td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; vertical-align: middle; }
+.metrics thead th { font-weight: 400; color: var(--muted); font-size: var(--fs-small); line-height: 1.45; border-bottom: 2px solid var(--ink); vertical-align: bottom; }
+.metrics tbody th { font-family: var(--serif); font-weight: 700; font-size: 17px; }
+.metrics .pct { margin-left: 8px; color: var(--muted); font-size: var(--fs-small); font-family: var(--fig); }
+.metrics tr.best { background: var(--lake-wash); }
+.metrics .fig { font-size: 17px; }
+.barcell { min-width: 170px; }
+.barcell .bar { display: block; height: 6px; margin-top: 4px; background: var(--faint); border-radius: 3px; opacity: 0.5; }
+
+/* inspector */
+.controls { display: flex; flex-wrap: wrap; gap: 16px 40px; margin-bottom: 32px; }
+.ctl { display: flex; align-items: center; gap: 14px; }
+.ctl-l { font-size: 16px; color: var(--muted); white-space: nowrap; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 8px; padding: 3px; gap: 2px; background: var(--paper); }
+.seg button { appearance: none; border: 0; background: transparent; padding: 7px 14px; border-radius: 6px; font: inherit; font-size: 16px; color: var(--muted); cursor: pointer; display: inline-flex; align-items: baseline; gap: 8px; }
+.seg button small { font-size: var(--fs-small); color: var(--faint); }
+.seg button small.rej { color: var(--signal); }
+.seg button:hover { color: var(--ink); background: var(--tint); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; }
+.seg button[aria-pressed="true"] small { color: #C9D3DB; }
+
+.insp-head { padding: 22px 0 6px; border-top: 2px solid var(--ink); }
+.insp-head h3 { font-size: 23px !important; font-family: var(--serif); display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.insp-head p { max-width: 52em; font-size: 17px; color: var(--muted); margin-bottom: 8px; }
+.insp-head .trap-line b { color: var(--signal); margin-right: 8px; }
+.split-tag { font-family: var(--sans); font-size: var(--fs-small); font-weight: 400; padding: 0 10px; border-radius: 999px; line-height: 26px; }
+.split-tag.train { background: var(--lake-wash); color: var(--lake); }
+.split-tag.heldout { background: var(--moss-wash); color: var(--moss); }
+
+.cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 36px; }
+.run-col { padding-top: 20px; }
+.run-col h4 { margin: 0 0 12px; font-size: 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.run-col h4 .role { font-weight: 400; font-size: 16px; color: var(--muted); }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.picker button { appearance: none; display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px 7px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); font: inherit; font-size: var(--fs-small); color: var(--muted); cursor: pointer; text-align: left; }
+.picker button .fig { color: var(--ink); font-size: 16px; }
+.picker button:hover { border-color: var(--lake); }
+.picker button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
+.run-stats { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0; font-size: var(--fs-small); color: var(--muted); }
+.run-stats div { display: flex; gap: 8px; align-items: baseline; }
+.run-stats dd { margin: 0; color: var(--ink); font-size: 16px; }
+.run-stats .fig { font-size: 17px; }
+.empty { padding: 18px; border: 1px dashed var(--rule); border-radius: 8px; color: var(--muted); font-size: 16px; margin: 0; }
+
+.answers { width: 100%; border-collapse: collapse; font-size: 16px; min-width: 600px; }
+.answers th, .answers td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
+.answers thead th { font-weight: 400; font-size: var(--fs-small); color: var(--muted); border-bottom: 2px solid var(--ink); }
+.answers tbody th { font-weight: 400; }
+.answers .truth { background: var(--tint); }
+.v { display: flex; gap: 10px; align-items: baseline; white-space: nowrap; }
+.v .fl { color: var(--muted); font-size: var(--fs-small); min-width: 4.5em; }
+.v .num { font-family: var(--fig); font-size: 17px; font-variant-numeric: tabular-nums; }
+.v .mk { font-size: 16px; font-weight: 700; }
+.v.ok .mk { color: var(--moss); }
+.v.no .num, .v.no .mk { color: var(--signal); }
+
+.trace-cap { font-size: var(--fs-small); color: var(--muted); margin: 0 0 10px; }
+.steps { list-style: none; margin: 0; padding: 0; max-height: 480px; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; }
+.steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+.steps li:last-child { border-bottom: 0; }
+.steps .st-n { font-family: var(--fig); color: var(--muted); font-size: var(--fs-small); padding-top: 1px; }
+.steps .st-meta { display: block; font-size: var(--fs-small); color: var(--muted); }
+.steps .st-meta .rc { color: var(--signal); font-weight: 700; margin-left: 10px; }
+.steps code, .steps summary { font-family: var(--mono); font-size: var(--fs-code); line-height: 1.65; color: var(--ink); word-break: break-all; }
+.steps details summary { cursor: pointer; }
+.steps details pre { margin: 8px 0 0; padding: 10px 12px; background: var(--tint); border-radius: 6px; font-family: var(--mono); font-size: var(--fs-code); line-height: 1.6; white-space: pre-wrap; word-break: break-all; max-height: 320px; overflow: auto; }
+.steps .more { display: block; color: var(--muted); font-size: var(--fs-small); grid-column: 1 / -1; }
+.reply { margin: 0; padding: 16px 18px; border-left: 3px solid var(--rule); background: var(--tint); border-radius: 0 8px 8px 0; font-size: 16px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; max-height: 380px; overflow: auto; color: var(--ink); }
+
+.code-block { margin-top: 60px; padding-top: 4px; border-top: 2px solid var(--ink); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px 24px; border-bottom: 1px solid var(--rule); }
+.tabs button { appearance: none; border: 0; background: transparent; padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; font: inherit; font-size: 16px; color: var(--muted); cursor: pointer; }
+.tabs button code { font-family: var(--mono); font-size: var(--fs-small); }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 700; }
+.code { margin: 0; padding: 16px 0; max-height: 600px; overflow: auto; font-family: var(--mono); font-size: var(--fs-code); line-height: 1.65; background: #FAFBFC; border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 8px 8px; }
+.code .ln { display: block; padding: 0 18px; white-space: pre-wrap; word-break: break-word; min-height: 1.65em; }
+.code .add { background: #E9F4E6; color: #24561F; }
+.code .del { background: #FBEAE8; color: #8E241E; }
+.code .hunk { color: var(--lake); background: var(--lake-wash); margin-top: 6px; }
+.code .file { color: var(--ink); font-weight: 700; background: var(--tint); margin-top: 12px; }
+.code .msg { color: var(--muted); font-family: var(--sans); font-size: 16px; }
+
+/* ask */
+.qa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 64px; }
+.qa { padding-top: 18px; border-top: 1px solid var(--rule); }
+.qa p { font-size: 16.5px; color: var(--muted); max-width: 36em; }
+.ask { margin-top: 44px; padding: 30px 36px; border-radius: 10px; background: var(--lake-wash); }
+.ask h3 { font-family: var(--serif); font-size: 22px !important; margin-bottom: 14px !important; }
+.ask ol { margin: 0; padding-left: 1.4em; max-width: 52em; }
+.ask li { margin-bottom: 14px; padding-left: 4px; }
+.ask li:last-child { margin-bottom: 0; }
+
+.foot { margin-top: 104px; padding: 26px 0 52px; border-top: 1px solid var(--rule); font-size: var(--fs-small); color: var(--muted); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .board { grid-template-columns: 1fr; gap: 20px; }
+  .board-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; }
+  .board-notes h3 { grid-column: 1 / -1; }
+  .case-grid { grid-template-columns: 1fr 1fr; }
+  .gates { grid-template-columns: 1fr 1fr 1fr; row-gap: 18px; }
+  .gates .gate-end { display: none; }
+  .gen { grid-template-columns: 130px minmax(0, 1fr); }
+  .gen-stats { grid-column: 2; grid-template-columns: repeat(3, auto); justify-content: start; gap: 28px; }
+  .gen-stats div { border: 0; gap: 10px; }
+  .meta { grid-template-columns: 1fr 1fr; gap: 14px 28px; }
+}
+@media (max-width: 760px) {
+  .wrap { padding: 0 20px; }
+  .topbar .wrap { height: auto; padding-top: 8px; padding-bottom: 8px; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .hero { padding-top: 40px; }
+  .board-notes, .why-grid, .qa-grid, .case-grid { grid-template-columns: 1fr; }
+  .why-grid { gap: 44px; }
+  .dv { padding: 16px 14px; }
+  .dv-row { grid-template-columns: 104px 1fr; gap: 8px; }
+  .gates { grid-template-columns: 1fr; }
+  .gates li + li::before { display: none; }
+  .gen { grid-template-columns: 1fr; gap: 12px; padding-right: 0; }
+  .gen-rail { flex-direction: row; align-items: center; }
+  .gen-stats { grid-column: 1; grid-template-columns: repeat(3, auto); }
+  .cols { grid-template-columns: 1fr !important; }
+  .ctl { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .answers { min-width: 0; }
+  .answers th, .answers td { padding: 10px 6px; }
+  .sec { padding-top: 76px; }
+  .ask { padding: 24px 20px; }
+  .graticule { padding: 8px 8px 4px; }
+  .runs { min-width: 0; }
+  .runs th, .runs td { padding: 3px 2px; }
+  .runs .rh { width: 1%; white-space: nowrap; padding-right: 6px; }
+  .rh-in .c-no { width: 22px; height: 22px; margin-right: 6px; }
+  .c-name { font-size: 15px; }
+  .gh-n { font-size: 15px; }
+  .runs .tag { padding: 0 6px; line-height: 22px; white-space: normal; }
+  .cell { padding: 6px 5px; gap: 0; }
+  .cell .cnt { display: none; }
+  .pips { gap: 3px; }
+  .cell .pip { width: 11px; height: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media print {
+  .topbar, .controls, .board-hint { display: none; }
+  .sec { padding-top: 48px; }
+  .steps, .reply, .code { max-height: none; }
+}
+"""
+
+JS = r"""
+const D = __DATA__;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const S = { gen: D.best, cas: D.caseOrder[0], att: {}, file: "diff" };
+const genName = (g) => `第 ${D.gens[g].n} 代`;
+const split = (c) => D.cases[c].split;
+const pip = (r, sp) => `<i class="pip ${r.pass ? "ok " + sp : "no"}"></i>`;
+
+function attIndex(g, c) {
+  const k = g + "|" + c;
+  if (k in S.att) return S.att[k];
+  const cp = D.gens[g].cases[c];
+  return cp && cp.ran ? cp.def : -1;
+}
+
+function genTag(g) {
+  const G = D.gens[g];
+  if (G.n === 0) return "基线";
+  if (!G.accepted) return "拒收";
+  return g === D.best ? "最优" : "采纳";
+}
+
+function genRole(g) {
+  const G = D.gens[g];
+  if (G.n === 0) return "基线";
+  if (!G.accepted) return "被拒收的候选版本";
+  return g === D.best ? "最终保留版本" : "已采纳";
+}
+
+/* ---------- controls ---------- */
+function renderControls() {
+  $("#ctl-gen").innerHTML = D.genOrder.map((g) =>
+    `<button type="button" data-gen="${g}" aria-pressed="${g === S.gen}">${genName(g)}<small class="${D.gens[g].accepted ? "" : "rej"}">${genTag(g)}</small></button>`
+  ).join("");
+  $("#ctl-case").innerHTML = D.caseOrder.map((c) => {
+    const C = D.cases[c];
+    return `<button type="button" data-case="${c}" aria-pressed="${c === S.cas}">${C.no}　${esc(C.name)}<small>${C.split === "train" ? "训练集" : "盲测集"}</small></button>`;
+  }).join("");
+}
+
+/* ---------- inspector ---------- */
+function shownGens() {
+  return S.gen === D.genOrder[0] ? [S.gen] : [D.genOrder[0], S.gen];
+}
+
+function renderHead() {
+  const C = D.cases[S.cas];
+  $("#insp-head").innerHTML =
+    `<h3>案例 ${C.no}　${esc(C.title)}<span class="split-tag ${C.split}">${C.split === "train" ? "训练集" : "盲测集"}</span></h3>` +
+    `<p>${esc(C.meaning)}</p><p class="trap-line"><b>陷阱</b>${esc(C.trap)}</p>`;
+}
+
+function renderRuns() {
+  const gens = shownGens();
+  const box = $("#insp-runs");
+  box.style.setProperty("--n", gens.length);
+  box.innerHTML = gens.map((g) => {
+    const cp = D.gens[g].cases[S.cas];
+    if (!cp.ran) {
+      return `<div class="run-col"><h4>${genName(g)}<span class="role">${genRole(g)}</span></h4>` +
+        `<p class="empty">该代被防退化门禁拒收，未在盲测集上运行。</p></div>`;
+    }
+    const ai = attIndex(g, S.cas);
+    const r = cp.runs[ai];
+    const picker = cp.runs.map((x, i) =>
+      `<button type="button" data-pick="${g}|${i}" aria-pressed="${i === ai}">${pip(x, split(S.cas))}<span><span class="fig">${x.id}</span>　${esc(x.label_cn)}</span></button>`
+    ).join("");
+    const stats = [
+      ["命中", r.n != null ? `<span class="fig">${r.n_ok}/${r.n}</span> 个值` : "未生成答案"],
+      ["交互轮数", `<span class="fig">${r.turns ?? "—"}</span>`],
+      ["耗时", `<span class="fig">${r.seconds ?? "—"}</span> 秒`],
+      ["成本", `<span class="fig">¥${r.cost != null ? r.cost.toFixed(4) : "—"}</span>`],
+      ["结束方式", esc(r.term || "—")],
+    ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+    return `<div class="run-col"><h4>${genName(g)}<span class="role">${genRole(g)}，3 次中通过 ${cp.passed} 次</span></h4>` +
+      `<div class="picker" role="group" aria-label="${genName(g)}的 3 次运行">${picker}</div><dl class="run-stats">${stats}</dl></div>`;
+  }).join("");
+}
+
+function valueCell(lines, withMark) {
+  return lines.map((l) => {
+    const cls = withMark ? (l.ok ? "ok" : "no") : "";
+    const mk = withMark ? `<span class="mk" aria-label="${l.ok ? "在容差内" : "超出容差"}">${l.ok ? "✓" : "✗"}</span>` : "";
+    return `<div class="v ${cls}">${l.f ? `<span class="fl">${esc(l.f)}</span>` : ""}<span class="num">${esc(l.t)}</span>${mk}</div>`;
+  }).join("");
+}
+
+function renderAnswers() {
+  const C = D.cases[S.cas];
+  const gens = shownGens().filter((g) => D.gens[g].cases[S.cas].ran);
+  const head = `<thead><tr><th scope="col">空间单元</th><th scope="col" class="truth">离线真值</th>` +
+    gens.map((g) => {
+      const r = D.gens[g].cases[S.cas].runs[attIndex(g, S.cas)];
+      return `<th scope="col">${genName(g)}　<span class="fig">${r.id}</span></th>`;
+    }).join("") + `</tr></thead>`;
+  const body = C.samples.map((s, i) => {
+    const cells = gens.map((g) => {
+      const r = D.gens[g].cases[S.cas].runs[attIndex(g, S.cas)];
+      if (!r.samples) return `<td><span class="na">未生成答案</span></td>`;
+      return `<td>${valueCell(r.samples[i], true)}</td>`;
+    }).join("");
+    return `<tr><th scope="row">${esc(s.label)}</th><td class="truth">${valueCell(s.truth, false)}</td>${cells}</tr>`;
+  }).join("");
+  $("#insp-answers").innerHTML = head + `<tbody>${body}</tbody>`;
+  $("#insp-tol").textContent = `判定标准：${C.tol}。表中列出 4 个代表性单元；全部 ${C.n_units.toLocaleString("en-US")} 个单元的命中数见上方“命中”一项。`;
+}
+
+function renderTraces() {
+  const gens = shownGens();
+  const tb = $("#insp-traces");
+  const rb = $("#insp-replies");
+  tb.style.setProperty("--n", gens.length);
+  rb.style.setProperty("--n", gens.length);
+  tb.innerHTML = gens.map((g) => {
+    const cp = D.gens[g].cases[S.cas];
+    if (!cp.ran) return `<div><p class="empty">无运行记录。</p></div>`;
+    const r = cp.runs[attIndex(g, S.cas)];
+    const items = r.steps.map((s) => {
+      const rc = s.rc && s.rc !== 0 ? `<span class="rc">退出码 ${s.rc}</span>` : "";
+      const meta = `<span class="st-meta">${s.sec != null ? s.sec + " 秒" : ""}${rc}</span>`;
+      const cmd = s.full
+        ? `<details><summary>${esc(s.head)}</summary><pre>${esc(s.full)}</pre></details>`
+        : `<code>${esc(s.head)}</code>`;
+      return `<li><span class="st-n">${String(s.s).padStart(2, "0")}</span><div>${meta}${cmd}</div></li>`;
+    }).join("");
+    const more = r.more ? `<li><span class="more">其后另有 ${r.more} 步，未列出。</span></li>` : "";
+    const empty = r.steps.length ? "" : `<li><span class="more">无命令记录。</span></li>`;
+    return `<div><p class="trace-cap">${genName(g)}　${r.id}，共 ${r.steps.length + r.more} 步。点击多行命令可展开全文。</p><ol class="steps">${items}${more}${empty}</ol></div>`;
+  }).join("");
+  rb.innerHTML = gens.map((g) => {
+    const cp = D.gens[g].cases[S.cas];
+    if (!cp.ran) return `<div></div>`;
+    const r = cp.runs[attIndex(g, S.cas)];
+    return `<div><p class="trace-cap">${genName(g)}　${r.id}</p><blockquote class="reply">${esc(r.reply || "（未留下说明）")}</blockquote></div>`;
+  }).join("");
+}
+
+/* ---------- code viewer ---------- */
+function formatDiff(txt) {
+  return txt.split("\n").map((line) => {
+    let cls = "";
+    if (/^(\+\+\+|---) \S+\/\S+$/.test(line)) cls = "file";
+    else if (line.startsWith("@@")) cls = "hunk";
+    else if (line.startsWith("+")) cls = "add";
+    else if (line.startsWith("-")) cls = "del";
+    return `<span class="ln ${cls}">${esc(line)}</span>`;
+  }).join("");
+}
+
+function renderCode() {
+  const G = D.gens[S.gen];
+  const parent = G.parent_n != null ? `第 ${G.parent_n} 代` : "";
+  $("#code-title").textContent = `${genName(S.gen)}的工具与规则` + (G.accepted ? "" : "（被拒收的候选版本）");
+  const tabs = [{ id: "diff", label: parent ? `相对${parent}的修改` : "修改" }, { id: "rules", label: "核验规则" }];
+  Object.keys(G.tools).forEach((t) => tabs.push({ id: "tool:" + t, label: `<code>${esc(t)}</code>` }));
+  if (!tabs.some((t) => t.id === S.file)) S.file = "diff";
+  $("#code-tabs").innerHTML = tabs.map((t) =>
+    `<button type="button" role="tab" data-file="${t.id}" aria-selected="${t.id === S.file}">${t.label}</button>`
+  ).join("");
+  const box = $("#code-box");
+  if (S.file === "diff") {
+    box.innerHTML = G.diff && G.diff.trim()
+      ? formatDiff(G.diff)
+      : `<span class="ln msg">第 0 代为初始基线，无修改。</span>`;
+  } else if (S.file === "rules") {
+    box.innerHTML = G.rules.trim()
+      ? G.rules.split("\n").map((l) => `<span class="ln">${esc(l)}</span>`).join("")
+      : `<span class="ln msg">第 0 代无附加规则，仅有约 120 词的极简环境说明。</span>`;
+  } else {
+    const src = G.tools[S.file.slice(5)] || "";
+    box.innerHTML = src.split("\n").map((l) => `<span class="ln">${esc(l)}</span>`).join("");
+  }
+  box.scrollTop = 0;
+}
+
+/* ---------- link with the run matrix ---------- */
+function syncMatrix() {
+  document.querySelectorAll(".cell").forEach((b) => {
+    const on = b.dataset.case === S.cas && (b.dataset.gen === S.gen || b.dataset.gen === D.genOrder[0]);
+    if (on) b.setAttribute("aria-current", "true");
+    else b.removeAttribute("aria-current");
+  });
+}
+
+function renderInspector() {
+  renderControls();
+  renderHead();
+  renderRuns();
+  renderAnswers();
+  renderTraces();
+  renderCode();
+  syncMatrix();
+}
+
+document.addEventListener("click", (ev) => {
+  const t = ev.target.closest("button");
+  if (!t) return;
+  if (t.closest("#inspect") || t.classList.contains("cell")) document.body.classList.add("linked");
+  if (t.dataset.gen && t.closest("#ctl-gen")) { S.gen = t.dataset.gen; renderInspector(); return; }
+  if (t.dataset.case && t.closest("#ctl-case")) { S.cas = t.dataset.case; renderInspector(); return; }
+  if (t.dataset.pick) {
+    const [g, i] = t.dataset.pick.split("|");
+    S.att[g + "|" + S.cas] = Number(i);
+    renderRuns(); renderAnswers(); renderTraces();
+    const again = document.querySelector(`[data-pick="${t.dataset.pick}"]`);
+    if (again) again.focus();
+    return;
+  }
+  if (t.dataset.file) { S.file = t.dataset.file; renderCode(); const b = document.querySelector(`[data-file="${S.file}"]`); if (b) b.focus(); return; }
+  if (t.classList.contains("cell")) {
+    // The baseline column is always shown next to the selected generation, so a click on a
+    // baseline cell keeps the current comparison and only switches the case.
+    if (t.dataset.gen !== D.genOrder[0]) S.gen = t.dataset.gen;
+    S.cas = t.dataset.case;
+    hideTip();
+    renderInspector();
+    const h = $("#insp-title");
+    h.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    h.focus({ preventScroll: true });
+  }
+});
+
+/* code tabs: arrow-key navigation */
+$("#code-tabs").addEventListener("keydown", (ev) => {
+  if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+  const btns = [...document.querySelectorAll("#code-tabs button")];
+  const i = btns.findIndex((b) => b.dataset.file === S.file);
+  const n = btns[(i + (ev.key === "ArrowRight" ? 1 : btns.length - 1)) % btns.length];
+  S.file = n.dataset.file; renderCode();
+  const b = document.querySelector(`[data-file="${S.file}"]`); if (b) b.focus();
+});
+
+/* ---------- tooltip on matrix cells ---------- */
+const tip = document.createElement("div");
+tip.className = "tip";
+tip.setAttribute("role", "tooltip");
+tip.id = "cell-tip";
+document.body.appendChild(tip);
+
+function showTip(btn) {
+  const g = btn.dataset.gen, c = btn.dataset.case;
+  const cp = D.gens[g].cases[c];
+  const C = D.cases[c];
+  const rows = cp.runs.map((r) =>
+    `<li>${pip(r, C.split)}<span class="fig">${r.id}</span><span>${esc(r.label_cn)}</span></li>`
+  ).join("");
+  tip.innerHTML = `<h4>${genName(g)}，案例 ${C.no}（${esc(C.name)}）：通过 ${cp.passed}/${cp.attempts}</h4><ul>${rows}</ul>`;
+  const rect = btn.getBoundingClientRect();
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = rect.left + rect.width / 2 - w / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  let top = rect.bottom + 8;
+  if (top + h > window.innerHeight - 8) top = rect.top - h - 8;
+  tip.style.left = left + "px";
+  tip.style.top = top + "px";
+  tip.classList.add("on");
+  btn.setAttribute("aria-describedby", "cell-tip");
+}
+function hideTip() { tip.classList.remove("on"); }
+
+document.querySelectorAll(".cell").forEach((b) => {
+  b.addEventListener("mouseenter", () => showTip(b));
+  b.addEventListener("mouseleave", hideTip);
+  b.addEventListener("focus", () => showTip(b));
+  b.addEventListener("blur", hideTip);
+});
+window.addEventListener("scroll", hideTip, { passive: true });
+
+/* ---------- nav: current section ---------- */
+const links = [...document.querySelectorAll(".topnav a")];
+const targets = links.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      links.forEach((a) => a.setAttribute("aria-current", a.getAttribute("href") === "#" + e.target.id ? "true" : "false"));
+    });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  targets.forEach((t) => io.observe(t));
+}
+
+renderInspector();
+"""
+
+
+# ---------------------------------------------------------------------------
+# Page assembly
+# ---------------------------------------------------------------------------
+
+
+def generate_html(exp_dir: Path, cases_root: Path, out_paths: list[Path], brand: str = "第 3 周进展汇报") -> None:
+    data = build_data(exp_dir, cases_root)
+    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+    body = (
+        render_hero(data)
+        + render_why()
+        + render_cases(data)
+        + render_evolution(data)
+        + render_inspector()
+        + render_ask()
+    )
+    n_runs = sum(g["train"]["total_attempts"] + (g["held"]["total_attempts"] if g["held"] else 0) for g in data["gens"].values())
+
+    page = f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>毕设第 3 周汇报 · 地理空间分析智能体自主进化实测</title>
-<style>
-  :root {{
-    --bg: #F6F7F5;
-    --surface: #ECEFED;
-    --surface-strong: #E1E6E3;
-    --line: #D2D9D5;
-    --ink: #111815;
-    --muted: #4A5852;
-    --accent: #0B6B4F;
-    --accent-soft: #D7EAE2;
-    --train: #1D4ED8;
-    --reject: #B42318;
-    --reject-soft: #F7DFDD;
-    --font-sans: "Inter", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-    --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --text-heading: 1.5rem;
-    --text-body: 1rem;
-    --text-sm: 0.875rem;
-  }}
-  * {{ box-sizing: border-box; }}
-  html {{ scroll-behavior: smooth; }}
-  body {{
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--font-sans);
-    font-size: var(--text-body);
-    line-height: 1.68;
-    font-variant-numeric: tabular-nums;
-    -webkit-font-smoothing: antialiased;
-  }}
-  header.topbar {{
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    background: rgba(246, 247, 245, 0.94);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--line);
-  }}
-  .topbar-inner {{
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 12px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }}
-  .brand {{
-    font-size: 1.125rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-    text-decoration: none;
-    white-space: nowrap;
-  }}
-  nav.topnav {{
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    flex-wrap: wrap;
-  }}
-  nav.topnav a {{
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--muted);
-    text-decoration: none;
-    transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
-  }}
-  nav.topnav a:hover {{ color: var(--accent); }}
-
-  main.sheet {{
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 40px 24px 88px;
-  }}
-  .masthead {{
-    padding-bottom: 32px;
-    border-bottom: 1px solid var(--line);
-  }}
-  h1 {{
-    margin: 0 0 12px;
-    font-size: clamp(2rem, 3.6vw, 2.85rem);
-    line-height: 1.15;
-    letter-spacing: -0.03em;
-    font-weight: 700;
-  }}
-  .meta-line {{
-    margin: 0;
-    font-size: var(--text-body);
-    color: var(--muted);
-  }}
-  .summary-strip {{
-    margin-top: 24px;
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 24px;
-  }}
-  .metric-val {{
-    font-size: var(--text-heading);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-  }}
-  .metric-val.accent {{ color: var(--accent); }}
-  .metric-lbl {{
-    margin-top: 4px;
-    font-size: var(--text-sm);
-    color: var(--muted);
-  }}
-
-  section.block {{
-    padding: 44px 0;
-    border-bottom: 1px solid var(--line);
-  }}
-  section.block:last-of-type {{ border-bottom: none; }}
-  h2 {{
-    margin: 0 0 16px;
-    font-size: var(--text-heading);
-    line-height: 1.3;
-    letter-spacing: -0.02em;
-    font-weight: 700;
-  }}
-  h3 {{
-    margin: 0 0 8px;
-    font-size: var(--text-body);
-    font-weight: 700;
-    color: var(--ink);
-  }}
-  p {{
-    margin: 0 0 14px;
-    font-size: var(--text-body);
-    max-width: 65ch;
-  }}
-  ul.prose-list, ol.prose-list {{
-    margin: 0 0 16px;
-    padding-left: 20px;
-    max-width: 65ch;
-    font-size: var(--text-body);
-  }}
-  ul.prose-list li, ol.prose-list li {{ margin-bottom: 8px; }}
-  .two-col-prose {{
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 36px;
-    margin-bottom: 24px;
-  }}
-  .vis-stage {{
-    margin-top: 20px;
-  }}
-
-  /* Clean data tables */
-  .table-wrap {{ overflow-x: auto; margin-top: 16px; }}
-  table.data-table {{
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }}
-  table.data-table th {{
-    text-align: left;
-    padding: 10px 12px;
-    border-bottom: 2px solid var(--ink);
-    font-weight: 700;
-    color: var(--ink);
-    white-space: nowrap;
-  }}
-  table.data-table td {{
-    padding: 11px 12px;
-    border-bottom: 1px solid var(--line);
-    vertical-align: top;
-  }}
-  table.evo-table th, table.evo-table td {{ padding: 10px 8px; }}
-  table.evo-table td:not(:nth-child(3)) {{ white-space: nowrap; }}
-  .status-acc {{ color: var(--accent); font-weight: 700; }}
-  .status-rej {{ color: var(--reject); font-weight: 700; }}
-  .status-blind {{ color: var(--accent); font-weight: 600; }}
-  .status-train {{ color: var(--train); font-weight: 600; }}
-
-  /* Connected segmented controls (no button walls) */
-  .seg-bar {{
-    display: inline-flex;
-    flex-wrap: wrap;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 3px;
-    gap: 2px;
-  }}
-  .seg-bar button {{
-    appearance: none;
-    border: none;
-    background: transparent;
-    color: var(--muted);
-    font-family: var(--font-sans);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    padding: 8px 14px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1);
-  }}
-  .seg-bar button:hover {{ color: var(--ink); }}
-  .seg-bar button[aria-selected="true"] {{
-    background: #FFFFFF;
-    color: var(--ink);
-    box-shadow: 0 1px 2px rgba(17, 24, 21, 0.08);
-  }}
-
-  /* Underline sub-tabs for file viewer */
-  .sub-tabs {{
-    display: flex;
-    gap: 18px;
-    border-bottom: 1px solid var(--line);
-    margin-bottom: 12px;
-    flex-wrap: wrap;
-  }}
-  .sub-tabs button {{
-    appearance: none;
-    border: none;
-    background: transparent;
-    font-family: var(--font-sans);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--muted);
-    padding: 8px 2px;
-    border-bottom: 2px solid transparent;
-    cursor: pointer;
-    transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
-  }}
-  .sub-tabs button[aria-selected="true"] {{
-    color: var(--accent);
-    border-bottom-color: var(--accent);
-  }}
-
-  /* Workbench layout without nested card cages */
-  .wb-panel {{
-    margin-top: 20px;
-    background: var(--surface);
-    border-radius: 10px;
-    padding: 24px;
-  }}
-  .wb-header {{
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--line);
-    margin-bottom: 20px;
-  }}
-  .wb-verdict {{
-    font-size: var(--text-sm);
-    font-weight: 700;
-    margin-bottom: 6px;
-  }}
-  .wb-split {{
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 28px;
-    margin-top: 20px;
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
-  }}
-  pre.code-view {{
-    margin: 0;
-    padding: 14px 16px;
-    background: #141B18;
-    color: #E5ECE8;
-    border-radius: 8px;
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
-    line-height: 1.55;
-    overflow-x: auto;
-    max-height: 360px;
-    overflow-y: auto;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }}
-  .d-add {{ color: #86EFAC; }}
-  .d-del {{ color: #FCA5A5; }}
-  .d-hunk {{ color: #93C5FD; }}
-  .d-hdr {{ color: #FDE68A; font-weight: 600; }}
-
-  .qa-grid {{
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 28px 36px;
-    margin-top: 16px;
-  }}
-  .qa-item {{
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-  }}
-  .ask-box {{
-    margin-top: 24px;
-    background: var(--surface);
-    border-left: 4px solid var(--accent);
-    padding: 20px 24px;
-    border-radius: 0 8px 8px 0;
-  }}
-
-  @media (max-width: 860px) {{
-    .topbar-inner {{ flex-direction: column; align-items: flex-start; gap: 8px; }}
-    .summary-strip {{ grid-template-columns: 1fr 1fr; gap: 16px; }}
-    .two-col-prose, .wb-split, .qa-grid {{ grid-template-columns: 1fr; gap: 20px; }}
-  }}
-  @media (prefers-reduced-motion: reduce) {{
-    html {{ scroll-behavior: auto; }}
-    *, *::before, *::after {{ transition: none !important; }}
-  }}
-</style>
+<title>毕业设计第 3 周进展汇报：地理空间分析智能体的可执行工具自主进化</title>
+<style>{CSS}</style>
 </head>
 <body>
-
 <header class="topbar">
-  <div class="topbar-inner">
-    <a href="#top" class="brand">{html.escape(brand)}</a>
-    <nav class="topnav" aria-label="汇报章节导航">
-      <a href="#freehand">切入点与消融</a>
-      <a href="#cases">五个真实案例</a>
-      <a href="#evolution">四代自主进化</a>
-      <a href="#workbench">代码与回答对比</a>
-      <a href="#questions">机制答疑与请教</a>
+  <div class="wrap">
+    <a class="brand" href="#result"><span class="fig">Geo-RSI</span>{_esc(brand)}</a>
+    <nav class="topnav" aria-label="章节">
+      <a href="#result">实验结果</a>
+      <a href="#why">方法依据</a>
+      <a href="#cases">实验案例</a>
+      <a href="#evolution">进化过程</a>
+      <a href="#inspect">逐次检视</a>
+      <a href="#ask">答疑与请教</a>
     </nav>
   </div>
 </header>
-
-<main class="sheet" id="top">
-  <div class="masthead">
-    <h1>面向地理空间分析的智能体可执行工具自主进化</h1>
-    <p class="meta-line">课题：面向地理空间分析的大语言模型智能体递归自我改进方法研究 ｜ 基座模型：Qwen4-35B-A3B ｜ 安全底座：4 GB cgroup + bubblewrap 无网只读沙箱</p>
-    <div class="summary-strip">
-      <div>
-        <div class="metric-val">44.4% → 66.7%</div>
-        <div class="metric-lbl">训练集通过率（第 0 代至第 2 代）</div>
-      </div>
-      <div>
-        <div class="metric-val accent">50.0% → 83.3%</div>
-        <div class="metric-lbl">留出盲测集最高通过率（零退化）</div>
-      </div>
-      <div>
-        <div class="metric-val accent">170.8s → 40.5s</div>
-        <div class="metric-lbl">盲测集单题平均耗时（提速 76%）</div>
-      </div>
-      <div>
-        <div class="metric-val">¥1.71 RMB</div>
-        <div class="metric-lbl">全流程 54 次运行总计 API 成本</div>
-      </div>
-    </div>
-  </div>
-
-  <section class="block" id="freehand">
-    <h2>从微软 Freehand 找到我们的精确切入点</h2>
-    <div class="two-col-prose">
-      <div>
-        <h3>Freehand 揭示了『拐杖变牢笼』反转</h3>
-        <p>精读微软 12 月刚发的 Freehand 论文（arXiv:2612.02442v1）与官方源码后，核心结论非常清晰：主流重型脚手架预设了上万字流程与二三十个工具，对强模型成了牢笼，拆成极简 bash 后平均涨分 5.1 个百分点、省钱 49%。但在中小模型上，裸 Freehand 反而掉分 5.1 至 6.7 个百分点，因为中小模型缺少趁手的工具拐杖。</p>
-      </div>
-      <div>
-        <h3>为什么选进化『可执行工具 + 轻量核验』？</h3>
-        <p>我们直接吸收了 Freehand 的三项核心原语（模型自选超时、超长输出落盘防丢、实时上下文与花费状态行），并在不可变 OS 沙箱上只进化通用可执行 Python 工具与短核验规则。前期 2×2 消融证实：纯改提示词手写 grep 仍会截断 XML 偏移，唯有『可执行工具 + 核验纪律』协同才能做到 100% 零误差。</p>
-      </div>
-    </div>
-    <div class="vis-stage">{svg1}</div>
-  </section>
-
-  <section class="block" id="cases">
-    <h2>五个一听就懂的真实地理空间案例</h2>
-    <p>去掉了上次晦涩的奥地利公交等级查表题，全部采用公开权威真实数据（Sentinel-2、OSM、Copernicus 30m DEM、WorldPop 100m 人口），100% 依靠代码客观比对精确数值。前 3 题用于进化循环，后 2 题全程严格盲测以检验跨题泛化与防过拟合能力。</p>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>案例与归属</th>
-            <th>一句话业务意义</th>
-            <th>真实数据源</th>
-            <th>核心地理空间专业陷阱</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>1. 公园绿地监测</strong><br/><span class="status-train">训练集</span></td>
-            <td>测算全市 1,066 个公共公园的去云植被健康度（NDVI）</td>
-            <td>2025 Sentinel-2 L2A（10m/20m + XML）+ 公园矢量</td>
-            <td>XML 藏有 -1000 辐射偏移量，且 20m 云掩膜需对齐 10m 像元中心</td>
-          </tr>
-          <tr>
-            <td><strong>2. 地铁步行可达</strong><br/><span class="status-train">训练集</span></td>
-            <td>测算 23 个区陆地沿真实人行道 15 分钟（1,200m）走到地铁站的面积占比</td>
-            <td>99 个地铁站 + 60.5 万节点 OSM 路网 + 水体</td>
-            <td>步行忽略机动车单行道；立交桥与桥下无共享顶点不可错连；禁画圆缓冲替代</td>
-          </tr>
-          <tr>
-            <td><strong>3. 暴雨低洼筛查</strong><br/><span class="status-train">训练集</span></td>
-            <td>筛查各区高程低于 170m 且坡度小于 2° 的易积水低洼陆地占比</td>
-            <td>Copernicus 30m DEM + 行政区 + 永久水体</td>
-            <td>DEM 为经纬度坐标，不转米制投影直接求导算坡度会产生 54.9 个百分点偏差</td>
-          </tr>
-          <tr>
-            <td><strong>4. 跨年植被变化</strong><br/><span class="status-blind">留出盲测 · 防过拟合</span></td>
-            <td>测算 2021 至 2025 各区夏季双期无云绿地变化（ΔNDVI）</td>
-            <td>2021（PB 03.00）与 2025（PB 05.11）两期 Sentinel-2</td>
-            <td>2021 偏移为 0、2025 偏移为 -1000；若死板硬编码全减 1000 误差达容差 368 倍</td>
-          </tr>
-          <tr>
-            <td><strong>5. 绿地人口公平</strong><br/><span class="status-blind">留出盲测 · 跨模态</span></td>
-            <td>统计各区总人口及居住在公园 500 米服务半径外的弱势人口占比</td>
-            <td>WorldPop 100m 人口栅格 + 1,066 个公园 + 行政区</td>
-            <td>人口栅格空值为 -99999.0；Web 墨卡托缓冲会产生 19 个百分点变形偏差</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="block" id="evolution">
-    <h2>零人工干预的四代自主进化全景</h2>
-    <p>第 0 代从空工具、空规则出发，由 Qwen4-35B-A3B 自己担任 Meta-Agent，仅阅读 3 个训练案例的失败摘要并自主编写通用工具与规则。每轮候选必须连过『35 词零泄露静态门禁 + 沙箱烟测门禁 + 多样本防退化门禁』才准入库。</p>
-    <div class="vis-stage">{svg2}</div>
-    <div class="table-wrap" style="margin-top:22px;">
-      <table class="data-table evo-table">
-        <thead>
-          <tr>
-            <th>进化代数</th>
-            <th>门禁裁决</th>
-            <th>Meta-Agent 自主编写的工具</th>
-            <th>训练集（9 次）</th>
-            <th>留出盲测集（6 次）</th>
-            <th>盲测效率变化</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>第 0 代 · gen_00</strong></td>
-            <td>初始基线</td>
-            <td>无（裸 Freehand bash）</td>
-            <td>4/9 (44.4%)</td>
-            <td>3/6 (50.0%)</td>
-            <td>14.5 轮 / 170.8s / ¥0.136</td>
-          </tr>
-          <tr>
-            <td><strong>第 1 代 · gen_01</strong></td>
-            <td class="status-acc">采纳晋级</td>
-            <td>自主写出 dsinfo.py, netdist.py, checkans.py</td>
-            <td>5/9 (55.6%)</td>
-            <td class="status-acc">5/6 (83.3%, +33.3pp)</td>
-            <td class="status-acc">7.5 轮 / 40.5s (-76%) / ¥0.075</td>
-          </tr>
-          <tr>
-            <td><strong>第 2 代 · gen_02</strong></td>
-            <td class="status-acc">采纳（最优谱系）</td>
-            <td>增量重写 netdist.py v2（补接驳距离与预算）</td>
-            <td class="status-acc">6/9 (66.7%, +22.2pp)</td>
-            <td class="status-acc">4/6 (66.7%, +16.7pp)</td>
-            <td class="status-acc">8.5 轮 / 51.6s (-70%) / ¥0.089</td>
-          </tr>
-          <tr>
-            <td><strong>第 3 代 · gen_03</strong></td>
-            <td class="status-rej">拒收并回滚</td>
-            <td>netdist.py v3（案例 1 出现 3/3→2/3 波动）</td>
-            <td>5/9 (55.6%)</td>
-            <td class="status-rej">门禁拦截未上线</td>
-            <td>保留第 2 代最优档案</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="block" id="workbench">
-    <h2>逐代代码变更与同题前后回答交互对比</h2>
-    <p>切换下方代数与案例，可直接检视每一轮进化改了哪些规则与工具代码，以及模型在同一道题上的实际执行命令与输出数值如何从错误变为精确匹配真值。</p>
-
-    <div style="margin-top:16px;">
-      <div class="seg-bar" role="tablist" aria-label="选择进化代数" id="gen-tabs"></div>
-    </div>
-
-    <div class="wb-panel">
-      <div class="wb-header">
-        <div class="wb-verdict" id="wb-verdict"></div>
-        <h3 id="wb-headline" style="font-size:1.15rem;margin-bottom:6px;"></h3>
-        <p id="wb-diagnosis" style="margin-bottom:0;color:var(--muted);max-width:85ch;"></p>
-      </div>
-
-      <div>
-        <h3>本代 Harness 代码与规则变更检视</h3>
-        <div class="sub-tabs" role="tablist" aria-label="选择查看的文件" id="file-tabs"></div>
-        <pre class="code-view" id="code-box"></pre>
-      </div>
-
-      <div style="margin-top:26px;padding-top:22px;border-top:1px solid var(--line);">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
-          <h3 style="margin:0;">同题前后模型回答与执行轨迹对比（第 0 代 vs 当前代）</h3>
-          <div class="seg-bar" role="tablist" aria-label="选择对比案例" id="case-tabs"></div>
-        </div>
-        <p id="case-desc" style="font-size:var(--text-sm);color:var(--muted);max-width:90ch;margin-bottom:14px;"></p>
-
-        <div class="table-wrap">
-          <table class="data-table" id="sample-table">
-            <thead>
-              <tr>
-                <th>代表性空间单元</th>
-                <th>客观离线真值</th>
-                <th>第 0 代（裸基线）输出</th>
-                <th id="cur-gen-col-hdr">当前代输出</th>
-              </tr>
-            </thead>
-            <tbody id="sample-tbody"></tbody>
-          </table>
-        </div>
-
-        <div class="wb-split">
-          <div>
-            <h3 id="g0-trace-title">第 0 代执行轨迹</h3>
-            <pre class="code-view" id="g0-trace-box" style="max-height:240px;"></pre>
-          </div>
-          <div>
-            <h3 id="cur-trace-title">当前代执行轨迹</h3>
-            <pre class="code-view" id="cur-trace-box" style="max-height:240px;"></pre>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" id="questions">
-    <h2>核心机制答疑与下一步请教</h2>
-    <div class="qa-grid">
-      <div class="qa-item">
-        <h3>怎么保证它是自己变，而不是人工喂答案？</h3>
-        <p>第 0 代没有任何工具和附加规则。Meta-Agent 只读 3 个训练题的简短失败摘要，静态拦截器用正则封禁了全部 35 个城市名、文件名、传感器名与数值常数（实战成功打回了第 2 代初稿夹带的字段名），所有工具均由模型自己编写并通过沙箱烟测。</p>
-      </div>
-      <div class="qa-item">
-        <h3>变成这样之后为什么能做对且更快？</h3>
-        <p>第 0 代每次要花 10 多轮手敲零散探索命令，还常漏看 XML 偏移或忘记投影转换。进化出的 dsinfo.py 在第 1 步用 0.9 秒把所有栅格统计、XML 定标参数和地理坐标预警一次性结构化摊开，checkans.py 在收尾前强制校验键集与空值，把易错手工试探变成了确定性工具调用。</p>
-      </div>
-      <div class="qa-item">
-        <h3>没针对训练的题为什么没退化？</h3>
-        <p>盲测案例 4 专门混合了 2021（无偏移）与 2025（-1000 偏移）两期影像，进化后 0 次犯下『盲目全减 1000』的过拟合错误；同时第 3 代在训练集出现 6/9 降至 5/9 波动时被门禁当场拒收，双层机制确保旧题与新题都不退化。</p>
-      </div>
-      <div class="qa-item">
-        <h3>当前还剩什么硬骨头没啃下？</h3>
-        <p>案例 2（60.5 万节点真实步行路网）目前仍未彻底跑通：第 1 代曾追到 18/23 个区达标（最大仅差 1.4 个百分点），但模型生成的 netdist.py 调用了 unary_union 做全网平面合并，既触碰了 4 GB 内存保护上限，又会把立交桥与桥下道路错连。</p>
-      </div>
-    </div>
-
-    <div class="ask-box">
-      <h3>向张老师请教的两个问题</h3>
-      <ol class="prose-list" style="margin-bottom:0;max-width:85ch;">
-        <li><strong>案例设计与展示形态</strong>：这次重构的 5 个真实地理应用场景（公园绿地、地铁 15 分钟步行圈、暴雨低洼地形、跨年遥感变化、绿地人口公平）以及现在这套『汇报与逐代代码/回答对比合一』的展示方式，是否符合您对毕设实验与答辩呈现的要求？</li>
-        <li><strong>托福考后（12 月 21 日起）推进重点</strong>：下一步计划集中攻克两个方向，一是给进化循环加入『工具级小样本基准反馈』，让 Meta-Agent 自动把路网工具从耗内存的平面合并改进为共享顶点稀疏图最短路，啃下 60 万节点路网题；二是补充第二个真实城市的跨城盲测集，并把小模型进化出的工具迁移给强模型测降本提速幅度。这样安排可以吗？</li>
-      </ol>
-    </div>
-  </section>
+<main>
+{body}
 </main>
-
-<script>
-const DATA = {json_blob};
-let curGen = "gen_02";
-let curFile = "diff";
-let curCase = "c01_park_ndvi";
-
-function escHtml(s) {{
-  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}}
-
-function formatDiff(txt) {{
-  if (!txt || !txt.trim()) return "（第 0 代为裸 Freehand 初始基线，无补丁变更）";
-  return txt.split("\\n").map(line => {{
-    const e = escHtml(line);
-    if (line.startsWith("+++") || line.startsWith("---")) return `<span class="d-hdr">${{e}}</span>`;
-    if (line.startsWith("@@")) return `<span class="d-hunk">${{e}}</span>`;
-    if (line.startsWith("+")) return `<span class="d-add">${{e}}</span>`;
-    if (line.startsWith("-")) return `<span class="d-del">${{e}}</span>`;
-    return e;
-  }}).join("\\n");
-}}
-
-function formatTrace(rep, scoreStr, labelsStr) {{
-  if (!rep || !rep.commands || rep.commands.length === 0) {{
-    return `状态：${{scoreStr}}\\n（该代被防退化门禁拦截，未在盲测集运行，或未产生命令记录）`;
-  }}
-  const head = `整组得分：${{scoreStr}} ｜ 标签分布：${{labelsStr}}\\n代表样本 ${{rep.attempt}}：${{rep.pass ? "通过" : "未通过 (" + rep.label + ")"}} · 命中 ${{rep.ok}} · ${{rep.turns}} 轮 · ${{rep.seconds}}s`;
-  const cmds = rep.commands.map(c => `[Step ${{String(c.step).padStart(2, "0")}} | rc=${{c.rc}} | ${{c.sec}}s] ${{c.cmd}}`).join("\\n");
-  const tail = rep.reply ? `\\n\\n模型结语摘要：\\n${{rep.reply}}` : "";
-  return escHtml(head + "\\n\\n" + cmds + tail);
-}}
-
-function renderGenTabs() {{
-  const bar = document.getElementById("gen-tabs");
-  bar.innerHTML = ["gen_00", "gen_01", "gen_02", "gen_03"].map(gid => {{
-    const g = DATA.gens[gid];
-    if (!g) return "";
-    const sel = gid === curGen ? "true" : "false";
-    return `<button role="tab" aria-selected="${{sel}}" onclick="selectGen('${{gid}}')">${{escHtml(g.tab)}}</button>`;
-  }}).join("");
-}}
-
-function renderCaseTabs() {{
-  const bar = document.getElementById("case-tabs");
-  bar.innerHTML = Object.keys(DATA.cases).map(cid => {{
-    const c = DATA.cases[cid];
-    const sel = cid === curCase ? "true" : "false";
-    return `<button role="tab" aria-selected="${{sel}}" onclick="selectCase('${{cid}}')">${{escHtml(c.short)}}</button>`;
-  }}).join("");
-}}
-
-function renderFileTabs(g) {{
-  const tabs = [
-    {{ id: "diff", label: "相对上一代 Diff" }},
-    {{ id: "rules", label: `核验规则 (${{g.prompt_rules.length}} 字)` }}
-  ];
-  Object.keys(g.tools).forEach(tn => tabs.push({{ id: "tool:" + tn, label: "工具 " + tn }}));
-  if (!tabs.some(t => t.id === curFile)) curFile = "diff";
-
-  document.getElementById("file-tabs").innerHTML = tabs.map(t => {{
-    const sel = t.id === curFile ? "true" : "false";
-    return `<button role="tab" aria-selected="${{sel}}" onclick="selectFile('${{t.id}}')">${{escHtml(t.label)}}</button>`;
-  }}).join("");
-
-  const box = document.getElementById("code-box");
-  if (curFile === "diff") {{
-    box.innerHTML = formatDiff(g.diff);
-  }} else if (curFile === "rules") {{
-    box.textContent = g.prompt_rules || "（第 0 代无附加核验规则，仅使用 ~120 词极简环境说明）";
-  }} else if (curFile.startsWith("tool:")) {{
-    const tn = curFile.slice(5);
-    box.textContent = g.tools[tn] || "";
-  }}
-}}
-
-function renderCaseComparison(g) {{
-  const g0 = DATA.gens["gen_00"];
-  const cmeta = DATA.cases[curCase];
-  const c0 = g0.cases[curCase];
-  const cc = g.cases[curCase];
-
-  document.getElementById("case-desc").textContent =
-    `${{cmeta.title}}（${{cmeta.split}}）：${{cmeta.meaning}} 核心陷阱：${{cmeta.trap}}`;
-  document.getElementById("cur-gen-col-hdr").textContent = `${{g.tab}} 输出`;
-
-  const tbody = document.getElementById("sample-tbody");
-  tbody.innerHTML = cc.samples.map((row, idx) => {{
-    const g0Got = c0.samples[idx] ? c0.samples[idx].got : "-";
-    const g0Cls = c0.rep.pass ? "status-acc" : "status-rej";
-    const curCls = cc.rep.pass ? "status-acc" : (cc.score_str.includes("拦截") ? "" : "status-rej");
-    return `<tr>
-      <td><strong>${{escHtml(row.label)}}</strong></td>
-      <td><code>${{escHtml(row.truth)}}</code></td>
-      <td class="${{g0Cls}}"><code>${{escHtml(g0Got)}}</code></td>
-      <td class="${{curCls}}"><code>${{escHtml(row.got)}}</code></td>
-    </tr>`;
-  }}).join("");
-
-  document.getElementById("g0-trace-title").textContent = `第 0 代（裸基线）轨迹 · ${{c0.score_str}}`;
-  document.getElementById("cur-trace-title").textContent = `${{g.tab}} 轨迹 · ${{cc.score_str}}`;
-  document.getElementById("g0-trace-box").innerHTML = formatTrace(c0.rep, c0.score_str, c0.labels_str);
-  document.getElementById("cur-trace-box").innerHTML = formatTrace(cc.rep, cc.score_str, cc.labels_str);
-}}
-
-function renderAll() {{
-  const g = DATA.gens[curGen];
-  renderGenTabs();
-  renderCaseTabs();
-  const vEl = document.getElementById("wb-verdict");
-  vEl.textContent = g.verdict;
-  vEl.className = "wb-verdict " + (g.accepted ? "status-acc" : "status-rej");
-  document.getElementById("wb-headline").textContent = g.headline;
-  document.getElementById("wb-diagnosis").textContent = g.diagnosis;
-  renderFileTabs(g);
-  renderCaseComparison(g);
-}}
-
-function selectGen(gid) {{ curGen = gid; renderAll(); }}
-function selectFile(fid) {{ curFile = fid; renderFileTabs(DATA.gens[curGen]); }}
-function selectCase(cid) {{ curCase = cid; renderCaseTabs(); renderCaseComparison(DATA.gens[curGen]); }}
-
-renderAll();
-</script>
+<footer class="foot wrap">本页由 report_viewer.py 依据 {_esc(exp_dir.name)} 的 {n_runs} 次运行记录与离线真值生成。</footer>
+<script>{JS.replace("__DATA__", blob)}</script>
 </body>
 </html>
 """
     for out_p in out_paths:
         out_p.parent.mkdir(parents=True, exist_ok=True)
-        out_p.write_text(html_doc, encoding="utf-8")
-        print(f"Wrote unified report -> {out_p} ({len(html_doc)/1024:.1f} KB)")
+        out_p.write_text(page, encoding="utf-8")
+        print(f"Wrote report -> {out_p} ({len(page) / 1024:.1f} KB)")
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--exp-dir", default=str(Path(__file__).resolve().parent / "evolution/evo_v1"))
-    ap.add_argument("--cases-dir", default=str(Path(__file__).resolve().parent / "benchmarks/cases"))
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--exp-dir", default=str(ROOT / "evolution/evo_v1"))
+    ap.add_argument("--cases-dir", default=str(ROOT / "benchmarks/cases"))
     ap.add_argument("--out", action="append", help="Output HTML path(s)")
-    ap.add_argument("--brand", default="Geo-RSI · 第 3 周进展汇报", help="Topbar brand label")
+    ap.add_argument("--brand", default="第 3 周进展汇报", help="Top bar label")
     args = ap.parse_args()
-    outs = [Path(p) for p in args.out] if args.out else [Path(__file__).resolve().parent / "docs/evolution_report.html"]
+    outs = [Path(p) for p in args.out] if args.out else [ROOT / "docs/evolution_report.html"]
     generate_html(Path(args.exp_dir), Path(args.cases_dir), outs, brand=args.brand)

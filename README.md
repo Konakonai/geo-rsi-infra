@@ -67,14 +67,14 @@ Building directly on Microsoft Research's **Freehand** (`arXiv:2612.02442v1`, fu
 - **5 Meaningful Real-Data Cases** (`benchmarks/build_cases.py`, 100% objective numeric verification):
   - **Train (3 cases)**: `c01_park_ndvi` (Sentinel-2 PB 05.11 park NDVI), `c02_metro_walk15` (15-min real pedestrian walking accessibility to 99 U-Bahn stations on 605k-node OSM graph), `c03_flood_dem` (Copernicus 30m DEM low-lying flat terrain screening).
   - **Strictly Held-Out Blind (2 cases, zero exposure during evolution)**: `c04_change_ndvi` (**anti-overfitting stress test**: 2021 PB 03.00 offset=0 vs. 2025 PB 05.11 offset=-1000 vegetation change), `c05_pop_equity` (WorldPop 100m `-99999` NoData + metric 500m park equity).
-- **Unified Presentation & Interactive Evolution Workbench**: open [docs/evolution_report.html](docs/evolution_report.html) to read the full narrative report, SVG ablation & trajectory charts, per-generation unified code diffs, and side-by-side before/after model answers in a single standalone file.
+- **Unified Presentation & Interactive Evolution Workbench**: open [docs/evolution_report.html](docs/evolution_report.html) for the full report in one standalone file: a run matrix (5 cases × 4 generations × 3 attempts, one dot per run), the Freehand/ablation rationale, the generation timeline with gates and metrics, and an inspector showing each attempt's answers checked against tolerance, its execution trace, and each generation's code diff. Regenerate with `python3 report_viewer.py`.
 
 | Generation | Gate Verdict | Autonomous Tools (Zero Human Code) | Train (`c01, c02, c03` × 3) | Blind Held-Out (`c04, c05` × 3) | Held-Out Turns / Latency / Cost |
 | :---: | :---: | --- | :---: | :---: | :---: |
 | **`gen_00`** | Baseline | `(none)` — bare Freehand | 4/9 (44.4%) | 3/6 (50.0%) | 14.5 turns / 170.8s / ¥0.136 |
 | **`gen_01`** | **ACCEPTED** | `dsinfo.py`, `netdist.py`, `checkans.py` | 5/9 (55.6%) | **5/6 (83.3%, +33.3 pp)** | **7.5 turns (-48%) / 40.5s (-76%) / ¥0.075** |
 | **`gen_02`** | **ACCEPTED** | `dsinfo.py`, `netdist.py` v2, `checkans.py` | **6/9 (66.7%, +22.2 pp)** | **4/6 (66.7%, +16.7 pp)** | **8.5 turns (-41%) / 51.6s (-70%) / ¥0.089** |
-| **`gen_03`** | **REJECTED** | `netdist.py` v3 (`c01` dipped `3/3 -> 2/3`) | 5/9 (55.6%) | *(blocked by anti-regression gate)* | — |
+| **`gen_03`** | **REJECTED** *(no gain: 6/9 → 5/9)* | `netdist.py` v3 + stricter rule (`c02` stayed `0/3`; `c01` slipped `3/3 → 2/3`) | 5/9 (55.6%) | *(not run — rejected on train)* | — |
 
 **Total cost across all 54 runs (`evo_v1`): ¥1.71 RMB.** Zero `trap_overfit_both_minus1000` errors occurred on blind `c04_change_ndvi` across all generations, confirming the evolved inspector reads each scene's metadata dynamically rather than hardcoding `-1000`.
 
@@ -109,7 +109,7 @@ All runs use `qwen4-35b-a3b`, native OpenAI tool calling (`bash` only), `max_ste
 
 ## Documentation (Chinese Deep-Dives & Interactive Viewer)
 
-- [docs/evolution_report.html](docs/evolution_report.html) — **单文件汇报与交互式进化工作台**（Freehand 切入点与 2×2 消融 SVG、`Gen 0 → Gen 3` 进化曲线与热力矩阵、逐代代码 Diff、工具源码、同题前后回答与轨迹对比、机制答疑）。
+- [docs/evolution_report.html](docs/evolution_report.html) — **单文件汇报与交互式进化工作台**（54 次运行矩阵、Freehand 与 2×2 消融依据、五个案例、`Gen 0 → Gen 3` 进化时间线与门禁、逐次运行的答案容差比对、执行轨迹与逐代代码 Diff、答疑与请教；由 `python3 report_viewer.py` 生成）。
 - [docs/FREEHAND_NOTES.md](docs/FREEHAND_NOTES.md) — 微软 `Freehand`（`arXiv:2612.02442v1` + `v0.1.5` 源码）完整精读笔记与对照设计。
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 不可变内核 / 可变策略架构、四层 OS 沙箱隔离、`setsid` 与 20 GB OOM 实战复盘。
 - [docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md) — 五大现成 GIS Agent 基准逐项实证核查（含 `GeoNatureAgent` 45 错例与 `Earth-Bench` 源码核查）。

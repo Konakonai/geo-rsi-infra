@@ -8,10 +8,10 @@ True Recursive Self-Improvement loop starting from a bare Freehand baseline:
      Strictly blinded to held-out cases (`c04_change_ndvi`, `c05_pop_equity`).
   2. Meta-Agent proposes a structured JSON mutation:
      - `rationale`: root-cause diagnosis of a domain-general failure mode
-     - `prompt_rules`: updated concise policy addendum (<= 1,200 chars)
-     - `tool_patch`: optional dict `{filename.py: python_source}` for reusable
+     - `prompt_rules`: updated concise policy addendum (<= 1,600 chars)
+     - `tools_patch`: optional dict `{filename.py: python_source}` for reusable
        domain-general executable tools mounted read-only at `/work/tools/`
-       (max 3 tools, each <= 6,000 chars)
+       (max 3 tools, each <= 12,000 chars)
   3. Gate 1 (Anti-Overfit & Zero-Leakage Static Linter): blocks task-specific spoilers
      and length bloat across BOTH prompt_rules and tool source code.
   4. Gate 2 (Executable Sandbox Smoke Test): parses AST and runs each proposed tool
