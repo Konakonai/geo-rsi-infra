@@ -596,7 +596,8 @@ def propose_mutation(
         "est_cost_rmb": 0.0,
     }
 
-    with httpx.Client(timeout=httpx.Timeout(180.0, connect=30.0)) as client:
+    with httpx.Client(timeout=httpx.Timeout(300.0, connect=30.0)) as client:
+        use_thinking = True
         for attempt in range(5):
             resp, lm_s = call_llm_httpx(
                 client,
@@ -604,11 +605,12 @@ def propose_mutation(
                 model,
                 messages,
                 thinking_budget=4096,
-                max_tokens=12288,
+                max_tokens=24576 if use_thinking else 16384,
                 temperature=0.3,
                 api_base_url=api_base_url,
                 api_style=api_style,
                 tools=None,
+                enable_thinking=use_thinking,
             )
             usage = resp.get("usage") or {}
             pt = int(usage.get("prompt_tokens") or 0)
@@ -655,11 +657,15 @@ def propose_mutation(
                     rationale=str(obj.get("rationale") or "").strip(),
                 )
             except Exception as e:
+                fr = resp["choices"][0].get("finish_reason")
                 print(
                     f"  [Meta-Agent attempt {attempt+1} JSON err]: {e} "
-                    f"(len={len(raw)}, finish={resp['choices'][0].get('finish_reason')})",
+                    f"(len={len(raw)}, finish={fr}, think={use_thinking})",
                     flush=True,
                 )
+                if fr == "length" and len(raw) == 0:
+                    use_thinking = False
+                    continue
                 messages.append({"role": "assistant", "content": raw[:2000]})
                 messages.append(
                     {

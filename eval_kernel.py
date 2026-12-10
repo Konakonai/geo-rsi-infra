@@ -378,6 +378,7 @@ def call_llm_httpx(
     api_base_url: str = API_BASE_URL,
     api_style: str = API_STYLE,
     tools: list[dict[str, Any]] | None = BASH_TOOL_SPEC,
+    enable_thinking: bool = True,
 ) -> tuple[dict[str, Any], float]:
     style = _resolve_api_style(api_base_url, api_style)
     payload: dict[str, Any] = {
@@ -389,10 +390,11 @@ def call_llm_httpx(
     if tools:
         payload["tools"] = tools
     if style == "dashscope":
-        payload["enable_thinking"] = True
-        payload["thinking_budget"] = thinking_budget
+        payload["enable_thinking"] = enable_thinking
+        if enable_thinking:
+            payload["thinking_budget"] = thinking_budget
     elif style == "vllm":
-        payload["chat_template_kwargs"] = {"enable_thinking": True}
+        payload["chat_template_kwargs"] = {"enable_thinking": enable_thinking}
 
     t0 = time.time()
     last_err = None
