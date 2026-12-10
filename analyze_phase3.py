@@ -29,19 +29,20 @@ def format_rq2_markdown(analysis: dict[str, Any], records: list[dict[str, Any]],
     model = config.get("model", "unknown")
     n_inst = config.get("n_instances", 0)
     sha = str(config.get("manifest_sha256", ""))[:12]
-    lines.append(f"### RQ2 5-Arm Within-Instance Paired Mechanism Test (`{model}`, N={n_inst} × 5 = {n_inst*5} runs)")
+    overall = analysis.get("overall", {}).get("per_arm", {})
+    arms = list(analysis.get("arms") or overall.keys())
+    n_arms = len(arms)
+    lines.append(f"### RQ2 {n_arms}-Arm Within-Instance Paired Mechanism Test (`{model}`, N={n_inst} × {n_arms} = {n_inst*n_arms} runs)")
     lines.append("")
     lines.append(f"- **Manifest SHA-256**: `{sha}` | **Cities**: Vienna, Berlin, Helsinki, Melbourne (20 each)")
-    lines.append("- **Primary pre-registered contrast**: `a4_tool - a2_rules` (exact McNemar two-sided `α = 0.015`, Holm/fallback)")
+    lines.append("- **Note**: Week-1 / E1 / E2 runs are pre-registration pilot/diagnostic data (not confirmatory).")
     lines.append("")
 
-    arms = ["a1_none", "a2_rules", "a3_rules_notrunc", "a4_tool", "a5_rules_tool"]
-    lines.append("#### 1. Overall 5-Arm Results & Mediation Metrics (N = 80 paired instances)")
+    lines.append(f"#### 1. Overall {n_arms}-Arm Results & Mediation Metrics (N = {n_inst} paired instances)")
     lines.append("")
     lines.append("| Arm | Pass (n/80) | Native PB05 (n/40) | Metamorphic (n/40) | `obs_in_ctx` | `self_trunc` | `used_fact` | Avg Turns | Cost (¥) | `trap_no_offset` | `trap_prior_mem` | `near_miss` | `unmatched` |")
     lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
 
-    overall = analysis.get("overall", {}).get("per_arm", {})
     by_stratum = analysis.get("by_stratum", {})
     nat_arms = by_stratum.get("native_pb05", {}).get("per_arm", {})
     prb_arms = by_stratum.get("metamorphic_probe", {}).get("per_arm", {})
@@ -113,8 +114,8 @@ def format_rq2_markdown(analysis: dict[str, Any], records: list[dict[str, Any]],
     if by_city:
         lines.append("#### 3. 4-City Breakdown (20 paired instances per city)")
         lines.append("")
-        lines.append("| City | `a1_none` | `a2_rules` | `a3_rules_notrunc` | `a4_tool` | `a5_rules_tool` |")
-        lines.append("|---|---:|---:|---:|---:|---:|")
+        lines.append("| City | " + " | ".join(f"`{a}`" for a in arms) + " |")
+        lines.append("|---|" + "|".join("---:" for _ in arms) + "|")
         for city in sorted(by_city):
             per_arm = by_city[city].get("per_arm", {})
             row_cells = []
@@ -150,7 +151,7 @@ def format_eval_markdown(summary: dict[str, Any], records: list[dict[str, Any]],
     ov = summary["overall"]
     model = summary.get("model", "unknown")
     pr = ov["pass_rate"]
-    gate = "PASS (< 85% non-saturated)" if pr < 0.85 else "WARNING (>= 85% saturated — harden tasks!)"
+    gate = "PASS (<= 70% non-saturated)" if pr <= 0.70 else "WARNING (> 70% — harden/expand V2 tasks!)"
     lines.append(f"### {title}: `{model}`")
     lines.append("")
     lines.append(

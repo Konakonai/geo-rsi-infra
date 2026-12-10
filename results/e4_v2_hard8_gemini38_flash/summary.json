@@ -1,0 +1,241 @@
+{
+  "model": "google/gemini-3.8-flash",
+  "overall": {
+    "n": 8,
+    "passed": 6,
+    "pass_rate": 0.75,
+    "avg_turns": 36.38,
+    "avg_seconds": 416.6,
+    "total_cost_rmb": 0.7464,
+    "obs_rate": 0.25,
+    "self_trunc_rate": 0.0,
+    "labels": {
+      "pass": 6,
+      "trap_drop_invalid_geoms": 1,
+      "no_valid_answer": 1
+    },
+    "states": {
+      "pass": 6,
+      "trap": 1,
+      "no_valid_answer": 1
+    }
+  },
+  "by_stratum": {
+    "unknown": {
+      "n": 0,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "avg_turns": 0.0,
+      "avg_seconds": 0.0,
+      "total_cost_rmb": 0,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {},
+      "states": {}
+    }
+  },
+  "by_family": {
+    "V2_directed_osm": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 38.0,
+      "avg_seconds": 293.4,
+      "total_cost_rmb": 0.0787,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "V2_dirty_vector": {
+      "n": 1,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "avg_turns": 39.0,
+      "avg_seconds": 488.2,
+      "total_cost_rmb": 0.096,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "trap_drop_invalid_geoms": 1
+      },
+      "states": {
+        "trap": 1
+      }
+    },
+    "V2_extensive_resamp": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 40.0,
+      "avg_seconds": 475.2,
+      "total_cost_rmb": 0.087,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "V2_gtfs_full": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 40.0,
+      "avg_seconds": 661.6,
+      "total_cost_rmb": 0.1113,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "V2_hetero_mosaic": {
+      "n": 1,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "avg_turns": 40.0,
+      "avg_seconds": 355.8,
+      "total_cost_rmb": 0.1086,
+      "obs_rate": 1.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "no_valid_answer": 1
+      },
+      "states": {
+        "no_valid_answer": 1
+      }
+    },
+    "V2_multisensor": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 37.0,
+      "avg_seconds": 352.5,
+      "total_cost_rmb": 0.1152,
+      "obs_rate": 1.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "V2_netcdf_cf360": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 33.0,
+      "avg_seconds": 415.4,
+      "total_cost_rmb": 0.0867,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "V2_vertical_datum": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 24.0,
+      "avg_seconds": 290.4,
+      "total_cost_rmb": 0.0629,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    }
+  },
+  "by_transfer_tier": {
+    "v2_production": {
+      "n": 8,
+      "passed": 6,
+      "pass_rate": 0.75,
+      "avg_turns": 36.38,
+      "avg_seconds": 416.6,
+      "total_cost_rmb": 0.7464,
+      "obs_rate": 0.25,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 6,
+        "trap_drop_invalid_geoms": 1,
+        "no_valid_answer": 1
+      },
+      "states": {
+        "pass": 6,
+        "trap": 1,
+        "no_valid_answer": 1
+      }
+    }
+  },
+  "by_city": {
+    "berlin": {
+      "n": 1,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "avg_turns": 40.0,
+      "avg_seconds": 355.8,
+      "total_cost_rmb": 0.1086,
+      "obs_rate": 1.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "no_valid_answer": 1
+      },
+      "states": {
+        "no_valid_answer": 1
+      }
+    },
+    "europe_grid": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 33.0,
+      "avg_seconds": 415.4,
+      "total_cost_rmb": 0.0867,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "vienna": {
+      "n": 6,
+      "passed": 5,
+      "pass_rate": 0.8333,
+      "avg_turns": 36.33,
+      "avg_seconds": 426.9,
+      "total_cost_rmb": 0.5511,
+      "obs_rate": 0.1667,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 5,
+        "trap_drop_invalid_geoms": 1
+      },
+      "states": {
+        "pass": 5,
+        "trap": 1
+      }
+    }
+  }
+}

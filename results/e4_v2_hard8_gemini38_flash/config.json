@@ -1,0 +1,11 @@
+{
+  "instances_dir": "benchmarks/v2_hard8",
+  "manifest_sha256": "2d168932cf1e90a1cb4fd6c0d65b2005bc54da17d30ce4134866d28d99c6dc43",
+  "model": "google/gemini-3.8-flash",
+  "repeats": 1,
+  "n_instances": 8,
+  "max_steps": 40,
+  "temperature": 1.0,
+  "api_base_url": "https://aiplatform.googleapis.com/v1/projects/gen-lang-client-0280760265/locations/global/endpoints/openapi/chat/completions",
+  "api_style": "vertex"
+}
