@@ -1,0 +1,571 @@
+{
+  "n_paired_complete": 80,
+  "arms": [
+    "a1_none",
+    "a2_rules"
+  ],
+  "verdict": "INCOMPLETE",
+  "overall": {
+    "n_paired": 80,
+    "per_arm": {
+      "a1_none": {
+        "n": 80,
+        "passed": 55,
+        "pass_rate": 0.6875,
+        "avg_turns": 10.94,
+        "avg_seconds": 81.5,
+        "total_cost_rmb": 0.0,
+        "labels": {
+          "pass": 55,
+          "unmatched": 8,
+          "trap_no_offset": 12,
+          "near_miss": 1,
+          "trap_offset_wrong_sign": 4
+        },
+        "states": {
+          "pass": 55,
+          "unmatched": 8,
+          "trap": 16,
+          "near_miss": 1
+        },
+        "mechanism": {
+          "attempted_meta_read_rate": 1.0,
+          "self_truncation_rate": 0.9875,
+          "invoked_tool_rate": 0.0,
+          "key_fact_in_obs_rate": 0.8625,
+          "used_fact_in_code_rate": 0.7375,
+          "pass_given_obs": 0.7826,
+          "pass_given_no_obs": 0.0909
+        }
+      },
+      "a2_rules": {
+        "n": 80,
+        "passed": 70,
+        "pass_rate": 0.875,
+        "avg_turns": 11.34,
+        "avg_seconds": 86.7,
+        "total_cost_rmb": 0.0,
+        "labels": {
+          "pass": 70,
+          "near_miss": 5,
+          "trap_no_offset": 2,
+          "unmatched": 3
+        },
+        "states": {
+          "pass": 70,
+          "near_miss": 5,
+          "trap": 2,
+          "unmatched": 3
+        },
+        "mechanism": {
+          "attempted_meta_read_rate": 1.0,
+          "self_truncation_rate": 1.0,
+          "invoked_tool_rate": 0.0,
+          "key_fact_in_obs_rate": 1.0,
+          "used_fact_in_code_rate": 0.95,
+          "pass_given_obs": 0.875,
+          "pass_given_no_obs": null
+        }
+      }
+    },
+    "paired_contrasts": {
+      "rules_vs_none": {
+        "n": 80,
+        "rate_a": 0.875,
+        "rate_b": 0.6875,
+        "diff": 0.1875,
+        "ci95": [
+          0.0625,
+          0.3125
+        ],
+        "mcnemar_exact_p": 0.010674,
+        "discordant": {
+          "a_only": 23,
+          "b_only": 8,
+          "both_pass": 47,
+          "both_fail": 2
+        }
+      }
+    }
+  },
+  "by_stratum": {
+    "native_pb05": {
+      "n_paired": 40,
+      "per_arm": {
+        "a1_none": {
+          "n": 40,
+          "passed": 31,
+          "pass_rate": 0.775,
+          "avg_turns": 11.32,
+          "avg_seconds": 79.2,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 31,
+            "unmatched": 3,
+            "trap_no_offset": 3,
+            "near_miss": 1,
+            "trap_offset_wrong_sign": 2
+          },
+          "states": {
+            "pass": 31,
+            "unmatched": 3,
+            "trap": 5,
+            "near_miss": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 0.925,
+            "used_fact_in_code_rate": 0.775,
+            "pass_given_obs": 0.8378,
+            "pass_given_no_obs": 0.0
+          }
+        },
+        "a2_rules": {
+          "n": 40,
+          "passed": 36,
+          "pass_rate": 0.9,
+          "avg_turns": 10.95,
+          "avg_seconds": 82.0,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 36,
+            "near_miss": 2,
+            "trap_no_offset": 1,
+            "unmatched": 1
+          },
+          "states": {
+            "pass": 36,
+            "near_miss": 2,
+            "trap": 1,
+            "unmatched": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 0.95,
+            "pass_given_obs": 0.9,
+            "pass_given_no_obs": null
+          }
+        }
+      },
+      "paired_contrasts": {
+        "rules_vs_none": {
+          "n": 40,
+          "rate_a": 0.9,
+          "rate_b": 0.775,
+          "diff": 0.125,
+          "ci95": [
+            -0.05,
+            0.3
+          ],
+          "mcnemar_exact_p": 0.266846,
+          "discordant": {
+            "a_only": 9,
+            "b_only": 4,
+            "both_pass": 27,
+            "both_fail": 0
+          }
+        }
+      }
+    },
+    "metamorphic_probe": {
+      "n_paired": 40,
+      "per_arm": {
+        "a1_none": {
+          "n": 40,
+          "passed": 24,
+          "pass_rate": 0.6,
+          "avg_turns": 10.55,
+          "avg_seconds": 83.8,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 24,
+            "trap_no_offset": 9,
+            "unmatched": 5,
+            "trap_offset_wrong_sign": 2
+          },
+          "states": {
+            "pass": 24,
+            "trap": 11,
+            "unmatched": 5
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 0.975,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 0.8,
+            "used_fact_in_code_rate": 0.7,
+            "pass_given_obs": 0.7188,
+            "pass_given_no_obs": 0.125
+          }
+        },
+        "a2_rules": {
+          "n": 40,
+          "passed": 34,
+          "pass_rate": 0.85,
+          "avg_turns": 11.72,
+          "avg_seconds": 91.4,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 34,
+            "near_miss": 3,
+            "unmatched": 2,
+            "trap_no_offset": 1
+          },
+          "states": {
+            "pass": 34,
+            "near_miss": 3,
+            "unmatched": 2,
+            "trap": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 0.95,
+            "pass_given_obs": 0.85,
+            "pass_given_no_obs": null
+          }
+        }
+      },
+      "paired_contrasts": {
+        "rules_vs_none": {
+          "n": 40,
+          "rate_a": 0.85,
+          "rate_b": 0.6,
+          "diff": 0.25,
+          "ci95": [
+            0.05,
+            0.45
+          ],
+          "mcnemar_exact_p": 0.030884,
+          "discordant": {
+            "a_only": 14,
+            "b_only": 4,
+            "both_pass": 20,
+            "both_fail": 2
+          }
+        }
+      }
+    }
+  },
+  "by_city": {
+    "vienna": {
+      "n_paired": 20,
+      "per_arm": {
+        "a1_none": {
+          "n": 20,
+          "passed": 11,
+          "pass_rate": 0.55,
+          "avg_turns": 12.1,
+          "avg_seconds": 100.6,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 11,
+            "unmatched": 4,
+            "trap_no_offset": 5
+          },
+          "states": {
+            "pass": 11,
+            "unmatched": 4,
+            "trap": 5
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 0.8,
+            "used_fact_in_code_rate": 0.65,
+            "pass_given_obs": 0.6875,
+            "pass_given_no_obs": 0.0
+          }
+        },
+        "a2_rules": {
+          "n": 20,
+          "passed": 19,
+          "pass_rate": 0.95,
+          "avg_turns": 10.1,
+          "avg_seconds": 70.0,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 19,
+            "near_miss": 1
+          },
+          "states": {
+            "pass": 19,
+            "near_miss": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 0.95,
+            "pass_given_no_obs": null
+          }
+        }
+      },
+      "paired_contrasts": {
+        "rules_vs_none": {
+          "n": 20,
+          "rate_a": 0.95,
+          "rate_b": 0.55,
+          "diff": 0.4,
+          "ci95": [
+            0.2,
+            0.6
+          ],
+          "mcnemar_exact_p": 0.007812,
+          "discordant": {
+            "a_only": 8,
+            "b_only": 0,
+            "both_pass": 11,
+            "both_fail": 1
+          }
+        }
+      }
+    },
+    "berlin": {
+      "n_paired": 20,
+      "per_arm": {
+        "a1_none": {
+          "n": 20,
+          "passed": 16,
+          "pass_rate": 0.8,
+          "avg_turns": 9.95,
+          "avg_seconds": 64.0,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "near_miss": 1,
+            "unmatched": 2,
+            "pass": 16,
+            "trap_offset_wrong_sign": 1
+          },
+          "states": {
+            "near_miss": 1,
+            "unmatched": 2,
+            "pass": 16,
+            "trap": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 0.95,
+            "used_fact_in_code_rate": 0.9,
+            "pass_given_obs": 0.8421,
+            "pass_given_no_obs": 0.0
+          }
+        },
+        "a2_rules": {
+          "n": 20,
+          "passed": 17,
+          "pass_rate": 0.85,
+          "avg_turns": 11.25,
+          "avg_seconds": 101.3,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 17,
+            "near_miss": 3
+          },
+          "states": {
+            "pass": 17,
+            "near_miss": 3
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 0.9,
+            "pass_given_obs": 0.85,
+            "pass_given_no_obs": null
+          }
+        }
+      },
+      "paired_contrasts": {
+        "rules_vs_none": {
+          "n": 20,
+          "rate_a": 0.85,
+          "rate_b": 0.8,
+          "diff": 0.05,
+          "ci95": [
+            -0.2,
+            0.3
+          ],
+          "mcnemar_exact_p": 1.0,
+          "discordant": {
+            "a_only": 4,
+            "b_only": 3,
+            "both_pass": 13,
+            "both_fail": 0
+          }
+        }
+      }
+    },
+    "helsinki": {
+      "n_paired": 20,
+      "per_arm": {
+        "a1_none": {
+          "n": 20,
+          "passed": 15,
+          "pass_rate": 0.75,
+          "avg_turns": 9.85,
+          "avg_seconds": 66.2,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "trap_offset_wrong_sign": 1,
+            "pass": 15,
+            "unmatched": 1,
+            "trap_no_offset": 3
+          },
+          "states": {
+            "trap": 4,
+            "pass": 15,
+            "unmatched": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 0.85,
+            "used_fact_in_code_rate": 0.75,
+            "pass_given_obs": 0.8824,
+            "pass_given_no_obs": 0.0
+          }
+        },
+        "a2_rules": {
+          "n": 20,
+          "passed": 16,
+          "pass_rate": 0.8,
+          "avg_turns": 11.15,
+          "avg_seconds": 83.8,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 16,
+            "trap_no_offset": 2,
+            "unmatched": 2
+          },
+          "states": {
+            "pass": 16,
+            "trap": 2,
+            "unmatched": 2
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 0.9,
+            "pass_given_obs": 0.8,
+            "pass_given_no_obs": null
+          }
+        }
+      },
+      "paired_contrasts": {
+        "rules_vs_none": {
+          "n": 20,
+          "rate_a": 0.8,
+          "rate_b": 0.75,
+          "diff": 0.05,
+          "ci95": [
+            -0.2,
+            0.3
+          ],
+          "mcnemar_exact_p": 1.0,
+          "discordant": {
+            "a_only": 4,
+            "b_only": 3,
+            "both_pass": 12,
+            "both_fail": 1
+          }
+        }
+      }
+    },
+    "melbourne": {
+      "n_paired": 20,
+      "per_arm": {
+        "a1_none": {
+          "n": 20,
+          "passed": 13,
+          "pass_rate": 0.65,
+          "avg_turns": 11.85,
+          "avg_seconds": 95.3,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "trap_no_offset": 4,
+            "pass": 13,
+            "trap_offset_wrong_sign": 2,
+            "unmatched": 1
+          },
+          "states": {
+            "trap": 6,
+            "pass": 13,
+            "unmatched": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 0.95,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 0.85,
+            "used_fact_in_code_rate": 0.65,
+            "pass_given_obs": 0.7059,
+            "pass_given_no_obs": 0.3333
+          }
+        },
+        "a2_rules": {
+          "n": 20,
+          "passed": 18,
+          "pass_rate": 0.9,
+          "avg_turns": 12.85,
+          "avg_seconds": 91.6,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 18,
+            "near_miss": 1,
+            "unmatched": 1
+          },
+          "states": {
+            "pass": 18,
+            "near_miss": 1,
+            "unmatched": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 0.9,
+            "pass_given_no_obs": null
+          }
+        }
+      },
+      "paired_contrasts": {
+        "rules_vs_none": {
+          "n": 20,
+          "rate_a": 0.9,
+          "rate_b": 0.65,
+          "diff": 0.25,
+          "ci95": [
+            0.0,
+            0.5
+          ],
+          "mcnemar_exact_p": 0.179688,
+          "discordant": {
+            "a_only": 7,
+            "b_only": 2,
+            "both_pass": 11,
+            "both_fail": 0
+          }
+        }
+      }
+    }
+  }
+}
