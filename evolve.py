@@ -48,7 +48,7 @@ from eval_kernel import (
     run_sandboxed_bash,
 )
 from policy import BASE_SYSTEM_PROMPT, AgentPolicy
-from tasks import HELDOUT_CASES, REPO_ROOT, TASKS, TRAIN_CASES
+from tasks import HELDOUT_CASES, REPO_ROOT, TASKS, TRAIN_CASES, TaskSpec
 
 EVOLVE_ROOT = REPO_ROOT / "evolution"
 WORK_ROOT = REPO_ROOT / ".work"
@@ -797,11 +797,46 @@ def check_acceptance_se(
     )
 
 
+def load_registry_from_dir(cases_dir: Path) -> dict[str, TaskSpec]:
+    """Load a manifest-backed or directory-backed benchmark suite as a TaskSpec dict."""
+    reg: dict[str, TaskSpec] = {}
+    manifest_p = cases_dir / "manifest.json"
+    if manifest_p.exists():
+        manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
+        for m in manifest.get("instances", []):
+            cid = str(m["case"])
+            cdir = cases_dir / cid
+            reg[cid] = TaskSpec(
+                name=cid,
+                family=str(m.get("family", m.get("stratum", "unknown"))),
+                split=str(m.get("split", "custom")),
+                instance_dir=cdir,
+                prompt_path=cdir / "input" / "prompt.md",
+                input_data_dir=cdir / "input" / "data",
+                use_unified_scorer=True,
+            )
+        return reg
+    for cdir in sorted(cases_dir.iterdir()):
+        if cdir.is_dir() and (cdir / "input" / "prompt.md").exists():
+            cid = cdir.name
+            reg[cid] = TaskSpec(
+                name=cid,
+                family="custom",
+                split="custom",
+                instance_dir=cdir,
+                prompt_path=cdir / "input" / "prompt.md",
+                input_data_dir=cdir / "input" / "data",
+                use_unified_scorer=True,
+            )
+    return reg
+
+
 def run_evolution(
     exp_name: str,
     *,
     mode: str = "tools",
     rounds: int = 3,
+    cases_dir: Path | None = None,
     train_cases: list[str] | None = None,
     selection_cases: list[str] | None = None,
     heldout_cases: list[str] | None = None,
@@ -817,6 +852,7 @@ def run_evolution(
     api_base_url: str = API_BASE_URL,
     api_style: str = API_STYLE,
 ) -> None:
+    reg = load_registry_from_dir(cases_dir) if cases_dir is not None else TASKS
     tr_cases = train_cases or list(TRAIN_CASES)
     sel_cases = selection_cases or list(tr_cases)
     ho_cases = heldout_cases if heldout_cases is not None else list(HELDOUT_CASES)
@@ -831,6 +867,7 @@ def run_evolution(
         "mode": mode,
         "model": model,
         "rounds": rounds,
+        "cases_dir": str(cases_dir) if cases_dir is not None else None,
         "train_cases": tr_cases,
         "selection_cases": sel_cases,
         "heldout_cases": ho_cases,
@@ -853,12 +890,12 @@ def run_evolution(
     best_train_dir = gen0_dir / "train"
     best_train_sum = evaluate_genome_on_cases(
         gen0, tr_cases, best_train_dir, attempts_per_case=train_attempts, workers=workers,
-        model=model, api_base_url=api_base_url, api_style=api_style,
+        model=model, api_base_url=api_base_url, api_style=api_style, task_registry=reg,
     )
     if separate_selection:
         best_sel_sum = evaluate_genome_on_cases(
             gen0, sel_cases, gen0_dir / "selection", attempts_per_case=selection_attempts, workers=workers,
-            model=model, api_base_url=api_base_url, api_style=api_style,
+            model=model, api_base_url=api_base_url, api_style=api_style, task_registry=reg,
         )
     else:
         best_sel_sum = best_train_sum
@@ -941,13 +978,13 @@ def run_evolution(
         cand_train_dir = gdir / "train"
         cand_train_sum = evaluate_genome_on_cases(
             cand, tr_cases, cand_train_dir, attempts_per_case=train_attempts, workers=workers,
-            model=model, api_base_url=api_base_url, api_style=api_style,
+            model=model, api_base_url=api_base_url, api_style=api_style, task_registry=reg,
         )
         if separate_selection:
             print(f"==================== EVALUATING {gid} (SELECTION) ====================", flush=True)
             cand_sel_sum = evaluate_genome_on_cases(
                 cand, sel_cases, gdir / "selection", attempts_per_case=selection_attempts, workers=workers,
-                model=model, api_base_url=api_base_url, api_style=api_style,
+                model=model, api_base_url=api_base_url, api_style=api_style, task_registry=reg,
             )
         else:
             cand_sel_sum = cand_train_sum
@@ -997,7 +1034,7 @@ def run_evolution(
             print(f"--- Evaluating {genome.gen_id} on HELD-OUT {ho_cases} ---", flush=True)
             ho_sum = evaluate_genome_on_cases(
                 genome, ho_cases, gdir / "heldout", attempts_per_case=heldout_attempts, workers=workers,
-                model=model, api_base_url=api_base_url, api_style=api_style,
+                model=model, api_base_url=api_base_url, api_style=api_style, task_registry=reg,
             )
             entry_by_id[genome.gen_id]["heldout_summary"] = ho_sum
             lineage_path.write_text(json.dumps(lineage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -1031,6 +1068,7 @@ if __name__ == "__main__":
     ap.add_argument("--exp", default="run_v2")
     ap.add_argument("--mode", choices=["tools", "prompt"], default="tools")
     ap.add_argument("--rounds", type=int, default=3)
+    ap.add_argument("--cases-dir", default=None, help="Optional benchmark directory containing manifest.json or case subdirs")
     ap.add_argument("--train-cases", default=None, help="Comma-separated train case IDs")
     ap.add_argument("--selection-cases", default=None, help="Comma-separated selection case IDs")
     ap.add_argument("--heldout-cases", default=None, help="Comma-separated held-out case IDs")
@@ -1050,6 +1088,7 @@ if __name__ == "__main__":
         args.exp,
         mode=args.mode,
         rounds=args.rounds,
+        cases_dir=Path(args.cases_dir) if args.cases_dir else None,
         train_cases=args.train_cases.split(",") if args.train_cases else None,
         selection_cases=args.selection_cases.split(",") if args.selection_cases else None,
         heldout_cases=args.heldout_cases.split(",") if args.heldout_cases else None,
