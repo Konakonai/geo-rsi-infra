@@ -1,0 +1,11 @@
+{
+  "instances_dir": "benchmarks/week2_proto15",
+  "manifest_sha256": "48afca80ec932c3b4d0b1adddc1e699f1323261753768ddc9c980391603b6933",
+  "model": "google/gemini-3.8-flash",
+  "repeats": 1,
+  "n_instances": 15,
+  "max_steps": 25,
+  "temperature": 1.0,
+  "api_base_url": "https://aiplatform.googleapis.com/v1/projects/gen-lang-client-0280760265/locations/global/endpoints/openapi/chat/completions",
+  "api_style": "vertex"
+}

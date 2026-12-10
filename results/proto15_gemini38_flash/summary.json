@@ -1,0 +1,399 @@
+{
+  "model": "google/gemini-3.8-flash",
+  "overall": {
+    "n": 15,
+    "passed": 13,
+    "pass_rate": 0.8667,
+    "avg_turns": 22.47,
+    "avg_seconds": 207.8,
+    "total_cost_rmb": 0.8024,
+    "obs_rate": 0.2667,
+    "self_trunc_rate": 0.0,
+    "labels": {
+      "pass": 13,
+      "no_valid_answer": 2
+    },
+    "states": {
+      "pass": 13,
+      "no_valid_answer": 2
+    }
+  },
+  "by_stratum": {
+    "unknown": {
+      "n": 0,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "avg_turns": 0.0,
+      "avg_seconds": 0.0,
+      "total_cost_rmb": 0,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {},
+      "states": {}
+    }
+  },
+  "by_family": {
+    "FT_all_touched": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 19.0,
+      "avg_seconds": 133.9,
+      "total_cost_rmb": 0.0482,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "FT_cat_resample": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 20.0,
+      "avg_seconds": 154.9,
+      "total_cost_rmb": 0.0398,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "FT_gtfs_midnight": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 25.0,
+      "avg_seconds": 154.7,
+      "total_cost_rmb": 0.0561,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "FT_simpson_wt": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 23.0,
+      "avg_seconds": 160.3,
+      "total_cost_rmb": 0.0491,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "T1_T2_coupled": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 25.0,
+      "avg_seconds": 246.2,
+      "total_cost_rmb": 0.0829,
+      "obs_rate": 1.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "T1_T3_coupled": {
+      "n": 2,
+      "passed": 2,
+      "pass_rate": 1.0,
+      "avg_turns": 23.5,
+      "avg_seconds": 271.2,
+      "total_cost_rmb": 0.1214,
+      "obs_rate": 1.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 2
+      },
+      "states": {
+        "pass": 2
+      }
+    },
+    "T1_radiometric": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 24.0,
+      "avg_seconds": 287.8,
+      "total_cost_rmb": 0.0671,
+      "obs_rate": 1.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "T2_T3_coupled": {
+      "n": 1,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "avg_turns": 25.0,
+      "avg_seconds": 226.9,
+      "total_cost_rmb": 0.0656,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "no_valid_answer": 1
+      },
+      "states": {
+        "no_valid_answer": 1
+      }
+    },
+    "T3_crs_units": {
+      "n": 1,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "avg_turns": 25.0,
+      "avg_seconds": 172.1,
+      "total_cost_rmb": 0.0503,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "no_valid_answer": 1
+      },
+      "states": {
+        "no_valid_answer": 1
+      }
+    },
+    "T3_south_hem": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 24.0,
+      "avg_seconds": 158.8,
+      "total_cost_rmb": 0.0467,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "T4_network": {
+      "n": 2,
+      "passed": 2,
+      "pass_rate": 1.0,
+      "avg_turns": 25.0,
+      "avg_seconds": 348.1,
+      "total_cost_rmb": 0.126,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 2
+      },
+      "states": {
+        "pass": 2
+      }
+    },
+    "nongeo_ctrl": {
+      "n": 2,
+      "passed": 2,
+      "pass_rate": 1.0,
+      "avg_turns": 15.0,
+      "avg_seconds": 91.2,
+      "total_cost_rmb": 0.0492,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 2
+      },
+      "states": {
+        "pass": 2
+      }
+    }
+  },
+  "by_transfer_tier": {
+    "far": {
+      "n": 4,
+      "passed": 4,
+      "pass_rate": 1.0,
+      "avg_turns": 21.75,
+      "avg_seconds": 150.9,
+      "total_cost_rmb": 0.1932,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 4
+      },
+      "states": {
+        "pass": 4
+      }
+    },
+    "near": {
+      "n": 4,
+      "passed": 3,
+      "pass_rate": 0.75,
+      "avg_turns": 24.75,
+      "avg_seconds": 256.8,
+      "total_cost_rmb": 0.223,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "no_valid_answer": 1,
+        "pass": 3
+      },
+      "states": {
+        "no_valid_answer": 1,
+        "pass": 3
+      }
+    },
+    "near_coupled": {
+      "n": 5,
+      "passed": 4,
+      "pass_rate": 0.8,
+      "avg_turns": 24.2,
+      "avg_seconds": 260.7,
+      "total_cost_rmb": 0.337,
+      "obs_rate": 0.8,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 4,
+        "no_valid_answer": 1
+      },
+      "states": {
+        "pass": 4,
+        "no_valid_answer": 1
+      }
+    },
+    "near_nongeo": {
+      "n": 2,
+      "passed": 2,
+      "pass_rate": 1.0,
+      "avg_turns": 15.0,
+      "avg_seconds": 91.2,
+      "total_cost_rmb": 0.0492,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 2
+      },
+      "states": {
+        "pass": 2
+      }
+    }
+  },
+  "by_city": {
+    "berlin": {
+      "n": 2,
+      "passed": 2,
+      "pass_rate": 1.0,
+      "avg_turns": 20.5,
+      "avg_seconds": 195.8,
+      "total_cost_rmb": 0.1068,
+      "obs_rate": 0.5,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 2
+      },
+      "states": {
+        "pass": 2
+      }
+    },
+    "helsinki": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 20.0,
+      "avg_seconds": 154.9,
+      "total_cost_rmb": 0.0398,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "melbourne": {
+      "n": 2,
+      "passed": 2,
+      "pass_rate": 1.0,
+      "avg_turns": 24.5,
+      "avg_seconds": 221.8,
+      "total_cost_rmb": 0.1095,
+      "obs_rate": 0.5,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 2
+      },
+      "states": {
+        "pass": 2
+      }
+    },
+    "synthetic_nc": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 15.0,
+      "avg_seconds": 89.0,
+      "total_cost_rmb": 0.0257,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "synthetic_tab": {
+      "n": 1,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 15.0,
+      "avg_seconds": 93.5,
+      "total_cost_rmb": 0.0235,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 1
+      },
+      "states": {
+        "pass": 1
+      }
+    },
+    "vienna": {
+      "n": 8,
+      "passed": 6,
+      "pass_rate": 0.75,
+      "avg_turns": 24.62,
+      "avg_seconds": 243.0,
+      "total_cost_rmb": 0.4971,
+      "obs_rate": 0.25,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 6,
+        "no_valid_answer": 2
+      },
+      "states": {
+        "pass": 6,
+        "no_valid_answer": 2
+      }
+    }
+  }
+}
