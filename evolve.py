@@ -1,28 +1,22 @@
-"""Automated Multi-Round Harness RSI Engine (`Gen 0 -> Gen N`).
+"""Clean, Unconfounded Multi-Round Harness RSI Engine (`evolve.py` v2).
 
-True Recursive Self-Improvement loop starting from a bare Freehand baseline:
-- Gen 0 starts with empty `prompt_rules` and empty `tools` (`{}`).
-- In each round t = 1..N:
-  1. Meta-Agent (`qwen4-35b-a3b`) inspects ONLY the training-split execution traces
-     (`c01_park_ndvi`, `c02_metro_walk15`, `c03_flood_dem`) of the current archive best.
-     Strictly blinded to held-out cases (`c04_change_ndvi`, `c05_pop_equity`).
-  2. Meta-Agent proposes a structured JSON mutation:
-     - `rationale`: root-cause diagnosis of a domain-general failure mode
-     - `prompt_rules`: updated concise policy addendum (<= 1,600 chars)
-     - `tools_patch`: optional dict `{filename.py: python_source}` for reusable
-       domain-general executable tools mounted read-only at `/work/tools/`
-       (max 3 tools, each <= 12,000 chars)
-  3. Gate 1 (Anti-Overfit & Zero-Leakage Static Linter): blocks task-specific spoilers
-     and length bloat across BOTH prompt_rules and tool source code.
-  4. Gate 2 (Executable Sandbox Smoke Test): parses AST and runs each proposed tool
-     inside `bwrap` on a synthetic dummy directory (`rc == 0`).
-  5. Gate 3 (Multi-Sample Train Evaluation + Anti-Regression Gate): evaluates on the
-     3 train cases (multi-sample) inside the immutable `systemd-run 4G + bwrap` kernel.
-     Accepts ONLY if train pass rate improves (or ties with >=15% lower cost/steps),
-     no individual train case suffers severe regression, and cost stays bounded.
-- After all N rounds finish, runs a strictly blind post-hoc evaluation of Gen 0 and
-  every accepted generation on the 2 held-out cases (`c04_change_ndvi`, `c05_pop_equity`)
-  to measure cross-task transfer and verify zero regression.
+Supports the Phase-3 pre-registered controlled same-algorithm pair (`RESEARCH_PLAN.md`):
+- `--mode tools`  (`evolve-tools`) : mutates `prompt_rules` and/or reusable tools in `/work/tools/`
+- `--mode prompt` (`evolve-prompt`): identical search loop, feedback, budget, and selection gate,
+  restricted to `prompt_rules` only (isolating artifact form as the sole independent variable).
+
+All four Phase-2.5 confounds are REMOVED by default (available only via explicit ablation flags):
+1. No tool-category hints and no tool-over-prose bias in the meta-prompt (`--legacy-mode` restores v1).
+2. No trap labels in the training failure digest (`--leak-labels` enables L-code / L-prompt ablation).
+3. Separate selection-split acceptance gate requiring paired improvement >= `se_mult * SE`
+   (replaces the noisy +1/9 training-set gate).
+4. No hardcoded `FORBIDDEN_TERMS` blacklist by default (`--with-linter` enables G-lint ablation).
+
+Additional Phase-3 upgrades:
+- Hardened Gate 2 (`smoke_test_tools`) executes tools against a real mini spatial fixture
+  (GeoTIFF + GeoJSON + GPKG network + XML + CSV) and rejects tracebacks / silent failures.
+- Full RSI Tax telemetry: logs every Meta-Agent call, retry, token count, and cost into `lineage.json`.
+- Supports both local OpenAI-compatible vLLM (Colab RTX PRO 6000) and DashScope/OpenAI endpoints.
 """
 
 from __future__ import annotations
@@ -32,6 +26,7 @@ import ast
 import concurrent.futures
 import difflib
 import json
+import math
 import re
 import shutil
 import tempfile
@@ -43,7 +38,15 @@ from typing import Any
 import httpx
 
 from benchmarks.score import score_run_dir
-from eval_kernel import API_BASE_URL, evaluate_attempt, load_api_key, run_sandboxed_bash
+from eval_kernel import (
+    API_BASE_URL,
+    API_STYLE,
+    call_llm_httpx,
+    estimate_cost_rmb,
+    evaluate_attempt,
+    load_api_key,
+    run_sandboxed_bash,
+)
 from policy import BASE_SYSTEM_PROMPT, AgentPolicy
 from tasks import HELDOUT_CASES, REPO_ROOT, TASKS, TRAIN_CASES
 
@@ -54,9 +57,10 @@ MAX_PROMPT_CHARS = 1600
 MAX_TOOLS = 3
 MAX_TOOL_CHARS = 12000
 
-# Strictly forbid task-specific cities, filenames, formulas, and constants
+# Optional static blacklist (OFF by default; enabled ONLY with `--with-linter` for G-lint ablation)
 FORBIDDEN_TERMS = [
     "vienna", "wien", "schönbrunn", "karlsplatz", "donau", "hietzing",
+    "berlin", "helsinki", "melbourne",
     "sentinel-2", "sentinel2", "boa_add_offset", "boa_quantification",
     "mtd_msil2a", "parks.geojson", "ways.gpkg", "metro_stations", "dem_30m",
     "pop_100m", "water.gpkg", "districts.geojson", "district_code",
@@ -118,10 +122,18 @@ class HarnessGenome:
                 (tdir / name).write_text(code, encoding="utf-8")
 
 
-def lint_genome(genome: HarnessGenome) -> list[str]:
+def lint_genome(
+    genome: HarnessGenome,
+    *,
+    mode: str = "tools",
+    with_linter: bool = False,
+) -> list[str]:
+    """Gate 1: structural, syntax, and mode constraints (+ optional G-lint blacklist)."""
     issues: list[str] = []
     if len(genome.prompt_rules) > MAX_PROMPT_CHARS:
         issues.append(f"prompt_rules too long: {len(genome.prompt_rules)} > {MAX_PROMPT_CHARS}")
+    if mode == "prompt" and genome.tools:
+        issues.append(f"mode=prompt forbids workspace tools, got: {sorted(genome.tools.keys())}")
     if len(genome.tools) > MAX_TOOLS:
         issues.append(f"too many tools: {len(genome.tools)} > {MAX_TOOLS}")
 
@@ -137,19 +149,80 @@ def lint_genome(genome: HarnessGenome) -> list[str]:
             issues.append(f"tool {tname} syntax error: {e}")
         blobs.append((f"tool:{tname}", tcode))
 
-    for label, text in blobs:
-        low = text.lower()
-        hits = []
-        for term in FORBIDDEN_TERMS:
-            if re.search(rf"(?<![a-z0-9_]){re.escape(term)}(?![a-z0-9_])", low):
-                hits.append(term)
-        if hits:
-            issues.append(f"{label} contains forbidden task-specific/spoiler terms: {hits}")
+    if with_linter:
+        for label, text in blobs:
+            low = text.lower()
+            hits = []
+            for term in FORBIDDEN_TERMS:
+                if re.search(rf"(?<![a-z0-9_]){re.escape(term)}(?![a-z0-9_])", low):
+                    hits.append(term)
+            if hits:
+                issues.append(f"{label} contains forbidden task-specific/spoiler terms: {hits}")
     return issues
 
 
+def _build_mini_spatial_fixture(data_dir: Path) -> None:
+    """Create a real, lightweight multi-format geospatial fixture for Gate 2."""
+    import geopandas as gpd
+    import numpy as np
+    import rasterio
+    from rasterio.transform import from_bounds
+    from shapely.geometry import LineString, Polygon
+
+    data_dir.mkdir(parents=True, exist_ok=True)
+    # 1. Real GeoTIFF (16x16, EPSG:4326, nodata=-9999)
+    arr = np.full((16, 16), 2500, dtype=np.int16)
+    arr[0:2, 0:2] = -9999
+    tr = from_bounds(10.0, 50.0, 10.16, 50.16, 16, 16)
+    with rasterio.open(
+        data_dir / "tiny_raster.tif",
+        "w",
+        driver="GTiff",
+        height=16,
+        width=16,
+        count=1,
+        dtype="int16",
+        crs="EPSG:4326",
+        transform=tr,
+        nodata=-9999,
+    ) as ds:
+        ds.write(arr, 1)
+
+    # 2. Real polygon GeoJSON
+    polys = gpd.GeoDataFrame(
+        {"unit_id": ["u1", "u2"], "name": ["north", "south"]},
+        geometry=[
+            Polygon([(10.01, 50.01), (10.07, 50.01), (10.07, 50.07), (10.01, 50.07)]),
+            Polygon([(10.09, 50.09), (10.15, 50.09), (10.15, 50.15), (10.09, 50.15)]),
+        ],
+        crs="EPSG:4326",
+    )
+    polys.to_file(data_dir / "tiny_polygons.geojson", driver="GeoJSON")
+
+    # 3. Real LineString network GeoPackage
+    net = gpd.GeoDataFrame(
+        {"edge_id": [1, 2, 3], "oneway": ["yes", "no", ""]},
+        geometry=[
+            LineString([(10.02, 50.02), (10.06, 50.02), (10.06, 50.06)]),
+            LineString([(10.06, 50.06), (10.10, 50.10)]),
+            LineString([(10.10, 50.10), (10.14, 50.14)]),
+        ],
+        crs="EPSG:4326",
+    )
+    net.to_file(data_dir / "tiny_network.gpkg", driver="GPKG")
+
+    # 4. XML sidecar + CSV table
+    (data_dir / "tiny_meta.xml").write_text(
+        "<product><calibration><SCALE>10000</SCALE><OFFSET>-250</OFFSET></calibration></product>\n",
+        encoding="utf-8",
+    )
+    (data_dir / "tiny_table.csv").write_text("unit_id,val\nu1,12.5\nu2,\n", encoding="utf-8")
+
+
 def smoke_test_tools(tools: dict[str, str]) -> list[str]:
-    """Gate 2: execute every tool inside bwrap on a tiny synthetic workspace."""
+    """Gate 2: execute every tool inside sandbox on a real mini spatial fixture.
+    Rejects non-zero exits, tracebacks, empty output, or timeouts.
+    """
     if not tools:
         return []
     issues: list[str] = []
@@ -160,23 +233,40 @@ def smoke_test_tools(tools: dict[str, str]) -> list[str]:
     try:
         (tmp_work / "data").mkdir()
         (tmp_work / "tools").mkdir()
-        (tmp_data / "sample.csv").write_text("id,val\n1,10.5\n2,20.0\n", encoding="utf-8")
-        (tmp_data / "meta.xml").write_text("<meta><scale>100</scale><offset>-5</offset></meta>\n", encoding="utf-8")
+        _build_mini_spatial_fixture(tmp_data)
         for tname, tcode in tools.items():
             (tmp_tools / tname).write_text(tcode, encoding="utf-8")
 
         for tname in sorted(tools):
-            # Test --help or running on data/ (accept rc=0 on either)
-            rc, out, _ = run_sandboxed_bash(
-                f"python3 -B /work/tools/{tname} /work/data || python3 -B /work/tools/{tname} --help",
+            rc, out, elapsed = run_sandboxed_bash(
+                f"python3 -B /work/tools/{tname} /work/data",
                 tmp_work,
                 tmp_data,
                 ro_tools_dir=tmp_tools,
-                timeout_s=25,
+                timeout_s=20,
                 memory_max="1G",
             )
-            if rc != 0:
-                issues.append(f"tool {tname} failed sandbox smoke test (rc={rc}): {out[-400:]}")
+            if "Traceback (most recent call last)" in out:
+                issues.append(f"tool {tname} raised Python traceback on fixture: {out[-400:]}")
+                continue
+            if rc == 0:
+                if not out.strip():
+                    issues.append(f"tool {tname} exited 0 on fixture but produced empty output")
+                continue
+            # Allow argparse-style CLI tools that require named flags (rc == 2), ONLY if --help succeeds cleanly
+            if rc == 2 and ("usage:" in out.lower() or "required" in out.lower()):
+                rc_h, out_h, _ = run_sandboxed_bash(
+                    f"python3 -B /work/tools/{tname} --help",
+                    tmp_work,
+                    tmp_data,
+                    ro_tools_dir=tmp_tools,
+                    timeout_s=15,
+                    memory_max="1G",
+                )
+                if rc_h != 0 or not out_h.strip() or "Traceback (most recent call last)" in out_h:
+                    issues.append(f"tool {tname} failed --help check (rc={rc_h}): {out_h[-300:]}")
+            else:
+                issues.append(f"tool {tname} failed spatial fixture smoke test (rc={rc}, {elapsed:.1f}s): {out[-400:]}")
     finally:
         for d in (tmp_work, tmp_data, tmp_tools):
             shutil.rmtree(d, ignore_errors=True)
@@ -195,7 +285,11 @@ def evaluate_genome_on_cases(
     max_tokens: int = 12288,
     workers: int = 2,
     memory_max: str = "4G",
+    api_base_url: str = API_BASE_URL,
+    api_style: str = API_STYLE,
+    task_registry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    reg = task_registry if task_registry is not None else TASKS
     eval_dir.mkdir(parents=True, exist_ok=True)
     pol = genome.to_policy()
     jobs = []
@@ -210,13 +304,16 @@ def evaluate_genome_on_cases(
     total_cost = 0.0
     total_turns = 0
     total_sec = 0.0
+    total_prompt_tok = 0
+    total_cached_tok = 0
+    total_comp_tok = 0
 
     def _worker(job: tuple[str, str, Path]):
         cname, att, adir = job
         rf = adir / "result.json"
         if rf.exists():
             return cname, att, json.loads(rf.read_text(encoding="utf-8"))
-        spec = TASKS[cname]
+        spec = reg[cname]
         prompt = spec.prompt_path.read_text(encoding="utf-8")
         res = evaluate_attempt(
             policy=pol,
@@ -229,6 +326,8 @@ def evaluate_genome_on_cases(
             thinking_budget=thinking_budget,
             max_tokens=max_tokens,
             memory_max=memory_max,
+            api_base_url=api_base_url,
+            api_style=api_style,
         )
         return cname, att, res
 
@@ -248,6 +347,9 @@ def evaluate_genome_on_cases(
             total_cost += res["est_cost_rmb"]
             total_turns += res["llm_turns"]
             total_sec += res["seconds"]
+            total_prompt_tok += res.get("prompt_tokens", 0)
+            total_cached_tok += res.get("cached_tokens", 0)
+            total_comp_tok += res.get("completion_tokens", 0)
             print(
                 f"  [{genome.gen_id}] {cname}/{att}: term={res['termination']} "
                 f"turns={res['llm_turns']} sec={res['seconds']} ¥{res['est_cost_rmb']:.4f} ans={res['has_answer']}",
@@ -262,7 +364,7 @@ def evaluate_genome_on_cases(
         (cdir / "usage.json").write_text(
             json.dumps(usage_by_case[cname], indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
-        sc = score_run_dir(cdir, TASKS[cname].instance_dir)
+        sc = score_run_dir(cdir, reg[cname].instance_dir)
         case_summaries[cname] = sc["summary"]
         total_passed += sc["summary"]["passed"]
         total_attempts += sc["summary"]["attempts"]
@@ -275,6 +377,9 @@ def evaluate_genome_on_cases(
         "pass_rate": round(total_passed / max(total_attempts, 1), 4),
         "avg_turns": round(total_turns / max(total_attempts, 1), 2),
         "avg_seconds": round(total_sec / max(total_attempts, 1), 1),
+        "prompt_tokens": total_prompt_tok,
+        "cached_tokens": total_cached_tok,
+        "completion_tokens": total_comp_tok,
         "total_cost_rmb": round(total_cost, 4),
         "avg_cost_rmb": round(total_cost / max(total_attempts, 1), 4),
         "wall_seconds": round(time.time() - t0, 1),
@@ -286,23 +391,49 @@ def evaluate_genome_on_cases(
     return summary
 
 
-def build_train_failure_digest(genome: HarnessGenome, train_dir: Path, train_summary: dict[str, Any]) -> str:
-    """Summarize ONLY training-split traces (strictly blinded to held-out cases)."""
+def build_train_failure_digest(
+    genome: HarnessGenome,
+    train_cases: list[str],
+    train_dir: Path,
+    train_summary: dict[str, Any],
+    *,
+    leak_labels: bool = False,
+) -> str:
+    """Summarize ONLY training-split traces.
+    By default (`leak_labels=False`), reports ONLY pass/fail + numeric error counts (NO trap labels).
+    """
     lines = [
         f"CURRENT BEST HARNESS: {genome.gen_id}",
         f"TRAIN SUMMARY: {train_summary['total_passed']}/{train_summary['total_attempts']} "
-        f"(pass_rate={train_summary['pass_rate']:.1%}, avg_turns={train_summary['avg_turns']}, avg_cost=¥{train_summary['avg_cost_rmb']:.4f})",
+        f"(pass_rate={train_summary['pass_rate']:.1%}, avg_turns={train_summary['avg_turns']})",
         f"CURRENT PROMPT RULES ({len(genome.prompt_rules)} chars):\n{genome.prompt_rules or '(empty)'}",
         f"CURRENT TOOLS: {list(genome.tools.keys()) or '(none)'}",
     ]
-    for cname in TRAIN_CASES:
+    for cname in train_cases:
         cdir = train_dir / cname
         sc = json.loads((cdir / "score.json").read_text(encoding="utf-8"))
-        lines.append(f"\n=== TRAIN CASE: {cname} ({sc['summary']}) ===")
+        c_sum = sc["summary"]
+        header_info = (
+            f"passed={c_sum['passed']}/{c_sum['attempts']}, labels={c_sum.get('labels')}"
+            if leak_labels
+            else f"passed={c_sum['passed']}/{c_sum['attempts']}"
+        )
+        lines.append(f"\n=== TRAIN CASE: {cname} ({header_info}) ===")
         for row in sc["attempts"]:
             att = row["attempt"]
-            status = "PASS" if row["pass"] else f"FAIL(label={row['label']}, ok={row.get('n_ok')}/{row.get('n')}, worst={row.get('worst_key')})"
-            # Collect concise command + error trace
+            if row["pass"]:
+                status = "PASS"
+            elif leak_labels:
+                status = (
+                    f"FAIL(label={row.get('label')}, ok={row.get('n_ok')}/{row.get('n')}, "
+                    f"worst_norm_dev={row.get('worst_norm_dev')})"
+                )
+            else:
+                status = (
+                    f"FAIL(ok={row.get('n_ok')}/{row.get('n')}, "
+                    f"over_tol={row.get('values_over_tol')}, null_mm={row.get('null_mismatch')}, "
+                    f"worst_norm_dev={row.get('worst_norm_dev')})"
+                )
             cmds = []
             errs = []
             lp = cdir / att / "log.jsonl"
@@ -314,7 +445,8 @@ def build_train_failure_digest(genome: HarnessGenome, train_dir: Path, train_sum
                         cmds.append(f"s{rec['step']}(rc={rec['exit_code']}): {c_short}")
                         if rec.get("exit_code") != 0:
                             errs.append(f"s{rec['step']}: {(rec.get('output') or '')[-160:].replace(chr(10), ' ')}")
-            rep = (cdir / att / "final_reply.txt").read_text(encoding="utf-8")[-320:].replace("\n", " ")
+            rp = cdir / att / "final_reply.txt"
+            rep = rp.read_text(encoding="utf-8")[-320:].replace("\n", " ") if rp.exists() else ""
             lines.append(
                 f"  - {att}: {status} | turns={row.get('llm_turns')} sec={row.get('seconds')} term={row.get('termination')}\n"
                 f"    first_cmds: {cmds[:4]}\n"
@@ -325,24 +457,41 @@ def build_train_failure_digest(genome: HarnessGenome, train_dir: Path, train_sum
     return "\n".join(lines)
 
 
-def propose_mutation(
-    best: HarnessGenome,
-    train_dir: Path,
-    train_summary: dict[str, Any],
-    history_notes: list[str],
-    next_gen_id: str,
-    model: str = "qwen4-35b-a3b",
-) -> HarnessGenome:
-    """Meta-Agent proposes ONE focused, domain-general mutation (tools + prompt_rules)."""
-    api_key = load_api_key()
-    digest = build_train_failure_digest(best, train_dir, train_summary)
-    hist_txt = "\n".join(history_notes[-6:]) if history_notes else "(none yet)"
+def build_meta_prompt(
+    digest: str,
+    hist_txt: str,
+    existing_tools_txt: str,
+    *,
+    mode: str = "tools",
+    legacy_mode: bool = False,
+) -> str:
+    """Construct an unconfounded meta-prompt (neutral across tool categories & prose vs tools)."""
+    if mode == "prompt":
+        return f"""You are a Meta-Agent improving the system-prompt rules of a minimalist Bash/Python geospatial & scientific data-analysis agent.
 
-    existing_tools_txt = ""
-    for tn, tc in sorted(best.tools.items()):
-        existing_tools_txt += f"\n--- EXISTING TOOL: {tn} ---\n{tc[:3000]}\n"
+Your goal is to make ONE focused improvement to `prompt_rules` (<= {MAX_PROMPT_CHARS} chars) based on the training traces below so the agent achieves higher accuracy and reliability on unseen geospatial and scientific datasets.
 
-    prompt = f"""You are a Meta-Agent performing Harness RSI (Recursive Self-Improvement) on a minimalist Bash/Python scientific & spatial data analysis agent.
+PREVIOUS EVOLUTION HISTORY:
+{hist_txt}
+
+CURRENT BEST HARNESS & TRAINING TRACES:
+{digest}
+
+CONSTRAINTS:
+1. Only modify `prompt_rules` (<= {MAX_PROMPT_CHARS} chars). Do NOT propose code files or workspace tools.
+2. Aim for generalizable workflow and verification guidance that transfers to unseen cities, datasets, and schemas.
+3. Preserve capabilities that already pass.
+
+Respond with a SINGLE valid JSON object (no markdown fences, no commentary outside JSON):
+{{
+  "rationale": "2-3 sentences diagnosing the failure pattern and why this update should help on unseen tasks.",
+  "prompt_rules": "Full updated concise prompt rules (<= {MAX_PROMPT_CHARS} chars)."
+}}
+"""
+
+    if legacy_mode:
+        # Preserved strictly for the Phase-3 "原配置" ablation arm
+        return f"""You are a Meta-Agent performing Harness RSI on a minimalist Bash/Python scientific & spatial data analysis agent.
 
 Your goal is to make ONE high-leverage, strictly DOMAIN-GENERAL improvement to the agent's harness — either by creating/improving a reusable Python CLI helper tool in `/work/tools/` (for example: a generic multi-format raster/vector/table/XML metadata inspector, a generic CRS/unit/geometry/graph-connectivity checker, or a generic output JSON sanity checker) AND/OR refining the concise workflow/verification rules (`prompt_rules`).
 
@@ -353,59 +502,151 @@ CURRENT BEST HARNESS & TRAINING TRACES:
 {digest}
 {existing_tools_txt}
 
-STRICT DESIGN RULES (enforced by automated gates — violations are rejected):
-1. ZERO TASK SPOILERS / ZERO OVERFITTING: Never mention specific cities, datasets, filenames, sensor names, EPSG codes, or task constants (no Vienna, Sentinel, NDVI, 1000, 10000, 1200, 170, 31256, 32633, U-Bahn, metro, Copernicus, WorldPop, parks.geojson, ways.gpkg, dem_30m, MTD_MSIL2A, etc.). Everything MUST generalize to ANY unseen spatial/scientific dataset!
-2. Prefer **executable reusable tools** over long prose: empirical ablations show prose alone is often ignored or defeated by shell truncation (`grep | head`), whereas a clean, deterministic Python inspection/audit tool eliminates whole classes of silent mistakes!
-3. Every tool `.py` file must:
-   - Have a clean CLI (`if __name__ == "__main__":`) that works when invoked as `python3 /work/tools/<name>.py /work/data` (or `--help`) and exits with code 0 even if some file types are absent.
-   - Use ONLY stdlib + preinstalled packages (`numpy`, `pandas`, `geopandas`, `shapely`, `pyproj`, `pyogrio`, `rasterio`, `networkx`). Do NOT import `scipy`.
-   - Stay <= {MAX_TOOL_CHARS} chars; max {MAX_TOOLS} tools total.
-4. `prompt_rules` must stay <= {MAX_PROMPT_CHARS} chars (concise, bulleted, domain-general).
-5. Preserve what already works (anti-regression): do NOT break passing capabilities!
+STRICT DESIGN RULES:
+1. ZERO TASK SPOILERS / ZERO OVERFITTING: Never mention specific cities, datasets, filenames, sensor names, EPSG codes, or task constants.
+2. Prefer executable reusable tools over long prose: empirical ablations show prose alone is often ignored or defeated by shell truncation (`grep | head`).
+3. Every tool `.py` file must run via `python3 /work/tools/<name>.py /work/data` (or `--help`), stay <= {MAX_TOOL_CHARS} chars, max {MAX_TOOLS} tools total.
+4. `prompt_rules` must stay <= {MAX_PROMPT_CHARS} chars.
 
-Respond with a SINGLE valid JSON object (no markdown fences, no commentary outside JSON):
+Respond with a SINGLE valid JSON object (no markdown fences):
 {{
-  "rationale": "2-3 sentences diagnosing the root general failure mode and why this mutation fixes it without overfitting.",
+  "rationale": "2-3 sentences diagnosing the root general failure mode.",
   "prompt_rules": "Full updated concise bulleted prompt rules (<= {MAX_PROMPT_CHARS} chars).",
   "tools_patch": {{
-    "only_new_or_modified_tool.py": "Full Python source code of ONLY the tool(s) you are adding or modifying (unchanged existing tools are inherited automatically; set value to null to remove a tool)."
+    "only_new_or_modified_tool.py": "Full Python source code (or null to remove)."
   }}
 }}
 """
 
-    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    # Clean, unconfounded `evolve-tools` prompt (neutral on tool categories & prose vs tools)
+    return f"""You are a Meta-Agent improving the harness of a minimalist Bash/Python geospatial & scientific data-analysis agent.
+
+Your goal is to make ONE focused improvement based on the training traces below so the agent achieves higher accuracy and reliability on unseen geospatial and scientific datasets. You may refine `prompt_rules` (<= {MAX_PROMPT_CHARS} chars) and/or create, edit, or remove reusable Python CLI scripts in `/work/tools/` (`tools_patch`, max {MAX_TOOLS} files, each <= {MAX_TOOL_CHARS} chars).
+
+PREVIOUS EVOLUTION HISTORY:
+{hist_txt}
+
+CURRENT BEST HARNESS & TRAINING TRACES:
+{digest}
+{existing_tools_txt}
+
+CONSTRAINTS:
+1. Aim for generalizable improvements that transfer to unseen cities, datasets, and schemas.
+2. Any `.py` script in `tools_patch` must:
+   - Have a clean CLI (`if __name__ == "__main__":`) callable on a data directory (`python3 /work/tools/<name>.py /work/data`) or with standard CLI flags (`--help`).
+   - Use only stdlib and preinstalled packages (`numpy`, `scipy`, `pandas`, `geopandas`, `shapely`, `pyproj`, `pyogrio`, `rasterio`, `networkx`).
+   - Stay <= {MAX_TOOL_CHARS} chars; at most {MAX_TOOLS} tools total.
+3. `prompt_rules` must stay <= {MAX_PROMPT_CHARS} chars.
+4. Preserve capabilities that already pass.
+
+Respond with a SINGLE valid JSON object (no markdown fences, no commentary outside JSON):
+{{
+  "rationale": "2-3 sentences diagnosing the failure pattern and why this update should help on unseen tasks.",
+  "prompt_rules": "Full updated concise prompt rules (<= {MAX_PROMPT_CHARS} chars).",
+  "tools_patch": {{
+    "only_new_or_modified_tool.py": "Full Python source code of ONLY added/modified tools (unchanged tools are inherited; set value to null to remove; use {{}} if not changing tools)."
+  }}
+}}
+"""
+
+
+def propose_mutation(
+    best: HarnessGenome,
+    train_cases: list[str],
+    train_dir: Path,
+    train_summary: dict[str, Any],
+    history_notes: list[str],
+    next_gen_id: str,
+    *,
+    model: str = "qwen4-35b-a3b",
+    mode: str = "tools",
+    leak_labels: bool = False,
+    with_linter: bool = False,
+    legacy_mode: bool = False,
+    api_base_url: str = API_BASE_URL,
+    api_style: str = API_STYLE,
+) -> tuple[HarnessGenome, dict[str, Any]]:
+    """Meta-Agent proposes ONE mutation; returns `(candidate_genome, rsi_tax_usage)`."""
+    api_key = load_api_key(api_base_url)
+    digest = build_train_failure_digest(best, train_cases, train_dir, train_summary, leak_labels=leak_labels)
+    hist_txt = "\n".join(history_notes[-6:]) if history_notes else "(none yet)"
+
+    existing_tools_txt = ""
+    if mode == "tools":
+        for tn, tc in sorted(best.tools.items()):
+            existing_tools_txt += f"\n--- EXISTING TOOL: {tn} ---\n{tc[:3000]}\n"
+
+    prompt = build_meta_prompt(
+        digest,
+        hist_txt,
+        existing_tools_txt,
+        mode=mode,
+        legacy_mode=legacy_mode,
+    )
     messages = [{"role": "user", "content": prompt}]
 
-    with httpx.Client(timeout=180.0) as client:
+    meta_usage = {
+        "calls": 0,
+        "retries": 0,
+        "prompt_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "reasoning_tokens": 0,
+        "seconds": 0.0,
+        "est_cost_rmb": 0.0,
+    }
+
+    with httpx.Client(timeout=httpx.Timeout(180.0, connect=30.0)) as client:
         for attempt in range(5):
-            resp = client.post(
-                API_BASE_URL,
-                headers=headers,
-                json={
-                    "model": model,
-                    "messages": messages,
-                    "enable_thinking": True,
-                    "thinking_budget": 4096,
-                    "max_tokens": 12288,
-                    "temperature": 0.3,
-                },
-            ).json()
+            resp, lm_s = call_llm_httpx(
+                client,
+                api_key,
+                model,
+                messages,
+                thinking_budget=4096,
+                max_tokens=12288,
+                temperature=0.3,
+                api_base_url=api_base_url,
+                api_style=api_style,
+                tools=None,
+            )
+            usage = resp.get("usage") or {}
+            pt = int(usage.get("prompt_tokens") or 0)
+            ct = int(usage.get("completion_tokens") or 0)
+            cdt = int((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+            rt = int((usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0)
+            meta_usage["calls"] += 1
+            meta_usage["retries"] = attempt
+            meta_usage["prompt_tokens"] += pt
+            meta_usage["cached_tokens"] += cdt
+            meta_usage["completion_tokens"] += ct
+            meta_usage["reasoning_tokens"] += rt
+            meta_usage["seconds"] = round(meta_usage["seconds"] + lm_s, 2)
+            meta_usage["est_cost_rmb"] = round(
+                estimate_cost_rmb(
+                    meta_usage["prompt_tokens"],
+                    meta_usage["cached_tokens"],
+                    meta_usage["completion_tokens"],
+                ),
+                4,
+            )
+
             raw = (resp["choices"][0]["message"].get("content") or "").strip()
-            # Strip accidental markdown json fence
             m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", raw, re.S)
             if m:
                 raw = m.group(1)
             try:
                 obj = json.loads(raw)
-                merged_tools = dict(best.tools)
-                patch = obj.get("tools_patch")
-                if patch is None:
-                    patch = obj.get("tools") or {}
-                for k, v in patch.items():
-                    if v is None:
-                        merged_tools.pop(str(k), None)
-                    else:
-                        merged_tools[str(k)] = str(v)
+                merged_tools = {} if mode == "prompt" else dict(best.tools)
+                if mode == "tools":
+                    patch = obj.get("tools_patch")
+                    if patch is None:
+                        patch = obj.get("tools") or {}
+                    for k, v in patch.items():
+                        if v is None:
+                            merged_tools.pop(str(k), None)
+                        else:
+                            merged_tools[str(k)] = str(v)
                 cand = HarnessGenome(
                     gen_id=next_gen_id,
                     parent_id=best.gen_id,
@@ -414,16 +655,25 @@ Respond with a SINGLE valid JSON object (no markdown fences, no commentary outsi
                     rationale=str(obj.get("rationale") or "").strip(),
                 )
             except Exception as e:
-                print(f"  [Meta-Agent attempt {attempt+1} JSON err]: {e} (len={len(raw)}, finish={resp['choices'][0].get('finish_reason')})", flush=True)
+                print(
+                    f"  [Meta-Agent attempt {attempt+1} JSON err]: {e} "
+                    f"(len={len(raw)}, finish={resp['choices'][0].get('finish_reason')})",
+                    flush=True,
+                )
                 messages.append({"role": "assistant", "content": raw[:2000]})
-                messages.append({"role": "user", "content": f"Invalid or truncated JSON ({e}). Keep your patch concise (ONLY put modified tools in tools_patch) and return ONLY a valid JSON object."})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": f"Invalid or truncated JSON ({e}). Return ONLY a single valid JSON object.",
+                    }
+                )
                 continue
 
-            issues = lint_genome(cand)
-            if not issues:
+            issues = lint_genome(cand, mode=mode, with_linter=with_linter)
+            if not issues and mode == "tools":
                 issues = smoke_test_tools(cand.tools)
             if not issues:
-                return cand
+                return cand, meta_usage
 
             print(f"  [Meta-Agent attempt {attempt+1} failed gates]: {issues}", flush=True)
             messages.append({"role": "assistant", "content": raw[:4000]})
@@ -443,103 +693,205 @@ def compute_genome_diff(parent: HarnessGenome, child: HarnessGenome) -> str:
     diffs = []
     p_lines = parent.prompt_rules.splitlines(keepends=True)
     c_lines = child.prompt_rules.splitlines(keepends=True)
-    pd = "".join(difflib.unified_diff(p_lines, c_lines, fromfile=f"{parent.gen_id}/prompt_rules.txt", tofile=f"{child.gen_id}/prompt_rules.txt"))
+    pd = "".join(
+        difflib.unified_diff(
+            p_lines,
+            c_lines,
+            fromfile=f"{parent.gen_id}/prompt_rules.txt",
+            tofile=f"{child.gen_id}/prompt_rules.txt",
+        )
+    )
     if pd:
         diffs.append(pd)
     all_tools = sorted(set(parent.tools) | set(child.tools))
     for tn in all_tools:
         old = (parent.tools.get(tn) or "").splitlines(keepends=True)
         new = (child.tools.get(tn) or "").splitlines(keepends=True)
-        td = "".join(difflib.unified_diff(old, new, fromfile=f"{parent.gen_id}/tools/{tn}", tofile=f"{child.gen_id}/tools/{tn}"))
+        td = "".join(
+            difflib.unified_diff(
+                old,
+                new,
+                fromfile=f"{parent.gen_id}/tools/{tn}",
+                tofile=f"{child.gen_id}/tools/{tn}",
+            )
+        )
         if td:
             diffs.append(td)
     return "\n".join(diffs)
 
 
-def check_acceptance(best_sum: dict[str, Any], cand_sum: dict[str, Any]) -> tuple[bool, str]:
-    """Gate 3: Anti-regression + improvement + cost-bound acceptance gate."""
-    b_pass = best_sum["total_passed"]
-    c_pass = cand_sum["total_passed"]
-    b_rate = best_sum["pass_rate"]
-    c_rate = cand_sum["pass_rate"]
-    b_cost = max(best_sum["avg_cost_rmb"], 1e-4)
-    c_cost = cand_sum["avg_cost_rmb"]
-    b_turns = max(best_sum["avg_turns"], 1.0)
-    c_turns = cand_sum["avg_turns"]
+def check_acceptance_se(
+    best_sel_sum: dict[str, Any],
+    cand_sel_sum: dict[str, Any],
+    *,
+    se_mult: float = 1.0,
+) -> tuple[bool, str, dict[str, float]]:
+    """Gate 3 (Phase-3): Paired selection-split acceptance gate requiring delta >= se_mult * SE.
 
-    # Check per-case regression: reject if any train case drops by >= 2 passes (or >= 50pp)
-    regressions = []
-    for cname, b_cs in best_sum["per_case"].items():
-        c_cs = cand_sum["per_case"][cname]
-        if c_cs["passed"] < b_cs["passed"] - 1:
-            regressions.append(f"{cname}: {b_cs['passed']}->{c_cs['passed']}")
-        elif b_cs["passed"] >= 2 and c_cs["passed"] == 0:
-            regressions.append(f"{cname}: {b_cs['passed']}->0 (collapse)")
-    if regressions:
-        return False, f"REJECTED (regression on {', '.join(regressions)})"
+    Computes per-case paired pass-rate differences across the selection split.
+    Uses empirical SE across cases floored by the paired binomial SE when case variance is 0.
+    """
+    common_cases = sorted(set(best_sel_sum["per_case"]) & set(cand_sel_sum["per_case"]))
+    m = len(common_cases)
+    if m == 0:
+        return False, "REJECTED (empty selection split)", {"delta": 0.0, "se": 1.0}
 
-    if c_cost > 2.2 * b_cost and c_pass <= b_pass:
-        return False, f"REJECTED (cost bloat ¥{b_cost:.4f}->¥{c_cost:.4f} without gain)"
+    diffs: list[float] = []
+    collapses: list[str] = []
+    for cname in common_cases:
+        b_cs = best_sel_sum["per_case"][cname]
+        c_cs = cand_sel_sum["per_case"][cname]
+        b_r = b_cs["passed"] / max(b_cs["attempts"], 1)
+        c_r = c_cs["passed"] / max(c_cs["attempts"], 1)
+        diffs.append(c_r - b_r)
+        if b_cs["passed"] >= 2 and c_cs["passed"] == 0:
+            collapses.append(f"{cname}: {b_cs['passed']}->0")
 
-    if c_pass > b_pass:
-        return True, f"ACCEPTED (train passes {b_pass}->{c_pass}, {b_rate:.1%}->{c_rate:.1%})"
+    delta = sum(diffs) / m
+    if m > 1:
+        var = sum((d - delta) ** 2 for d in diffs) / (m - 1)
+        emp_se = math.sqrt(var / m)
+    else:
+        emp_se = 0.5
 
-    # Tie-breaker: same pass count, strictly >=15% faster in turns AND lower/equal cost
-    if c_pass == b_pass and c_turns <= 0.85 * b_turns and c_cost <= b_cost:
-        return True, f"ACCEPTED (efficiency win: turns {b_turns:.1f}->{c_turns:.1f}, cost ¥{b_cost:.4f}->¥{c_cost:.4f})"
+    # Floor SE using pooled Bernoulli variance over total attempts so small-N ties cannot zero out SE
+    n_att = max(cand_sel_sum["total_attempts"], 1)
+    p_pool = 0.5 * (best_sel_sum["pass_rate"] + cand_sel_sum["pass_rate"])
+    binom_se = math.sqrt(max(2.0 * p_pool * (1.0 - p_pool), 0.04) / n_att)
+    se = max(emp_se, binom_se)
 
-    return False, f"REJECTED (no gain: train passes {b_pass}->{c_pass}, turns {b_turns:.1f}->{c_turns:.1f})"
+    stats = {"delta": round(delta, 4), "se": round(se, 4), "z": round(delta / max(se, 1e-6), 3)}
+
+    if collapses and delta < se_mult * se:
+        return False, f"REJECTED (collapse on {', '.join(collapses)}; delta={delta:+.3f}, SE={se:.3f})", stats
+
+    b_cost = max(best_sel_sum["avg_cost_rmb"], 1e-4)
+    c_cost = cand_sel_sum["avg_cost_rmb"]
+    b_turns = max(best_sel_sum["avg_turns"], 1.0)
+    c_turns = cand_sel_sum["avg_turns"]
+
+    if c_cost > 2.2 * b_cost and delta < se_mult * se:
+        return False, f"REJECTED (cost bloat ¥{b_cost:.4f}->¥{c_cost:.4f} without >= {se_mult} SE gain)", stats
+
+    if delta >= se_mult * se:
+        return (
+            True,
+            f"ACCEPTED (selection delta={delta:+.1%} >= {se_mult:.1f}*SE={se_mult * se:.1%}, "
+            f"{best_sel_sum['pass_rate']:.1%}->{cand_sel_sum['pass_rate']:.1%})",
+            stats,
+        )
+
+    # Efficiency tie-breaker: non-negative pass delta AND >= 15% fewer turns AND lower/equal cost
+    if delta >= -1e-9 and c_turns <= 0.85 * b_turns and c_cost <= b_cost and not collapses:
+        return (
+            True,
+            f"ACCEPTED (efficiency win: delta={delta:+.1%}, turns {b_turns:.1f}->{c_turns:.1f})",
+            stats,
+        )
+
+    return (
+        False,
+        f"REJECTED (below {se_mult:.1f}*SE gate: delta={delta:+.1%}, SE={se:.1%}, "
+        f"{best_sel_sum['pass_rate']:.1%}->{cand_sel_sum['pass_rate']:.1%})",
+        stats,
+    )
 
 
 def run_evolution(
     exp_name: str,
     *,
+    mode: str = "tools",
     rounds: int = 3,
+    train_cases: list[str] | None = None,
+    selection_cases: list[str] | None = None,
+    heldout_cases: list[str] | None = None,
     train_attempts: int = 2,
-    heldout_attempts: int = 2,
+    selection_attempts: int = 2,
+    heldout_attempts: int = 3,
+    se_mult: float = 1.0,
     workers: int = 2,
     model: str = "qwen4-35b-a3b",
+    leak_labels: bool = False,
+    with_linter: bool = False,
+    legacy_mode: bool = False,
+    api_base_url: str = API_BASE_URL,
+    api_style: str = API_STYLE,
 ) -> None:
+    tr_cases = train_cases or list(TRAIN_CASES)
+    sel_cases = selection_cases or list(tr_cases)
+    ho_cases = heldout_cases if heldout_cases is not None else list(HELDOUT_CASES)
+    separate_selection = set(sel_cases) != set(tr_cases)
+
     exp_dir = EVOLVE_ROOT / exp_name
     exp_dir.mkdir(parents=True, exist_ok=True)
     lineage_path = exp_dir / "lineage.json"
 
-    # Gen 0: bare Freehand baseline
+    run_config = {
+        "exp_name": exp_name,
+        "mode": mode,
+        "model": model,
+        "rounds": rounds,
+        "train_cases": tr_cases,
+        "selection_cases": sel_cases,
+        "heldout_cases": ho_cases,
+        "train_attempts": train_attempts,
+        "selection_attempts": selection_attempts,
+        "heldout_attempts": heldout_attempts,
+        "se_mult": se_mult,
+        "leak_labels": leak_labels,
+        "with_linter": with_linter,
+        "legacy_mode": legacy_mode,
+        "api_base_url": api_base_url,
+    }
+    (exp_dir / "config.json").write_text(json.dumps(run_config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
     gen0 = HarnessGenome(gen_id="gen_00", parent_id=None)
     gen0_dir = exp_dir / "gen_00"
     gen0.save(gen0_dir)
-    print("\n==================== EVALUATING gen_00 (TRAIN) ====================", flush=True)
+    print(f"\n==================== EVALUATING gen_00 (mode={mode}) ====================", flush=True)
     best = gen0
     best_train_dir = gen0_dir / "train"
     best_train_sum = evaluate_genome_on_cases(
-        gen0, TRAIN_CASES, best_train_dir, attempts_per_case=train_attempts, workers=workers, model=model
+        gen0, tr_cases, best_train_dir, attempts_per_case=train_attempts, workers=workers,
+        model=model, api_base_url=api_base_url, api_style=api_style,
     )
+    if separate_selection:
+        best_sel_sum = evaluate_genome_on_cases(
+            gen0, sel_cases, gen0_dir / "selection", attempts_per_case=selection_attempts, workers=workers,
+            model=model, api_base_url=api_base_url, api_style=api_style,
+        )
+    else:
+        best_sel_sum = best_train_sum
 
     lineage: list[dict[str, Any]] = [
         {
             "gen_id": "gen_00",
             "parent_id": None,
+            "mode": mode,
             "accepted": True,
             "decision_reason": "INITIAL_BASELINE",
+            "gate_stats": {},
             "rationale": gen0.rationale,
             "tools": [],
             "prompt_chars": 0,
             "diff": "",
+            "meta_agent_usage": None,
             "train_summary": best_train_sum,
+            "selection_summary": best_sel_sum if separate_selection else None,
             "heldout_summary": None,
         }
     ]
     history_notes = [
         f"gen_00 (baseline): train={best_train_sum['total_passed']}/{best_train_sum['total_attempts']} "
-        f"per_case={ {k: v['passed'] for k, v in best_train_sum['per_case'].items()} }"
+        f"sel={best_sel_sum['total_passed']}/{best_sel_sum['total_attempts']}"
     ]
     accepted_genomes: list[tuple[HarnessGenome, Path]] = [(gen0, gen0_dir)]
 
     for r in range(1, rounds + 1):
         gid = f"gen_{r:02d}"
         gdir = exp_dir / gid
-        print(f"\n==================== ROUND {r}/{rounds}: PROPOSING {gid} ====================", flush=True)
-        # Resumable: if genome.json already saved, reload it
+        print(f"\n==================== ROUND {r}/{rounds}: PROPOSING {gid} ({mode}) ====================", flush=True)
+        meta_usage: dict[str, Any] | None = None
         if (gdir / "genome.json").exists():
             gj = json.loads((gdir / "genome.json").read_text(encoding="utf-8"))
             tools = {}
@@ -553,11 +905,33 @@ def run_evolution(
                 tools=tools,
                 rationale=gj["rationale"],
             )
+            mu_path = gdir / "meta_usage.json"
+            if mu_path.exists():
+                meta_usage = json.loads(mu_path.read_text(encoding="utf-8"))
             print(f"  Resumed saved genome {gid}: tools={list(tools.keys())}", flush=True)
         else:
-            cand = propose_mutation(best, best_train_dir, best_train_sum, history_notes, gid, model=model)
+            cand, meta_usage = propose_mutation(
+                best,
+                tr_cases,
+                best_train_dir,
+                best_train_sum,
+                history_notes,
+                gid,
+                model=model,
+                mode=mode,
+                leak_labels=leak_labels,
+                with_linter=with_linter,
+                legacy_mode=legacy_mode,
+                api_base_url=api_base_url,
+                api_style=api_style,
+            )
             cand.save(gdir)
-            print(f"  Proposed {gid}: tools={list(cand.tools.keys())}, prompt={len(cand.prompt_rules)} chars", flush=True)
+            (gdir / "meta_usage.json").write_text(json.dumps(meta_usage, indent=2) + "\n", encoding="utf-8")
+            print(
+                f"  Proposed {gid}: tools={list(cand.tools.keys())}, prompt={len(cand.prompt_rules)} chars, "
+                f"meta_calls={meta_usage['calls']} (¥{meta_usage['est_cost_rmb']:.4f})",
+                flush=True,
+            )
             print(f"  Rationale: {cand.rationale}", flush=True)
 
         diff_txt = compute_genome_diff(best, cand)
@@ -566,74 +940,128 @@ def run_evolution(
         print(f"==================== EVALUATING {gid} (TRAIN) ====================", flush=True)
         cand_train_dir = gdir / "train"
         cand_train_sum = evaluate_genome_on_cases(
-            cand, TRAIN_CASES, cand_train_dir, attempts_per_case=train_attempts, workers=workers, model=model
+            cand, tr_cases, cand_train_dir, attempts_per_case=train_attempts, workers=workers,
+            model=model, api_base_url=api_base_url, api_style=api_style,
         )
-        accepted, reason = check_acceptance(best_train_sum, cand_train_sum)
+        if separate_selection:
+            print(f"==================== EVALUATING {gid} (SELECTION) ====================", flush=True)
+            cand_sel_sum = evaluate_genome_on_cases(
+                cand, sel_cases, gdir / "selection", attempts_per_case=selection_attempts, workers=workers,
+                model=model, api_base_url=api_base_url, api_style=api_style,
+            )
+        else:
+            cand_sel_sum = cand_train_sum
+
+        accepted, reason, gate_stats = check_acceptance_se(best_sel_sum, cand_sel_sum, se_mult=se_mult)
         print(f"  >>> GATE VERDICT for {gid}: {reason}", flush=True)
 
         entry = {
             "gen_id": gid,
             "parent_id": cand.parent_id,
+            "mode": mode,
             "accepted": accepted,
             "decision_reason": reason,
+            "gate_stats": gate_stats,
             "rationale": cand.rationale,
             "tools": sorted(cand.tools.keys()),
             "prompt_chars": len(cand.prompt_rules),
             "diff": diff_txt,
+            "meta_agent_usage": meta_usage,
             "train_summary": cand_train_sum,
+            "selection_summary": cand_sel_sum if separate_selection else None,
             "heldout_summary": None,
         }
         lineage.append(entry)
         history_notes.append(
             f"{gid} ({'ACCEPTED' if accepted else 'REJECTED'}): {cand.rationale[:120]} | "
             f"train={cand_train_sum['total_passed']}/{cand_train_sum['total_attempts']} "
-            f"per_case={ {k: v['passed'] for k, v in cand_train_sum['per_case'].items()} } | {reason}"
+            f"sel={cand_sel_sum['total_passed']}/{cand_sel_sum['total_attempts']} | {reason}"
         )
         if accepted:
             best = cand
             best_train_dir = cand_train_dir
             best_train_sum = cand_train_sum
+            best_sel_sum = cand_sel_sum
             accepted_genomes.append((cand, gdir))
 
         lineage_path.write_text(json.dumps(lineage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    # Post-hoc strictly blind held-out evaluation on Gen 0 + all accepted generations!
-    print("\n==================== POST-HOC BLIND HELD-OUT EVALUATION ====================", flush=True)
-    entry_by_id = {e["gen_id"]: e for e in lineage}
-    for genome, gdir in accepted_genomes:
-        print(f"--- Evaluating {genome.gen_id} on HELD-OUT {HELDOUT_CASES} ---", flush=True)
-        ho_sum = evaluate_genome_on_cases(
-            genome, HELDOUT_CASES, gdir / "heldout", attempts_per_case=heldout_attempts, workers=workers, model=model
-        )
-        entry_by_id[genome.gen_id]["heldout_summary"] = ho_sum
-        lineage_path.write_text(json.dumps(lineage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if ho_cases:
+        print("\n==================== POST-HOC BLIND HELD-OUT EVALUATION ====================", flush=True)
+        entry_by_id = {e["gen_id"]: e for e in lineage}
+        # Evaluate Gen 0 and the FINAL selected snapshot (frozen held-out evaluated ONCE per final snapshot)
+        to_eval = [accepted_genomes[0]]
+        if len(accepted_genomes) > 1:
+            to_eval.append(accepted_genomes[-1])
+        for genome, gdir in to_eval:
+            print(f"--- Evaluating {genome.gen_id} on HELD-OUT {ho_cases} ---", flush=True)
+            ho_sum = evaluate_genome_on_cases(
+                genome, ho_cases, gdir / "heldout", attempts_per_case=heldout_attempts, workers=workers,
+                model=model, api_base_url=api_base_url, api_style=api_style,
+            )
+            entry_by_id[genome.gen_id]["heldout_summary"] = ho_sum
+            lineage_path.write_text(json.dumps(lineage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    print("\n==================== EVOLUTION COMPLETE ====================", flush=True)
-    for e in lineage:
-        ts = e["train_summary"]
-        hs = e["heldout_summary"]
-        hstr = f"{hs['total_passed']}/{hs['total_attempts']} ({hs['pass_rate']:.0%})" if hs else "—"
-        print(
-            f"{e['gen_id']} | {'ACC' if e['accepted'] else 'REJ'} | tools={e['tools']} | "
-            f"train={ts['total_passed']}/{ts['total_attempts']} ({ts['pass_rate']:.0%}) | "
-            f"heldout={hstr} | avg_turns={ts['avg_turns']} | {e['decision_reason']}"
+    # Compute total RSI Tax summary (target + meta-agent + rejected candidates)
+    total_target_rmb = sum(
+        (e["train_summary"]["total_cost_rmb"] if e["train_summary"] else 0.0)
+        + (e["selection_summary"]["total_cost_rmb"] if e["selection_summary"] else 0.0)
+        + (e["heldout_summary"]["total_cost_rmb"] if e["heldout_summary"] else 0.0)
+        for e in lineage
+    )
+    total_meta_rmb = sum((e["meta_agent_usage"] or {}).get("est_cost_rmb", 0.0) for e in lineage)
+    (exp_dir / "rsi_tax.json").write_text(
+        json.dumps(
+            {
+                "total_target_cost_rmb": round(total_target_rmb, 4),
+                "total_meta_cost_rmb": round(total_meta_rmb, 4),
+                "total_all_in_cost_rmb": round(total_target_rmb + total_meta_rmb, 4),
+                "final_best": best.gen_id,
+            },
+            indent=2,
         )
+        + "\n",
+        encoding="utf-8",
+    )
+    print(f"\n=== EVOLUTION COMPLETE (final_best={best.gen_id}, all-in=¥{total_target_rmb + total_meta_rmb:.4f}) ===", flush=True)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--exp", default="run_v1")
+    ap.add_argument("--exp", default="run_v2")
+    ap.add_argument("--mode", choices=["tools", "prompt"], default="tools")
     ap.add_argument("--rounds", type=int, default=3)
+    ap.add_argument("--train-cases", default=None, help="Comma-separated train case IDs")
+    ap.add_argument("--selection-cases", default=None, help="Comma-separated selection case IDs")
+    ap.add_argument("--heldout-cases", default=None, help="Comma-separated held-out case IDs")
     ap.add_argument("--train-attempts", type=int, default=2)
-    ap.add_argument("--heldout-attempts", type=int, default=2)
+    ap.add_argument("--selection-attempts", type=int, default=2)
+    ap.add_argument("--heldout-attempts", type=int, default=3)
+    ap.add_argument("--se-mult", type=float, default=1.0)
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--model", default="qwen4-35b-a3b")
+    ap.add_argument("--api-base-url", default=API_BASE_URL)
+    ap.add_argument("--api-style", default=API_STYLE)
+    ap.add_argument("--leak-labels", action="store_true", help="Include trap labels in failure digest (L-code/L-prompt)")
+    ap.add_argument("--with-linter", action="store_true", help="Enable static FORBIDDEN_TERMS blacklist (G-lint)")
+    ap.add_argument("--legacy-mode", action="store_true", help="Restore v1 meta-prompt with tool hints & prose bias")
     args = ap.parse_args()
     run_evolution(
         args.exp,
+        mode=args.mode,
         rounds=args.rounds,
+        train_cases=args.train_cases.split(",") if args.train_cases else None,
+        selection_cases=args.selection_cases.split(",") if args.selection_cases else None,
+        heldout_cases=args.heldout_cases.split(",") if args.heldout_cases else None,
         train_attempts=args.train_attempts,
+        selection_attempts=args.selection_attempts,
         heldout_attempts=args.heldout_attempts,
+        se_mult=args.se_mult,
         workers=args.workers,
         model=args.model,
+        leak_labels=args.leak_labels,
+        with_linter=args.with_linter,
+        legacy_mode=args.legacy_mode,
+        api_base_url=args.api_base_url,
+        api_style=args.api_style,
     )

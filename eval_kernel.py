@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -35,6 +36,10 @@ API_BASE_URL = os.environ.get(
     "GEO_RSI_API_URL",
     "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
 )
+# Provider payload style: "auto" | "dashscope" | "vllm" | "openai"
+API_STYLE = os.environ.get("GEO_RSI_API_STYLE", "auto")
+# Sandbox backend: "auto" (bwrap if available & functional, else isolated subprocess) | "bwrap" | "subprocess"
+SANDBOX_MODE = os.environ.get("GEO_RSI_SANDBOX_MODE", "auto")
 
 # Default Bailian pricing for qwen4-35b-a3b (RMB per 1M tokens)
 PRICE_INPUT_PER_M = float(os.environ.get("GEO_RSI_PRICE_IN", "0.40"))
@@ -47,17 +52,18 @@ BASH_TOOL_SPEC = [
         "function": {
             "name": "bash",
             "description": (
-                "Execute a bash command inside the isolated task workspace (/work). "
-                "Read-only input files are in /work/data. Preinstalled python3 includes "
-                "numpy, pandas, geopandas, shapely, pyproj, pyogrio, rasterio, networkx, and matplotlib. "
-                "Full command output is saved to /work/.obs/step_XX_Y.txt when truncated."
+                "Execute a bash command inside the isolated task workspace. "
+                "Read-only input files are in `data/` (mounted at `/work/data` under bwrap). "
+                "Preinstalled python3 includes numpy, scipy, pandas, geopandas, shapely, "
+                "pyproj, pyogrio, rasterio, networkx, and matplotlib. "
+                "Full command output is saved to `.obs/step_XX_Y.txt` when truncated."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "command": {
                         "type": "string",
-                        "description": "The bash command to run in /work.",
+                        "description": "The bash command to run in the workspace.",
                     },
                     "timeout_s": {
                         "type": "integer",
@@ -71,12 +77,29 @@ BASH_TOOL_SPEC = [
 ]
 
 
-def load_api_key() -> str:
-    """Resolve API key from env vars first, then ~/.bailian/config.json."""
-    for env_name in ("DASHSCOPE_API_KEY", "GEO_RSI_API_KEY", "OPENAI_API_KEY"):
+def _resolve_api_style(api_base_url: str, api_style: str = API_STYLE) -> str:
+    if api_style != "auto":
+        return api_style
+    low = api_base_url.lower()
+    if "dashscope" in low or "aliyuncs.com" in low:
+        return "dashscope"
+    if "127.0.0.1" in low or "localhost" in low:
+        return "vllm"
+    return "openai"
+
+
+def load_api_key(api_base_url: str | None = None) -> str:
+    """Resolve API key from env vars first, then ~/.bailian/config.json.
+    Local vLLM endpoints (127.0.0.1 / localhost) default to `"EMPTY"` without error.
+    """
+    url = api_base_url or API_BASE_URL
+    for env_name in ("GEO_RSI_API_KEY", "DASHSCOPE_API_KEY", "OPENAI_API_KEY"):
         val = os.environ.get(env_name, "").strip()
         if val:
             return val
+
+    if "127.0.0.1" in url or "localhost" in url:
+        return "EMPTY"
 
     cfg_path = Path.home() / ".bailian" / "config.json"
     if cfg_path.exists():
@@ -97,7 +120,7 @@ def load_api_key() -> str:
             return key
 
     raise RuntimeError(
-        "No API key found. Set DASHSCOPE_API_KEY (or GEO_RSI_API_KEY) or run `bl auth login --api-key`."
+        "No API key found. Set GEO_RSI_API_KEY / DASHSCOPE_API_KEY or run `bl auth login --api-key`."
     )
 
 
@@ -110,6 +133,119 @@ def estimate_cost_rmb(prompt_tokens: int, cached_tokens: int, completion_tokens:
     ) / 1_000_000.0
 
 
+_BWRAP_OK: bool | None = None
+
+
+def _can_use_bwrap() -> bool:
+    global _BWRAP_OK
+    if SANDBOX_MODE == "subprocess":
+        return False
+    if SANDBOX_MODE == "bwrap":
+        return True
+    if _BWRAP_OK is not None:
+        return _BWRAP_OK
+    if not shutil.which("bwrap"):
+        _BWRAP_OK = False
+        return False
+    # Quick probe (Colab containers may lack unprivileged user namespaces)
+    try:
+        r = subprocess.run(
+            ["bwrap", "--ro-bind", "/", "/", "--unshare-pid", "--proc", "/proc", "true"],
+            capture_output=True,
+            timeout=5,
+        )
+        _BWRAP_OK = r.returncode == 0
+    except Exception:
+        _BWRAP_OK = False
+    return _BWRAP_OK
+
+
+def _run_subprocess_isolated(
+    command: str,
+    work_dir: Path,
+    input_data_dir: Path,
+    *,
+    ro_tools_dir: Path | None = None,
+    timeout_s: int = 180,
+    memory_max: str = "4G",
+) -> tuple[int, str, float]:
+    """Fallback isolated subprocess execution (used inside Colab containers where
+    nested bwrap user namespaces are unavailable). Kills the entire process group
+    on timeout/completion and strips all host secrets from the environment.
+    """
+    import signal
+
+    data_link = work_dir / "data"
+    if data_link.is_dir() and not data_link.is_symlink():
+        try:
+            data_link.rmdir()
+        except OSError:
+            pass
+    if not data_link.exists():
+        os.symlink(str(input_data_dir.resolve()), str(data_link))
+
+    if ro_tools_dir is not None and ro_tools_dir.exists():
+        tools_link = work_dir / "tools"
+        if tools_link.is_dir() and not tools_link.is_symlink():
+            try:
+                tools_link.rmdir()
+            except OSError:
+                pass
+        if not tools_link.exists():
+            os.symlink(str(ro_tools_dir.resolve()), str(tools_link))
+
+    # Rewrite literal `/work` workspace references safely for tool compatibility
+    eff_cmd = re.sub(r"/work(?=/|\b)", str(work_dir), command)
+
+    path_parts = [PYTHON_BIN, "/usr/local/bin", "/usr/bin", "/bin"]
+    clean_env = {
+        "PATH": ":".join(path_parts),
+        "HOME": str(work_dir),
+        "TMPDIR": "/tmp",
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+    }
+
+    t0 = time.time()
+    proc = subprocess.Popen(
+        ["bash", "-c", eff_cmd],
+        cwd=str(work_dir),
+        env=clean_env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    try:
+        out, err = proc.communicate(timeout=timeout_s)
+        elapsed = time.time() - t0
+        # Ensure any lingering background process in the process group is reaped
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        combined = out or ""
+        if err:
+            combined += ("\n[STDERR]\n" if combined else "[STDERR]\n") + err
+        if proc.returncode in (-9, 137):
+            combined += f"\n[KILLED: likely exceeded sandbox MemoryMax={memory_max}]"
+        return proc.returncode, combined.strip(), elapsed
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        try:
+            out, err = proc.communicate(timeout=5)
+        except Exception:
+            out, err = "", ""
+        elapsed = time.time() - t0
+        return 124, f"[TIMEOUT after {timeout_s}s]\n{out or ''}\n{err or ''}".strip(), elapsed
+
+
 def run_sandboxed_bash(
     command: str,
     work_dir: Path,
@@ -119,9 +255,19 @@ def run_sandboxed_bash(
     timeout_s: int = 180,
     memory_max: str = "4G",
 ) -> tuple[int, str, float]:
-    """Execute bash inside an OS-level cgroup + bubblewrap sandbox."""
+    """Execute bash inside an OS-level cgroup + bubblewrap sandbox (or isolated
+    process-group fallback inside containers without user namespaces)."""
+    if not _can_use_bwrap():
+        return _run_subprocess_isolated(
+            command,
+            work_dir,
+            input_data_dir,
+            ro_tools_dir=ro_tools_dir,
+            timeout_s=timeout_s,
+            memory_max=memory_max,
+        )
     if not shutil.which("bwrap"):
-        raise RuntimeError("`bwrap` (bubblewrap) is required for OS-level sandboxing.")
+        raise RuntimeError("`bwrap` (bubblewrap) is required when GEO_RSI_SANDBOX_MODE=bwrap.")
 
     cmd: list[str] = []
     if shutil.which("systemd-run") and os.environ.get("GEO_RSI_NO_CGROUP") != "1":
@@ -206,16 +352,25 @@ def call_llm_httpx(
     thinking_budget: int = 6144,
     max_tokens: int = 12288,
     temperature: float = 0.2,
+    api_base_url: str = API_BASE_URL,
+    api_style: str = API_STYLE,
+    tools: list[dict[str, Any]] | None = BASH_TOOL_SPEC,
 ) -> tuple[dict[str, Any], float]:
-    payload = {
+    style = _resolve_api_style(api_base_url, api_style)
+    payload: dict[str, Any] = {
         "model": model,
         "messages": messages,
-        "tools": BASH_TOOL_SPEC,
-        "enable_thinking": True,
-        "thinking_budget": thinking_budget,
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
+    if tools:
+        payload["tools"] = tools
+    if style == "dashscope":
+        payload["enable_thinking"] = True
+        payload["thinking_budget"] = thinking_budget
+    elif style == "vllm":
+        payload["chat_template_kwargs"] = {"enable_thinking": True}
+
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
@@ -224,7 +379,7 @@ def call_llm_httpx(
     last_err = None
     for retry in range(4):
         try:
-            resp = client.post(API_BASE_URL, headers=headers, json=payload)
+            resp = client.post(api_base_url, headers=headers, json=payload)
             elapsed = time.time() - t0
             if resp.status_code in (429, 500, 502, 503, 504):
                 last_err = f"HTTP {resp.status_code}: {resp.text[:300]}"
@@ -262,9 +417,13 @@ def evaluate_attempt(
     cmd_timeout_s: int = 180,
     memory_max: str = "4G",
     temperature: float = 0.2,
+    api_base_url: str = API_BASE_URL,
+    api_style: str = API_STYLE,
+    api_key: str | None = None,
 ) -> dict[str, Any]:
-    """Immutable evaluation loop executing a pluggable AgentPolicy inside bwrap."""
-    api_key = load_api_key()
+    """Immutable evaluation loop executing a pluggable AgentPolicy inside OS sandbox."""
+    api_key = api_key if api_key is not None else load_api_key(api_base_url)
+    use_bwrap = _can_use_bwrap()
     attempt_dir.mkdir(parents=True, exist_ok=True)
     work_root.mkdir(parents=True, exist_ok=True)
     work_dir = Path(tempfile.mkdtemp(prefix="bwrap_work_", dir=str(work_root)))
@@ -312,6 +471,8 @@ def evaluate_attempt(
                         thinking_budget=thinking_budget,
                         max_tokens=max_tokens,
                         temperature=temperature,
+                        api_base_url=api_base_url,
+                        api_style=api_style,
                     )
                 except Exception as e:
                     termination = "api_error"
@@ -333,7 +494,7 @@ def evaluate_attempt(
                 reason_tok += rt
 
                 content = msg.get("content") or ""
-                reasoning = msg.get("reasoning_content") or ""
+                reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
                 tool_calls = msg.get("tool_calls") or []
 
                 # Log LLM turn ONCE per step (no duplicate usage across multi-tool turns)
@@ -395,7 +556,7 @@ def evaluate_attempt(
                                 obs_dir.mkdir(exist_ok=True)
                                 obs_name = f"step_{step:02d}_{idx}.txt"
                                 (obs_dir / obs_name).write_text(raw_out, encoding="utf-8")
-                                obs_file_rel = f"/work/.obs/{obs_name}"
+                                obs_file_rel = f"/work/.obs/{obs_name}" if use_bwrap else f".obs/{obs_name}"
 
                         obs = policy.format_observation(
                             raw_out,
@@ -464,7 +625,11 @@ def evaluate_attempt(
         summary = {
             "model": model,
             "policy": policy.name,
-            "sandbox": f"systemd_cgroup_{memory_max}+bwrap_pid_net_ro_data",
+            "sandbox": (
+                f"systemd_cgroup_{memory_max}+bwrap_pid_net_ro_data"
+                if use_bwrap
+                else "isolated_subprocess_pgkill"
+            ),
             "termination": termination,
             "llm_turns": llm_turns,
             "tool_uses": tool_uses,

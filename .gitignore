@@ -6,6 +6,7 @@ runs/
 evolution/
 benchmarks/cases/
 benchmarks/.cache/
+benchmarks/rq2_t1_paired80/
 .DS_Store
 *.log
 .env
