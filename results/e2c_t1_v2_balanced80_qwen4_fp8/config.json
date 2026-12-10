@@ -1,0 +1,16 @@
+{
+  "instances_dir": "benchmarks/t1_v2_balanced80",
+  "manifest_sha256": "d715201b3865551a8e6d58d659f25b51bb15bef186a07a7762b87f76f8c79061",
+  "n_instances": 80,
+  "arms": [
+    "a1_none",
+    "a2_rules",
+    "a7_active_calib_tool",
+    "a8_active_rules_tool"
+  ],
+  "model": "qwen4-35b-a3b",
+  "max_steps": 25,
+  "workers": 8,
+  "api_base_url": "http://127.0.0.1:18000/v1/chat/completions",
+  "api_style": "vllm"
+}

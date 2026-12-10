@@ -137,3 +137,41 @@ grep -i -E "reflectance|offset|QUANTIFICATION|B04|B08" /work/data/S2/MTD_MSIL2A.
 - **`Qwen4-35B-A3B-FP8`（Colab G4 vLLM, `T=0.2`, 子进程沙箱, 15×3 = 45 次）**：[`results/g4_proto15_qwen4_r3/SUMMARY.md`](../results/g4_proto15_qwen4_r3/SUMMARY.md) — **30/45（66.7%）**；但 **4 道远迁移题 `12/12（100%）`**、非地理对照 `6/6（100%）`、单阶段 T3 `9/9（100%）`，12 次陷阱失败中 **11 次集中在 T1 偏移、1 次在 T4 路网**（仅 6/15 题对 Qwen 有区分度）。
 - **结论**：按当前难度扩至 150 题会被判饱和或偏科；后续正式基准放宽至 `max_steps = 40` 并按 V2 生产级高阶陷阱重设计。
 
+---
+
+### 7.3 E1 信息对齐 7 臂诊断（百炼 `qwen4-35b-a3b` + `bwrap`，补跑 `a6` + `a7` 160 runs，累计 560 runs）
+
+归档于 [`results/e1_t1_qwen4_7arm/SUMMARY.md`](../results/e1_t1_qwen4_7arm/SUMMARY.md)（同批 80 实例 `1979c7873fb3`，预注册前诊断）：
+
+| 臂 | 形态 | Pass (n/80) | 平均轮数 | 80 题费用 | `obs` | `used` | `trap` 总数 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `a1_none` | 裸基线 | **37/80 (46.2%)** | 11.54 | ¥1.31 | 75.0% | 56.2% | 33 |
+| `a4_tool` | 被动只读探查工具 | **43/80 (53.8%)** | 9.76 | ¥1.20 | 100.0% | 63.7% | 26 |
+| `a6_tool_with_rule` | 被动工具 + stdout 附同等规则（通道对照） | **56/80 (70.0%)** | **9.46** | ¥1.28 | 98.8% | 85.0% | 15 |
+| `a2_rules` | 系统提示词程序性规则 | **64/80 (80.0%)** | 12.50 | ¥1.65 | 98.8% | 98.8% | 1 |
+| `a5_rules_tool` | 系统规则 + 被动工具 | **66/80 (82.5%)** | 10.72 | ¥1.26 | 100.0% | 98.8% | 2 |
+| **`a7_active_calib_tool`** | **主动非 oracle 计算工具（零提示词规则）** | **67/80 (83.8%)** | **9.51** | **¥1.09** | **100.0%** | **95.0%** | **5** |
+
+- **机制拆解**：第一周 `a4_tool < a2_rules (-26.2 pp)` 被拆为两半——缺失规则内容（`a6 - a4 = +16.2 pp, p = 0.024`）与通道/指令层级衰减（`a6 - a2 = -10.0 pp, p = 0.169`）。
+- **主动非 oracle 工具反转**：`a7_active_calib_tool`（通用 `calibrate_raster.py`，不含 NDVI/SCL/公园逻辑）相对被动工具 `a4` **`+30.0 pp`（`p = 0.00001`）**、相对通道对照 `a6` **`+13.8 pp`（`p = 0.0266`）**，并追平/微超 `a2_rules`（`+3.8 pp`，柏林 20/20），同时配对**成本降 34.1%（60 降 / 18 升，Wilcoxon `p = 0.00001`）**、**轮次降 23.9%（`p = 0.00077`）**、**耗时降 26.1%（`p = 0.00117`）**。`a7` 仅有的 5 例辐射陷阱全部发生在 `invoked_active_calib = False`；实际调用 `calibrate_raster.py` 的 75 例陷阱率为 **`0/75 (0.0%)`**。
+
+### 7.4 E2a / E2c 开源权重桥接与正偏移均衡集验证（Colab G4 `Qwen/Qwen4-35B-A3B-FP8` vLLM + 本机统一 Podman 4 GB）
+
+通过 Google 官方 `colab ssh --proxy-mode` 本地加密端口转发驱动无状态 G4 推理、本机 8 并发 Podman 4 GB 跑完 504 条轨迹（零断连、零丢档）：
+
+1. **E2a 桥接校准（160 runs，`rq2_t1_paired80`，[`results/e2_colab_fp8_bridge/SUMMARY.md`](../results/e2_colab_fp8_bridge/SUMMARY.md)）**：
+   - 吞吐实测 **327 T1 Podman 4 GB rollouts/hr**（29m19s 完赛）；
+   - **发现重大服务端偏移**：开源 `Qwen/Qwen4-35B-A3B-FP8`（vLLM + Podman）在 `a1_none` 达 **55/80 (68.8%)**，比百炼 API（46.2%）高 **`+22.5 pp`（McNemar `p = 0.00393`）**，平均推理字符多 `+33.6%`（4,581 vs 3,428）；`a2_rules` 达 **70/80 (87.5%)** vs 百炼 80.0%（`+7.5 pp`, `p = 0.238`）。**红线决策**：后续正式确认性实验严禁跨商用 API 与开源 vLLM 混跑，全部锁死在固定 HF commit + vLLM + 同一 Podman 4 GB 镜像。
+2. **E2c 正/负偏移均衡集 4 臂验证（320 runs，`benchmarks/t1_v2_balanced80` SHA-256 `d715201b3865`，[`results/e2c_t1_v2_balanced80_qwen4_fp8/SUMMARY.md`](../results/e2c_t1_v2_balanced80_qwen4_fp8/SUMMARY.md)）**：
+   - 4 臂单调上升：`a1_none = 64/80 (80.0%, 12.2t, trap=10)` → `a2_rules = 67/80 (83.8%, 11.4t, trap=1)` → `a7_active_calib_tool = 68/80 (85.0%, 10.3t, trap=3)` → **`a8_active_rules_tool = 72/80 (90.0%, 10.3t, trap=0)`**（其中蜕变探针层 `a8 = 36/40 (90.0%)` vs `a1 = 28/40 (70.0%)`）；凡实际调用 `calibrate_raster.py` 的样本跨百炼与开源合计 **`0/171 (0.0%)`** 辐射陷阱。
+   - **符号反转 `int16` 正偏移（`+500/+400`, n=12）**：`a1=9/12 (75%)`, `a2=10/12 (83%)`, `a7=11/12 (92%)`, `a8=10/12 (83%)`，全 320 次 **`trap_prior_memorization = 0`**；严格 50/50 匿名化对照无性能下降（`anon >= named`），确证模型真正读取元数据而非背诵 `-1000` 先验。
+   - **防饱和警示**：开源 Qwen4-FP8 在单景 T1 上 `a1_none` 已达 80%（`native_pb05` 90%），确认性 RQ2 必须落地在 V2 级难度家族上而非单景 T1。
+
+### 7.5 E2b / E4 V2 Hard8 生产级 8 家族原形标定（统一 Podman 4 GB，`max_steps = 40`）
+
+基于 [`benchmarks/gen_v2_hard8.py`](../benchmarks/gen_v2_hard8.py)（8/8 去剧透、绑定公开规范/真源、8/8 通过五态分离质量门禁，`sha256=2d168932cf1e`）：
+
+- **`Qwen/Qwen4-35B-A3B-FP8`（Colab G4 vLLM, `8 × 3 = 24 runs`, 10m01s = 144 V2 rollouts/hr）**：[`results/e4_v2_hard8_qwen4_fp8/SUMMARY.md`](../results/e4_v2_hard8_qwen4_fp8/SUMMARY.md) — **11/24（45.8%）**，精准命中 `30–60%` 目标甜区，8 家族无单家族垄断（`V2_gtfs_full` 0/3、`V2_multisensor` 0/3、`V2_extensive_resamp` 1/3、`V2_hetero_mosaic` 1/3、`V2_directed_osm` 2/3、`V2_dirty_vector` 2/3、`V2_netcdf_cf360` 2/3、`V2_vertical_datum` 3/3）。
+- **`google/gemini-3.8-flash`（Vertex AI, `T=1.0`, `8 × 1`）**：[`results/e4_v2_hard8_gemini38_flash/SUMMARY.md`](../results/e4_v2_hard8_gemini38_flash/SUMMARY.md) — 修复 `v2_04` `designation` 标签歧义后实测 **7/8（87.5%，平均 36.0 轮）**，仅败于多源跨 UTM/跨基线 4 景镶嵌 `v2_06_heterogeneous_mosaic`（40 步耗尽）。**关键设计指引**：单点教科书陷阱在 40 步下已无法压低 2026–2027 旗舰模型；下一批 V2 扩库需以 **`v2_06` 式多文件异构规范 + 多阶段跨源融合** 为核心，将 `gemini-3.8-flash` 稳定压至 `<= 70%`。
+
+

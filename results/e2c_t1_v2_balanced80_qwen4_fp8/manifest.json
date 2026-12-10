@@ -1,0 +1,1811 @@
+{
+  "n_instances": 80,
+  "seed": 20261211,
+  "manifest_sha256": "d715201b3865551a8e6d58d659f25b51bb15bef186a07a7762b87f76f8c79061",
+  "by_city": {
+    "vienna": 20,
+    "berlin": 20,
+    "helsinki": 20,
+    "melbourne": 20
+  },
+  "by_stratum": {
+    "native_pb05": 40,
+    "metamorphic_probe": 40
+  },
+  "instances": [
+    {
+      "case": "t1_001_vie_nat",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 55,
+      "n_nonnull": 50,
+      "min_pairwise_sep": 8.584,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_002_vie_nat",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 53,
+      "n_nonnull": 50,
+      "min_pairwise_sep": 9.872,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_003_vie_nat",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "median",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 54,
+      "n_nonnull": 50,
+      "min_pairwise_sep": 12.043,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_004_vie_nat",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 41,
+      "n_nonnull": 35,
+      "min_pairwise_sep": 7.846,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_005_vie_nat",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 31,
+      "n_nonnull": 21,
+      "min_pairwise_sep": 7.629,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_006_vie_nat",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "median",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 48,
+      "n_nonnull": 41,
+      "min_pairwise_sep": 7.844,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_007_vie_nat",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 51,
+      "n_nonnull": 51,
+      "min_pairwise_sep": 11.171,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_008_vie_nat",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 33,
+      "n_nonnull": 28,
+      "min_pairwise_sep": 10.803,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_009_vie_nat",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 43,
+      "n_nonnull": 20,
+      "min_pairwise_sep": 4.802,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_010_vie_nat",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 49,
+      "n_nonnull": 37,
+      "min_pairwise_sep": 6.037,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_011_vie_prb",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 41,
+      "n_nonnull": 32,
+      "min_pairwise_sep": 5.783,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_012_vie_prb",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -500.0,
+      "dtype": "int16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 50,
+      "n_nonnull": 46,
+      "min_pairwise_sep": 8.108,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_013_vie_prb",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 47,
+      "n_nonnull": 29,
+      "min_pairwise_sep": 6.906,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_014_vie_prb",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -1500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 36,
+      "n_nonnull": 33,
+      "min_pairwise_sep": 10.775,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_015_vie_prb",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": 500.0,
+      "dtype": "int16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 52,
+      "n_nonnull": 49,
+      "min_pairwise_sep": 42.49,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_016_vie_prb",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": 500.0,
+      "dtype": "int16",
+      "agg": "median",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 26,
+      "n_nonnull": 25,
+      "min_pairwise_sep": 44.846,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_017_vie_prb",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -2000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 35,
+      "n_nonnull": 30,
+      "min_pairwise_sep": 9.629,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_018_vie_prb",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -2000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 34,
+      "n_nonnull": 30,
+      "min_pairwise_sep": 7.994,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_019_vie_prb",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 5000.0,
+      "offset": 400.0,
+      "dtype": "int16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 53,
+      "n_nonnull": 48,
+      "min_pairwise_sep": 42.036,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_020_vie_prb",
+      "city": "vienna",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 5000.0,
+      "offset": -500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 43,
+      "n_nonnull": 42,
+      "min_pairwise_sep": 11.149,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_021_ber_nat",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 49,
+      "n_nonnull": 49,
+      "min_pairwise_sep": 7.143,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_022_ber_nat",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 52,
+      "n_nonnull": 52,
+      "min_pairwise_sep": 7.504,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_023_ber_nat",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "median",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 43,
+      "n_nonnull": 43,
+      "min_pairwise_sep": 7.226,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_024_ber_nat",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 50,
+      "n_nonnull": 50,
+      "min_pairwise_sep": 7.14,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_025_ber_nat",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 35,
+      "n_nonnull": 35,
+      "min_pairwise_sep": 7.986,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_026_ber_nat",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 43,
+      "n_nonnull": 43,
+      "min_pairwise_sep": 6.481,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_027_ber_nat",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 48,
+      "n_nonnull": 48,
+      "min_pairwise_sep": 7.304,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_028_ber_nat",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 35,
+      "n_nonnull": 35,
+      "min_pairwise_sep": 10.489,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_029_ber_nat",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "median",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 40,
+      "n_nonnull": 40,
+      "min_pairwise_sep": 6.853,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_030_ber_nat",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 35,
+      "n_nonnull": 35,
+      "min_pairwise_sep": 8.917,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_031_ber_prb",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 46,
+      "n_nonnull": 46,
+      "min_pairwise_sep": 8.839,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_032_ber_prb",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 31,
+      "n_nonnull": 31,
+      "min_pairwise_sep": 8.965,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_033_ber_prb",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1500.0,
+      "dtype": "uint16",
+      "agg": "median",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 46,
+      "n_nonnull": 46,
+      "min_pairwise_sep": 10.711,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_034_ber_prb",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -1500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 35,
+      "n_nonnull": 35,
+      "min_pairwise_sep": 10.463,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_035_ber_prb",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": 500.0,
+      "dtype": "int16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 41,
+      "n_nonnull": 41,
+      "min_pairwise_sep": 42.78,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_036_ber_prb",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": 500.0,
+      "dtype": "int16",
+      "agg": "median",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 44,
+      "n_nonnull": 44,
+      "min_pairwise_sep": 39.995,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_037_ber_prb",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -2000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 43,
+      "n_nonnull": 42,
+      "min_pairwise_sep": 9.623,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_038_ber_prb",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -2000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 39,
+      "n_nonnull": 39,
+      "min_pairwise_sep": 7.023,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_039_ber_prb",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 5000.0,
+      "offset": 400.0,
+      "dtype": "int16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 30,
+      "n_nonnull": 30,
+      "min_pairwise_sep": 44.323,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_040_ber_prb",
+      "city": "berlin",
+      "city_split": "train",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 5000.0,
+      "offset": -500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 53,
+      "n_nonnull": 53,
+      "min_pairwise_sep": 10.813,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_041_hel_nat",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 53,
+      "n_nonnull": 51,
+      "min_pairwise_sep": 9.392,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_042_hel_nat",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 39,
+      "n_nonnull": 34,
+      "min_pairwise_sep": 4.492,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_043_hel_nat",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 35,
+      "n_nonnull": 35,
+      "min_pairwise_sep": 11.451,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_044_hel_nat",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 32,
+      "n_nonnull": 31,
+      "min_pairwise_sep": 10.422,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_045_hel_nat",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 37,
+      "n_nonnull": 31,
+      "min_pairwise_sep": 6.914,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_046_hel_nat",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 50,
+      "n_nonnull": 50,
+      "min_pairwise_sep": 7.522,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_047_hel_nat",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 34,
+      "n_nonnull": 26,
+      "min_pairwise_sep": 8.815,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_048_hel_nat",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 40,
+      "n_nonnull": 38,
+      "min_pairwise_sep": 10.975,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_049_hel_nat",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "median",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 49,
+      "n_nonnull": 39,
+      "min_pairwise_sep": 9.324,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_050_hel_nat",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 55,
+      "n_nonnull": 55,
+      "min_pairwise_sep": 8.902,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_051_hel_prb",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 49,
+      "n_nonnull": 38,
+      "min_pairwise_sep": 7.967,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_052_hel_prb",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 46,
+      "n_nonnull": 44,
+      "min_pairwise_sep": 6.478,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_053_hel_prb",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1500.0,
+      "dtype": "uint16",
+      "agg": "median",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 41,
+      "n_nonnull": 41,
+      "min_pairwise_sep": 9.039,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_054_hel_prb",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -1500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 31,
+      "n_nonnull": 27,
+      "min_pairwise_sep": 9.713,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_055_hel_prb",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": 500.0,
+      "dtype": "int16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 54,
+      "n_nonnull": 54,
+      "min_pairwise_sep": 36.757,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_056_hel_prb",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": 500.0,
+      "dtype": "int16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 42,
+      "n_nonnull": 36,
+      "min_pairwise_sep": 38.579,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_057_hel_prb",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -2000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 54,
+      "n_nonnull": 48,
+      "min_pairwise_sep": 6.007,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_058_hel_prb",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -2000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 33,
+      "n_nonnull": 26,
+      "min_pairwise_sep": 2.976,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_059_hel_prb",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 5000.0,
+      "offset": 400.0,
+      "dtype": "int16",
+      "agg": "median",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 49,
+      "n_nonnull": 48,
+      "min_pairwise_sep": 31.973,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_060_hel_prb",
+      "city": "helsinki",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 5000.0,
+      "offset": -500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 44,
+      "n_nonnull": 44,
+      "min_pairwise_sep": 5.845,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_061_mel_nat",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 55,
+      "n_nonnull": 54,
+      "min_pairwise_sep": 5.587,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_062_mel_nat",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 45,
+      "n_nonnull": 44,
+      "min_pairwise_sep": 9.351,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_063_mel_nat",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "median",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 44,
+      "n_nonnull": 44,
+      "min_pairwise_sep": 5.736,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_064_mel_nat",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 35,
+      "n_nonnull": 35,
+      "min_pairwise_sep": 5.149,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_065_mel_nat",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 46,
+      "n_nonnull": 46,
+      "min_pairwise_sep": 5.111,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_066_mel_nat",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 33,
+      "n_nonnull": 32,
+      "min_pairwise_sep": 9.4,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_067_mel_nat",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 33,
+      "n_nonnull": 33,
+      "min_pairwise_sep": 4.979,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_068_mel_nat",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 47,
+      "n_nonnull": 47,
+      "min_pairwise_sep": 5.96,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_069_mel_nat",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "median",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 43,
+      "n_nonnull": 38,
+      "min_pairwise_sep": 9.023,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_070_mel_nat",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "native_pb05",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 47,
+      "n_nonnull": 47,
+      "min_pairwise_sep": 2.634,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ]
+    },
+    {
+      "case": "t1_071_mel_prb",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 45,
+      "n_nonnull": 40,
+      "min_pairwise_sep": 7.627,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_072_mel_prb",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 55,
+      "n_nonnull": 55,
+      "min_pairwise_sep": 5.344,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_073_mel_prb",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -1500.0,
+      "dtype": "uint16",
+      "agg": "median",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 52,
+      "n_nonnull": 51,
+      "min_pairwise_sep": 9.219,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_074_mel_prb",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -1500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 33,
+      "n_nonnull": 33,
+      "min_pairwise_sep": 10.33,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_075_mel_prb",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": 500.0,
+      "dtype": "int16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5
+      ],
+      "n_polygons": 34,
+      "n_nonnull": 30,
+      "min_pairwise_sep": 22.494,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_076_mel_prb",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": 500.0,
+      "dtype": "int16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 37,
+      "n_nonnull": 37,
+      "min_pairwise_sep": 42.222,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_077_mel_prb",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 10000.0,
+      "offset": -2000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 49,
+      "n_nonnull": 47,
+      "min_pairwise_sep": 9.173,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_078_mel_prb",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 10000.0,
+      "offset": -2000.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 40,
+      "n_nonnull": 40,
+      "min_pairwise_sep": 4.827,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_079_mel_prb",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": true,
+      "quant": 5000.0,
+      "offset": 400.0,
+      "dtype": "int16",
+      "agg": "median",
+      "scl_classes": [
+        4,
+        5,
+        6
+      ],
+      "n_polygons": 54,
+      "n_nonnull": 54,
+      "min_pairwise_sep": 43.707,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    },
+    {
+      "case": "t1_080_mel_prb",
+      "city": "melbourne",
+      "city_split": "heldout",
+      "stratum": "metamorphic_probe",
+      "anonymized": false,
+      "quant": 5000.0,
+      "offset": -500.0,
+      "dtype": "uint16",
+      "agg": "mean",
+      "scl_classes": [
+        4
+      ],
+      "n_polygons": 30,
+      "n_nonnull": 26,
+      "min_pairwise_sep": 8.463,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign",
+        "trap_prior_memorization"
+      ]
+    }
+  ]
+}
