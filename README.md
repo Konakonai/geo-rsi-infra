@@ -67,7 +67,7 @@ Building directly on Microsoft Research's **Freehand** (`arXiv:2612.02442v1`, fu
 - **5 Meaningful Real-Data Cases** (`benchmarks/build_cases.py`, 100% objective numeric verification):
   - **Train (3 cases)**: `c01_park_ndvi` (Sentinel-2 PB 05.11 park NDVI), `c02_metro_walk15` (15-min real pedestrian walking accessibility to 99 U-Bahn stations on 605k-node OSM graph), `c03_flood_dem` (Copernicus 30m DEM low-lying flat terrain screening).
   - **Strictly Held-Out Blind (2 cases, zero exposure during evolution)**: `c04_change_ndvi` (**anti-overfitting stress test**: 2021 PB 03.00 offset=0 vs. 2025 PB 05.11 offset=-1000 vegetation change), `c05_pop_equity` (WorldPop 100m `-99999` NoData + metric 500m park equity).
-- **Interactive Evolution Dashboard**: open [docs/evolution_report.html](docs/evolution_report.html) to inspect per-generation unified code diffs, failure-label migrations, and before/after model answers.
+- **Unified Presentation & Interactive Evolution Workbench**: open [docs/evolution_report.html](docs/evolution_report.html) to read the full narrative report, SVG ablation & trajectory charts, per-generation unified code diffs, and side-by-side before/after model answers in a single standalone file.
 
 | Generation | Gate Verdict | Autonomous Tools (Zero Human Code) | Train (`c01, c02, c03` × 3) | Blind Held-Out (`c04, c05` × 3) | Held-Out Turns / Latency / Cost |
 | :---: | :---: | --- | :---: | :---: | :---: |
@@ -109,7 +109,7 @@ All runs use `qwen4-35b-a3b`, native OpenAI tool calling (`bash` only), `max_ste
 
 ## Documentation (Chinese Deep-Dives & Interactive Viewer)
 
-- [docs/evolution_report.html](docs/evolution_report.html) — **交互式 HTML 进化看板**（`Gen 0 → Gen 3` 曲线、逐代代码 Diff、工具源码、同题前后回答对比）。
+- [docs/evolution_report.html](docs/evolution_report.html) — **单文件汇报与交互式进化工作台**（Freehand 切入点与 2×2 消融 SVG、`Gen 0 → Gen 3` 进化曲线与热力矩阵、逐代代码 Diff、工具源码、同题前后回答与轨迹对比、机制答疑）。
 - [docs/FREEHAND_NOTES.md](docs/FREEHAND_NOTES.md) — 微软 `Freehand`（`arXiv:2612.02442v1` + `v0.1.5` 源码）完整精读笔记与对照设计。
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 不可变内核 / 可变策略架构、四层 OS 沙箱隔离、`setsid` 与 20 GB OOM 实战复盘。
 - [docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md) — 五大现成 GIS Agent 基准逐项实证核查（含 `GeoNatureAgent` 45 错例与 `Earth-Bench` 源码核查）。
