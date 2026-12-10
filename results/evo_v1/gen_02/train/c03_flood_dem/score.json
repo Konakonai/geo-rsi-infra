@@ -1,0 +1,72 @@
+{
+  "summary": {
+    "attempts": 3,
+    "passed": 3,
+    "pass_rate": 1.0,
+    "labels": {
+      "pass": 3
+    }
+  },
+  "attempts": [
+    {
+      "attempt": "a01",
+      "llm_turns": 6,
+      "tool_uses": 5,
+      "seconds": 37.5,
+      "tokens": 3386,
+      "est_cost_rmb": 0.0121,
+      "termination": "final",
+      "has_answer": true,
+      "pass": true,
+      "n_ok": 46,
+      "n": 46,
+      "values_over_tol": 0,
+      "null_mismatch": 0,
+      "worst_key": "1180/mean_elev_m",
+      "worst_norm_dev": 0.2,
+      "nearest_variant": "reference",
+      "nearest_norm_dist": 0.032,
+      "label": "pass"
+    },
+    {
+      "attempt": "a02",
+      "llm_turns": 9,
+      "tool_uses": 9,
+      "seconds": 47.3,
+      "tokens": 3800,
+      "est_cost_rmb": 0.014,
+      "termination": "final",
+      "has_answer": true,
+      "pass": true,
+      "n_ok": 46,
+      "n": 46,
+      "values_over_tol": 0,
+      "null_mismatch": 0,
+      "worst_key": "1130/mean_elev_m",
+      "worst_norm_dev": 0.0,
+      "nearest_variant": "reference",
+      "nearest_norm_dist": 0.0,
+      "label": "pass"
+    },
+    {
+      "attempt": "a03",
+      "llm_turns": 7,
+      "tool_uses": 6,
+      "seconds": 37.6,
+      "tokens": 2701,
+      "est_cost_rmb": 0.0098,
+      "termination": "final",
+      "has_answer": true,
+      "pass": true,
+      "n_ok": 46,
+      "n": 46,
+      "values_over_tol": 0,
+      "null_mismatch": 0,
+      "worst_key": "1180/mean_elev_m",
+      "worst_norm_dev": 0.2,
+      "nearest_variant": "reference",
+      "nearest_norm_dist": 0.032,
+      "label": "pass"
+    }
+  ]
+}

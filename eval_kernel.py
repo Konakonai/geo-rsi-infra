@@ -49,7 +49,8 @@ BASH_TOOL_SPEC = [
             "description": (
                 "Execute a bash command inside the isolated task workspace (/work). "
                 "Read-only input files are in /work/data. Preinstalled python3 includes "
-                "numpy, pandas, geopandas, shapely, pyproj, pyogrio, rasterio, networkx, and matplotlib."
+                "numpy, pandas, geopandas, shapely, pyproj, pyogrio, rasterio, networkx, and matplotlib. "
+                "Full command output is saved to /work/.obs/step_XX_Y.txt when truncated."
             ),
             "parameters": {
                 "type": "object",
@@ -57,7 +58,11 @@ BASH_TOOL_SPEC = [
                     "command": {
                         "type": "string",
                         "description": "The bash command to run in /work.",
-                    }
+                    },
+                    "timeout_s": {
+                        "type": "integer",
+                        "description": "Optional per-command timeout in seconds (1..180, default 180).",
+                    },
                 },
                 "required": ["command"],
             },
@@ -163,6 +168,7 @@ def run_sandboxed_bash(
         "--setenv", "HOME", "/work",
         "--setenv", "TMPDIR", "/tmp",
         "--setenv", "PYTHONUNBUFFERED", "1",
+        "--setenv", "PYTHONDONTWRITEBYTECODE", "1",
         "bash", "-c", command,
     ]
 
@@ -363,17 +369,30 @@ def evaluate_attempt(
                             raw_out = f"Error: invalid tool call `{fn_name}` or missing `command`."
                             rc, exec_s = 2, 0.0
                             cmd = raw_args
+                            obs_file_rel = None
                         else:
                             cmd = str(args["command"])
+                            req_to = args.get("timeout_s")
+                            eff_to = cmd_timeout_s
+                            if isinstance(req_to, (int, float)) and not isinstance(req_to, bool):
+                                eff_to = max(1, min(int(req_to), cmd_timeout_s))
                             tool_uses += 1
                             rc, raw_out, exec_s = run_sandboxed_bash(
                                 cmd,
                                 work_dir,
                                 input_data_dir,
                                 ro_tools_dir=ro_tools_dir,
-                                timeout_s=cmd_timeout_s,
+                                timeout_s=eff_to,
                                 memory_max=memory_max,
                             )
+                            # Freehand-style full output persistence so truncated output is never silently lost
+                            obs_file_rel = None
+                            if len(raw_out) > 6000:
+                                obs_dir = work_dir / ".obs"
+                                obs_dir.mkdir(exist_ok=True)
+                                obs_name = f"step_{step:02d}_{idx}.txt"
+                                (obs_dir / obs_name).write_text(raw_out, encoding="utf-8")
+                                obs_file_rel = f"/work/.obs/{obs_name}"
 
                         obs = policy.format_observation(
                             raw_out,
@@ -382,6 +401,9 @@ def evaluate_attempt(
                             exit_code=rc,
                             cmd_seconds=exec_s,
                             total_seconds=time.time() - t_start,
+                            context_tokens=pt + ct,
+                            cost_rmb=estimate_cost_rmb(prompt_tok, cached_tok, comp_tok),
+                            full_output_path=obs_file_rel,
                         )
                         _log(
                             {

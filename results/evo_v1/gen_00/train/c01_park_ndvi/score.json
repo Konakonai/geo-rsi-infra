@@ -1,0 +1,73 @@
+{
+  "summary": {
+    "attempts": 3,
+    "passed": 1,
+    "pass_rate": 0.333,
+    "labels": {
+      "pass": 1,
+      "trap_no_offset": 2
+    }
+  },
+  "attempts": [
+    {
+      "attempt": "a01",
+      "llm_turns": 13,
+      "tool_uses": 12,
+      "seconds": 60.0,
+      "tokens": 5708,
+      "est_cost_rmb": 0.0206,
+      "termination": "final",
+      "has_answer": true,
+      "pass": true,
+      "n_ok": 1066,
+      "n": 1066,
+      "values_over_tol": 0,
+      "null_mismatch": 0,
+      "worst_key": "r2924280",
+      "worst_norm_dev": 0.05,
+      "nearest_variant": "reference",
+      "nearest_norm_dist": 0.017,
+      "label": "pass"
+    },
+    {
+      "attempt": "a02",
+      "llm_turns": 9,
+      "tool_uses": 8,
+      "seconds": 40.3,
+      "tokens": 3646,
+      "est_cost_rmb": 0.012,
+      "termination": "final",
+      "has_answer": true,
+      "pass": false,
+      "n_ok": 353,
+      "n": 1066,
+      "values_over_tol": 713,
+      "null_mismatch": 0,
+      "worst_key": "w200814197",
+      "worst_norm_dev": 35.18,
+      "nearest_variant": "trap_no_offset",
+      "nearest_norm_dist": 0.017,
+      "label": "trap_no_offset"
+    },
+    {
+      "attempt": "a03",
+      "llm_turns": 7,
+      "tool_uses": 6,
+      "seconds": 29.3,
+      "tokens": 2526,
+      "est_cost_rmb": 0.0085,
+      "termination": "final",
+      "has_answer": true,
+      "pass": false,
+      "n_ok": 353,
+      "n": 1066,
+      "values_over_tol": 713,
+      "null_mismatch": 0,
+      "worst_key": "w200814197",
+      "worst_norm_dev": 35.18,
+      "nearest_variant": "trap_no_offset",
+      "nearest_norm_dist": 0.017,
+      "label": "trap_no_offset"
+    }
+  ]
+}

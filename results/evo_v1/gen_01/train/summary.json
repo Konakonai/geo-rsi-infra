@@ -1,0 +1,45 @@
+{
+  "gen_id": "gen_01",
+  "cases": [
+    "c01_park_ndvi",
+    "c02_metro_walk15",
+    "c03_flood_dem"
+  ],
+  "total_passed": 5,
+  "total_attempts": 9,
+  "pass_rate": 0.5556,
+  "avg_turns": 15.78,
+  "avg_seconds": 384.4,
+  "total_cost_rmb": 0.4946,
+  "avg_cost_rmb": 0.055,
+  "wall_seconds": 0.0,
+  "per_case": {
+    "c01_park_ndvi": {
+      "attempts": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "labels": {
+        "pass": 3
+      }
+    },
+    "c02_metro_walk15": {
+      "attempts": 3,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "labels": {
+        "no_valid_answer": 1,
+        "trap_no_access_legs": 1,
+        "trap_euclidean_buffer": 1
+      }
+    },
+    "c03_flood_dem": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.667,
+      "labels": {
+        "pass": 2,
+        "reference": 1
+      }
+    }
+  }
+}

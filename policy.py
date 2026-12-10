@@ -141,10 +141,16 @@ class AgentPolicy:
         exit_code: int,
         cmd_seconds: float,
         total_seconds: float,
+        context_tokens: int = 0,
+        cost_rmb: float = 0.0,
+        full_output_path: str | None = None,
     ) -> str:
         out = truncate_head_tail(raw_output, head=self.obs_head, tail=self.obs_tail)
+        if full_output_path and len(raw_output) > self.obs_head + self.obs_tail + 100:
+            out += f"\n[Full output saved to {full_output_path}]"
         meter = (
             f"\n[Step {step}/{max_steps} | remaining={max_steps - step} "
+            f"| ctx={context_tokens} tok | cost=¥{cost_rmb:.4f} "
             f"| exit={exit_code} | cmd={cmd_seconds:.1f}s | total={total_seconds:.0f}s]"
         )
         return (out + meter).strip()

@@ -1,0 +1,8 @@
+{
+  "gen_id": "gen_00",
+  "parent_id": null,
+  "rationale": "Initial bare Freehand baseline (no custom rules or tools).",
+  "prompt_rules": "",
+  "prompt_chars": 0,
+  "tools": []
+}

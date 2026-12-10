@@ -1,0 +1,12 @@
+{
+  "gen_id": "gen_01",
+  "parent_id": "gen_00",
+  "rationale": "Failures come from three domain-general causes: (1) stored raster values are silently treated as physical quantities when sidecar calibration/quantification metadata exists, and geographic CRSs are used for metric work; (2) network/accessibility questions are answered with straight-line buffers or endpoints instead of true path distance over full line geometry; (3) turns are burned guessing APIs, missing libraries, and unvalidated output JSON. The three tools deterministically surface all metadata (incl. XML conversion parameters + CRS unit warnings), compute graph shortest paths over fully-noded line geometry with metric reprojection, and audit answer key/value integrity — all generic, stdlib/preinstalled-only, no task specifics.",
+  "prompt_rules": "- Start: `python3 /work/tools/dsinfo.py <data_dir>`; read ALL output (CRS, transform, nodata, band stats, sidecar hits) before coding.\n- If sidecar metadata carries conversion/calibration params (scale/offset/quantification/gain), stored pixels are NOT physical: apply them before any statistic.\n- Geographic CRS => lengths/areas/buffers are in degrees: reproject to a projected/equal-area CRS first (tool suggests one).\n- Distance/accessibility/reachability over a line network: use `netdist.py` (graph paths over FULL line geometry, noded at every vertex/intersection). Never substitute straight-line buffers, radii, or endpoints-only geometry.\n- No scipy here: use numpy, pandas, geopandas, shapely, pyproj, rasterio, networkx.\n- Write code to a .py file and run it; on an error print the real type/attrs instead of guessing APIs.\n- Finish: `python3 /work/tools/checkans.py answer.json --ids <layer> --idcol <col>`; keys must match the required ID set exactly; explain nulls and check ranges.\n- Re-read the task for schema, rounding, units, null policy; verify against any worked example.",
+  "prompt_chars": 1091,
+  "tools": [
+    "checkans.py",
+    "dsinfo.py",
+    "netdist.py"
+  ]
+}

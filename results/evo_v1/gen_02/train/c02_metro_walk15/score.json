@@ -1,0 +1,65 @@
+{
+  "summary": {
+    "attempts": 3,
+    "passed": 0,
+    "pass_rate": 0.0,
+    "labels": {
+      "trap_euclidean_buffer": 2,
+      "no_valid_answer": 1
+    }
+  },
+  "attempts": [
+    {
+      "attempt": "a01",
+      "llm_turns": 25,
+      "tool_uses": 27,
+      "seconds": 419.6,
+      "tokens": 20228,
+      "est_cost_rmb": 0.0662,
+      "termination": "max_steps",
+      "has_answer": true,
+      "pass": false,
+      "n_ok": 4,
+      "n": 23,
+      "values_over_tol": 19,
+      "null_mismatch": 0,
+      "worst_key": "1170",
+      "worst_norm_dev": 94.6,
+      "nearest_variant": "trap_euclidean_buffer",
+      "nearest_norm_dist": 26.3,
+      "label": "trap_euclidean_buffer"
+    },
+    {
+      "attempt": "a02",
+      "llm_turns": 25,
+      "tool_uses": 29,
+      "seconds": 441.9,
+      "tokens": 21121,
+      "est_cost_rmb": 0.0682,
+      "termination": "max_steps",
+      "has_answer": false,
+      "pass": false,
+      "label": "no_valid_answer"
+    },
+    {
+      "attempt": "a03",
+      "llm_turns": 25,
+      "tool_uses": 28,
+      "seconds": 366.6,
+      "tokens": 19489,
+      "est_cost_rmb": 0.0633,
+      "termination": "max_steps",
+      "has_answer": true,
+      "pass": false,
+      "n_ok": 4,
+      "n": 23,
+      "values_over_tol": 19,
+      "null_mismatch": 0,
+      "worst_key": "1020",
+      "worst_norm_dev": 32.6,
+      "nearest_variant": "trap_euclidean_buffer",
+      "nearest_norm_dist": 4.913,
+      "label": "trap_euclidean_buffer"
+    }
+  ]
+}

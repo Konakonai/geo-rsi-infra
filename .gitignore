@@ -3,6 +3,9 @@ __pycache__/
 .work/
 .nix-env*
 runs/
+evolution/
+benchmarks/cases/
+benchmarks/.cache/
 .DS_Store
 *.log
 .env

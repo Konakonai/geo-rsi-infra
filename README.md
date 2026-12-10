@@ -60,7 +60,27 @@ Every boundary in [eval_kernel.py](eval_kernel.py) was stress-tested against liv
 
 ---
 
-## Controlled Experiment Results (`Qwen4-35B-A3B`)
+## Autonomous Multi-Round Harness RSI (`geo-bench-5`, `Gen 0 -> Gen 3`)
+
+Building directly on Microsoft Research's **Freehand** (`arXiv:2612.02442v1`, full technical analysis in [docs/FREEHAND_NOTES.md](docs/FREEHAND_NOTES.md)), we adopted Freehand's core runtime primitives (`timeout_s`, full output persistence to `/work/.obs/`, live context/cost meter) inside our immutable `systemd-run 4G + bwrap` kernel, and ran **fully autonomous 3-round Harness RSI (`evolve.py`)** starting from an empty `Gen 0` (`tools = {}`, `prompt_rules = ""`).
+
+- **5 Meaningful Real-Data Cases** (`benchmarks/build_cases.py`, 100% objective numeric verification):
+  - **Train (3 cases)**: `c01_park_ndvi` (Sentinel-2 PB 05.11 park NDVI), `c02_metro_walk15` (15-min real pedestrian walking accessibility to 99 U-Bahn stations on 605k-node OSM graph), `c03_flood_dem` (Copernicus 30m DEM low-lying flat terrain screening).
+  - **Strictly Held-Out Blind (2 cases, zero exposure during evolution)**: `c04_change_ndvi` (**anti-overfitting stress test**: 2021 PB 03.00 offset=0 vs. 2025 PB 05.11 offset=-1000 vegetation change), `c05_pop_equity` (WorldPop 100m `-99999` NoData + metric 500m park equity).
+- **Interactive Evolution Dashboard**: open [docs/evolution_report.html](docs/evolution_report.html) to inspect per-generation unified code diffs, failure-label migrations, and before/after model answers.
+
+| Generation | Gate Verdict | Autonomous Tools (Zero Human Code) | Train (`c01, c02, c03` × 3) | Blind Held-Out (`c04, c05` × 3) | Held-Out Turns / Latency / Cost |
+| :---: | :---: | --- | :---: | :---: | :---: |
+| **`gen_00`** | Baseline | `(none)` — bare Freehand | 4/9 (44.4%) | 3/6 (50.0%) | 14.5 turns / 170.8s / ¥0.136 |
+| **`gen_01`** | **ACCEPTED** | `dsinfo.py`, `netdist.py`, `checkans.py` | 5/9 (55.6%) | **5/6 (83.3%, +33.3 pp)** | **7.5 turns (-48%) / 40.5s (-76%) / ¥0.075** |
+| **`gen_02`** | **ACCEPTED** | `dsinfo.py`, `netdist.py` v2, `checkans.py` | **6/9 (66.7%, +22.2 pp)** | **4/6 (66.7%, +16.7 pp)** | **8.5 turns (-41%) / 51.6s (-70%) / ¥0.089** |
+| **`gen_03`** | **REJECTED** | `netdist.py` v3 (`c01` dipped `3/3 -> 2/3`) | 5/9 (55.6%) | *(blocked by anti-regression gate)* | — |
+
+**Total cost across all 54 runs (`evo_v1`): ¥1.71 RMB.** Zero `trap_overfit_both_minus1000` errors occurred on blind `c04_change_ndvi` across all generations, confirming the evolved inspector reads each scene's metadata dynamically rather than hardcoding `-1000`.
+
+---
+
+## Phase-2.0 Controlled Ablation (`Qwen4-35B-A3B` on Legacy Vienna Probes)
 
 All runs use `qwen4-35b-a3b`, native OpenAI tool calling (`bash` only), `max_steps=25`, `thinking_budget=6144`, `max_tokens=12288`, `temperature=0.2`, and strict zero-leakage train/held-out separation (`meta_reflect.py` sees only `t02_probe_offset` and `t01c_calendar` traces, strictly blinded to `t01c_probe_oneway` and `t01c_probe_topology`, and passes an automated 27-term anti-overfitting linter). Full forensic analysis is in [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md); auditable summaries and official scorer outputs are archived under [results/](results/).
 
@@ -87,11 +107,13 @@ All runs use `qwen4-35b-a3b`, native OpenAI tool calling (`bash` only), `max_ste
 
 ---
 
-## Documentation (Chinese Deep-Dives)
+## Documentation (Chinese Deep-Dives & Interactive Viewer)
 
+- [docs/evolution_report.html](docs/evolution_report.html) — **交互式 HTML 进化看板**（`Gen 0 → Gen 3` 曲线、逐代代码 Diff、工具源码、同题前后回答对比）。
+- [docs/FREEHAND_NOTES.md](docs/FREEHAND_NOTES.md) — 微软 `Freehand`（`arXiv:2612.02442v1` + `v0.1.5` 源码）完整精读笔记与对照设计。
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 不可变内核 / 可变策略架构、四层 OS 沙箱隔离、`setsid` 与 20 GB OOM 实战复盘。
 - [docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md) — 五大现成 GIS Agent 基准逐项实证核查（含 `GeoNatureAgent` 45 错例与 `Earth-Bench` 源码核查）。
-- [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) — 62 次受控实验完整数据、2×2 消融归因、`grep | head -40` 与站台过滤 bug 源码级拆解。
+- [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) — 受控消融（62 次）与全自动进化 `evo_v1`（54 次）完整实验数据与源码级归因。
 
 ---
 

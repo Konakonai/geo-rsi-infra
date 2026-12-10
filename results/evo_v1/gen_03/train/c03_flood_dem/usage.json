@@ -1,0 +1,29 @@
+{
+  "a01": {
+    "llm_turns": 6,
+    "tool_uses": 5,
+    "seconds": 28.2,
+    "tokens": 2683,
+    "est_cost_rmb": 0.0099,
+    "termination": "final",
+    "has_answer": true
+  },
+  "a02": {
+    "llm_turns": 7,
+    "tool_uses": 6,
+    "seconds": 28.1,
+    "tokens": 2161,
+    "est_cost_rmb": 0.0077,
+    "termination": "final",
+    "has_answer": true
+  },
+  "a03": {
+    "llm_turns": 4,
+    "tool_uses": 3,
+    "seconds": 20.3,
+    "tokens": 1872,
+    "est_cost_rmb": 0.006,
+    "termination": "final",
+    "has_answer": true
+  }
+}

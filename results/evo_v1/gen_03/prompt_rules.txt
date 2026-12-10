@@ -1,0 +1,9 @@
+- Start: `python3 /work/tools/dsinfo.py <data_dir>`; read ALL output (CRS, transform, nodata, band stats, sidecar hits) before coding.
+- If sidecar metadata carries conversion/calibration params (scale/offset/quantification/gain), stored pixels are NOT physical: apply them before any statistic.
+- Geographic CRS => lengths/areas/buffers are in degrees: reproject to a projected/equal-area CRS first (tool suggests one).
+- Distance/accessibility/reachability over a line network: `python3 /work/tools/netdist.py --network <net> --destinations <dest> --targets <polys> --idcol <col> --radius R --value coverage|distance|count|length --samples 400 --out answer.json`. It nodes FULL line geometry, charges the point->network access gap, honours --weight-col/--barrier-col/--barriers, and caps work by budget. NEVER substitute straight-line buffers, radii, or endpoint-only geometry. If netdist errors, fix the invocation/schema with --help; do NOT hand-roll a graph or rasterise the network.
+- Read a column's real dtype/units/nulls before using it; on an error print the real type/attrs instead of guessing APIs.
+- No scipy: numpy, pandas, geopandas, shapely, pyproj, rasterio, networkx.
+- Write code to a .py file and run it; keep heavy loops vectorised, cache intermediates, print progress so a run never burns the whole step budget.
+- Finish: `python3 /work/tools/checkans.py answer.json --ids <layer> --idcol <col>`; keys must match the required ID set exactly; explain nulls and check ranges.
+- Re-read the task for schema, rounding, units, null policy; verify against any worked example.

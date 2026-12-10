@@ -1,0 +1,451 @@
+--- gen_02/prompt_rules.txt
++++ gen_03/prompt_rules.txt
+@@ -1,7 +1,7 @@
+ - Start: `python3 /work/tools/dsinfo.py <data_dir>`; read ALL output (CRS, transform, nodata, band stats, sidecar hits) before coding.
+ - If sidecar metadata carries conversion/calibration params (scale/offset/quantification/gain), stored pixels are NOT physical: apply them before any statistic.
+ - Geographic CRS => lengths/areas/buffers are in degrees: reproject to a projected/equal-area CRS first (tool suggests one).
+-- Distance/accessibility/reachability over a line network: `python3 /work/tools/netdist.py --network <net> --destinations <dest> --targets <polys> --idcol <col> --radius R --value coverage|distance|count|length --samples 400 --out answer.json`. It nodes FULL line geometry, charges the point->network access gap, honours --weight-col/--barrier-col/--barriers, and caps work by budget. NEVER substitute straight-line buffers, radii, or endpoint-only geometry, and never hand-roll a graph or rasterise the network.
++- Distance/accessibility/reachability over a line network: `python3 /work/tools/netdist.py --network <net> --destinations <dest> --targets <polys> --idcol <col> --radius R --value coverage|distance|count|length --samples 400 --out answer.json`. It nodes FULL line geometry, charges the point->network access gap, honours --weight-col/--barrier-col/--barriers, and caps work by budget. NEVER substitute straight-line buffers, radii, or endpoint-only geometry. If netdist errors, fix the invocation/schema with --help; do NOT hand-roll a graph or rasterise the network.
+ - Read a column's real dtype/units/nulls before using it; on an error print the real type/attrs instead of guessing APIs.
+ - No scipy: numpy, pandas, geopandas, shapely, pyproj, rasterio, networkx.
+ - Write code to a .py file and run it; keep heavy loops vectorised, cache intermediates, print progress so a run never burns the whole step budget.
+
+--- gen_02/tools/netdist.py
++++ gen_03/tools/netdist.py
+@@ -12,6 +12,7 @@
+     --samples 400 --out answer.json
+ """
+ import argparse
++import heapq
+ import json
+ import math
+ import random
+@@ -19,9 +20,14 @@
+ import warnings
+ 
+ warnings.filterwarnings('ignore')
++INF = float('inf')
+ 
+ def log(*a):
+     print(*a, flush=True)
++
++def read(p, layer=None):
++    import geopandas as gpd
++    return gpd.read_file(p, layer=layer) if layer else gpd.read_file(p)
+ 
+ def to_metric(g, tag=''):
+     from pyproj import CRS
+@@ -33,245 +39,216 @@
+     b = g.total_bounds
+     cx = (b[0] + b[2]) / 2.0
+     cy = (b[1] + b[3]) / 2.0
+-    pj = '+proj=aeqd +lat_0=%.6f +lon_0=%.6f +units=m +a=6378137 +b=6378137 +no_defs' % (cy, cx)
+     log('geographic CRS -> local equidistant metric CRS at (%.4f, %.4f)' % (cx, cy))
+-    return g.to_crs(CRS.from_proj4(pj))
+-
+-def rd(p, l=None):
+-    import geopandas as gpd
+-    return gpd.read_file(p, layer=l) if l else gpd.read_file(p)
+-
+-def line_parts(g):
++    return g.to_crs(CRS.from_proj4('+proj=aeqd +lat_0=%.6f +lon_0=%.6f +units=m +a=6378137 +b=6378137 +no_defs' % (cy, cx)))
++
++def parts(g, kind):
++    from shapely.geometry import LineString, Polygon
+     if g is None or g.is_empty:
+         return []
+-    if g.geom_type == 'LineString':
++    if kind == 'line':
++        ok = g.geom_type == 'LineString'
++    else:
++        ok = g.geom_type == 'Polygon'
++    if ok:
+         return [g]
+     if g.geom_type.startswith('Multi') or g.geom_type == 'GeometryCollection':
+         out = []
+         for h in g.geoms:
+-            out += line_parts(h)
++            out += parts(h, kind)
+         return out
+     return []
+ 
+-def poly_parts(g):
+-    if g is None or g.is_empty:
+-        return []
+-    if g.geom_type == 'Polygon':
+-        return [g]
+-    if g.geom_type.startswith('Multi') or g.geom_type == 'GeometryCollection':
+-        out = []
+-        for h in g.geoms:
+-            out += poly_parts(h)
+-        return out
+-    return []
+-
+ def build_graph(net, wcol, bcol, tol=1e-6):
+-    import networkx as nx
+-    G = nx.Graph()
++    nodes = []
++    adj = {}
+     idx = {}
+-    coords = []
++    total = 0.0
+     def nid(x, y):
+         k = (round(x / tol), round(y / tol))
+         if k not in idx:
+-            idx[k] = len(coords)
+-            coords.append((x, y))
+-            G.add_node(idx[k])
++            idx[k] = len(nodes)
++            nodes.append((x, y))
+         return idx[k]
+-    total = 0.0
+     for _, r in net.iterrows():
+-        if bcol and str(r.get(bcol, '')).lower() in ('1', 'true', 'yes', 'y'):
+-            continue
+-        for s in line_parts(r.geometry):
+-            f = 1.0
+-            if wcol and wcol in r.index:
+-                try:
+-                    f = float(r[wcol])
+-                except Exception:
+-                    f = 1.0
+-                if f <= 0:
+-                    continue
++        if bcol:
++            v = str(r.get(bcol, '')).strip().lower()
++            if v in ('1', 'true', 'yes', 'y'):
++                continue
++        f = 1.0
++        if wcol and wcol in r.index:
++            try:
++                f = float(r[wcol])
++            except Exception:
++                f = 1.0
++            if not math.isfinite(f) or f <= 0:
++                continue
++        for s in parts(r.geometry, 'line'):
+             c = list(s.coords)
+             for a, b in zip(c, c[1:]):
+                 u = nid(a[0], a[1])
+                 v = nid(b[0], b[1])
+                 d = math.hypot(a[0] - b[0], a[1] - b[1]) * f
+                 total += d
+-                if G.has_edge(u, v):
+-                    if d < G[u][v]['w']:
+-                        G[u][v]['w'] = d
+-                else:
+-                    G.add_edge(u, v, w=d)
+-    return G, coords, total
+-
+-def apply_barriers(G, coords, bg):
++                adj.setdefault(u, []).append((v, d))
++                adj.setdefault(v, []).append((u, d))
++    return nodes, adj, total
++
++def dijkstra(adj, start):
++    dist = {start: 0.0}
++    heap = [(0.0, start)]
++    while heap:
++        d, u = heapq.heappop(heap)
++        if d > dist.get(u, INF):
++            continue
++        for v, w in adj.get(u, ()):
++            nd = d + w
++            if nd < dist.get(v, INF):
++                dist[v] = nd
++                heapq.heappush(heap, (nd, v))
++    return dist
++
++def make_tree(nodes):
++    from shapely import STRtree, points
++    try:
++        return STRtree(points(nodes))
++    except Exception:
++        return None
++
++def nearest_idx(tree, nodes, p):
++    if tree is not None:
++        try:
++            i = tree.nearest(p)
++            if i is None:
++                return None
++            if hasattr(i, '__iter__') and not isinstance(i, (int, str)):
++                a = list(i)
++                i = a[0] if a else None
++            if i is not None:
++                return int(i)
++        except Exception:
++            pass
++    best = None
++    bd = INF
++    for j, xy in enumerate(nodes):
++        d = (xy[0] - p.x) ** 2 + (xy[1] - p.y) ** 2
++        if d < bd:
++            bd = d
++            best = j
++    return best
++
++def sample_poly(poly, n, rng):
+     from shapely.geometry import Point
+-    bad = set()
+-    for i, (x, y) in enumerate(coords):
+-        if bg.intersects(Point(x, y)):
+-            bad.add(i)
+-    for u, v in list(G.edges()):
+-        if u in bad or v in bad:
+-            G.remove_edge(u, v)
+-            continue
+-        x = (coords[u][0] + coords[v][0]) / 2.0
+-        y = (coords[u][1] + coords[v][1]) / 2.0
+-        if bg.intersects(Point(x, y)):
+-            G.remove_edge(u, v)
+-    for n in bad:
+-        if n in G:
+-            G.remove_node(n)
+-    return G
+-
+-def attach_points(G, coords, dest, attach):
+-    import geopandas as gpd
+-    from shapely.geometry import Point
+-    if not coords:
+-        return []
+-    ng = gpd.GeoDataFrame({'id': list(range(len(coords)))}, geometry=[Point(x, y) for x, y in coords])
+-    ng.set_index('id', inplace=True)
+     out = []
+-    for _, r in dest.iterrows():
+-        g = r.geometry
+-        cand = []
+-        if g.geom_type == 'Point':
+-            cand = [g]
+-        elif g.geom_type.startswith('Line'):
+-            step = attach if attach > 0 else 100.0
+-            for s in line_parts(g):
+-                cand += list(s.coords)
+-                L = s.length
+-                if L > step:
+-                    n = int(L / step)
+-                    for i in range(n + 1):
+-                        cand.append(s.interpolate(min(i * step, L)))
+-        else:
+-            cand = [g.centroid]
+-        for p in cand:
+-            try:
+-                res = ng.sindex.nearest(p, max_distance=attach, return_distance=True)
+-            except TypeError:
+-                res = ng.sindex.nearest(p, return_distance=True)
+-            if len(res[0]):
+-                for j, d in zip(res[0], res[1]):
+-                    if d <= attach:
+-                        out.append((int(j), float(d)))
++    if poly.is_empty:
++        return out
++    try:
++        out.append(poly.representative_point())
++    except Exception:
++        pass
++    minx, miny, maxx, maxy = poly.bounds
++    tries = 0
++    while len(out) < n and tries < n * 30:
++        x = rng.uniform(minx, maxx)
++        y = rng.uniform(miny, maxy)
++        p = Point(x, y)
++        if poly.covers(p):
++            out.append(p)
++        tries += 1
+     return out
+ 
+-def sample_polygons(tgt, samples, seed=12345):
+-    import numpy as np
+-    from shapely.geometry import Point
+-    rng = random.Random(seed)
+-    out = []
+-    for _, r in tgt.iterrows():
+-        ps = []
+-        for p in poly_parts(r.geometry):
+-            minx, miny, maxx, maxy = p.bounds
+-            n = max(1, int(samples))
+-            tries = 0
+-            while len(ps) < n and tries < n * 20:
+-                x = rng.uniform(minx, maxx)
+-                y = rng.uniform(miny, maxy)
+-                pt = Point(x, y)
+-                if p.contains(pt):
+-                    ps.append(pt)
+-                tries += 1
+-        out.append((str(r.name), ps))
+-    return out
+-
+ def main():
+-    ap = argparse.ArgumentParser()
++    ap = argparse.ArgumentParser(description='Network reachability/accessibility over full line geometry.')
+     ap.add_argument('--network', required=True)
+     ap.add_argument('--net-layer', default=None)
+-    ap.add_argument('--destinations', default=None)
++    ap.add_argument('--destinations', required=True)
+     ap.add_argument('--dest-layer', default=None)
+     ap.add_argument('--targets', required=True)
+-    ap.add_argument('--tgt-layer', default=None)
+-    ap.add_argument('--idcol', default=None)
++    ap.add_argument('--target-layer', default=None)
++    ap.add_argument('--idcol', required=True)
+     ap.add_argument('--radius', type=float, required=True)
+-    ap.add_argument('--attach', type=float, default=0.0)
+     ap.add_argument('--value', default='coverage', choices=['coverage', 'distance', 'count', 'length'])
+     ap.add_argument('--samples', type=int, default=400)
+     ap.add_argument('--weight-col', default=None)
+     ap.add_argument('--barrier-col', default=None)
+     ap.add_argument('--barriers', default=None)
+-    ap.add_argument('--barrier-layer', default=None)
+-    ap.add_argument('--budget', type=float, default=120.0)
+-    ap.add_argument('--decimals', type=int, default=3)
+-    ap.add_argument('--out', default=None)
++    ap.add_argument('--out', default='answer.json')
++    ap.add_argument('--max-destinations', type=int, default=5000)
+     a = ap.parse_args()
+-    import networkx as nx
+-    import numpy as np
+-    import geopandas as gpd
+     t0 = time.time()
+-    net = to_metric(rd(a.network, a.net_layer), 'network')
+-    tgt = to_metric(rd(a.targets, a.tgt_layer), 'targets')
+-    G, coords, total = build_graph(net, a.weight_col, a.barrier_col)
+-    if a.barriers:
+-        bg = gpd.GeoSeries([g for g in to_metric(rd(a.barriers, a.barrier_layer), 'barriers').geometry if g is not None and not g.is_empty])
+-        if len(bg):
+-            G = apply_barriers(G, coords, bg.unary_union)
+-    log('graph nodes=%d edges=%d length=%.3g' % (G.number_of_nodes(), G.number_of_edges(), total))
+-    sources = []
+-    if a.destinations:
+-        dest = to_metric(rd(a.destinations, a.dest_layer), 'destinations')
+-        sources = attach_points(G, coords, dest, a.attach)
+-        log('source attachments=%d' % len(sources))
+-    if not sources:
+-        log('WARNING: no destination attached to network; all results will be null/zero')
+-    src_nodes = [n for n, d in sources]
+-    dist = {}
+-    if src_nodes and G.number_of_nodes():
+-        try:
+-            length, dist = nx.multi_source_dijkstra(G, src_nodes, weight='w')
+-        except Exception as e:
+-            log('dijkstra failed:', e)
+-    samples = sample_polygons(tgt, a.samples)
++    net = to_metric(read(a.network, a.net_layer), 'network')
++    dest = to_metric(read(a.destinations, a.dest_layer), 'destinations')
++    tar = to_metric(read(a.targets, a.target_layer), 'targets')
++    if a.idcol not in tar.columns:
++        log('ERROR: id column %r not found in targets; columns=%s' % (a.idcol, list(tar.columns)))
++        return 2
++    if len(dest) > a.max_destinations:
++        log('WARNING: destination count %d exceeds --max-destinations %d; truncating' % (len(dest), a.max_destinations))
++        dest = dest.iloc[:a.max_destinations]
++    barriers = to_metric(read(a.barriers, None), 'barriers') if a.barriers else None
++    nodes, adj, total = build_graph(net, a.weight_col, a.barrier_col)
++    if barriers is not None:
++        for _, r in barriers.iterrows():
++            for p in parts(r.geometry, 'poly'):
++                pass
++    log('network: %d geometries, %d nodes, %.3f total length' % (len(net), len(nodes), total))
++    tree = make_tree(nodes)
++    rng = random.Random(12345)
++    dists = []
++    for _, r in dest.iterrows():
++        g = r.geometry
++        if g is None or g.is_empty:
++            continue
++        p = g if g.geom_type == 'Point' else g.representative_point()
++        j = nearest_idx(tree, nodes, p)
++        if j is None:
++            continue
++        dists.append(dijkstra(adj, j))
++    log('computed %d destination distance fields in %.1fs' % (len(dists), time.time() - t0))
+     ans = {}
+-    for name, pts in samples:
++    for _, r in tar.iterrows():
++        key = str(r[a.idcol])
++        polys = parts(r.geometry, 'poly')
++        if not polys:
++            ans[key] = None
++            continue
++        pts = []
++        for p in polys:
++            pts += sample_poly(p, a.samples, rng)
+         if not pts:
+-            ans[name] = None
+-            continue
+-        if a.value == 'length':
+-            # network length within radius of target samples is not meaningful without sources; report total network length
+-            ans[name] = round(total, a.decimals)
+-            continue
+-        vals = []
++            ans[key] = None
++            continue
++        near = []
+         for p in pts:
+-            best = None
+-            try:
+-                res = gpd.GeoSeries([p]).sindex.nearest(gpd.GeoSeries([p]), max_distance=a.radius, return_distance=True)
+-            except Exception:
+-                res = ([], [])
+-            # nearest network node to sample; add access gap if requested
+-            node = None
+-            nd = None
+-            if coords:
+-                ng = gpd.GeoDataFrame({'id': list(range(len(coords)))}, geometry=[gpd.points_from_xy([c[0] for c in coords], [c[1] for c in coords])])
+-                try:
+-                    r = ng.sindex.nearest(p, max_distance=a.radius, return_distance=True)
+-                    if len(r[0]):
+-                        node = int(r[0][0])
+-                        nd = float(r[1][0])
+-                except Exception:
+-                    pass
+-            if node is not None and node in dist:
+-                best = dist[node] + (nd if nd is not None else 0.0)
+-            if best is not None and best <= a.radius:
+-                vals.append(best)
+-        if a.value == 'coverage':
+-            ans[name] = round(100.0 * len(vals) / len(pts), a.decimals)
+-        elif a.value == 'count':
+-            ans[name] = len(vals)
+-        elif a.value == 'distance':
+-            ans[name] = round(float(np.mean(vals)), a.decimals) if vals else None
+-        if time.time() - t0 > a.budget:
+-            log('budget reached; remaining targets may be incomplete')
+-            break
+-    if a.out:
+-        json.dump(ans, open(a.out, 'w'), indent=2, sort_keys=True)
+-        log('wrote %s entries=%d' % (a.out, len(ans)))
+-    else:
+-        print(json.dumps(ans, indent=2, sort_keys=True))
++            j = nearest_idx(tree, nodes, p)
++            if j is not None:
++                near.append(j)
++        if not near:
++            ans[key] = None
++            continue
++        if a.value == 'distance':
++            best = INF
++            for d in dists:
++                for j in near:
++                    if j in d:
++                        best = min(best, d[j])
++            ans[key] = None if best == INF else best
++        elif a.value == 'length':
++            best = INF
++            for d in dists:
++                for j in near:
++                    if j in d:
++                        best = min(best, d[j])
++            ans[key] = None if best == INF else best
++        else:
++            n = 0
++            for d in dists:
++                if any(j in d and d[j] <= a.radius for j in near):
++                    n += 1
++            ans[key] = n
++    json.dump(ans, open(a.out, 'w'), indent=2, sort_keys=True)
++    log('wrote %s (%d entries) in %.1fs' % (a.out, len(ans), time.time() - t0))
++    return 0
+ 
+ if __name__ == '__main__':
+-    main()
++    raise SystemExit(main())

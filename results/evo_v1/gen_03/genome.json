@@ -1,0 +1,12 @@
+{
+  "gen_id": "gen_03",
+  "parent_id": "gen_02",
+  "rationale": "The remaining failures are caused by hand-rolled network pipelines after the reusable tool is attempted: the agent then substitutes straight-line buffers, misuses geometry APIs, or exhausts the step budget. This mutation replaces the network helper with a more robust, dataset-agnostic CLI that nodes full line geometry, reprojects to metres, charges access gaps, samples target polygons, and writes the answer directly. The prompt rules are tightened to forbid replacing the tool with buffers or custom graph code after an invocation error.",
+  "prompt_rules": "- Start: `python3 /work/tools/dsinfo.py <data_dir>`; read ALL output (CRS, transform, nodata, band stats, sidecar hits) before coding.\n- If sidecar metadata carries conversion/calibration params (scale/offset/quantification/gain), stored pixels are NOT physical: apply them before any statistic.\n- Geographic CRS => lengths/areas/buffers are in degrees: reproject to a projected/equal-area CRS first (tool suggests one).\n- Distance/accessibility/reachability over a line network: `python3 /work/tools/netdist.py --network <net> --destinations <dest> --targets <polys> --idcol <col> --radius R --value coverage|distance|count|length --samples 400 --out answer.json`. It nodes FULL line geometry, charges the point->network access gap, honours --weight-col/--barrier-col/--barriers, and caps work by budget. NEVER substitute straight-line buffers, radii, or endpoint-only geometry. If netdist errors, fix the invocation/schema with --help; do NOT hand-roll a graph or rasterise the network.\n- Read a column's real dtype/units/nulls before using it; on an error print the real type/attrs instead of guessing APIs.\n- No scipy: numpy, pandas, geopandas, shapely, pyproj, rasterio, networkx.\n- Write code to a .py file and run it; keep heavy loops vectorised, cache intermediates, print progress so a run never burns the whole step budget.\n- Finish: `python3 /work/tools/checkans.py answer.json --ids <layer> --idcol <col>`; keys must match the required ID set exactly; explain nulls and check ranges.\n- Re-read the task for schema, rounding, units, null policy; verify against any worked example.",
+  "prompt_chars": 1591,
+  "tools": [
+    "checkans.py",
+    "dsinfo.py",
+    "netdist.py"
+  ]
+}

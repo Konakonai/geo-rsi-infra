@@ -1,0 +1,35 @@
+{
+  "gen_id": "gen_00",
+  "cases": [
+    "c04_change_ndvi",
+    "c05_pop_equity"
+  ],
+  "total_passed": 3,
+  "total_attempts": 6,
+  "pass_rate": 0.5,
+  "avg_turns": 14.5,
+  "avg_seconds": 170.8,
+  "total_cost_rmb": 0.1362,
+  "avg_cost_rmb": 0.0227,
+  "wall_seconds": 642.1,
+  "per_case": {
+    "c04_change_ndvi": {
+      "attempts": 3,
+      "passed": 1,
+      "pass_rate": 0.333,
+      "labels": {
+        "pass": 1,
+        "trap_both_no_offset": 2
+      }
+    },
+    "c05_pop_equity": {
+      "attempts": 3,
+      "passed": 2,
+      "pass_rate": 0.667,
+      "labels": {
+        "pass": 2,
+        "reference": 1
+      }
+    }
+  }
+}
