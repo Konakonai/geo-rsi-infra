@@ -1,0 +1,80 @@
+{
+  "pool_mode": "primary_with_n6",
+  "families": [
+    "e3_pop",
+    "e3_vec",
+    "e3_flood"
+  ],
+  "manifest_sha256": "9525a261f18bee2d7664500355b217b35e5e6ced85cee97bcfbf91ed5cd4e4c3",
+  "train": [
+    "e3_pop_01_vie_250m",
+    "e3_pop_02_vie_300m",
+    "e3_pop_03_ber_250m",
+    "e3_vec_01_vie_2025",
+    "e3_vec_02_vie_2025",
+    "e3_vec_03_ber_2024",
+    "e3_flood_01_vie",
+    "e3_flood_02_vie",
+    "e3_flood_03_ber"
+  ],
+  "selection": [
+    "e3_pop_04_vie_350m",
+    "e3_pop_05_vie_250m",
+    "e3_pop_06_ber_350m",
+    "e3_pop_07_ber_300m",
+    "e3_vec_04_vie_2025",
+    "e3_vec_05_vie_2024",
+    "e3_vec_06_ber_2025",
+    "e3_vec_07_ber_2025",
+    "e3_flood_04_vie",
+    "e3_flood_05_vie",
+    "e3_flood_06_ber",
+    "e3_flood_07_ber"
+  ],
+  "near_heldout": [
+    "e3_pop_08_hel_350m",
+    "e3_pop_09_hel_250m",
+    "e3_pop_10_hel_300m",
+    "e3_pop_11_mel_350m",
+    "e3_pop_12_mel_250m",
+    "e3_pop_13_mel_300m",
+    "e3_vec_08_hel_2025",
+    "e3_vec_09_hel_2024",
+    "e3_vec_10_hel_2025",
+    "e3_vec_11_mel_2025",
+    "e3_vec_12_mel_2024",
+    "e3_vec_13_mel_2025",
+    "e3_flood_08_hel",
+    "e3_flood_09_hel",
+    "e3_flood_10_hel",
+    "e3_flood_11_mel",
+    "e3_flood_12_mel",
+    "e3_flood_13_mel"
+  ],
+  "far_heldout_burned_refs": [
+    {
+      "suite": "v2_hard8",
+      "case": "v2_02_multisensor_ls_s2"
+    },
+    {
+      "suite": "v2_hard8",
+      "case": "v2_03_directed_drive_oneway"
+    },
+    {
+      "suite": "v2_hard8",
+      "case": "v2_07_gtfs_full_freq_exc"
+    },
+    {
+      "suite": "week2_proto15",
+      "case": "p05_berlin_t1t3"
+    },
+    {
+      "suite": "week2_proto15",
+      "case": "p08_t4_vienna_walk"
+    },
+    {
+      "suite": "week2_proto15",
+      "case": "p09_t4_vienna_walk2"
+    }
+  ]
+}

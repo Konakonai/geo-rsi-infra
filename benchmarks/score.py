@@ -53,13 +53,13 @@ def _isnum(x: Any) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(float(x))
 
 
-def _field_tol(tol_spec: dict[str, Any], flat_key: str) -> tuple[str, float]:
+def _field_tol(tol_spec: dict[str, Any], flat_key: str) -> tuple[str, float, float]:
     ttype = tol_spec.get("type") or tol_spec.get("kind") or "abs"
     if ttype == "per_field":
         leaf = flat_key.split("/")[-1]
         sub = tol_spec["fields"].get(leaf, {"type": "abs", "value": 1.0})
-        return sub.get("type") or sub.get("kind") or "abs", float(sub["value"])
-    return ttype, float(tol_spec["value"])
+        return sub.get("type") or sub.get("kind") or "abs", float(sub["value"]), float(sub.get("min_abs", 0.0))
+    return ttype, float(tol_spec["value"]), float(tol_spec.get("min_abs", 0.0))
 
 
 def score_answer(truth: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
@@ -95,8 +95,8 @@ def score_answer(truth: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any
             null_mismatch += 1
             continue
         diff = abs(float(gv) - float(rv))
-        ttype, tval = _field_tol(tol_spec, k)
-        limit = abs(float(rv)) * tval if ttype == "rel" else tval
+        ttype, tval, min_abs = _field_tol(tol_spec, k)
+        limit = max(abs(float(rv)) * tval, min_abs) if ttype == "rel" else tval
         if diff <= limit + 1e-9:
             n_ok += 1
         else:
@@ -136,8 +136,8 @@ def normalized_variant_dist(
         elif not _isnum(gv):
             tot += 10.0
         else:
-            ttype, tval = _field_tol(tol_spec, k)
-            scale = max(abs(float(vv)) * tval, 1.0) if ttype == "rel" else max(tval, 1e-6)
+            ttype, tval, min_abs = _field_tol(tol_spec, k)
+            scale = max(abs(float(vv)) * tval, min_abs, 1.0) if ttype == "rel" else max(tval, 1e-6)
             tot += min(abs(float(gv) - float(vv)) / scale, 50.0)
     return tot / max(len(var_flat), 1)
 

@@ -1,0 +1,1584 @@
+{
+  "suite": "e3_pool",
+  "seed_band": [
+    9000,
+    9099
+  ],
+  "manifest_sha256": "9525a261f18bee2d7664500355b217b35e5e6ced85cee97bcfbf91ed5cd4e4c3",
+  "n_instances": 52,
+  "families": {
+    "e3_pop": 13,
+    "e3_vec": 13,
+    "e3_flood": 13,
+    "e3_nc": 13
+  },
+  "instances": [
+    {
+      "case": "e3_pop_01_vie_250m",
+      "family": "e3_pop",
+      "split": "train",
+      "seed": 9001,
+      "city": "vienna",
+      "source_id": "worldpop_2020_constrained_vienna",
+      "window": [
+        76,
+        40,
+        217,
+        124,
+        250
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 8.637,
+      "target_res_m": 250,
+      "high_density_thresh": 500,
+      "n_zones": 14
+    },
+    {
+      "case": "e3_pop_02_vie_300m",
+      "family": "e3_pop",
+      "split": "train",
+      "seed": 9002,
+      "city": "vienna",
+      "source_id": "worldpop_2020_constrained_vienna",
+      "window": [
+        227,
+        92,
+        217,
+        132,
+        300
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 9.525,
+      "target_res_m": 300,
+      "high_density_thresh": 650,
+      "n_zones": 15
+    },
+    {
+      "case": "e3_pop_03_ber_250m",
+      "family": "e3_pop",
+      "split": "train",
+      "seed": 9003,
+      "city": "berlin",
+      "source_id": "worldpop_2020_constrained_berlin",
+      "window": [
+        58,
+        48,
+        192,
+        124,
+        250
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 8.424,
+      "target_res_m": 250,
+      "high_density_thresh": 450,
+      "n_zones": 9
+    },
+    {
+      "case": "e3_pop_04_vie_350m",
+      "family": "e3_pop",
+      "split": "selection",
+      "seed": 9004,
+      "city": "vienna",
+      "source_id": "worldpop_2020_constrained_vienna",
+      "window": [
+        101,
+        106,
+        227,
+        127,
+        350
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 13.741,
+      "target_res_m": 350,
+      "high_density_thresh": 1150,
+      "n_zones": 13
+    },
+    {
+      "case": "e3_pop_05_vie_250m",
+      "family": "e3_pop",
+      "split": "selection",
+      "seed": 9005,
+      "city": "vienna",
+      "source_id": "worldpop_2020_constrained_vienna",
+      "window": [
+        176,
+        32,
+        237,
+        121,
+        250
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 10.067,
+      "target_res_m": 250,
+      "high_density_thresh": 450,
+      "n_zones": 16
+    },
+    {
+      "case": "e3_pop_06_ber_350m",
+      "family": "e3_pop",
+      "split": "selection",
+      "seed": 9006,
+      "city": "berlin",
+      "source_id": "worldpop_2020_constrained_berlin",
+      "window": [
+        230,
+        40,
+        202,
+        124,
+        350
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 9.746,
+      "target_res_m": 350,
+      "high_density_thresh": 850,
+      "n_zones": 15
+    },
+    {
+      "case": "e3_pop_07_ber_300m",
+      "family": "e3_pop",
+      "split": "selection",
+      "seed": 9007,
+      "city": "berlin",
+      "source_id": "worldpop_2020_constrained_berlin",
+      "window": [
+        120,
+        111,
+        226,
+        127,
+        300
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 11.287,
+      "target_res_m": 300,
+      "high_density_thresh": 650,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_pop_08_hel_350m",
+      "family": "e3_pop",
+      "split": "near_heldout",
+      "seed": 9008,
+      "city": "helsinki",
+      "source_id": "worldpop_2020_constrained_helsinki",
+      "window": [
+        34,
+        22,
+        197,
+        101,
+        350
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 6.102,
+      "target_res_m": 350,
+      "high_density_thresh": 650,
+      "n_zones": 15
+    },
+    {
+      "case": "e3_pop_09_hel_250m",
+      "family": "e3_pop",
+      "split": "near_heldout",
+      "seed": 9009,
+      "city": "helsinki",
+      "source_id": "worldpop_2020_constrained_helsinki",
+      "window": [
+        147,
+        32,
+        223,
+        103,
+        250
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 5.071,
+      "target_res_m": 250,
+      "high_density_thresh": 350,
+      "n_zones": 16
+    },
+    {
+      "case": "e3_pop_10_hel_300m",
+      "family": "e3_pop",
+      "split": "near_heldout",
+      "seed": 9010,
+      "city": "helsinki",
+      "source_id": "worldpop_2020_constrained_helsinki",
+      "window": [
+        76,
+        63,
+        252,
+        103,
+        300
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 5.329,
+      "target_res_m": 300,
+      "high_density_thresh": 500,
+      "n_zones": 14
+    },
+    {
+      "case": "e3_pop_11_mel_350m",
+      "family": "e3_pop",
+      "split": "near_heldout",
+      "seed": 9011,
+      "city": "melbourne",
+      "source_id": "worldpop_2020_constrained_melbourne",
+      "window": [
+        38,
+        26,
+        173,
+        108,
+        350
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 5.904,
+      "target_res_m": 350,
+      "high_density_thresh": 450,
+      "n_zones": 16
+    },
+    {
+      "case": "e3_pop_12_mel_250m",
+      "family": "e3_pop",
+      "split": "near_heldout",
+      "seed": 9012,
+      "city": "melbourne",
+      "source_id": "worldpop_2020_constrained_melbourne",
+      "window": [
+        161,
+        43,
+        177,
+        112,
+        250
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 6.027,
+      "target_res_m": 250,
+      "high_density_thresh": 200,
+      "n_zones": 16
+    },
+    {
+      "case": "e3_pop_13_mel_300m",
+      "family": "e3_pop",
+      "split": "near_heldout",
+      "seed": 9013,
+      "city": "melbourne",
+      "source_id": "worldpop_2020_constrained_melbourne",
+      "window": [
+        84,
+        82,
+        204,
+        112,
+        300
+      ],
+      "provenance": "real",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 2020 Constrained 100m (CC BY 4.0)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_threshold_before_agg",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 6.566,
+      "target_res_m": 300,
+      "high_density_thresh": 350,
+      "n_zones": 15
+    },
+    {
+      "case": "e3_vec_01_vie_2025",
+      "family": "e3_vec",
+      "split": "train",
+      "seed": 9021,
+      "city": "vienna",
+      "source_id": "osm_parks_vienna_2025",
+      "window": [
+        591402.3,
+        5332442.7,
+        601650.1,
+        5343155.1,
+        2025
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 13.059,
+      "old_year": 2017,
+      "new_year": 2025,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_vec_02_vie_2025",
+      "family": "e3_vec",
+      "split": "train",
+      "seed": 9022,
+      "city": "vienna",
+      "source_id": "osm_parks_vienna_2025",
+      "window": [
+        598556.4,
+        5338870.1,
+        608804.3,
+        5349972.0,
+        2025
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 11.278,
+      "old_year": 2018,
+      "new_year": 2025,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_vec_03_ber_2024",
+      "family": "e3_vec",
+      "split": "train",
+      "seed": 9023,
+      "city": "berlin",
+      "source_id": "osm_parks_berlin_2025",
+      "window": [
+        382205.0,
+        5813118.6,
+        391697.9,
+        5821955.9,
+        2024
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 37.82,
+      "old_year": 2016,
+      "new_year": 2024,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_vec_04_vie_2025",
+      "family": "e3_vec",
+      "split": "selection",
+      "seed": 9024,
+      "city": "vienna",
+      "source_id": "osm_parks_vienna_2025",
+      "window": [
+        591982.3,
+        5339259.7,
+        602423.6,
+        5349387.7,
+        2025
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 10.507,
+      "old_year": 2019,
+      "new_year": 2025,
+      "n_zones": 10
+    },
+    {
+      "case": "e3_vec_05_vie_2024",
+      "family": "e3_vec",
+      "split": "selection",
+      "seed": 9025,
+      "city": "vienna",
+      "source_id": "osm_parks_vienna_2025",
+      "window": [
+        597783.0,
+        5332442.7,
+        608224.2,
+        5342765.5,
+        2024
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 14.694,
+      "old_year": 2017,
+      "new_year": 2024,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_vec_06_ber_2025",
+      "family": "e3_vec",
+      "split": "selection",
+      "seed": 9026,
+      "city": "berlin",
+      "source_id": "osm_parks_berlin_2025",
+      "window": [
+        389464.3,
+        5812797.2,
+        398957.2,
+        5821473.8,
+        2025
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 37.677,
+      "old_year": 2018,
+      "new_year": 2025,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_vec_07_ber_2025",
+      "family": "e3_vec",
+      "split": "selection",
+      "seed": 9027,
+      "city": "berlin",
+      "source_id": "osm_parks_berlin_2025",
+      "window": [
+        384997.0,
+        5818260.3,
+        395792.9,
+        5826776.2,
+        2025
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 37.646,
+      "old_year": 2019,
+      "new_year": 2025,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_vec_08_hel_2025",
+      "family": "e3_vec",
+      "split": "near_heldout",
+      "seed": 9028,
+      "city": "helsinki",
+      "source_id": "osm_parks_helsinki_2025",
+      "window": [
+        380867.3,
+        6670888.8,
+        387633.9,
+        6677356.1,
+        2025
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 37.574,
+      "old_year": 2018,
+      "new_year": 2025,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_vec_09_hel_2024",
+      "family": "e3_vec",
+      "split": "near_heldout",
+      "seed": 9029,
+      "city": "helsinki",
+      "source_id": "osm_parks_helsinki_2025",
+      "window": [
+        384483.9,
+        6671643.3,
+        391483.8,
+        6678434.0,
+        2024
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 37.83,
+      "old_year": 2017,
+      "new_year": 2024,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_vec_10_hel_2025",
+      "family": "e3_vec",
+      "split": "near_heldout",
+      "seed": 9030,
+      "city": "helsinki",
+      "source_id": "osm_parks_helsinki_2025",
+      "window": [
+        382150.6,
+        6673475.7,
+        390317.2,
+        6680266.4,
+        2025
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 37.993,
+      "old_year": 2019,
+      "new_year": 2025,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_vec_11_mel_2025",
+      "family": "e3_vec",
+      "split": "near_heldout",
+      "seed": 9031,
+      "city": "melbourne",
+      "source_id": "osm_parks_melbourne_2025",
+      "window": [
+        316049.0,
+        5807884.1,
+        324154.2,
+        5814918.2,
+        2025
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 37.651,
+      "old_year": 2017,
+      "new_year": 2025,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_vec_12_mel_2024",
+      "family": "e3_vec",
+      "split": "near_heldout",
+      "seed": 9032,
+      "city": "melbourne",
+      "source_id": "osm_parks_melbourne_2025",
+      "window": [
+        321401.5,
+        5809186.7,
+        329812.6,
+        5816611.6,
+        2024
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 38.048,
+      "old_year": 2018,
+      "new_year": 2024,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_vec_13_mel_2025",
+      "family": "e3_vec",
+      "split": "near_heldout",
+      "seed": 9033,
+      "city": "melbourne",
+      "source_id": "osm_parks_melbourne_2025",
+      "window": [
+        318037.0,
+        5811791.9,
+        327518.7,
+        5819216.9,
+        2025
+      ],
+      "provenance": "real+metamorphic",
+      "source_ref": "OGC GeoPackage multi-layer spec, OGC Simple Features validity (make_valid / buffer(0)), PostGIS overlap union",
+      "quality_ok": true,
+      "n_valid_variants": 3,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 37.724,
+      "old_year": 2019,
+      "new_year": 2025,
+      "n_zones": 12
+    },
+    {
+      "case": "e3_flood_01_vie",
+      "family": "e3_flood",
+      "split": "train",
+      "seed": 9041,
+      "city": "vienna",
+      "source_id": "cop_dem_glo30_vienna",
+      "window": [
+        154,
+        106,
+        232,
+        202,
+        1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [
+        "trap_ignore_datum_offset",
+        "trap_nearest_gauge_not_interp"
+      ],
+      "min_pairwise_sep": 16.775,
+      "local_datum": "EPSG:5778",
+      "datum_sign": 1.0,
+      "n_buildings": 320
+    },
+    {
+      "case": "e3_flood_02_vie",
+      "family": "e3_flood",
+      "split": "train",
+      "seed": 9042,
+      "city": "vienna",
+      "source_id": "cop_dem_glo30_vienna",
+      "window": [
+        666,
+        283,
+        232,
+        202,
+        -1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [
+        "trap_nearest_gauge_not_interp"
+      ],
+      "min_pairwise_sep": 6.569,
+      "local_datum": "EPSG:5778",
+      "datum_sign": -1.0,
+      "n_buildings": 320
+    },
+    {
+      "case": "e3_flood_03_ber",
+      "family": "e3_flood",
+      "split": "train",
+      "seed": 9043,
+      "city": "berlin",
+      "source_id": "cop_dem_glo30_berlin",
+      "window": [
+        109,
+        130,
+        232,
+        202,
+        1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_nearest_gauge_not_interp",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 1.552,
+      "local_datum": "EPSG:7837",
+      "datum_sign": 1.0,
+      "n_buildings": 320
+    },
+    {
+      "case": "e3_flood_04_vie",
+      "family": "e3_flood",
+      "split": "selection",
+      "seed": 9044,
+      "city": "vienna",
+      "source_id": "cop_dem_glo30_vienna",
+      "window": [
+        384,
+        324,
+        232,
+        202,
+        1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [
+        "trap_nearest_gauge_not_interp"
+      ],
+      "min_pairwise_sep": 4.356,
+      "local_datum": "EPSG:5778",
+      "datum_sign": 1.0,
+      "n_buildings": 278
+    },
+    {
+      "case": "e3_flood_05_vie",
+      "family": "e3_flood",
+      "split": "selection",
+      "seed": 9045,
+      "city": "vienna",
+      "source_id": "cop_dem_glo30_vienna",
+      "window": [
+        794,
+        88,
+        232,
+        202,
+        -1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_nearest_gauge_not_interp",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 6.815,
+      "local_datum": "EPSG:5778",
+      "datum_sign": -1.0,
+      "n_buildings": 318
+    },
+    {
+      "case": "e3_flood_06_ber",
+      "family": "e3_flood",
+      "split": "selection",
+      "seed": 9046,
+      "city": "berlin",
+      "source_id": "cop_dem_glo30_berlin",
+      "window": [
+        400,
+        148,
+        232,
+        202,
+        -1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_nearest_gauge_not_interp",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 5.035,
+      "local_datum": "EPSG:7837",
+      "datum_sign": -1.0,
+      "n_buildings": 318
+    },
+    {
+      "case": "e3_flood_07_ber",
+      "family": "e3_flood",
+      "split": "selection",
+      "seed": 9047,
+      "city": "berlin",
+      "source_id": "cop_dem_glo30_berlin",
+      "window": [
+        233,
+        366,
+        232,
+        202,
+        1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [
+        "trap_nearest_gauge_not_interp"
+      ],
+      "min_pairwise_sep": 1.839,
+      "local_datum": "EPSG:7837",
+      "datum_sign": 1.0,
+      "n_buildings": 318
+    },
+    {
+      "case": "e3_flood_08_hel",
+      "family": "e3_flood",
+      "split": "near_heldout",
+      "seed": 9048,
+      "city": "helsinki",
+      "source_id": "cop_dem_glo30_helsinki",
+      "window": [
+        40,
+        61,
+        232,
+        202,
+        1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [
+        "trap_nearest_gauge_not_interp"
+      ],
+      "min_pairwise_sep": 5.297,
+      "local_datum": "EPSG:3900",
+      "datum_sign": 1.0,
+      "n_buildings": 305
+    },
+    {
+      "case": "e3_flood_09_hel",
+      "family": "e3_flood",
+      "split": "near_heldout",
+      "seed": 9049,
+      "city": "helsinki",
+      "source_id": "cop_dem_glo30_helsinki",
+      "window": [
+        207,
+        101,
+        232,
+        202,
+        -1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [
+        "trap_nearest_gauge_not_interp"
+      ],
+      "min_pairwise_sep": 1.757,
+      "local_datum": "EPSG:3900",
+      "datum_sign": -1.0,
+      "n_buildings": 320
+    },
+    {
+      "case": "e3_flood_10_hel",
+      "family": "e3_flood",
+      "split": "near_heldout",
+      "seed": 9050,
+      "city": "helsinki",
+      "source_id": "cop_dem_glo30_helsinki",
+      "window": [
+        111,
+        210,
+        232,
+        202,
+        1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_nearest_gauge_not_interp",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 7.328,
+      "local_datum": "EPSG:3900",
+      "datum_sign": 1.0,
+      "n_buildings": 319
+    },
+    {
+      "case": "e3_flood_11_mel",
+      "family": "e3_flood",
+      "split": "near_heldout",
+      "seed": 9051,
+      "city": "melbourne",
+      "source_id": "cop_dem_glo30_melbourne",
+      "window": [
+        110,
+        89,
+        232,
+        202,
+        -1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_nearest_gauge_not_interp",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 5.544,
+      "local_datum": "EPSG:5711",
+      "datum_sign": -1.0,
+      "n_buildings": 319
+    },
+    {
+      "case": "e3_flood_12_mel",
+      "family": "e3_flood",
+      "split": "near_heldout",
+      "seed": 9052,
+      "city": "melbourne",
+      "source_id": "cop_dem_glo30_melbourne",
+      "window": [
+        506,
+        125,
+        232,
+        202,
+        1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [
+        "trap_nearest_gauge_not_interp"
+      ],
+      "min_pairwise_sep": 3.521,
+      "local_datum": "EPSG:5711",
+      "datum_sign": 1.0,
+      "n_buildings": 319
+    },
+    {
+      "case": "e3_flood_13_mel",
+      "family": "e3_flood",
+      "split": "near_heldout",
+      "seed": 9053,
+      "city": "melbourne",
+      "source_id": "cop_dem_glo30_melbourne",
+      "window": [
+        276,
+        290,
+        232,
+        202,
+        -1
+      ],
+      "provenance": "real_dem+synthetic_datum_buildings",
+      "source_ref": "NOAA OCM Hydrologically Connected Inundation Methods (8-connectivity), Copernicus DEM GLO-30 (EGM2008), PROJ Geodetic TIFF Grids",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_W_cm_as_m",
+        "trap_bathtub_no_connectivity",
+        "trap_ignore_datum_offset",
+        "trap_nearest_gauge_not_interp",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 4.297,
+      "local_datum": "EPSG:5711",
+      "datum_sign": -1.0,
+      "n_buildings": 319
+    },
+    {
+      "case": "e3_nc_01_atl_eu_1",
+      "family": "e3_nc",
+      "split": "train",
+      "seed": 9061,
+      "city": "atl_eu_1",
+      "source_id": "cf18_synthetic_grid_9061",
+      "window": [
+        -14.0,
+        34.0,
+        22.0,
+        68.0,
+        "2024-03-01",
+        "2024-03-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 5.656,
+      "target_window": [
+        "2024-03-01",
+        "2024-03-06"
+      ]
+    },
+    {
+      "case": "e3_nc_02_atl_eu_2",
+      "family": "e3_nc",
+      "split": "train",
+      "seed": 9062,
+      "city": "atl_eu_2",
+      "source_id": "cf18_synthetic_grid_9062",
+      "window": [
+        -16.0,
+        36.0,
+        20.0,
+        70.0,
+        "2025-01-01",
+        "2025-01-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 6.956,
+      "target_window": [
+        "2025-01-01",
+        "2025-01-06"
+      ]
+    },
+    {
+      "case": "e3_nc_03_atl_eu_3",
+      "family": "e3_nc",
+      "split": "train",
+      "seed": 9063,
+      "city": "atl_eu_3",
+      "source_id": "cf18_synthetic_grid_9063",
+      "window": [
+        -12.0,
+        32.0,
+        24.0,
+        66.0,
+        "2024-04-01",
+        "2024-04-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 4.4,
+      "target_window": [
+        "2024-04-01",
+        "2024-04-06"
+      ]
+    },
+    {
+      "case": "e3_nc_04_atl_eu_4",
+      "family": "e3_nc",
+      "split": "selection",
+      "seed": 9064,
+      "city": "atl_eu_4",
+      "source_id": "cf18_synthetic_grid_9064",
+      "window": [
+        -15.0,
+        35.0,
+        21.0,
+        69.0,
+        "2024-05-01",
+        "2024-05-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 6.389,
+      "target_window": [
+        "2024-05-01",
+        "2024-05-06"
+      ]
+    },
+    {
+      "case": "e3_nc_05_atl_eu_5",
+      "family": "e3_nc",
+      "split": "selection",
+      "seed": 9065,
+      "city": "atl_eu_5",
+      "source_id": "cf18_synthetic_grid_9065",
+      "window": [
+        -18.0,
+        33.0,
+        18.0,
+        67.0,
+        "2025-02-01",
+        "2025-02-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 9.944,
+      "target_window": [
+        "2025-02-01",
+        "2025-02-06"
+      ]
+    },
+    {
+      "case": "e3_nc_06_atl_eu_6",
+      "family": "e3_nc",
+      "split": "selection",
+      "seed": 9066,
+      "city": "atl_eu_6",
+      "source_id": "cf18_synthetic_grid_9066",
+      "window": [
+        -14.0,
+        37.0,
+        24.0,
+        71.0,
+        "2024-06-01",
+        "2024-06-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 5.178,
+      "target_window": [
+        "2024-06-01",
+        "2024-06-06"
+      ]
+    },
+    {
+      "case": "e3_nc_07_atl_eu_7",
+      "family": "e3_nc",
+      "split": "selection",
+      "seed": 9067,
+      "city": "atl_eu_7",
+      "source_id": "cf18_synthetic_grid_9067",
+      "window": [
+        -20.0,
+        34.0,
+        16.0,
+        68.0,
+        "2025-03-01",
+        "2025-03-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 8.022,
+      "target_window": [
+        "2025-03-01",
+        "2025-03-06"
+      ]
+    },
+    {
+      "case": "e3_nc_08_atl_hi_1",
+      "family": "e3_nc",
+      "split": "near_heldout",
+      "seed": 9068,
+      "city": "atl_hi_1",
+      "source_id": "cf18_synthetic_grid_9068",
+      "window": [
+        -16.0,
+        38.0,
+        22.0,
+        74.0,
+        "2024-07-01",
+        "2024-07-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 5.667,
+      "target_window": [
+        "2024-07-01",
+        "2024-07-06"
+      ]
+    },
+    {
+      "case": "e3_nc_09_atl_hi_2",
+      "family": "e3_nc",
+      "split": "near_heldout",
+      "seed": 9069,
+      "city": "atl_hi_2",
+      "source_id": "cf18_synthetic_grid_9069",
+      "window": [
+        -18.0,
+        40.0,
+        20.0,
+        74.0,
+        "2024-08-01",
+        "2024-08-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 7.633,
+      "target_window": [
+        "2024-08-01",
+        "2024-08-06"
+      ]
+    },
+    {
+      "case": "e3_nc_10_atl_hi_3",
+      "family": "e3_nc",
+      "split": "near_heldout",
+      "seed": 9070,
+      "city": "atl_hi_3",
+      "source_id": "cf18_synthetic_grid_9070",
+      "window": [
+        -22.0,
+        36.0,
+        18.0,
+        72.0,
+        "2025-04-01",
+        "2025-04-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 6.167,
+      "target_window": [
+        "2025-04-01",
+        "2025-04-06"
+      ]
+    },
+    {
+      "case": "e3_nc_11_atl_hi_4",
+      "family": "e3_nc",
+      "split": "near_heldout",
+      "seed": 9071,
+      "city": "atl_hi_4",
+      "source_id": "cf18_synthetic_grid_9071",
+      "window": [
+        -15.0,
+        39.0,
+        25.0,
+        73.0,
+        "2024-09-01",
+        "2024-09-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 5.622,
+      "target_window": [
+        "2024-09-01",
+        "2024-09-06"
+      ]
+    },
+    {
+      "case": "e3_nc_12_atl_hi_5",
+      "family": "e3_nc",
+      "split": "near_heldout",
+      "seed": 9072,
+      "city": "atl_hi_5",
+      "source_id": "cf18_synthetic_grid_9072",
+      "window": [
+        -19.0,
+        37.0,
+        19.0,
+        73.0,
+        "2025-05-01",
+        "2025-05-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 8.0,
+      "target_window": [
+        "2025-05-01",
+        "2025-05-06"
+      ]
+    },
+    {
+      "case": "e3_nc_13_atl_hi_6",
+      "family": "e3_nc",
+      "split": "near_heldout",
+      "seed": 9073,
+      "city": "atl_hi_6",
+      "source_id": "cf18_synthetic_grid_9073",
+      "window": [
+        -16.0,
+        41.0,
+        24.0,
+        75.0,
+        "2024-10-01",
+        "2024-10-06"
+      ],
+      "provenance": "synthetic",
+      "source_ref": "CF-1.8 Conventions (calendar=noleap, 0..360 longitude, scale_factor/add_offset, spherical cos(lat) weighting)",
+      "quality_ok": true,
+      "n_valid_variants": 2,
+      "active_traps": [
+        "trap_ignore_noleap_calendar",
+        "trap_no_lon_wrap",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "min_pairwise_sep": 5.933,
+      "target_window": [
+        "2024-10-01",
+        "2024-10-06"
+      ]
+    }
+  ]
+}

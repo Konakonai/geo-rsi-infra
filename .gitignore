@@ -10,6 +10,10 @@ benchmarks/rq2_t1_paired80/
 benchmarks/t1_v2_balanced80/
 benchmarks/week2_proto15/
 benchmarks/v2_hard8/
+benchmarks/e3_pool/*
+!benchmarks/e3_pool/manifest.json
+!benchmarks/e3_pool/splits_primary.json
+!benchmarks/e3_pool/splits_fallback.json
 .DS_Store
 *.log
 .env

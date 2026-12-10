@@ -24,3 +24,14 @@
 经核查本地仓库与同级上游目录（`../gis-workflow-bench`、`../geonature-screen`、`../rsi-screen`）：
 - `../gis-workflow-bench` 目前仅包含 4 个维也纳模板（`t01`、`t01b`、`t01c`、`t02`），**不存在“58 道人工题”实体集合**；
 - 该数字属于早期文档合并时的历史残留口径。正式 Phase-3 基准与论文承诺**正式剔除“58 道人工题”提法**，统一以 4 城市约 150 题去剧透蜕变主池 + 16–20 题读取-vs-记忆专项蜕变探针为准。
+
+## 3. 实例来源分层透明披露（`provenance` 字段规范）
+
+依据审计意见（`01-fairness-audit.md` §5.9 与 `02-v2-expansion.md` §3.6），所有后审计基准清单（`manifest.json`）均强制标注 `provenance` 字段并在论文中按来源分层汇报，避免将合成/半合成要素混称“纯真实生产数据”：
+
+| `provenance` 取值 | 含义与适用实例 |
+| --- | --- |
+| `real` | 全量真实开放观测/统计数据（如 `e3_pop` 4 城真实 WorldPop 2020 Constrained 100 m、真实 Copernicus GLO-30 DEM、真实 OSM 路网与真实 GTFS）。 |
+| `real+metamorphic` | 真实底图上施加符合公开规范的受控变换（如 `e3_vec` 在 4 城真实 OSM 公园多边形上注入零面积自接触尖刺与重叠次级绿地宗地；T1 蜕变探针层）。 |
+| `real_dem+synthetic_datum_buildings` | N6 `v21_floodconn` / `e3_flood`：真实 4 城 Copernicus GLO-30 30 m DEM 上配合**合成** PROJ-GTG 格式垂直基准偏移网格（`datum_to_egm2008.tif`，数值为合成平滑场，非官方 BEV/BKG/NLS/ICSM 格网）、沿真实低谷生成的河道中心线与合成情景水尺/建筑底面。 |
+| `synthetic` | 纯合成规范测试网格（如 `e3_nc` / `v2_05` CF-1.8 `noleap` 日历与 0..360 经度合成气候格网；历史归档 `v2_hard8/v2_02` 中的 S2 派生合成 Landsat 景与 `v2_08` 合成大地水准面平面）。 |
