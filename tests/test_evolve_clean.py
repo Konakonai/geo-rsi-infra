@@ -141,6 +141,27 @@ def test_gate2_spatial_fixture():
     assert smoke_test_tools(cli_tool) == []
 
 
+    # Neutral tool wording check & argparse active compute tool Gate 2 check
+    g_active = HarnessGenome(
+        gen_id="g_act",
+        parent_id="gen_00",
+        tools={
+            "transform_grid.py": (
+                "import argparse\n"
+                "ap = argparse.ArgumentParser(description='Transform raster grid')\n"
+                "ap.add_argument('--in', dest='inp', required=True)\n"
+                "ap.add_argument('--out', dest='out', required=True)\n"
+                "if __name__ == '__main__':\n"
+                "    args = ap.parse_args()\n"
+                "    print('OK', args.inp, args.out)\n"
+            )
+        },
+    )
+    pol = g_active.to_policy()
+    assert "reusable read-only helper scripts" not in pol.system_prompt.lower()
+    assert not smoke_test_tools(g_active.tools), "Argparse active compute tool should pass Gate 2 via --help"
+
+
 if __name__ == "__main__":
     test_clean_meta_prompts_no_confounds()
     test_lint_modes_and_optional_blacklist()

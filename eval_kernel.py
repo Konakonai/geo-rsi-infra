@@ -375,6 +375,9 @@ def call_llm_httpx(
     thinking_budget: int = 6144,
     max_tokens: int = 12288,
     temperature: float = 0.2,
+    top_p: float | None = None,
+    top_k: int | None = None,
+    seed: int | None = None,
     api_base_url: str = API_BASE_URL,
     api_style: str = API_STYLE,
     tools: list[dict[str, Any]] | None = BASH_TOOL_SPEC,
@@ -387,6 +390,12 @@ def call_llm_httpx(
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
+    if seed is not None:
+        payload["seed"] = int(seed)
+    if top_p is not None:
+        payload["top_p"] = float(top_p)
+    if top_k is not None and style == "vllm":
+        payload["top_k"] = int(top_k)
     if tools:
         payload["tools"] = tools
     if style == "dashscope":
@@ -448,6 +457,9 @@ def evaluate_attempt(
     cmd_timeout_s: int = 180,
     memory_max: str = "4G",
     temperature: float = 0.2,
+    top_p: float | None = None,
+    top_k: int | None = None,
+    seed: int | None = None,
     api_base_url: str = API_BASE_URL,
     api_style: str = API_STYLE,
     api_key: str | None = None,
@@ -516,6 +528,9 @@ def evaluate_attempt(
                         thinking_budget=thinking_budget,
                         max_tokens=max_tokens,
                         temperature=temperature,
+                        top_p=top_p,
+                        top_k=top_k,
+                        seed=seed,
                         api_base_url=api_base_url,
                         api_style=api_style,
                     )
@@ -629,7 +644,7 @@ def evaluate_attempt(
                                 "command": cmd,
                                 "exit_code": rc,
                                 "exec_seconds": round(exec_s, 2),
-                                "output": obs[:4000],
+                                "output": obs,
                             }
                         )
                         messages.append(

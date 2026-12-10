@@ -88,25 +88,24 @@ def format_rq2_markdown(analysis: dict[str, Any], records: list[dict[str, Any]],
             )
     lines.append("")
 
-    # Stopping rule & fork verdict
-    prim = analysis.get("overall", {}).get("paired_contrasts", {}).get("primary_tool_vs_rules", {})
-    delta_pp = 100.0 * prim.get("diff", 0.0)
-    p_val = prim.get("mcnemar_exact_p", 1.0)
+    # Primary contrast verdict (never fabricate a contrast absent from paired_contrasts!)
+    contrasts_ov = analysis.get("overall", {}).get("paired_contrasts", {})
+    prim_name = analysis.get("primary_contrast")
+    prim = contrasts_ov.get(prim_name) if prim_name else None
     lines.append(f"- **Automated Runner Verdict**: `{analysis.get('verdict', 'N/A')}`")
-    if p_val < 0.015 and delta_pp > 0:
-        verdict = f"**CONFIRMED (Tools > Rules at α = 0.015)**: `a4_tool - a2_rules = {delta_pp:+.1f} pp`, exact McNemar `p = {p_val:.5f}`."
-    elif p_val < 0.015 and delta_pp < 0:
-        verdict = (
-            f"**SIGNIFICANT REVERSAL / STOPPING-RULE TRIGGERED (`a4_tool < a2_rules`)**: "
-            f"`a4_tool - a2_rules = {delta_pp:+.1f} pp` (95% CI `[{100.0*prim.get('ci95',[0,0])[0]:+.1f}, {100.0*prim.get('ci95',[0,0])[1]:+.1f}] pp`), "
-            f"exact McNemar `p = {p_val:.5f} << α = 0.015`. "
-            "Passive inspection tools guarantee 100% observation but suffer severe **Observation ≠ Utilization** failure "
-            "without procedural rules (`used_in_code = 63.8%` vs `98.8%` under `a2_rules`); combining rules + tool (`a5_rules_tool`) "
-            "achieves the highest accuracy (`82.5%`) AND lowest cost/turns among high-accuracy arms."
+    if prim is not None:
+        delta_pp = 100.0 * prim.get("diff", 0.0)
+        ci = prim.get("ci95", [0.0, 0.0])
+        p_val = prim.get("mcnemar_exact_p", 1.0)
+        ni_p = prim.get("ni_one_sided_p")
+        tost_p = prim.get("tost_p")
+        extra = ""
+        if ni_p is not None and tost_p is not None:
+            extra = f", NI one-sided `p = {ni_p:.5f}` (`δ = {100*prim.get('ni_margin', 0.075):.1f} pp`), TOST `p = {tost_p:.5f}`"
+        lines.append(
+            f"- **Primary Contrast (`{prim_name}`)**: `{delta_pp:+.1f} pp` "
+            f"(95% CI `[{100.0*ci[0]:+.1f}, {100.0*ci[1]:+.1f}] pp`), exact McNemar `p = {p_val:.5f}`{extra}."
         )
-    else:
-        verdict = f"**INCONCLUSIVE / STOP (`p = {p_val:.5f}` vs α = 0.015)**: `a4_tool - a2_rules = {delta_pp:+.1f} pp`."
-    lines.append(f"- **Pre-Registered Fork Analysis**: {verdict}")
     lines.append("")
 
     # By-city summary

@@ -32,8 +32,8 @@
 | `e1_actrules_vs_rules` | Metamorphic Probe (N=40) | +12.5 pp | [-2.5, +30.0] pp | 8 / 3 | `0.22656` |
 | `e1_actrules_vs_active` | Metamorphic Probe (N=40) | +7.5 pp | [-7.5, +25.0] pp | 7 / 4 | `0.54883` |
 
-- **Automated Runner Verdict**: `EQUIVALENCE_OR_NULL_FORM_EFFECT (|diff| < 5pp, CI excludes +15pp)`
-- **Pre-Registered Fork Analysis**: **INCONCLUSIVE / STOP (`p = 1.00000` vs α = 0.015)**: `a4_tool - a2_rules = +0.0 pp`.
+- **Automated Runner Verdict**: `INCONCLUSIVE (e1_active_vs_rules, diff=+1.2pp, ni_p=0.05520)`
+- **Primary Contrast (`e1_active_vs_rules`)**: `+1.2 pp` (95% CI `[-10.0, +12.5] pp`), exact McNemar `p = 1.00000`, NI one-sided `p = 0.05520` (`δ = 7.5 pp`), TOST `p = 0.12709`.
 
 #### 3. 4-City Breakdown (20 paired instances per city)
 

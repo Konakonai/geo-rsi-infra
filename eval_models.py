@@ -36,6 +36,9 @@ def run_eval(
     workers: int = 8,
     max_steps: int = 25,
     temperature: float = 0.2,
+    top_p: float | None = None,
+    top_k: int | None = None,
+    system_suffix: str = "",
     limit: int | None = None,
     api_base_url: str = API_BASE_URL,
     api_style: str = API_STYLE,
@@ -56,6 +59,9 @@ def run_eval(
                 "n_instances": len(inst_list),
                 "max_steps": max_steps,
                 "temperature": temperature,
+                "top_p": top_p,
+                "top_k": top_k,
+                "system_suffix": system_suffix,
                 "api_base_url": api_base_url,
                 "api_style": api_style,
             },
@@ -65,7 +71,8 @@ def run_eval(
         encoding="utf-8",
     )
 
-    pol = AgentPolicy(name="gen_00", system_prompt=BASE_SYSTEM_PROMPT)
+    sys_p = BASE_SYSTEM_PROMPT + (f"\n{system_suffix.strip()}\n" if system_suffix.strip() else "")
+    pol = AgentPolicy(name="gen_00", system_prompt=sys_p)
     jobs = [(m["case"], f"a{r:02d}") for m in inst_list for r in range(1, repeats + 1)]
     t0 = time.time()
     done = 0
@@ -87,6 +94,8 @@ def run_eval(
             model=model,
             max_steps=max_steps,
             temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
             memory_max=memory_max,
             api_base_url=api_base_url,
             api_style=api_style,
@@ -183,6 +192,9 @@ if __name__ == "__main__":
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--max-steps", type=int, default=25)
     ap.add_argument("--temperature", type=float, default=0.2)
+    ap.add_argument("--top-p", type=float, default=None)
+    ap.add_argument("--top-k", type=int, default=None)
+    ap.add_argument("--system-suffix", default="", help="Optional suffix appended to BASE_SYSTEM_PROMPT (e.g. 'Reasoning strength: high')")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--api-base-url", default=API_BASE_URL)
     ap.add_argument("--api-style", default=API_STYLE)
@@ -196,6 +208,9 @@ if __name__ == "__main__":
         workers=args.workers,
         max_steps=args.max_steps,
         temperature=args.temperature,
+        top_p=args.top_p,
+        top_k=args.top_k,
+        system_suffix=args.system_suffix,
         limit=args.limit,
         api_base_url=args.api_base_url,
         api_style=args.api_style,

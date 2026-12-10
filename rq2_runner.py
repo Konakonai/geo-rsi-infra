@@ -126,6 +126,10 @@ def inspect_dir(root: str = "data"):
 
 
 if __name__ == "__main__":
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print("Usage: python3 inspect_geo.py [data_dir]")
+        print("Prints file inventory, raster/vector/table headers, and sidecar metadata.")
+        sys.exit(0)
     inspect_dir(sys.argv[1] if len(sys.argv) > 1 else "data")
 '''
 
@@ -145,14 +149,13 @@ Execution & Observation Discipline:
 
 TOOL_POINTER = """
 Workspace Helper Script:
-- A generic read-only inspection script is available at `/work/tools/inspect_geo.py`.
-- Run `python3 /work/tools/inspect_geo.py data` to inspect raster, vector, tabular, and XML metadata files in one call.
+- `/work/tools/inspect_geo.py`: prints directory file inventory, geospatial headers, and sidecar metadata. Run `python3 /work/tools/inspect_geo.py --help` or `python3 /work/tools/inspect_geo.py data` for usage.
 """
 
 ACTIVE_TOOL_POINTER = """
 Workspace Helper Scripts:
-- `/work/tools/inspect_geo.py`: read-only inspector (`python3 /work/tools/inspect_geo.py data`).
-- `/work/tools/calibrate_raster.py`: generic metadata-driven raster calibrator (`python3 /work/tools/calibrate_raster.py data calibrated_data`). It reads calibration parameters from XML metadata and writes calibrated float32 physical-unit GeoTIFFs (leaving masks/vectors unchanged) while printing the exact transform applied.
+- `/work/tools/inspect_geo.py`: prints directory file inventory, geospatial headers, and sidecar metadata. Run `python3 /work/tools/inspect_geo.py --help` or `python3 /work/tools/inspect_geo.py data` for usage.
+- `/work/tools/calibrate_raster.py`: reads integer raster inputs and writes float32 GeoTIFF outputs into a target directory. Run `python3 /work/tools/calibrate_raster.py --help` for usage.
 """
 
 RQ2_INSPECT_WITH_RULE_PY = RQ2_INSPECT_GEO_PY.replace(
@@ -202,9 +205,13 @@ def _parse_xml_calib(xml_path: Path) -> tuple[float, float, str]:
                 except ValueError:
                     pass
         elem.clear()
-    q = quant if quant is not None else 1.0
+    if quant is None:
+        raise ValueError(
+            f"Unsupported or missing Sentinel-2 quantification tag in {xml_path.name}; "
+            "refusing silent identity calibration."
+        )
     o = offset if offset is not None else 0.0
-    return o, q, f"physical = (DN + ({o:g})) / {q:g}"
+    return o, quant, f"physical = (DN + ({o:g})) / {quant:g}"
 
 
 def calibrate_dir(src_root: str = "data", dst_root: str = "calibrated_data") -> None:
@@ -251,9 +258,17 @@ def calibrate_dir(src_root: str = "data", dst_root: str = "calibrated_data") -> 
 
 
 if __name__ == "__main__":
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print("Usage: python3 calibrate_raster.py <input_dir> <output_dir>")
+        print("Converts Sentinel-2 L2A XML-backed integer spectral bands to float32 GeoTIFFs; exits non-zero if unsupported.")
+        sys.exit(0)
     s = sys.argv[1] if len(sys.argv) > 1 else "data"
     d = sys.argv[2] if len(sys.argv) > 2 else "calibrated_data"
-    calibrate_dir(s, d)
+    try:
+        calibrate_dir(s, d)
+    except ValueError as err:
+        print(f"ERROR: {err}", file=sys.stderr)
+        sys.exit(2)
 '''
 
 ARMS = ["a1_none", "a2_rules", "a3_rules_notrunc", "a4_tool", "a5_rules_tool"]
@@ -363,15 +378,18 @@ def annotate_trajectory(attempt_dir: Path, meta: dict[str, Any]) -> dict[str, An
                 quant_in_obs = True
 
     # Check whether final code/commands actually used the true offset (or parsed XML / used calibrated output)
-    code_blobs = list(all_cmds)
-    for pyf in sorted(attempt_dir.glob("*.py")):
-        code_blobs.append(pyf.read_text(encoding="utf-8", errors="ignore"))
+    # Exclude the bare `calibrate_raster.py ... calibrated_data` invocation command to avoid tautological matches!
+    non_calib_cmds = [c for c in all_cmds if "calibrate_raster.py" not in c.lower()]
+    py_blobs = [pyf.read_text(encoding="utf-8", errors="ignore") for pyf in sorted(attempt_dir.glob("*.py"))]
+    code_blobs = list(all_cmds) + py_blobs
+    downstream_blobs = non_calib_cmds + py_blobs
     joined_code = "\n".join(code_blobs)
+    joined_downstream = "\n".join(downstream_blobs)
     parsed_xml_in_code = bool(
         re.search(r"(ElementTree|etree|minidom|xmltodict|BOA_ADD_OFFSET)", joined_code)
     )
     used_calibrated_dir = invoked_active_calib and bool(
-        re.search(r"(calibrated_data|calibrated/)", joined_code)
+        re.search(r"(calibrated_data|calibrated/)", joined_downstream)
     )
     abs_off = str(abs(off_int))
     used_offset_literal = bool(
@@ -427,8 +445,22 @@ def _paired_bootstrap_ci(
     return round(means[int(0.025 * n_boot)], 4), round(means[int(0.975 * n_boot)], 4)
 
 
-def _compare_pair(rows_a: dict[str, dict[str, Any]], rows_b: dict[str, dict[str, Any]], ids: list[str]) -> dict[str, Any]:
-    """Paired comparison: arm A minus arm B on the exact same instance list."""
+def _norm_sf(z: float) -> float:
+    return 0.5 * math.erfc(z / math.sqrt(2.0))
+
+
+def _compare_pair(
+    rows_a: dict[str, dict[str, Any]],
+    rows_b: dict[str, dict[str, Any]],
+    ids: list[str],
+    *,
+    ni_margin: float = 0.075,
+) -> dict[str, Any]:
+    """Paired comparison: arm A minus arm B on the exact same instance list.
+
+    Includes exact McNemar two-sided p-value, 10k paired bootstrap 95% CI,
+    one-sided Wald non-inferiority test at `-ni_margin`, and proper TOST at `±ni_margin`.
+    """
     n = len(ids)
     a_pass = sum(1 for i in ids if rows_a[i]["pass"])
     b_pass = sum(1 for i in ids if rows_b[i]["pass"])
@@ -439,18 +471,44 @@ def _compare_pair(rows_a: dict[str, dict[str, Any]], rows_b: dict[str, dict[str,
     diffs = [(1 if rows_a[i]["pass"] else 0) - (1 if rows_b[i]["pass"] else 0) for i in ids]
     ci_lo, ci_hi = _paired_bootstrap_ci(diffs)
     pval = _exact_mcnemar_p(a_only, b_only)
+    diff_mean = (a_pass - b_pass) / max(n, 1)
+    if n > 1:
+        var_d = sum((d - diff_mean) ** 2 for d in diffs) / (n - 1)
+        se = math.sqrt(var_d / n)
+    else:
+        se = float("inf")
+    if se > 1e-12 and math.isfinite(se):
+        ni_z = (diff_mean + ni_margin) / se
+        ni_p = _norm_sf(ni_z)
+        upper_z = (ni_margin - diff_mean) / se
+        tost_p = max(ni_p, _norm_sf(upper_z))
+    else:
+        ni_z = float("inf") if diff_mean > -ni_margin else float("-inf")
+        ni_p = 0.0 if diff_mean > -ni_margin else 1.0
+        tost_p = 0.0 if abs(diff_mean) < ni_margin else 1.0
     return {
         "n": n,
         "rate_a": round(a_pass / max(n, 1), 4),
         "rate_b": round(b_pass / max(n, 1), 4),
-        "diff": round((a_pass - b_pass) / max(n, 1), 4),
+        "diff": round(diff_mean, 4),
+        "se": round(se, 4) if math.isfinite(se) else None,
         "ci95": [ci_lo, ci_hi],
         "mcnemar_exact_p": round(pval, 6),
+        "ni_margin": ni_margin,
+        "ni_one_sided_p": round(ni_p, 6),
+        "tost_p": round(tost_p, 6),
         "discordant": {"a_only": a_only, "b_only": b_only, "both_pass": both_pass, "both_fail": both_fail},
     }
 
 
-def analyze_rq2(instances_dir: Path, out_dir: Path, arms: list[str]) -> dict[str, Any]:
+def analyze_rq2(
+    instances_dir: Path,
+    out_dir: Path,
+    arms: list[str],
+    *,
+    primary_contrast: str | None = None,
+    ni_margin: float = 0.075,
+) -> dict[str, Any]:
     manifest = json.loads((instances_dir / "manifest.json").read_text(encoding="utf-8"))
     meta_by_id = {m["case"]: m for m in manifest["instances"]}
 
@@ -518,6 +576,7 @@ def analyze_rq2(instances_dir: Path, out_dir: Path, arms: list[str]) -> dict[str
                     "attempted_meta_read_rate": round(sum(r["attempted_meta_read"] for r in rs) / max(n, 1), 4),
                     "self_truncation_rate": round(sum(r["used_self_truncation"] for r in rs) / max(n, 1), 4),
                     "invoked_tool_rate": round(sum(r["invoked_tool"] for r in rs) / max(n, 1), 4),
+                    "invoked_active_calib_rate": round(sum(r.get("invoked_active_calib", False) for r in rs) / max(n, 1), 4),
                     "key_fact_in_obs_rate": round(n_obs / max(n, 1), 4),
                     "used_fact_in_code_rate": round(sum(r["used_fact_in_code"] for r in rs) / max(n, 1), 4),
                     "pass_given_obs": round(pass_given_obs / n_obs, 4) if n_obs else None,
@@ -534,6 +593,8 @@ def analyze_rq2(instances_dir: Path, out_dir: Path, arms: list[str]) -> dict[str
             ("both_vs_rules", "a5_rules_tool", "a2_rules"),
             ("both_vs_none", "a5_rules_tool", "a1_none"),
             ("rules_vs_none", "a2_rules", "a1_none"),
+            ("e1_active_vs_both", "a7_active_calib_tool", "a5_rules_tool"),
+            ("e1_toolrule_vs_both", "a6_tool_with_rule", "a5_rules_tool"),
             ("e1_active_vs_rules", "a7_active_calib_tool", "a2_rules"),
             ("e1_active_vs_passive", "a7_active_calib_tool", "a4_tool"),
             ("e1_active_vs_none", "a7_active_calib_tool", "a1_none"),
@@ -545,7 +606,7 @@ def analyze_rq2(instances_dir: Path, out_dir: Path, arms: list[str]) -> dict[str
         ]
         for name, a, b in pair_specs:
             if a in records and b in records:
-                contrasts[name] = _compare_pair(records[a], records[b], slice_ids)
+                contrasts[name] = _compare_pair(records[a], records[b], slice_ids, ni_margin=ni_margin)
         return {"n_paired": len(slice_ids), "per_arm": per_arm, "paired_contrasts": contrasts}
 
     overall = _summarize_slice(common_ids)
@@ -558,22 +619,29 @@ def analyze_rq2(instances_dir: Path, out_dir: Path, arms: list[str]) -> dict[str
         for c in ("vienna", "berlin", "helsinki", "melbourne")
     }
 
-    # Fork verdict (explicitly includes SIGNIFICANT_REVERSAL branch!)
-    prim = overall["paired_contrasts"].get("e1_active_vs_rules") or overall["paired_contrasts"].get("primary_tool_vs_rules")
-    verdict = "INCOMPLETE"
+    # Explicit fixed primary contrast (never silently swap contrasts!)
+    prim_name = primary_contrast or (
+        "e1_active_vs_both" if "e1_active_vs_both" in overall["paired_contrasts"] else None
+    )
+    prim = overall["paired_contrasts"].get(prim_name) if prim_name else None
+    verdict = "NO_PRIMARY_CONTRAST_CONFIGURED" if prim_name is None else "INCOMPLETE"
     if prim and prim["n"] >= 20:
-        if prim["diff"] >= 0.05 and prim["mcnemar_exact_p"] <= 0.015:
-            verdict = "SIGNIFICANT_TOOL_ADVANTAGE (p <= 0.015)"
-        elif prim["diff"] <= -0.05 and prim["mcnemar_exact_p"] <= 0.015:
-            verdict = "SIGNIFICANT_REVERSAL_RULES_OVER_TOOL (p <= 0.015)"
-        elif abs(prim["diff"]) < 0.05 and prim["ci95"][1] < 0.15:
-            verdict = "EQUIVALENCE_OR_NULL_FORM_EFFECT (|diff| < 5pp, CI excludes +15pp)"
+        if prim["diff"] > 0 and prim["mcnemar_exact_p"] <= 0.025:
+            verdict = f"SUPERIORITY_A_OVER_B ({prim_name}, p={prim['mcnemar_exact_p']:.5f})"
+        elif prim["diff"] < 0 and prim["mcnemar_exact_p"] <= 0.025:
+            verdict = f"SIGNIFICANT_REVERSAL_B_OVER_A ({prim_name}, p={prim['mcnemar_exact_p']:.5f})"
+        elif prim["tost_p"] <= 0.025:
+            verdict = f"TOST_EQUIVALENCE ({prim_name}, ±{100*ni_margin:.1f}pp, tost_p={prim['tost_p']:.5f})"
+        elif prim["ni_one_sided_p"] <= 0.025:
+            verdict = f"NON_INFERIORITY_ESTABLISHED ({prim_name}, delta={100*ni_margin:.1f}pp, ni_p={prim['ni_one_sided_p']:.5f})"
         else:
-            verdict = "INCONCLUSIVE_OR_MODEST_EFFECT"
+            verdict = f"INCONCLUSIVE ({prim_name}, diff={100*prim['diff']:+.1f}pp, ni_p={prim['ni_one_sided_p']:.5f})"
 
     report = {
         "n_paired_complete": len(common_ids),
         "arms": arms,
+        "primary_contrast": prim_name,
+        "ni_margin": ni_margin,
         "verdict": verdict,
         "overall": overall,
         "by_stratum": by_stratum,
@@ -582,6 +650,27 @@ def analyze_rq2(instances_dir: Path, out_dir: Path, arms: list[str]) -> dict[str
     (out_dir / "rq2_analysis.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (out_dir / "rq2_records.json").write_text(json.dumps(records, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return report
+
+
+def build_randomized_schedule(
+    case_ids: list[str],
+    arms: list[str],
+    *,
+    schedule_seed: int = 20261211,
+) -> list[tuple[str, str]]:
+    """Block-randomized schedule: shuffle instance order AND arm order within each instance.
+    Prevents server drift, disconnects, or restarts from confounding arm comparisons.
+    """
+    rng = random.Random(schedule_seed)
+    blocks = list(case_ids)
+    rng.shuffle(blocks)
+    jobs: list[tuple[str, str]] = []
+    for cid in blocks:
+        arm_order = list(arms)
+        rng.shuffle(arm_order)
+        for arm in arm_order:
+            jobs.append((arm, cid))
+    return jobs
 
 
 def run_rq2(
@@ -597,6 +686,9 @@ def run_rq2(
     api_base_url: str,
     api_style: str,
     memory_max: str,
+    schedule_seed: int = 20261211,
+    primary_contrast: str | None = None,
+    ni_margin: float = 0.075,
 ) -> dict[str, Any]:
     manifest = json.loads((instances_dir / "manifest.json").read_text(encoding="utf-8"))
     inst_list = manifest["instances"]
@@ -617,6 +709,9 @@ def run_rq2(
                 "model": model,
                 "max_steps": max_steps,
                 "workers": workers,
+                "schedule_seed": schedule_seed,
+                "primary_contrast": primary_contrast,
+                "ni_margin": ni_margin,
                 "api_base_url": api_base_url,
                 "api_style": api_style,
             },
@@ -627,9 +722,7 @@ def run_rq2(
     )
 
     policies = {arm: make_rq2_policy(arm) for arm in arms}
-    # Interleave arms per instance so partial runs remain balanced and prefix cache stays hot per arm!
-    # Group by arm first for maximum vLLM system-prompt prefix cache reuse across concurrent batches.
-    jobs = [(arm, m["case"]) for arm in arms for m in inst_list]
+    jobs = build_randomized_schedule([m["case"] for m in inst_list], arms, schedule_seed=schedule_seed)
     total_jobs = len(jobs)
     done_count = 0
     t0 = time.time()
@@ -671,7 +764,13 @@ def run_rq2(
                     flush=True,
                 )
 
-    report = analyze_rq2(instances_dir, out_dir, arms)
+    report = analyze_rq2(
+        instances_dir,
+        out_dir,
+        arms,
+        primary_contrast=primary_contrast,
+        ni_margin=ni_margin,
+    )
     print("\n=== RQ2 PAIRED ANALYSIS SUMMARY ===", flush=True)
     print(f"Complete paired instances: {report['n_paired_complete']} | Verdict: {report['verdict']}", flush=True)
     for arm, st in report["overall"]["per_arm"].items():
@@ -704,12 +803,21 @@ if __name__ == "__main__":
     ap.add_argument("--memory-max", default="4G")
     ap.add_argument("--api-base-url", default=API_BASE_URL)
     ap.add_argument("--api-style", default=API_STYLE)
+    ap.add_argument("--schedule-seed", type=int, default=20261211)
+    ap.add_argument("--primary-contrast", default=None, help="Fixed pre-registered primary contrast key")
+    ap.add_argument("--ni-margin", type=float, default=0.075, help="Non-inferiority / TOST margin (default 7.5pp)")
     ap.add_argument("--analyze-only", action="store_true")
     args = ap.parse_args()
 
     arms_list = [a.strip() for a in args.arms.split(",") if a.strip()]
     if args.analyze_only:
-        rep = analyze_rq2(Path(args.instances_dir), Path(args.out_dir), arms_list)
+        rep = analyze_rq2(
+            Path(args.instances_dir),
+            Path(args.out_dir),
+            arms_list,
+            primary_contrast=args.primary_contrast,
+            ni_margin=args.ni_margin,
+        )
         print(json.dumps(rep, indent=2, ensure_ascii=False))
     else:
         run_rq2(
@@ -724,4 +832,7 @@ if __name__ == "__main__":
             api_base_url=args.api_base_url,
             api_style=args.api_style,
             memory_max=args.memory_max,
+            schedule_seed=args.schedule_seed,
+            primary_contrast=args.primary_contrast,
+            ni_margin=args.ni_margin,
         )

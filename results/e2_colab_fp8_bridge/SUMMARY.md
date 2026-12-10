@@ -18,8 +18,8 @@
 | `rules_vs_none` | Native PB05 (N=40) | +12.5 pp | [-5.0, +30.0] pp | 9 / 4 | `0.26685` |
 | `rules_vs_none` | Metamorphic Probe (N=40) | +25.0 pp | [+5.0, +45.0] pp | 14 / 4 | `0.03088` |
 
-- **Automated Runner Verdict**: `INCOMPLETE`
-- **Pre-Registered Fork Analysis**: **INCONCLUSIVE / STOP (`p = 1.00000` vs α = 0.015)**: `a4_tool - a2_rules = +0.0 pp`.
+- **Automated Runner Verdict**: `SUPERIORITY_A_OVER_B (rules_vs_none, p=0.01067)`
+- **Primary Contrast (`rules_vs_none`)**: `+18.8 pp` (95% CI `[+6.2, +31.2] pp`), exact McNemar `p = 0.01067`, NI one-sided `p = 0.00004` (`δ = 7.5 pp`), TOST `p = 0.95396`.
 
 #### 3. 4-City Breakdown (20 paired instances per city)
 

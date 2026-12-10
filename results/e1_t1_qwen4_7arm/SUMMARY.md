@@ -26,6 +26,8 @@
 | `both_vs_rules` | Overall (N=80) | +2.5 pp | [-10.0, +15.0] pp | 14 / 12 | `0.84502` |
 | `both_vs_none` | Overall (N=80) | +36.2 pp | [+25.0, +47.5] pp | 31 / 2 | `0.00000` |
 | `rules_vs_none` | Overall (N=80) | +33.8 pp | [+21.2, +46.2] pp | 32 / 5 | `0.00001` |
+| `e1_active_vs_both` | Overall (N=80) | +1.2 pp | [-10.0, +12.5] pp | 11 / 10 | `1.00000` |
+| `e1_toolrule_vs_both` | Overall (N=80) | -12.5 pp | [-25.0, +0.0] pp | 9 / 19 | `0.08716` |
 | `e1_active_vs_rules` | Overall (N=80) | +3.8 pp | [-7.5, +15.0] pp | 13 / 10 | `0.67764` |
 | `e1_active_vs_passive` | Overall (N=80) | +30.0 pp | [+18.8, +41.2] pp | 27 / 3 | `0.00001` |
 | `e1_active_vs_none` | Overall (N=80) | +37.5 pp | [+25.0, +48.8] pp | 33 / 3 | `0.00000` |
@@ -39,6 +41,8 @@
 | `both_vs_rules` | Native PB05 (N=40) | +2.5 pp | [-12.5, +20.0] pp | 6 / 5 | `1.00000` |
 | `both_vs_none` | Native PB05 (N=40) | +37.5 pp | [+22.5, +55.0] pp | 16 / 1 | `0.00028` |
 | `rules_vs_none` | Native PB05 (N=40) | +35.0 pp | [+20.0, +52.5] pp | 15 / 1 | `0.00052` |
+| `e1_active_vs_both` | Native PB05 (N=40) | +5.0 pp | [-10.0, +20.0] pp | 6 / 4 | `0.75391` |
+| `e1_toolrule_vs_both` | Native PB05 (N=40) | -22.5 pp | [-42.5, -5.0] pp | 4 / 13 | `0.04904` |
 | `e1_active_vs_rules` | Native PB05 (N=40) | +7.5 pp | [-7.5, +22.5] pp | 6 / 3 | `0.50781` |
 | `e1_active_vs_passive` | Native PB05 (N=40) | +32.5 pp | [+17.5, +50.0] pp | 14 / 1 | `0.00098` |
 | `e1_active_vs_none` | Native PB05 (N=40) | +42.5 pp | [+25.0, +60.0] pp | 18 / 1 | `0.00008` |
@@ -52,6 +56,8 @@
 | `both_vs_rules` | Metamorphic Probe (N=40) | +2.5 pp | [-15.0, +22.5] pp | 8 / 7 | `1.00000` |
 | `both_vs_none` | Metamorphic Probe (N=40) | +35.0 pp | [+20.0, +52.5] pp | 15 / 1 | `0.00052` |
 | `rules_vs_none` | Metamorphic Probe (N=40) | +32.5 pp | [+12.5, +52.5] pp | 17 / 4 | `0.00720` |
+| `e1_active_vs_both` | Metamorphic Probe (N=40) | -2.5 pp | [-17.5, +12.5] pp | 5 / 6 | `1.00000` |
+| `e1_toolrule_vs_both` | Metamorphic Probe (N=40) | -2.5 pp | [-17.5, +12.5] pp | 5 / 6 | `1.00000` |
 | `e1_active_vs_rules` | Metamorphic Probe (N=40) | +0.0 pp | [-17.5, +17.5] pp | 7 / 7 | `1.00000` |
 | `e1_active_vs_passive` | Metamorphic Probe (N=40) | +27.5 pp | [+10.0, +45.0] pp | 13 / 2 | `0.00739` |
 | `e1_active_vs_none` | Metamorphic Probe (N=40) | +32.5 pp | [+15.0, +50.0] pp | 15 / 2 | `0.00235` |
@@ -59,8 +65,8 @@
 | `e1_toolrule_vs_passive` | Metamorphic Probe (N=40) | +27.5 pp | [+10.0, +45.0] pp | 14 / 3 | `0.01273` |
 | `e1_active_vs_toolrule` | Metamorphic Probe (N=40) | +0.0 pp | [-12.5, +15.0] pp | 4 / 4 | `1.00000` |
 
-- **Automated Runner Verdict**: `INCONCLUSIVE_OR_MODEST_EFFECT`
-- **Pre-Registered Fork Analysis**: **SIGNIFICANT REVERSAL / STOPPING-RULE TRIGGERED (`a4_tool < a2_rules`)**: `a4_tool - a2_rules = -26.2 pp` (95% CI `[-40.0, -12.5] pp`), exact McNemar `p = 0.00051 << α = 0.015`. Passive inspection tools guarantee 100% observation but suffer severe **Observation ≠ Utilization** failure without procedural rules (`used_in_code = 63.8%` vs `98.8%` under `a2_rules`); combining rules + tool (`a5_rules_tool`) achieves the highest accuracy (`82.5%`) AND lowest cost/turns among high-accuracy arms.
+- **Automated Runner Verdict**: `INCONCLUSIVE (e1_active_vs_both, diff=+1.2pp, ni_p=0.06446)`
+- **Primary Contrast (`e1_active_vs_both`)**: `+1.2 pp` (95% CI `[-10.0, +12.5] pp`), exact McNemar `p = 1.00000`, NI one-sided `p = 0.06446` (`δ = 7.5 pp`), TOST `p = 0.13906`.
 
 #### 3. 4-City Breakdown (20 paired instances per city)
 

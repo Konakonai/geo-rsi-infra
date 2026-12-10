@@ -83,8 +83,9 @@ class HarnessGenome:
         if self.tools:
             tool_list = ", ".join(f"`/work/tools/{k}`" for k in sorted(self.tools))
             sys_p += (
-                f"\nReusable read-only helper scripts available in `/work/tools/`: {tool_list}.\n"
-                "Run helper scripts via `python3 /work/tools/<name> ...` when useful.\n"
+                f"\nHelper scripts available in `/work/tools/`: {tool_list} "
+                "(script files are read-only; scripts may accept CLI arguments and write derived outputs under `/work`).\n"
+                "Run `python3 /work/tools/<name> --help` or pass arguments when useful.\n"
             )
         if self.prompt_rules.strip():
             sys_p += "\n" + self.prompt_rules.strip() + "\n"
@@ -218,10 +219,57 @@ def _build_mini_spatial_fixture(data_dir: Path) -> None:
     )
     (data_dir / "tiny_table.csv").write_text("unit_id,val\nu1,12.5\nu2,\n", encoding="utf-8")
 
+    # 5. Mini 4-file GTFS feed directory (covers tabular/schedule tools)
+    gtfs_dir = data_dir / "tiny_gtfs"
+    gtfs_dir.mkdir(exist_ok=True)
+    (gtfs_dir / "routes.txt").write_text("route_id,route_short_name\nR1,10\n", encoding="utf-8")
+    (gtfs_dir / "trips.txt").write_text("route_id,service_id,trip_id\nR1,S1,T1\n", encoding="utf-8")
+    (gtfs_dir / "stop_times.txt").write_text(
+        "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+        "T1,22:00:00,22:00:00,ST1,1\nT1,22:10:00,22:10:00,ST2,2\n",
+        encoding="utf-8",
+    )
+    (gtfs_dir / "calendar.txt").write_text(
+        "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
+        "S1,1,1,1,1,1,0,0,20260101,20261231\n",
+        encoding="utf-8",
+    )
+    (gtfs_dir / "calendar_dates.txt").write_text("service_id,date,exception_type\n", encoding="utf-8")
+    (gtfs_dir / "frequencies.txt").write_text(
+        "trip_id,start_time,end_time,headway_secs,exact_times\nT1,22:00:00,23:00:00,600,1\n",
+        encoding="utf-8",
+    )
+
+    # 6. Mini CF-1.8 NetCDF grid (when netCDF4 is available)
+    try:
+        import netCDF4 as nc  # type: ignore
+
+        with nc.Dataset(data_dir / "tiny_grid.nc", "w") as ds:
+            ds.Conventions = "CF-1.8"
+            ds.createDimension("time", 2)
+            ds.createDimension("lat", 2)
+            ds.createDimension("lon", 2)
+            vt = ds.createVariable("time", "i4", ("time",))
+            vt.units = "days since 2025-01-01 00:00:00"
+            vt.calendar = "noleap"
+            vt[:] = [0, 31]
+            vlat = ds.createVariable("lat", "f8", ("lat",))
+            vlat[:] = [48.0, 48.5]
+            vlon = ds.createVariable("lon", "f8", ("lon",))
+            vlon[:] = [16.0, 359.5]
+            v = ds.createVariable("tas", "f4", ("time", "lat", "lon"))
+            v.units = "K"
+            v[:] = 285.0
+    except Exception:
+        pass
+
 
 def smoke_test_tools(tools: dict[str, str]) -> list[str]:
-    """Gate 2: execute every tool inside sandbox on a real mini spatial fixture.
-    Rejects non-zero exits, tracebacks, empty output, or timeouts.
+    """Gate 2: verify every tool inside sandbox without favoring passive directory-scanners.
+    1. Run `--help` first: if exit 0 with non-empty usage and no traceback, CLI is compliant
+       (and if `--selftest` is advertised in usage, execute `--selftest` against the fixture).
+    2. Otherwise fall back to executing `python3 /work/tools/<name> /work/data` on the real
+       mini spatial fixture (GeoTIFF + GeoJSON + GPKG + XML + CSV + GTFS + NetCDF).
     """
     if not tools:
         return []
@@ -238,6 +286,34 @@ def smoke_test_tools(tools: dict[str, str]) -> list[str]:
             (tmp_tools / tname).write_text(tcode, encoding="utf-8")
 
         for tname in sorted(tools):
+            rc_h, out_h, el_h = run_sandboxed_bash(
+                f"python3 -B /work/tools/{tname} --help",
+                tmp_work,
+                tmp_data,
+                ro_tools_dir=tmp_tools,
+                timeout_s=15,
+                memory_max="1G",
+            )
+            if "Traceback (most recent call last)" in out_h:
+                # Only treat traceback on --help as immediate error if it wasn't just trying to open '--help' as a path
+                if "No such file or directory" not in out_h and "--help" not in out_h.splitlines()[-1]:
+                    issues.append(f"tool {tname} raised traceback on --help: {out_h[-400:]}")
+                    continue
+            if rc_h == 0 and out_h.strip() and "Traceback (most recent call last)" not in out_h:
+                if "--selftest" in out_h:
+                    rc_s, out_s, el_s = run_sandboxed_bash(
+                        f"python3 -B /work/tools/{tname} --selftest /work/data",
+                        tmp_work,
+                        tmp_data,
+                        ro_tools_dir=tmp_tools,
+                        timeout_s=20,
+                        memory_max="1G",
+                    )
+                    if rc_s != 0 or "Traceback (most recent call last)" in out_s:
+                        issues.append(f"tool {tname} failed --selftest (rc={rc_s}, {el_s:.1f}s): {out_s[-400:]}")
+                continue
+
+            # Fallback for positional directory-argument tools (e.g. `python3 tool.py /work/data`)
             rc, out, elapsed = run_sandboxed_bash(
                 f"python3 -B /work/tools/{tname} /work/data",
                 tmp_work,
@@ -248,25 +324,13 @@ def smoke_test_tools(tools: dict[str, str]) -> list[str]:
             )
             if "Traceback (most recent call last)" in out:
                 issues.append(f"tool {tname} raised Python traceback on fixture: {out[-400:]}")
-                continue
-            if rc == 0:
-                if not out.strip():
-                    issues.append(f"tool {tname} exited 0 on fixture but produced empty output")
-                continue
-            # Allow argparse-style CLI tools that require named flags (rc == 2), ONLY if --help succeeds cleanly
-            if rc == 2 and ("usage:" in out.lower() or "required" in out.lower()):
-                rc_h, out_h, _ = run_sandboxed_bash(
-                    f"python3 -B /work/tools/{tname} --help",
-                    tmp_work,
-                    tmp_data,
-                    ro_tools_dir=tmp_tools,
-                    timeout_s=15,
-                    memory_max="1G",
+            elif rc != 0:
+                issues.append(
+                    f"tool {tname} failed both --help (rc={rc_h}) and fixture smoke test "
+                    f"(rc={rc}, {elapsed:.1f}s): {out[-400:]}"
                 )
-                if rc_h != 0 or not out_h.strip() or "Traceback (most recent call last)" in out_h:
-                    issues.append(f"tool {tname} failed --help check (rc={rc_h}): {out_h[-300:]}")
-            else:
-                issues.append(f"tool {tname} failed spatial fixture smoke test (rc={rc}, {elapsed:.1f}s): {out[-400:]}")
+            elif not out.strip():
+                issues.append(f"tool {tname} exited 0 on fixture but produced empty output")
     finally:
         for d in (tmp_work, tmp_data, tmp_tools):
             shutil.rmtree(d, ignore_errors=True)
@@ -533,8 +597,8 @@ CURRENT BEST HARNESS & TRAINING TRACES:
 CONSTRAINTS:
 1. Aim for generalizable improvements that transfer to unseen cities, datasets, and schemas.
 2. Any `.py` script in `tools_patch` must:
-   - Have a clean CLI (`if __name__ == "__main__":`) callable on a data directory (`python3 /work/tools/<name>.py /work/data`) or with standard CLI flags (`--help`).
-   - Use only stdlib and preinstalled packages (`numpy`, `scipy`, `pandas`, `geopandas`, `shapely`, `pyproj`, `pyogrio`, `rasterio`, `networkx`).
+   - Have a clean CLI (`if __name__ == "__main__":`) callable from bash with arguments, and document usage cleanly via `--help` (exit code 0).
+   - Use only stdlib and preinstalled packages (`numpy`, `scipy`, `pandas`, `geopandas`, `shapely`, `pyproj`, `pyogrio`, `rasterio`, `xarray`, `netCDF4`, `networkx`).
    - Stay <= {MAX_TOOL_CHARS} chars; at most {MAX_TOOLS} tools total.
 3. `prompt_rules` must stay <= {MAX_PROMPT_CHARS} chars.
 4. Preserve capabilities that already pass.
@@ -563,6 +627,7 @@ def propose_mutation(
     leak_labels: bool = False,
     with_linter: bool = False,
     legacy_mode: bool = False,
+    seed: int | None = None,
     api_base_url: str = API_BASE_URL,
     api_style: str = API_STYLE,
 ) -> tuple[HarnessGenome, dict[str, Any]]:
@@ -611,6 +676,7 @@ def propose_mutation(
                 api_style=api_style,
                 tools=None,
                 enable_thinking=use_thinking,
+                seed=(seed + attempt if seed is not None else None),
             )
             usage = resp.get("usage") or {}
             pt = int(usage.get("prompt_tokens") or 0)
@@ -852,6 +918,11 @@ def run_evolution(
     se_mult: float = 1.0,
     workers: int = 2,
     model: str = "qwen4-35b-a3b",
+    max_steps: int = 40,
+    thinking_budget: int = 6144,
+    max_tokens: int = 12288,
+    seed: int | None = None,
+    gen00_from: Path | None = None,
     leak_labels: bool = False,
     with_linter: bool = False,
     legacy_mode: bool = False,
@@ -873,6 +944,11 @@ def run_evolution(
         "mode": mode,
         "model": model,
         "rounds": rounds,
+        "max_steps": max_steps,
+        "thinking_budget": thinking_budget,
+        "max_tokens": max_tokens,
+        "seed": seed,
+        "gen00_from": str(gen00_from) if gen00_from is not None else None,
         "cases_dir": str(cases_dir) if cases_dir is not None else None,
         "train_cases": tr_cases,
         "selection_cases": sel_cases,
@@ -891,17 +967,26 @@ def run_evolution(
     gen0 = HarnessGenome(gen_id="gen_00", parent_id=None)
     gen0_dir = exp_dir / "gen_00"
     gen0.save(gen0_dir)
-    print(f"\n==================== EVALUATING gen_00 (mode={mode}) ====================", flush=True)
+    if gen00_from is not None and gen00_from.exists():
+        for sub in ("train", "selection", "heldout"):
+            src_sub = gen00_from / sub
+            dst_sub = gen0_dir / sub
+            if src_sub.exists() and not dst_sub.exists():
+                shutil.copytree(src_sub, dst_sub)
+                print(f"  Copied shared gen_00/{sub} from {src_sub}", flush=True)
+    print(f"\n==================== EVALUATING gen_00 (mode={mode}, max_steps={max_steps}, seed={seed}) ====================", flush=True)
     best = gen0
     best_train_dir = gen0_dir / "train"
     best_train_sum = evaluate_genome_on_cases(
         gen0, tr_cases, best_train_dir, attempts_per_case=train_attempts, workers=workers,
-        model=model, api_base_url=api_base_url, api_style=api_style, task_registry=reg,
+        model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+        api_base_url=api_base_url, api_style=api_style, task_registry=reg,
     )
     if separate_selection:
         best_sel_sum = evaluate_genome_on_cases(
             gen0, sel_cases, gen0_dir / "selection", attempts_per_case=selection_attempts, workers=workers,
-            model=model, api_base_url=api_base_url, api_style=api_style, task_registry=reg,
+            model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+            api_base_url=api_base_url, api_style=api_style, task_registry=reg,
         )
     else:
         best_sel_sum = best_train_sum
@@ -965,6 +1050,7 @@ def run_evolution(
                 leak_labels=leak_labels,
                 with_linter=with_linter,
                 legacy_mode=legacy_mode,
+                seed=(seed * 100 + r if seed is not None else None),
                 api_base_url=api_base_url,
                 api_style=api_style,
             )
@@ -984,18 +1070,23 @@ def run_evolution(
         cand_train_dir = gdir / "train"
         cand_train_sum = evaluate_genome_on_cases(
             cand, tr_cases, cand_train_dir, attempts_per_case=train_attempts, workers=workers,
-            model=model, api_base_url=api_base_url, api_style=api_style, task_registry=reg,
+            model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+            api_base_url=api_base_url, api_style=api_style, task_registry=reg,
         )
         if separate_selection:
             print(f"==================== EVALUATING {gid} (SELECTION) ====================", flush=True)
             cand_sel_sum = evaluate_genome_on_cases(
                 cand, sel_cases, gdir / "selection", attempts_per_case=selection_attempts, workers=workers,
-                model=model, api_base_url=api_base_url, api_style=api_style, task_registry=reg,
+                model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+                api_base_url=api_base_url, api_style=api_style, task_registry=reg,
             )
         else:
             cand_sel_sum = cand_train_sum
 
         accepted, reason, gate_stats = check_acceptance_se(best_sel_sum, cand_sel_sum, se_mult=se_mult)
+        accept_kind = (
+            "efficiency" if (accepted and "efficiency win" in reason.lower()) else ("precision" if accepted else "rejected")
+        )
         print(f"  >>> GATE VERDICT for {gid}: {reason}", flush=True)
 
         entry = {
@@ -1003,11 +1094,13 @@ def run_evolution(
             "parent_id": cand.parent_id,
             "mode": mode,
             "accepted": accepted,
+            "accept_kind": accept_kind,
             "decision_reason": reason,
             "gate_stats": gate_stats,
             "rationale": cand.rationale,
             "tools": sorted(cand.tools.keys()),
             "prompt_chars": len(cand.prompt_rules),
+            "prompt_hit_cap": len(cand.prompt_rules) >= MAX_PROMPT_CHARS - 20,
             "diff": diff_txt,
             "meta_agent_usage": meta_usage,
             "train_summary": cand_train_sum,
@@ -1040,7 +1133,8 @@ def run_evolution(
             print(f"--- Evaluating {genome.gen_id} on HELD-OUT {ho_cases} ---", flush=True)
             ho_sum = evaluate_genome_on_cases(
                 genome, ho_cases, gdir / "heldout", attempts_per_case=heldout_attempts, workers=workers,
-                model=model, api_base_url=api_base_url, api_style=api_style, task_registry=reg,
+                model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+                api_base_url=api_base_url, api_style=api_style, task_registry=reg,
             )
             entry_by_id[genome.gen_id]["heldout_summary"] = ho_sum
             lineage_path.write_text(json.dumps(lineage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -1084,6 +1178,11 @@ if __name__ == "__main__":
     ap.add_argument("--se-mult", type=float, default=1.0)
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--model", default="qwen4-35b-a3b")
+    ap.add_argument("--max-steps", type=int, default=40)
+    ap.add_argument("--thinking-budget", type=int, default=6144)
+    ap.add_argument("--max-tokens", type=int, default=12288)
+    ap.add_argument("--seed", type=int, default=None, help="Evolution seed (recorded in config & passed to vLLM Meta-Agent)")
+    ap.add_argument("--gen00-from", default=None, help="Optional existing gen_00 directory to copy for paired arms")
     ap.add_argument("--api-base-url", default=API_BASE_URL)
     ap.add_argument("--api-style", default=API_STYLE)
     ap.add_argument("--leak-labels", action="store_true", help="Include trap labels in failure digest (L-code/L-prompt)")
@@ -1104,6 +1203,11 @@ if __name__ == "__main__":
         se_mult=args.se_mult,
         workers=args.workers,
         model=args.model,
+        max_steps=args.max_steps,
+        thinking_budget=args.thinking_budget,
+        max_tokens=args.max_tokens,
+        seed=args.seed,
+        gen00_from=Path(args.gen00_from) if args.gen00_from else None,
         leak_labels=args.leak_labels,
         with_linter=args.with_linter,
         legacy_mode=args.legacy_mode,

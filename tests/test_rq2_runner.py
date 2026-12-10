@@ -12,10 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from rq2_runner import (
     ARMS,
+    RQ2_CALIBRATE_RASTER_PY,
     RQ2_INSPECT_GEO_PY,
+    _compare_pair,
     _exact_mcnemar_p,
     _paired_bootstrap_ci,
     annotate_trajectory,
+    build_randomized_schedule,
     make_rq2_policy,
 )
 
@@ -101,8 +104,61 @@ def test_paired_stats():
     print(f"Paired stats OK: McNemar(18,2)={p:.6f}, CI95(+25pp, n=80)={[lo, hi]}")
 
 
+def test_p0_audit_fixes():
+    # 1. Randomized within-instance schedule (never arm-blocked!)
+    sched = build_randomized_schedule(["c1", "c2", "c3", "c4"], ["a4_tool", "a5_rules_tool", "a7_active_calib_tool"], schedule_seed=42)
+    assert len(sched) == 12
+    # Each consecutive block of 3 must belong to the same instance and cover all 3 arms
+    for b in range(4):
+        blk = sched[b * 3 : (b + 1) * 3]
+        assert len({cid for _, cid in blk}) == 1
+        assert {arm for arm, _ in blk} == {"a4_tool", "a5_rules_tool", "a7_active_calib_tool"}
+
+    # 2. calibrate_raster.py must fail closed (rc=2) on unsupported Landsat XML rather than silent identity!
+    with tempfile.TemporaryDirectory() as td:
+        tp = Path(td) / "calibrate_raster.py"
+        tp.write_text(RQ2_CALIBRATE_RASTER_PY, encoding="utf-8")
+        # --help exits 0
+        hp = subprocess.run([sys.executable, str(tp), "--help"], capture_output=True, text=True)
+        assert hp.returncode == 0 and "Usage:" in hp.stdout
+        # Unsupported XML + uint16 GeoTIFF -> must exit 2
+        src = Path(td) / "src"
+        src.mkdir()
+        (src / "LC08_MTL.xml").write_text("<LANDSAT><REFLECTANCE_MULT_BAND_4>0.0000275</REFLECTANCE_MULT_BAND_4></LANDSAT>", encoding="utf-8")
+        import numpy as np, rasterio
+        from rasterio.transform import from_origin
+        with rasterio.open(src / "B4.tif", "w", driver="GTiff", height=4, width=4, count=1, dtype="uint16", crs="EPSG:4326", transform=from_origin(0, 1, 0.1, 0.1)) as ds:
+            ds.write(np.full((4, 4), 10000, dtype=np.uint16), 1)
+        proc = subprocess.run([sys.executable, str(tp), str(src), str(Path(td) / "out")], capture_output=True, text=True)
+        assert proc.returncode == 2, f"Expected fail-closed rc=2, got rc={proc.returncode} out={proc.stdout} err={proc.stderr}"
+
+    # 3. Non-tautological used_calibrated_dir check: invoking calibrate_raster.py alone does NOT set used_fact_in_code!
+    with tempfile.TemporaryDirectory() as td:
+        ad = Path(td)
+        (ad / "log.jsonl").write_text(
+            json.dumps({
+                "event": "tool_exec", "step": 1, "exit_code": 0,
+                "command": "python3 /work/tools/calibrate_raster.py data calibrated_data",
+                "output": "CALIBRATED B04.tif -> calibrated_data/B04.tif | physical = (DN + (-1000)) / 10000",
+            }) + "\n",
+            encoding="utf-8",
+        )
+        (ad / "solve.py").write_text("import rasterio\nds = rasterio.open('data/B04.tif')\n", encoding="utf-8")
+        m = annotate_trajectory(ad, {"offset": -1000.0, "quant": 10000.0})
+        assert m["invoked_active_calib"] is True
+        assert m["used_fact_in_code"] is False
+
+    # 4. Proper NI & TOST fields present in _compare_pair
+    ra = {f"i{k}": {"pass": k < 80} for k in range(100)}
+    rb = {f"i{k}": {"pass": k < 80} for k in range(100)}
+    cmp_eq = _compare_pair(ra, rb, list(ra.keys()), ni_margin=0.075)
+    assert cmp_eq["ni_one_sided_p"] == 0.0 and cmp_eq["tost_p"] == 0.0
+    print("P0 audit fixes verified (randomized schedule, fail-closed calibrator, non-tautological annotator, TOST/NI)!")
+
+
 if __name__ == "__main__":
     test_policies_and_tool_xml()
     test_mechanism_annotator()
     test_paired_stats()
+    test_p0_audit_fixes()
     print("ALL RQ2 RUNNER TESTS PASSED!")
