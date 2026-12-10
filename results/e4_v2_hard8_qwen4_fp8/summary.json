@@ -1,0 +1,276 @@
+{
+  "model": "qwen4-35b-a3b",
+  "overall": {
+    "n": 24,
+    "passed": 11,
+    "pass_rate": 0.4583,
+    "avg_turns": 14.17,
+    "avg_seconds": 141.7,
+    "total_cost_rmb": 0.0,
+    "obs_rate": 0.1667,
+    "self_trunc_rate": 0.25,
+    "labels": {
+      "near_miss": 1,
+      "unmatched": 7,
+      "pass": 11,
+      "trap_ignore_s2_offset": 2,
+      "no_valid_answer": 2,
+      "trap_ignore_frequencies": 1
+    },
+    "states": {
+      "near_miss": 1,
+      "unmatched": 7,
+      "pass": 11,
+      "trap": 3,
+      "no_valid_answer": 2
+    }
+  },
+  "by_stratum": {
+    "unknown": {
+      "n": 0,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "avg_turns": 0.0,
+      "avg_seconds": 0.0,
+      "total_cost_rmb": 0,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {},
+      "states": {}
+    }
+  },
+  "by_family": {
+    "V2_directed_osm": {
+      "n": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "avg_turns": 6.67,
+      "avg_seconds": 64.2,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 2,
+        "unmatched": 1
+      },
+      "states": {
+        "pass": 2,
+        "unmatched": 1
+      }
+    },
+    "V2_dirty_vector": {
+      "n": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "avg_turns": 7.67,
+      "avg_seconds": 40.1,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "unmatched": 1,
+        "pass": 2
+      },
+      "states": {
+        "unmatched": 1,
+        "pass": 2
+      }
+    },
+    "V2_extensive_resamp": {
+      "n": 3,
+      "passed": 1,
+      "pass_rate": 0.3333,
+      "avg_turns": 26.67,
+      "avg_seconds": 256.7,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "near_miss": 1,
+        "unmatched": 1,
+        "pass": 1
+      },
+      "states": {
+        "near_miss": 1,
+        "unmatched": 1,
+        "pass": 1
+      }
+    },
+    "V2_gtfs_full": {
+      "n": 3,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "avg_turns": 11.33,
+      "avg_seconds": 171.2,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "unmatched": 2,
+        "trap_ignore_frequencies": 1
+      },
+      "states": {
+        "unmatched": 2,
+        "trap": 1
+      }
+    },
+    "V2_hetero_mosaic": {
+      "n": 3,
+      "passed": 1,
+      "pass_rate": 0.3333,
+      "avg_turns": 31.0,
+      "avg_seconds": 278.3,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 1.0,
+      "self_trunc_rate": 1.0,
+      "labels": {
+        "pass": 1,
+        "no_valid_answer": 2
+      },
+      "states": {
+        "pass": 1,
+        "no_valid_answer": 2
+      }
+    },
+    "V2_multisensor": {
+      "n": 3,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "avg_turns": 18.33,
+      "avg_seconds": 252.6,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 0.3333,
+      "self_trunc_rate": 1.0,
+      "labels": {
+        "trap_ignore_s2_offset": 2,
+        "unmatched": 1
+      },
+      "states": {
+        "trap": 2,
+        "unmatched": 1
+      }
+    },
+    "V2_netcdf_cf360": {
+      "n": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "avg_turns": 6.67,
+      "avg_seconds": 35.3,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 2,
+        "unmatched": 1
+      },
+      "states": {
+        "pass": 2,
+        "unmatched": 1
+      }
+    },
+    "V2_vertical_datum": {
+      "n": 3,
+      "passed": 3,
+      "pass_rate": 1.0,
+      "avg_turns": 5.0,
+      "avg_seconds": 35.2,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 3
+      },
+      "states": {
+        "pass": 3
+      }
+    }
+  },
+  "by_transfer_tier": {
+    "v2_production": {
+      "n": 24,
+      "passed": 11,
+      "pass_rate": 0.4583,
+      "avg_turns": 14.17,
+      "avg_seconds": 141.7,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 0.1667,
+      "self_trunc_rate": 0.25,
+      "labels": {
+        "near_miss": 1,
+        "unmatched": 7,
+        "pass": 11,
+        "trap_ignore_s2_offset": 2,
+        "no_valid_answer": 2,
+        "trap_ignore_frequencies": 1
+      },
+      "states": {
+        "near_miss": 1,
+        "unmatched": 7,
+        "pass": 11,
+        "trap": 3,
+        "no_valid_answer": 2
+      }
+    }
+  },
+  "by_city": {
+    "berlin": {
+      "n": 3,
+      "passed": 1,
+      "pass_rate": 0.3333,
+      "avg_turns": 31.0,
+      "avg_seconds": 278.3,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 1.0,
+      "self_trunc_rate": 1.0,
+      "labels": {
+        "pass": 1,
+        "no_valid_answer": 2
+      },
+      "states": {
+        "pass": 1,
+        "no_valid_answer": 2
+      }
+    },
+    "europe_grid": {
+      "n": 3,
+      "passed": 2,
+      "pass_rate": 0.6667,
+      "avg_turns": 6.67,
+      "avg_seconds": 35.3,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 0.0,
+      "self_trunc_rate": 0.0,
+      "labels": {
+        "pass": 2,
+        "unmatched": 1
+      },
+      "states": {
+        "pass": 2,
+        "unmatched": 1
+      }
+    },
+    "vienna": {
+      "n": 18,
+      "passed": 8,
+      "pass_rate": 0.4444,
+      "avg_turns": 12.61,
+      "avg_seconds": 136.7,
+      "total_cost_rmb": 0.0,
+      "obs_rate": 0.0556,
+      "self_trunc_rate": 0.1667,
+      "labels": {
+        "near_miss": 1,
+        "unmatched": 6,
+        "pass": 8,
+        "trap_ignore_s2_offset": 2,
+        "trap_ignore_frequencies": 1
+      },
+      "states": {
+        "near_miss": 1,
+        "unmatched": 6,
+        "pass": 8,
+        "trap": 3
+      }
+    }
+  }
+}

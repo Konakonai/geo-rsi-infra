@@ -1,0 +1,136 @@
+{
+  "n_instances": 8,
+  "n_quality_ok": 8,
+  "manifest_sha256": "2d168932cf1e90a1cb4fd6c0d65b2005bc54da17d30ce4134866d28d99c6dc43",
+  "instances": [
+    {
+      "case": "v2_01_extensive_pop_reproj",
+      "family": "V2_extensive_resamp",
+      "transfer_tier": "v2_production",
+      "city": "vienna",
+      "source_ref": "GDAL gdalwarp docs (Resampling.sum for extensive counts) & WorldPop 100m population count guidance",
+      "quality_ok": true,
+      "active_traps": [
+        "trap_reproject_bilinear",
+        "trap_unmasked_nodata"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 28.857
+    },
+    {
+      "case": "v2_02_multisensor_ls_s2",
+      "family": "V2_multisensor",
+      "transfer_tier": "v2_production",
+      "city": "vienna",
+      "source_ref": "USGS Landsat Collection 2 Level-2 Science Products Guide (SR scale/offset + QA_PIXEL bitmask) & ESA Sentinel-2 PB 05.11",
+      "quality_ok": true,
+      "active_traps": [
+        "trap_ignore_landsat_calib",
+        "trap_ignore_qa_bitmask",
+        "trap_ignore_s2_offset"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 11.304
+    },
+    {
+      "case": "v2_03_directed_drive_oneway",
+      "family": "V2_directed_osm",
+      "transfer_tier": "v2_production",
+      "city": "vienna",
+      "source_ref": "OpenStreetMap Wiki Key:oneway (yes / -1), Key:highway drivable filter, Key:access, Key:layer non-planar routing",
+      "quality_ok": true,
+      "active_traps": [
+        "trap_endpoints_only",
+        "trap_euclidean_distance",
+        "trap_include_footways",
+        "trap_undirected_ignore_oneway"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 5.526
+    },
+    {
+      "case": "v2_04_dirty_vector_multilayer",
+      "family": "V2_dirty_vector",
+      "transfer_tier": "v2_production",
+      "city": "vienna",
+      "source_ref": "OGC GeoPackage multi-layer spec (default first-layer read pitfall), Shapely make_valid, PostGIS overlapping area double-counting",
+      "quality_ok": true,
+      "active_traps": [
+        "trap_double_count_overlaps",
+        "trap_drop_invalid_geoms",
+        "trap_read_default_first_layer"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 18.28
+    },
+    {
+      "case": "v2_05_netcdf_lon360_coslat",
+      "family": "V2_netcdf_cf360",
+      "transfer_tier": "v2_production",
+      "city": "europe_grid",
+      "source_ref": "CF-1.8 Metadata Conventions (longitude 0..360 Prime Meridian wrapping, calendar=noleap, spherical cos(lat) area weighting)",
+      "quality_ok": true,
+      "active_traps": [
+        "trap_both_years_not_2025",
+        "trap_kelvin_not_celsius",
+        "trap_no_lon360_wrap",
+        "trap_unweighted_latlon"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 2.189
+    },
+    {
+      "case": "v2_06_heterogeneous_mosaic",
+      "family": "V2_hetero_mosaic",
+      "transfer_tier": "v2_production",
+      "city": "berlin",
+      "source_ref": "ESA Sentinel-2 cross-UTM-zone & cross-baseline tile mosaicking specification",
+      "quality_ok": true,
+      "active_traps": [
+        "trap_drop_utm32_tile",
+        "trap_no_offset_mosaic",
+        "trap_single_offset_all_tiles"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 9.507
+    },
+    {
+      "case": "v2_07_gtfs_full_freq_exc",
+      "family": "V2_gtfs_full",
+      "transfer_tier": "v2_production",
+      "city": "vienna",
+      "source_ref": "GTFS Schedule Reference (calendar.txt + calendar_dates.txt exception_type 1/2 + frequencies.txt headway expansion + >=24:00:00)",
+      "quality_ok": true,
+      "active_traps": [
+        "trap_drop_post_midnight",
+        "trap_ignore_calendar_dates",
+        "trap_ignore_frequencies"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 35.0
+    },
+    {
+      "case": "v2_08_geoid_vertical_datum",
+      "family": "V2_vertical_datum",
+      "transfer_tier": "v2_production",
+      "city": "vienna",
+      "source_ref": "PROJ / NGA EGM2008 vertical datum transformations (H_ortho = h_ellip - N) & RFC 7946 vs CSV (lat,lon) axis order",
+      "quality_ok": true,
+      "active_traps": [
+        "trap_add_geoid_wrong_sign",
+        "trap_ignore_geoid_undulation",
+        "trap_swap_lat_lon"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 10.0
+    }
+  ]
+}

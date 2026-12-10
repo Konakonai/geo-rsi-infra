@@ -1,0 +1,11 @@
+{
+  "instances_dir": "benchmarks/v2_hard8",
+  "manifest_sha256": "2d168932cf1e90a1cb4fd6c0d65b2005bc54da17d30ce4134866d28d99c6dc43",
+  "model": "qwen4-35b-a3b",
+  "repeats": 3,
+  "n_instances": 8,
+  "max_steps": 40,
+  "temperature": 0.2,
+  "api_base_url": "http://127.0.0.1:18000/v1/chat/completions",
+  "api_style": "vllm"
+}
