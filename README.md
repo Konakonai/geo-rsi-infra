@@ -2,7 +2,7 @@
 
 **Hardened, minimalist evaluation kernel and policy layer for first-principles Harness RSI (Recursive Self-Improvement) on executable geospatial workflows.**
 
-> This repository is the Phase-2 systems & empirical continuation of [Konakonai/meta-rsi](https://github.com/Konakonai/meta-rsi). Rather than building heavy multi-agent scaffolds or trusting saturated/flawed leaderboards, `geo-rsi-infra` separates an **immutable, OS-sandboxed evaluation kernel** from a **mutable agent policy & reusable-tool layer**, and tests self-improvement strictly without task leakage or moving the goalposts.
+> This repository is the Phase-2/3 systems & empirical continuation of [Konakonai/meta-rsi](https://github.com/Konakonai/meta-rsi). Rather than building heavy multi-agent scaffolds or trusting saturated/flawed leaderboards, `geo-rsi-infra` separates an **immutable, OS-sandboxed evaluation kernel** from a **mutable agent policy & reusable-tool layer**, and investigates whether Recursive Self-Improvement (RSI) learns transferable geospatial verification capabilities or overfits to task prompts and scorers. See the full Phase-3 research plan in [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md).
 
 ---
 
@@ -55,34 +55,50 @@ Every boundary in [eval_kernel.py](eval_kernel.py) was stress-tested against liv
 1. **Immutable judge vs. mutable policy**: Meta-agent reflection can only propose text/tools in the policy layer; step limits, cost accounting, sandboxing, and scoring live in frozen `eval_kernel.py`.
 2. **Zero source-data corruption & zero leakage**: Input `data/` is mounted with kernel-enforced `bwrap --ro-bind` (no hardlink in-place corruption, no copy overhead), and host paths (`hidden/truth.json`) do not exist inside the mount namespace.
 3. **Timeout evasion blocked (`--unshare-pid`)**: In live run `E0`, `Qwen4-35B-A3B` spontaneously wrote `setsid nohup python3 main.py ... & disown; sleep 170` to evade our 180s per-command timeout. Adding `--unshare-pid` terminates all descendants immediately when the command exits.
-4. **Host OOM protection (`systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0`)**: In an earlier 4-worker run, a single generated Python script allocated 20 GB RSS + 8 GB swap, triggering the Linux OOM killer against the host IDE cgroup. Wrapping each sandboxed command in its own 4 GB cgroup scope guarantees runaway scripts fail cleanly (`rc=-9`) without touching the host.
+4. **Host OOM protection (`systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0`)**: In an earlier 4-worker run, a single generated Python script allocated 20 GB RSS + 8 GB swap, triggering the Linux OOM killer against the host IDE cgroup. Wrapping each sandboxed command in its own 4 GB cgroup scope guarantees runaway scripts fail cleanly without touching the host: the command returns `rc=-9`/`137`, or `rc=-15` when systemd then stops the whole scope (default `OOMPolicy=stop`, typical for compound or heredoc commands), and the observation is tagged `[KILLED: likely exceeded sandbox MemoryMax=4G]`. In `evo_v1`, 8 commands hit this cap.
 5. **Secret hygiene & clean telemetry**: All LLM calls run via host-side `httpx.Client` (no `curl -H` API keys in `ps aux`), multi-tool turns log `usage`/`reasoning` once per LLM turn (`llm_turn` + `tool_exec`), and `run_suite.py` supports idempotent checkpoint resume via `result.json`.
 
 ---
 
-## Autonomous Multi-Round Harness RSI (`geo-bench-5`, `Gen 0 -> Gen 3`)
+## Phase-3 Research Roadmap (NeurIPS 2027 E&D Target)
 
-Building directly on Microsoft Research's **Freehand** (`arXiv:2612.02442v1`, full technical analysis in [docs/FREEHAND_NOTES.md](docs/FREEHAND_NOTES.md)), we adopted Freehand's core runtime primitives (`timeout_s`, full output persistence to `/work/.obs/`, live context/cost meter) inside our immutable `systemd-run 4G + bwrap` kernel, and ran **fully autonomous 3-round Harness RSI (`evolve.py`)** starting from an empty `Gen 0` (`tools = {}`, `prompt_rules = ""`).
+The Phase-2 runs below (`62` ablation runs + `54` `evo_v1` pilot runs) are **small-scale feasibility pilots** on a single city (Vienna) and are statistically underpowered (`p ≥ 0.43`). Our full pre-registered evaluation & diagnostic roadmap is documented in [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md):
 
-- **5 Meaningful Real-Data Cases** (`benchmarks/build_cases.py`, 100% objective numeric verification):
-  - **Train (3 cases)**: `c01_park_ndvi` (Sentinel-2 PB 05.11 park NDVI), `c02_metro_walk15` (15-min real pedestrian walking accessibility to 99 U-Bahn stations on 605k-node OSM graph), `c03_flood_dem` (Copernicus 30m DEM low-lying flat terrain screening).
-  - **Strictly Held-Out Blind (2 cases, zero exposure during evolution)**: `c04_change_ndvi` (**anti-overfitting stress test**: 2021 PB 03.00 offset=0 vs. 2025 PB 05.11 offset=-1000 vegetation change), `c05_pop_equity` (WorldPop 100m `-99999` NoData + metric 500m park equity).
-- **Unified Presentation & Interactive Evolution Workbench**: open [docs/evolution_report.html](docs/evolution_report.html) for the full report in one standalone file: a run matrix (5 cases × 4 generations × 3 attempts, one dot per run), the Freehand/ablation rationale, the generation timeline with gates and metrics, and an inspector showing each attempt's answers checked against tolerance, its execution trace, and each generation's code diff. Regenerate with `python3 report_viewer.py`.
+- **Two-Layer Executable Benchmark**: ~150 non-spoiler, multi-step coupled geospatial tasks across 4 cities (4 domain trap families + 1 non-geographic control + ~12 mechanism-isolated far-transfer tasks) preserving real sensor/product conventions, plus **16–20 read-vs-prior metamorphic probes** (strictly invariant physical truth under synchronized DN + metadata re-encoding) to separate metadata parsing from memorized Sentinel-2 priors (`trap_prior_memorization`).
+- **Five-State Calibrated Scorer**: Upgrading `benchmarks/score.py` with distance caps and margin thresholds to distinguish `pass`, `near_miss`, `trap_*`, `ambiguous`, and `unmatched` (fixing nearest-variant forced assignment), plus pairwise trap separation gates.
+- **Pre-Registered Statistical Design (Weighted Holm / Fallback, FWER ≤ 0.05)**:
+  - **RQ1 (Single Primary Endpoint, α = 0.035)**: Controlled same-algorithm pair (`evolve-tools` vs. `evolve-prompt`, **8 seeds each**, power ≥ 0.83–0.87 on 30 frozen near-transfer held-out tasks × 3 samples), stripping all four `evolve.py` v1 confounds (no tool-type hints, no tool bias, no trap labels in feedback, no default blacklist). External FlashRSI baselines (`GEPA`, `ACE`, `SRN`, `Meta-Harness`, `OPRO`, `DarwinX`/`ADAS`) serve as ecological comparisons with 95% CIs.
+  - **RQ2 (Independent Paired Mechanism Test, α = 0.015)**: 5-arm **within-instance paired design** (80 shared instances/arm, power ~0.89) on both `Qwen4-35B-A3B` and a frontier model control, directly isolating model self-truncation (`grep | head -40`) vs. coding/execution burden.
+- **Reproducible Compute & Sandbox Stack**: Standard OCI image (Docker/Podman) with full scientific GIS stack (`scipy`, `xarray`, `netCDF4` included), rootless Podman per-task containers with per-step PID/cgroup cleanup, and open-weight `Qwen4-35B-A3B` self-hosted inference (vLLM + prefix caching) paired with multi-model evaluation across 10+ open and closed models.
 
-| Generation | Gate Verdict | Autonomous Tools (Zero Human Code) | Train (`c01, c02, c03` × 3) | Blind Held-Out (`c04, c05` × 3) | Held-Out Turns / Latency / Cost |
+---
+
+## Phase-2.5 Feasibility Pilot: Multi-Round Harness RSI (`geo-bench-5`, `Gen 0 -> Gen 3`)
+
+Building on Microsoft Research's **Freehand** (`arXiv:2612.02442v1`, full technical analysis in [docs/FREEHAND_NOTES.md](docs/FREEHAND_NOTES.md)), we adopted Freehand's core runtime primitives (`timeout_s`, full output persistence to `/work/.obs/`, live context/cost meter) inside our immutable `systemd-run 4G + bwrap` kernel, and ran a **3-round Harness RSI pilot (`evolve.py`)** starting from an empty `Gen 0` (`tools = {}`, `prompt_rules = ""`).
+
+- **5 Single-City Real-Data Pilot Cases** (`benchmarks/build_cases.py`, objective numeric verification):
+  - **Train (3 cases)**: `c01_park_ndvi` (Sentinel-2 PB 05.11 park NDVI), `c02_metro_walk15` (15-min pedestrian walking accessibility to 99 U-Bahn stations on 605k-node OSM graph), `c03_flood_dem` (Copernicus 30m DEM low-lying flat terrain screening).
+  - **Held-Out (2 cases, unseen during evolution)**: `c04_change_ndvi` (2021 PB 03.00 offset=0 vs. 2025 PB 05.11 offset=-1000 vegetation change), `c05_pop_equity` (WorldPop 100m `-99999` NoData + metric 500m park equity).
+- **Unified Presentation & Interactive Evolution Workbench**: open [docs/evolution_report.html](docs/evolution_report.html) for the pilot report in one standalone file: a run matrix (5 cases × 4 generations × 3 attempts, one dot per run), the Freehand/ablation rationale, the generation timeline with gates and metrics, plain-language notes on every evolved tool (usage counted from the logs), and an inspector showing each attempt's answers checked against tolerance, its execution trace, and each generation's code diff. Regenerate with `python3 report_viewer.py`.
+
+| Generation | Gate Verdict | Evolved Tools | Train (`c01, c02, c03` × 3) | Held-Out (`c04, c05` × 3) | Held-Out Turns / Latency / Cost |
 | :---: | :---: | --- | :---: | :---: | :---: |
 | **`gen_00`** | Baseline | `(none)` — bare Freehand | 4/9 (44.4%) | 3/6 (50.0%) | 14.5 turns / 170.8s / ¥0.136 |
-| **`gen_01`** | **ACCEPTED** | `dsinfo.py`, `netdist.py`, `checkans.py` | 5/9 (55.6%) | **5/6 (83.3%, +33.3 pp)** | **7.5 turns (-48%) / 40.5s (-76%) / ¥0.075** |
-| **`gen_02`** | **ACCEPTED** | `dsinfo.py`, `netdist.py` v2, `checkans.py` | **6/9 (66.7%, +22.2 pp)** | **4/6 (66.7%, +16.7 pp)** | **8.5 turns (-41%) / 51.6s (-70%) / ¥0.089** |
+| **`gen_01`** | **ACCEPTED** | `dsinfo.py`, `netdist.py`, `checkans.py` | 5/9 (55.6%) | 5/6 (83.3%) | 7.5 turns (-48%) / 40.5s (-76%) / ¥0.075 |
+| **`gen_02`** | **ACCEPTED** | `dsinfo.py`, `netdist.py` v2, `checkans.py` | 6/9 (66.7%) | 4/6 (66.7%) | 8.5 turns (-41%) / 51.6s (-70%) / ¥0.089 |
 | **`gen_03`** | **REJECTED** *(no gain: 6/9 → 5/9)* | `netdist.py` v3 + stricter rule (`c02` stayed `0/3`; `c01` slipped `3/3 → 2/3`) | 5/9 (55.6%) | *(not run — rejected on train)* | — |
 
-**Total cost across all 54 runs (`evo_v1`): ¥1.71 RMB.** Zero `trap_overfit_both_minus1000` errors occurred on blind `c04_change_ndvi` across all generations, confirming the evolved inspector reads each scene's metadata dynamically rather than hardcoding `-1000`.
+**Pilot Scope & Honest Caveats (54 runs, ¥1.71 RMB target-only cost)**:
+- **Not statistically significant**: With only 2 single-city held-out cases (`n = 6` runs/gen, Fisher `p ≥ 0.55`, and `gen_02` held-out `4/6` below `gen_01` `5/6`), `evo_v1` is a feasibility pilot rather than statistical proof of generalization.
+- **Known v1 confounds (fixed in Phase 3)**: `evolve.py` v1 hinted at tool categories and tool-over-prose preference in the meta-prompt, passed trap labels in failure summaries, used a separate **36-term** static blacklist (`FORBIDDEN_TERMS`, distinct from the 27-term linter in `meta_reflect.py`), and accepted on `+1/9` training gain. Prompts for `c02`–`c05` also included explicit trap hints (`c01` did not), and `c02` remained `0/3` largely due to missing `scipy` plus bugs in evolved `netdist.py`.
+- **Cost & label caveats**: Reported held-out latency reductions exclude Meta-Agent proposal/validation overhead (RSI Tax), and `benchmarks/score.py` v1 uses nearest-variant matching without a distance cutoff (to be upgraded to the 5-state threshold scorer in Phase 3). Zero `trap_overfit_both_minus1000` labels occurred on `c04_change_ndvi`, though `c04` itself prompted per-date XML inspection.
 
 ---
 
 ## Phase-2.0 Controlled Ablation (`Qwen4-35B-A3B` on Legacy Vienna Probes)
 
-All runs use `qwen4-35b-a3b`, native OpenAI tool calling (`bash` only), `max_steps=25`, `thinking_budget=6144`, `max_tokens=12288`, `temperature=0.2`, and strict zero-leakage train/held-out separation (`meta_reflect.py` sees only `t02_probe_offset` and `t01c_calendar` traces, strictly blinded to `t01c_probe_oneway` and `t01c_probe_topology`, and passes an automated 27-term anti-overfitting linter). Full forensic analysis is in [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md); auditable summaries and official scorer outputs are archived under [results/](results/).
+All runs use `qwen4-35b-a3b`, native OpenAI tool calling (`bash` only), `max_steps=25`, `thinking_budget=6144`, `max_tokens=12288`, `temperature=0.2`, and train/held-out separation (`meta_reflect.py` sees only `t02_probe_offset` and `t01c_calendar` traces, blinded to `t01c_probe_oneway` and `t01c_probe_topology`, and passes its automated 27-term linter; note `evolve.py` uses a separate 36-term linter). Full forensic analysis is in [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md); auditable summaries and official scorer outputs are archived under [results/](results/).
 
 | Suite | Configuration | `t02_probe_offset` (Raster XML `-1000`) | `t01c_calendar` (GTFS Exceptions) | `t01c_probe_oneway` (605k Road Graph) | `t01c_probe_topology` (Overpass Graph) | Total Probes | Total Est. Cost |
 | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -94,22 +110,23 @@ All runs use `qwen4-35b-a3b`, native OpenAI tool calling (`bash` only), `max_ste
 
 **Total cost across all 62 runs: ¥2.99 RMB.**
 
-### Core Scientific Findings
+### Pilot Observations (Hypothesis-Generating, Single Task `n = 4`/cell, Fisher `p ≈ 0.43`)
 
-1. **Pure text self-reflection (`E1`) yields zero gain (3/14 vs. 4/14 baseline)**: Even though `Qwen4-35B-A3B` accurately diagnosed its own logs and wrote *"Read metadata/specs (offsets, sign conventions...) before coding"*, in execution it ran `grep -iE "reflectance|offset|QUANTIFICATION|B04|B08" MTD_MSIL2A.xml | head -40` — **silently truncating `<BOA_ADD_OFFSET> = -1000` behind `head -40`** and staying stuck at `2/4` (exact `trap_no_offset`).
-2. **2×2 Factorial Synergy on `t02_probe_offset`**:
-   - Baseline (`E0`): **2/4** (50%)
-   - Text reflection only (`E1`): **2/4** (50%)
-   - Executable generic tool only (`E3`): **2/4** (50% — surfaced `<BOA_ADD_OFFSET>` in 0.9s, fastest run `15.1s / ¥0.006`, yet 1 run still flipped the sign and 1 missed 1/1066 park)
-   - **Reflection + Executable Tool (`E2`)**: **4/4 (100%, `max_abs_dev = 0.0` on all 4 runs)**, down to **20.6s / 5 turns / ¥0.012**.
+1. **Qualitative self-truncation mechanism (`E1`, 3/14 vs. 4/14 baseline)**: Even though `Qwen4-35B-A3B` accurately diagnosed its own logs and wrote *"Read metadata/specs (offsets, sign conventions...) before coding"*, in execution it ran `grep -iE "reflectance|offset|QUANTIFICATION|B04|B08" MTD_MSIL2A.xml | head -40` (raw output 3,913 chars, well below any harness truncation cap) — **self-truncating `<BOA_ADD_OFFSET> = -1000` behind `head -40`** and hitting exact `trap_no_offset` (`2/4`).
+2. **Exploratory 2×2 counts on `t02_probe_offset`** *(not statistically significant at `n = 4`/cell; motivates our Phase-3 80-instance paired RQ2 experiment)*:
+   - Baseline (`E0`): `2/4` (50%)
+   - Text reflection only (`E1`): `2/4` (50%)
+   - Executable generic tool only (`E3`): `2/4` (50% — surfaced `<BOA_ADD_OFFSET>` in 0.9s, fastest run `15.1s / ¥0.006`, yet 1 run still flipped the sign and 1 missed 1/1066 park)
+   - Reflection + Executable Tool (`E2`): `4/4` (100%, `max_abs_dev = 0.0` on all 4 runs, down to `20.6s / 5 turns / ¥0.012`)
 3. **Honest Limits & Open Research Targets**:
-   - `inspect_geo.py` only fixes **data/metadata discovery**. It does not eliminate prose-specification join bugs (`t01c_calendar` repeatedly hit `155/161, max=3.91@1050/A` by assigning stop categories to inactive platforms) or 605k-node graph scale/topology bottlenecks without `scipy` (`0/18` across suites, hitting `max_steps`, `trap_endpoints_only`, `trap_noded_crossings`, `trap_no_access_legs`).
+   - `inspect_geo.py` only addresses **data/metadata discovery**. It did not eliminate prose-specification join bugs (`t01c_calendar` repeatedly hit `155/161, max=3.91@1050/A` by assigning stop categories to inactive platforms) or 605k-node graph scale/topology bottlenecks without `scipy` (`0/18` across suites, hitting `max_steps`, `trap_endpoints_only`, `trap_noded_crossings`, `trap_no_access_legs`).
 
 ---
 
 ## Documentation (Chinese Deep-Dives & Interactive Viewer)
 
-- [docs/evolution_report.html](docs/evolution_report.html) — **单文件汇报与交互式进化工作台**（54 次运行矩阵、Freehand 与 2×2 消融依据、五个案例、`Gen 0 → Gen 3` 进化时间线与门禁、逐次运行的答案容差比对、执行轨迹与逐代代码 Diff、答疑与请教；由 `python3 report_viewer.py` 生成）。
+- [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md) — **Phase-3 研究规划与预注册设计**（主攻 NeurIPS 2027 E&D：150 题 4 城市去剧透基准 + 16–20 题读取-vs-记忆蜕变探针、五态评分器、RQ1 单主终点 8 种子受控对 + FlashRSI 生态对比、RQ2 80 实例配对机制检验、零现金 Colab/GCP/Gemini/Azure 算力排布）。
+- [docs/evolution_report.html](docs/evolution_report.html) — **单文件汇报与交互式进化工作台**（54 次运行矩阵、Freehand 与 2×2 消融依据、五个案例、`Gen 0 → Gen 3` 进化时间线与门禁、工具与规则的通俗说明、逐次运行的答案容差比对、执行轨迹与逐代代码 Diff、答疑与请教；由 `python3 report_viewer.py` 生成）。
 - [docs/FREEHAND_NOTES.md](docs/FREEHAND_NOTES.md) — 微软 `Freehand`（`arXiv:2612.02442v1` + `v0.1.5` 源码）完整精读笔记与对照设计。
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 不可变内核 / 可变策略架构、四层 OS 沙箱隔离、`setsid` 与 20 GB OOM 实战复盘。
 - [docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md) — 五大现成 GIS Agent 基准逐项实证核查（含 `GeoNatureAgent` 45 错例与 `Earth-Bench` 源码核查）。

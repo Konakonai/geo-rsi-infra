@@ -7,6 +7,8 @@ score, answer, log and final reply) and the benchmark truth files
 * a run matrix (5 cases x 4 generations x 3 attempts, one dot per real run),
 * the method rationale (Freehand finding + 2x2 ablation),
 * the five cases, the four-generation timeline with gates and full metrics,
+* plain-language notes on each generation's change and on every evolved tool
+  (with usage counted from the run logs),
 * an interactive inspector: per-attempt answers checked against tolerance,
   execution traces, final replies, and each generation's code/rule diff.
 
@@ -19,6 +21,8 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
+import statistics
 from pathlib import Path
 from typing import Any
 
@@ -112,7 +116,7 @@ GEN_TEXT: dict[str, dict[str, str]] = {
     },
     "gen_03": {
         "headline": "重写 netdist.py v3 并收紧规则，训练集无净收益（6/9→5/9），被门禁拒收",
-        "body": "本代收紧了规则，要求不得以手写图代码或缓冲区替代 netdist.py。v3 虽去掉了 unary_union，但障碍物分支为空操作，且 coverage 模式误输出可达站点数而非面积占比；执行模型检查源码后仍退回手写脚本（案例 2 维持 0/3），同时案例 1 出现一次未扣偏移波动（3/3→2/3）。训练集总通过数由 6/9 降至 5/9，门禁判定无净收益（no gain），系统自动回滚至第 2 代。",
+        "body": "本代收紧了规则：netdist.py 报错时须先修正调用，不得以手写图代码替代。v3 将空间索引改为只构建一次，但改为逐站计算全网最短路径，唯一一次实际调用在 70 秒后超出 4 GB 内存上限而被终止；此外障碍物分支为空操作，且 coverage 模式误输出可达站点数而非面积占比；执行模型检查源码后仍退回手写脚本（案例 2 维持 0/3），同时案例 1 出现一次未扣偏移波动（3/3→2/3）。训练集总通过数由 6/9 降至 5/9，门禁判定无净收益（no gain），系统自动回滚至第 2 代。",
     },
 }
 
@@ -128,6 +132,53 @@ LABEL_CN: dict[str, str] = {
 }
 
 TERMINATION_CN = {"final": "正常结束", "max_steps": "达到步数上限"}
+
+# ---------------------------------------------------------------------------
+# Plain-language notes (for a non-specialist reader; still formal wording).
+# One source feeds the timeline, the tool notes and the code viewer.
+# Every statement here was checked against the tool sources and run logs.
+# ---------------------------------------------------------------------------
+
+NETWORK_CASE = "c02_metro_walk15"
+
+GEN_PLAIN: dict[str, str] = {
+    "gen_00": "相当于让执行模型在既无说明书、也无工具的情况下独自处理陌生数据：每项检查都要临时编写命令，藏在附属文件中的关键参数很容易被忽略。",
+    "gen_01": "Meta-Agent 阅读失败记录后，为执行模型配备了三件工具和 8 条核验规则：先对数据做一次“体检”，需要路网距离时沿道路计算，提交前核对答卷格式。",
+    "gen_02": "本代主要改写了“沿路量距离”的工具，使其算法与题目所问一致：从地铁站出发，在行政区内撒点，逐点判断能否在 1,200 米内走到；核验规则另增加了运行效率方面的要求。",
+    "gen_03": "本代再次改写路网工具，并要求工具出错时修正调用，而不是自行编写。但新版工具存在缺陷，执行模型阅读源码后大多仍自行编写；训练集少通过 1 次，因此被门禁拒收，系统退回第 2 代。",
+}
+
+TOOL_PLAIN: dict[str, dict[str, Any]] = {
+    "dsinfo.py": {
+        "title": "数据体检",
+        "short": "接手数据后先为每个文件做一次“体检”，并从附属说明文件中摘出定标参数。",
+        "what": "接手陌生数据目录时，先为每个文件做一次“体检”并打印清单：栅格的尺寸、波段、坐标系、取值范围与空值，矢量的图层、行数与字段；对 XML、JSON 等附属说明文件，仅摘出含 offset、scale、nodata 等关键词的行。若坐标单位为“度”，还会提示先转换为以米为单位的投影。",
+        "why": "案例 1 与盲测案例 4 的 −1000 辐射偏移写在 XML 元数据深处，基线模型常未查看；dsinfo.py 在第一步即把这一行列出。",
+    },
+    "checkans.py": {
+        "title": "交卷前核对",
+        "short": "提交前核对答卷的键集、取值范围与空值，但不判断数值本身是否正确。",
+        "what": "提交前检查答卷格式，类似考试交卷前检查有无漏题、是否写错位置：将答案 JSON 的键与题目给定的行政区或公园编号逐一比对，报告缺失、多余或重复的键，以及非数值、超出范围、空值过多和小数位数等问题。",
+        "why": "防止因格式问题失分，例如漏掉部分编号或多出无关的键。它只检查格式与范围，不判断数值是否正确。",
+    },
+    "netdist.py": {
+        "title": "沿路量距离",
+        "short": "沿道路而非直线计算步行距离。",
+        "what": "计算“沿道路走过去有多远”，而非在地图上量直线距离。做法是把路网视为由路口（节点）与路段（边）组成的图，从全部地铁站同时出发逐步向外扩展，记录到达每个路口的最短路程，即多源最短路径。",
+        "why": "案例 2 要求沿真实步行路网计算 1,200 米可达范围。直线距离（圆形缓冲区）会把河对岸、铁路另一侧等需要绕行的地点误判为可达。",
+        "versions": {
+            "gen_01": ("v1", "先合并全部线段，并在每个交叉处切断，导致立交桥与桥下道路被错连为路口；且工具不接受地铁站作为输入，计算的是“区内路网长度有多少可达”，与题目所问的面积占比并非同一指标。"),
+            "gen_02": ("v2", "改为仅在道路实际共享的顶点处相连，立交桥不再错连；以全部地铁站为起点做一次多源最短路径；在每个行政区内随机撒 400 个点，计入每点走到最近路口的接入距离，以可达点的比例近似面积占比。思路与题目一致，但每个采样点都要重新构建一次全网 60.5 万个节点的空间索引，运行过慢。"),
+            "gen_03": ("v3", "空间索引改为只构建一次，但改为从 99 个站点分别计算一次不设 1,200 米截止的全网最短路径，计算量与内存成倍增加，唯一一次实际调用即超出 4 GB 内存上限；同时去掉了接入距离，障碍物分支为空操作，coverage 模式输出的是可达站点数而非百分比。"),
+        },
+    },
+}
+
+RULES_PLAIN: dict[str, str] = {
+    "gen_01": "共 8 条：先运行 dsinfo.py 并读完输出；元数据中有定标参数时先换算再统计；经纬度数据先重投影；路网距离用 netdist.py，不得以直线缓冲区或仅连端点代替；不使用 scipy；代码写入 .py 文件运行，出错时打印真实类型；最后运行 checkans.py；重读题目对格式、小数位、单位与空值的要求。",
+    "gen_02": "增至 9 条：写明 netdist.py 的完整调用方式，并禁止自行编写图或将路网栅格化；新增“使用字段前先查看其真实类型、单位与空值”；新增效率要求，即重循环向量化、缓存中间结果、打印进度，避免一次运行耗尽全部步数。",
+    "gen_03": "仍为 9 条，仅修改路网一条：netdist.py 报错时，须借助 --help 修正调用参数，不得自行编写图或将路网栅格化。",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -323,6 +374,151 @@ def _tool_changes(tools: dict[str, str], parent_tools: dict[str, str], rules: st
     return out
 
 
+# A real invocation runs the tool with arguments (``--help`` and ``cat`` do not count).
+_INVOKE_RE = re.compile(r"python3?\s+(?:\S*/)?tools/(\w+)\.py\s+(?!--help\b)\S")
+_PURE_DSINFO_RE = re.compile(r"^\s*python3?\s+\S*tools/dsinfo\.py\s+\S+\s*$")
+_READ_NETDIST_RE = re.compile(r"\b(?:cat|head|tail|sed|less|grep)\b[^\n|;&]*tools/netdist\.py")
+_COPY_NETDIST_RE = re.compile(r"\bcp\s+\S*tools/netdist\.py")
+# Each sandboxed command runs in its own `systemd-run --scope -p MemoryMax=4G`.
+# When the kernel OOM-kills a process there, systemd stops the scope (default
+# OOMPolicy=stop), so the command surfaces as SIGTERM (-15); timeouts return 124.
+# All eight -15 records in evo_v1 match a scope oom-kill in the user journal.
+_MEM_KILL_CODES = (-15, -9, 137, 143)
+
+
+def _tool_usage(exp_dir: Path, gen_order: list[str]) -> dict[str, Any]:
+    """Count, from the run logs, how the evolved tools were actually used."""
+    evolved = [g for g in gen_order if any((exp_dir / g / "tools").glob("*.py"))]
+    n_runs = 0
+    ds_runs = ds_first = 0
+    ds_secs: list[float] = []
+    ck_runs = 0
+    ck_case: dict[str, list[int]] = {}
+    nd = {"runs": 0, "read": 0, "calls": [], "copied": 0, "copied_invalid": 0}
+    mem_kills: dict[str, int] = {}
+    for gid in evolved:
+        for cid, meta in CASE_META.items():
+            cdir = exp_dir / gid / ("train" if meta["split"] == "train" else "heldout") / cid
+            sc_path = cdir / "score.json"
+            if not sc_path.exists():
+                continue
+            for row in json.loads(sc_path.read_text(encoding="utf-8")).get("attempts", []):
+                log = cdir / row["attempt"] / "log.jsonl"
+                if not log.exists():
+                    continue
+                n_runs += 1
+                used: dict[str, int] = {}
+                read = copied = False
+                calls: list[tuple[int, float]] = []
+                for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+                    try:
+                        ev = json.loads(line)
+                    except ValueError:
+                        continue
+                    if ev.get("event") != "tool_exec":
+                        continue
+                    cmd = ev.get("command") or ""
+                    if ev.get("exit_code") in _MEM_KILL_CODES:
+                        mem_kills[cid] = mem_kills.get(cid, 0) + 1
+                    for m in _INVOKE_RE.finditer(cmd):
+                        used.setdefault(m.group(1), ev.get("step") or 0)
+                        if m.group(1) == "netdist":
+                            calls.append((ev.get("exit_code") or 0, float(ev.get("exec_seconds") or 0)))
+                    if _PURE_DSINFO_RE.match(cmd):
+                        ds_secs.append(float(ev.get("exec_seconds") or 0))
+                    read = read or bool(_READ_NETDIST_RE.search(cmd))
+                    copied = copied or bool(_COPY_NETDIST_RE.search(cmd))
+                if "dsinfo" in used:
+                    ds_runs += 1
+                    ds_first += used["dsinfo"] == 1
+                tally = ck_case.setdefault(cid, [0, 0])
+                tally[1] += 1
+                if "checkans" in used:
+                    ck_runs += 1
+                    tally[0] += 1
+                if cid == NETWORK_CASE:
+                    nd["runs"] += 1
+                    nd["read"] += read
+                    nd["calls"] += calls
+                    if copied:
+                        nd["copied"] += 1
+                        nd["copied_invalid"] += row.get("label") == "no_valid_answer"
+    return {
+        "gens": [gen_order.index(g) for g in evolved],
+        "n_runs": n_runs,
+        "dsinfo": {"runs": ds_runs, "first": ds_first, "sec": statistics.median(ds_secs) if ds_secs else None},
+        "checkans": {"runs": ck_runs, "case": ck_case},
+        "netdist": nd,
+        "mem_kills": mem_kills,
+    }
+
+
+def _usage_text(u: dict[str, Any]) -> dict[str, str]:
+    """Turn the usage counts into one formal sentence per tool."""
+    if not u["n_runs"]:
+        return {}
+    g0, g1 = u["gens"][0], u["gens"][-1]
+    span = f"第 {g0}–{g1} 代" if g1 != g0 else f"第 {g0} 代"
+    N = u["n_runs"]
+    out: dict[str, str] = {}
+
+    ds = u["dsinfo"]
+    head = f"{span}全部 {N} 次运行均调用了它" if ds["runs"] == N else f"{span}共 {N} 次运行中有 {ds['runs']} 次调用"
+    tail = "，且都在第一步" if ds["first"] == ds["runs"] else ""
+    sec = f"；单次耗时约 {ds['sec']:.1f} 秒" if ds["sec"] is not None else ""
+    out["dsinfo.py"] = f"{head}{tail}{sec}。"
+
+    ck = u["checkans"]
+    full = [CASE_META[c]["no"] for c, (k, n) in ck["case"].items() if k == n]
+    part = [(CASE_META[c]["no"], k, n) for c, (k, n) in ck["case"].items() if k != n]
+    bits = []
+    if full:
+        bits.append(f"案例 {'、'.join(str(x) for x in sorted(full))} 每次运行均调用")
+    bits += [f"案例 {no} 的 {n} 次运行中仅 {k} 次" for no, k, n in part]
+    out["checkans.py"] = f"{span}共 {N} 次运行中有 {ck['runs']} 次调用" + ("：" + "，".join(bits) if bits else "") + "。"
+
+    nd = u["netdist"]
+    if nd["runs"]:
+        no = CASE_META[NETWORK_CASE]["no"]
+        s = f"{span}案例 {no} 的 {nd['runs']} 次运行中，{nd['read']} 次阅读了源码，但直接调用仅 {len(nd['calls'])} 次"
+        if nd["calls"] and all(rc != 0 for rc, _ in nd["calls"]):
+            errs = sum(1 for rc, _ in nd["calls"] if rc != 0 and rc not in _MEM_KILL_CODES)
+            kills = [sec for rc, sec in nd["calls"] if rc in _MEM_KILL_CODES]
+            how = []
+            if errs:
+                how.append(f"{errs} 次报错退出")
+            if kills:
+                how.append(f"{len(kills)} 次运行 {max(kills):.0f} 秒后因超出 4 GB 内存上限被终止")
+            s += f"，且均未成功（{'，'.join(how)}）"
+        if nd["copied"]:
+            s += f"；另有 {nd['copied']} 次复制后自行修补"
+            if nd["copied_invalid"] == nd["copied"]:
+                s += "，最终仍未生成有效答案"
+        out["netdist.py"] = s + f"。案例 {no} 的有效答案均来自执行模型自行编写的代码。"
+
+    mk = u["mem_kills"]
+    if mk:
+        total = sum(mk.values())
+        top = max(mk, key=mk.get)
+        out["_mem"] = f"{span}共有 {total} 条命令因超出 4 GB 内存上限被终止，其中 {mk[top]} 条出现在案例 {CASE_META[top]['no']}"
+    return out
+
+
+def _change_history(data_gens: dict[str, Any], gen_order: list[str], name: str) -> str:
+    """'第 1 代新增，第 2、3 代重写' for a tool name or '核验规则'."""
+    added, revised = [], []
+    for gid in gen_order:
+        g = data_gens[gid]
+        for kind, what in g["changes"]:
+            if what == name or (name == "核验规则" and what.startswith("核验规则")):
+                (added if kind == "新增" else revised).append(str(g["n"]))
+    parts = []
+    if added:
+        parts.append(f"第 {'、'.join(added)} 代新增")
+    parts.append(f"第 {'、'.join(revised)} 代{'修订' if name == '核验规则' else '重写'}" if revised else "此后未修改")
+    return "，".join(parts)
+
+
 # ---------------------------------------------------------------------------
 # Data assembly
 # ---------------------------------------------------------------------------
@@ -383,6 +579,7 @@ def build_data(exp_dir: Path, cases_root: Path) -> dict[str, Any]:
             "parent_n": gen_order.index(parent) if parent in gen_order else None,
             "headline": txt["headline"],
             "body": txt["body"],
+            "summary": GEN_PLAIN.get(gid, ""),
             "decision": e["decision_reason"],
             "rules": rules,
             "diff": e.get("diff", ""),
@@ -394,7 +591,27 @@ def build_data(exp_dir: Path, cases_root: Path) -> dict[str, Any]:
             "cases": cases_payload,
         }
 
-    return {"genOrder": gen_order, "caseOrder": list(CASE_META), "best": best, "cases": cases_out, "gens": gens_out}
+    # Plain-language note shown above the code viewer, one per tab.
+    for gid in gen_order:
+        g = gens_out[gid]
+        kinds = {what: kind for kind, what in g["changes"]}
+        plain: dict[str, list[str]] = {}
+        if g["summary"]:
+            plain["diff"] = ["通俗地说", g["summary"]]
+        if gid in RULES_PLAIN:
+            plain["rules"] = ["核验规则", RULES_PLAIN[gid]]
+        for name in g["tools"]:
+            tp = TOOL_PLAIN.get(name)
+            if not tp:
+                continue
+            ver = tp.get("versions", {}).get(gid)
+            status = {"新增": "本代新增", "重写": "本代重写"}.get(kinds.get(name, ""), "本代未修改，沿用上一代版本")
+            text = tp["short"] + (f"本版本（{ver[0]}）：{ver[1]}" if ver else "") + f"（{status}）"
+            plain["tool:" + name] = [f"{name}：{tp['title']}", text]
+        g["plain"] = plain
+
+    usage = _usage_text(_tool_usage(exp_dir, gen_order))
+    return {"genOrder": gen_order, "caseOrder": list(CASE_META), "best": best, "cases": cases_out, "gens": gens_out, "usage": usage}
 
 
 # ---------------------------------------------------------------------------
@@ -502,12 +719,12 @@ def render_hero(data: dict[str, Any]) -> str:
 
     notes = [
         ("训练集通过数逐代上升", f"第 {gb['n']} 代达到 {gb['train']['total_passed']}/9，为最终保留版本（图中蓝色底纹列）。"),
-        ("盲测集未出现退化", "第 1、2 代均高于基线；案例 4 的跨期偏移差异未引发“统一减去 1000”的过拟合错误。"),
+        ("预实验定位与样本量边界", "本轮仅含 5 个维也纳案例（盲测每代 6 次，p ≥ 0.55），不作统计显著性宣称，且耗时下降未计入 Meta-Agent 开销；正式检验见 Phase-3 规划。"),
     ]
     if rej:
         r = rej[0]
         notes.append(("回退候选被门禁拒收", f"第 {r['n']} 代训练集降至 {r['train']['total_passed']}/9，系统自动回滚至第 {gb['n']} 代，因此未进行盲测评估。"))
-    notes.append(("案例 2 尚未解决", "60.5 万节点步行路网案例在四代中均为 0/3，是下一阶段的工作重点。"))
+    notes.append(("案例 2 尚未解决", "60.5 万节点步行路网案例在四代中均为 0/3（受无 scipy 限制及 netdist.py 缺陷共同影响），将在 Phase-3 容器中装全 scipy 后重测。"))
     notes_html = "".join(f"<p><b>{_esc(a)}</b>{_esc(b)}</p>" for a, b in notes)
 
     return f"""
@@ -565,8 +782,8 @@ def render_why() -> str:
       </figure>
     </div>
     <div>
-      <h3>2×2 消融：可执行工具与核验规则须协同使用</h3>
-      <p>在遥感辐射偏移探针任务上，以 Qwen4-35B-A3B 进行 2×2 消融，每组独立运行 4 次。仅加入文本反思或仅挂载通用检查脚本时，通过数均为 2/4：手写的 grep | head 会截断 XML 中的偏移参数，检查脚本偶尔还会导致符号错误。两者结合后达到 4/4。</p>
+      <h3>2×2 探索性消融：文本反思易受主动自截断影响</h3>
+      <p>在遥感辐射偏移探针任务上，以 Qwen4-35B-A3B 进行单题 2×2 探索性消融（每组 4 次，Fisher p ≈ 0.43，尚不具统计显著性）。仅加文本反思时，模型主动写出的 grep | head -40（仅输出 3,913 字符，未触发沙箱截断）将 XML 中的偏移参数截掉，停留在 2/4；仅挂检查脚本同样为 2/4；两者结合在 4 次试跑中达到 4/4。该现象将由下一阶段 80 实例五臂配对实验正式检验。</p>
       <figure class="abl" aria-label="四组消融的通过次数">
         <figcaption>图 3　遥感偏移探针通过次数（每组 4 次）</figcaption>
         <div class="abl-row"><span class="abl-l">E0　基线（无反思、无工具）</span><span class="pips"><i class="pip ok train"></i><i class="pip ok train"></i><i class="pip no"></i><i class="pip no"></i></span><span class="fig">2/4</span></div>
@@ -638,6 +855,7 @@ def render_evolution(data: dict[str, Any]) -> str:
       </div>
       <div class="gen-body">
         <h3>{_esc(g["headline"])}</h3>
+        <p class="plain"><b>通俗地说：</b>{_esc(g["summary"])}</p>
         <p>{_esc(g["body"])}</p>
         <ul class="chips" aria-label="本代修改">{chips}</ul>
       </div>
@@ -677,7 +895,7 @@ def render_evolution(data: dict[str, Any]) -> str:
     return f"""
 <section class="sec wrap" id="evolution" aria-labelledby="evo-title">
   <h2 id="evo-title">四代进化过程</h2>
-  <p class="lede">Meta-Agent 与执行模型均为 Qwen4-35B-A3B。每一代中，Meta-Agent 仅读取 3 个训练案例的失败摘要，并据此提出工具与规则的修改；候选版本须依次通过三道门禁方可入库，全过程无人工干预。</p>
+  <p class="lede">Meta-Agent 与执行模型均为 Qwen4-35B-A3B。每一代中，Meta-Agent 仅读取 3 个训练案例的失败摘要，并据此提出工具与规则的修改；候选版本须依次通过三道门禁方可入库，循环内不人工改写工具代码（注：本轮初版提示含工具类别举例与陷阱标签摘要，下一阶段干净对照版将全部剥离）。</p>
 
   <ol class="gates" aria-label="候选版本入库前的三道门禁">
     <li class="gate-end"><b>候选版本</b><span>Meta-Agent 提出工具与规则补丁</span></li>
@@ -688,7 +906,7 @@ def render_evolution(data: dict[str, Any]) -> str:
   </ol>
 
   <ol class="gens">{"".join(items)}</ol>
-
+{render_tools(data)}
   <h3 class="sub">表 1　各代完整指标</h3>
   <p class="cap">训练集每代 9 次运行（3 个案例 × 3 次），盲测集每代 6 次运行（2 个案例 × 3 次）。两列耗时条采用同一刻度。</p>
   <div class="table-scroll">
@@ -700,6 +918,61 @@ def render_evolution(data: dict[str, Any]) -> str:
     </table>
   </div>
 </section>
+"""
+
+
+def _hist_html(text: str) -> str:
+    return "".join(f"<span>{_esc(part)}</span>" for part in text.split("，"))
+
+
+def render_tools(data: dict[str, Any]) -> str:
+    G, order, usage = data["gens"], data["genOrder"], data.get("usage", {})
+    present = [n for n in TOOL_PLAIN if any(n in G[g]["tools"] for g in order)]
+    blocks = []
+    for name in present:
+        tp = TOOL_PLAIN[name]
+        vers = ""
+        if tp.get("versions"):
+            lis = []
+            for gid in order:
+                if gid not in tp["versions"] or name not in G[gid]["tools"]:
+                    continue
+                tag, text = tp["versions"][gid]
+                rej = "" if G[gid]["accepted"] else '<small class="rej">被拒收</small>'
+                lis.append(f'<li><span class="ver"><span class="fig">{_esc(tag)}</span><small>第 {G[gid]["n"]} 代</small>{rej}</span><p>{_esc(text)}</p></li>')
+            vers = f'<ol class="vers" aria-label="{_esc(name)} 各版本">{"".join(lis)}</ol>'
+        use = usage.get(name)
+        use_row = f"<div><dt>实际使用</dt><dd>{_esc(use)}</dd></div>" if use else ""
+        blocks.append(f"""
+    <article class="tool">
+      <header class="tool-h"><h4><span class="tool-t">{_esc(tp["title"])}</span><code>{_esc(name)}</code></h4><p>{_hist_html(_change_history(G, order, name))}</p></header>
+      <div class="tool-b">
+        <p>{_esc(tp["what"])}</p>
+        <dl class="tool-facts"><div><dt>针对的问题</dt><dd>{_esc(tp["why"])}</dd></div>{use_row}</dl>
+        {vers}
+      </div>
+    </article>""")
+
+    rule_lis = []
+    for gid in order:
+        if gid in RULES_PLAIN and G[gid]["rules"].strip():
+            rej = "" if G[gid]["accepted"] else '<small class="rej">被拒收</small>'
+            rule_lis.append(f'<li><span class="ver"><span>第 {G[gid]["n"]} 代</span>{rej}</span><p>{_esc(RULES_PLAIN[gid])}</p></li>')
+    if rule_lis:
+        blocks.append(f"""
+    <article class="tool">
+      <header class="tool-h"><h4><span class="tool-t">核验规则</span><code>prompt_rules.txt</code></h4><p>{_hist_html(_change_history(G, order, "核验规则"))}</p></header>
+      <div class="tool-b">
+        <p>写入执行模型系统提示的一份简短守则，规定“先做什么、哪些捷径不能走”。工具提供现成的做法，核验规则则提醒执行模型何时使用工具、哪些错误必须避免。</p>
+        <ol class="vers" aria-label="核验规则各代修改">{"".join(rule_lis)}</ol>
+      </div>
+    </article>""")
+
+    return f"""
+  <h3 class="sub">工具与规则的通俗说明</h3>
+  <p class="cap">以下工具与核验规则均由 Meta-Agent 自主编写；“实际使用”一栏统计自各代运行日志。</p>
+  <div class="tools">{"".join(blocks)}
+  </div>
 """
 
 
@@ -729,21 +1002,24 @@ def render_inspector() -> str:
   <div class="code-block">
     <h3 class="sub" id="code-title"></h3>
     <div class="tabs" id="code-tabs" role="tablist" aria-label="选择查看的文件"></div>
+    <p class="code-note" id="code-note" hidden></p>
     <pre class="code" id="code-box" role="tabpanel" tabindex="0"></pre>
   </div>
 </section>
 """
 
 
-def render_ask() -> str:
+def render_ask(data: dict[str, Any]) -> str:
+    mem = data.get("usage", {}).get("_mem")
+    mem_txt = f"{mem}，说明大规模最短路径的内存与效率仍是主要障碍。" if mem else ""
     qa = [
         (
             "如何确认改进由模型自主完成，而非人工提供答案？",
-            "第 0 代不含任何工具与附加规则。Meta-Agent 仅读取 3 个训练案例的简短失败摘要；静态门禁以词边界正则屏蔽 36 个城市名、文件名、传感器名与数值常数，并在实验中拦截了第 2 代初稿中夹带的字段名。所有工具均由模型自行编写，并须通过沙箱冒烟测试。",
+            "第 0 代不含任何工具与附加规则，工具源码全部由模型自行生成，静态门禁以 36 项词边界正则拦截了第 2 代初稿夹带的字段名。但复核也发现本轮初版存在四处混杂（提示举例工具类别并偏置工具、失败摘要含陷阱标签、接受门仅 +1/9、内置人工禁词表），将在下一阶段干净版受控实验（evolve-tools vs evolve-prompt）中全部剥离。",
         ),
         (
             "进化后的智能体为何更准确且更快？",
-            "第 0 代每题需要十余轮零散的探索命令，且常遗漏 XML 偏移或忽略投影转换。进化得到的 dsinfo.py 在第一步即以约 0.9 秒列出栅格统计、XML 定标参数与坐标系警告；checkans.py 在提交前强制校验键集与空值。易错的手工试探由此被确定性的工具调用所取代。",
+            "第 0 代每题需要十余轮零散的探索命令，且常遗漏 XML 偏移或忽略投影转换。进化得到的 dsinfo.py 在第一步即以约 1.4 秒列出栅格统计、XML 定标参数与坐标系警告；checkans.py 在提交前强制校验键集与空值。易错的手工试探由此被确定性的工具调用所取代。",
         ),
         (
             "未参与训练的案例为何没有退化？",
@@ -751,7 +1027,8 @@ def render_ask() -> str:
         ),
         (
             "目前尚未解决的问题是什么？",
-            "案例 2（60.5 万节点的真实步行路网）在四代中均未通过。第 1 代的最佳结果为 18/23 个行政区达标，最大偏差仅 1.4 个百分点；但第 1 代 netdist.py 使用 unary_union 对全网做平面合并（既高内存又会错连立交桥），第 2、3 代改写后仍未同时处理好大规模多源最短路效率、水域扣除与面积占比计算。",
+            "案例 2（60.5 万节点的真实步行路网）在四代中均未通过。最佳结果为第 1 代的 18/23 个行政区达标（最大偏差 1.4 个百分点），但该结果来自执行模型手写的图代码，而非 netdist.py。三个版本的 netdist.py 各有缺陷：v1 错连立交桥且不接受站点输入，v2 逐点重建空间索引而过慢，v3 唯一一次调用即超出 4 GB 内存上限。"
+            + mem_txt,
         ),
     ]
     qa_html = "".join(f'<div class="qa"><h3>{_esc(q)}</h3><p>{_esc(a)}</p></div>' for q, a in qa)
@@ -763,7 +1040,7 @@ def render_ask() -> str:
     <h3>请张老师指导的两个问题</h3>
     <ol>
       <li><b>案例设计与展示形式。</b>本周采用的五个真实场景（公园绿地、地铁 15 分钟步行圈、暴雨低洼、跨年遥感变化、绿地人口公平），以及将汇报内容与逐代代码、输出对比整合在同一页面的展示方式，是否符合毕业设计实验与答辩的要求？</li>
-      <li><b>12 月 21 日托福考试结束后的工作重点。</b>一是在进化循环中引入工具级的小样本基准反馈，引导 Meta-Agent 将路网工具由高内存的平面合并改为基于共享顶点的稀疏图最短路径，以解决 60 万节点路网案例；二是补充第二个城市的跨城盲测集，并将小模型进化出的工具迁移至强模型，测量成本与耗时的降低幅度。上述安排是否合适？</li>
+      <li><b>12 月 21 日托福考试结束后的工作重点。</b>已形成完整 Phase-3 研究规划（目标投稿 NeurIPS 2027 E&amp;D）：一是构建 4 城市约 150 题去剧透蜕变基准与 16–20 题“读取 vs 记忆先验”蜕变探针，升级五态阈值评分器并在 OCI 容器内装全 scipy 解决路网瓶颈；二是以 8 种子同算法受控对（evolve-tools vs evolve-prompt）及 FlashRSI 外部基线检验迁移 vs 过拟合（RQ1），并以 80 实例五臂配对实验检验知行差距（RQ2）。上述安排是否合适？</li>
     </ol>
   </div>
 </section>
@@ -989,6 +1266,29 @@ p { margin: 0 0 1em; }
 .chips code { font-family: var(--mono); font-size: var(--fs-small); color: var(--ink); }
 .chips b { font-weight: 400; color: var(--ink); }
 .chips .none { border-style: dashed; }
+.gen-body p.plain { margin-bottom: 10px; color: var(--ink); font-size: var(--fs-body); }
+.gen-body p.plain b { color: var(--lake); }
+
+/* plain-language tool notes */
+.tools { border-bottom: 1px solid var(--rule); }
+.tool { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 36px; padding: 26px 0; border-top: 1px solid var(--rule); }
+.tool-h h4 { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 16px; }
+.tool-h .tool-t { font-family: var(--serif); font-size: 20px; line-height: 1.45; }
+.tool-h code { font-family: var(--mono); font-size: var(--fs-small); font-weight: 400; color: var(--muted); }
+.tool-h p { margin: 10px 0 0; font-size: var(--fs-small); line-height: 1.6; color: var(--muted); }
+.tool-h p span { display: block; }
+.tool-b { min-width: 0; max-width: 48em; }
+.tool-b > p { margin: 0 0 12px; }
+.tool-facts { margin: 0; }
+.tool-facts div, .vers li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 16px; }
+.tool-facts div { padding: 6px 0; }
+.tool-facts dt { font-size: 16px; font-weight: 700; }
+.tool-facts dd, .vers p { margin: 0; font-size: 16.5px; color: var(--muted); }
+.vers { margin: 10px 0 0; padding: 0; list-style: none; }
+.vers li { padding: 12px 0; border-top: 1px dashed var(--rule); }
+.vers .ver { display: flex; flex-direction: column; font-weight: 700; line-height: 1.5; }
+.vers .ver small { font-size: var(--fs-small); font-weight: 400; color: var(--muted); }
+.vers .ver small.rej { color: var(--signal); }
 .gen-stats { margin: 0; display: grid; gap: 10px; align-content: start; }
 .gen-stats div { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dotted var(--rule); padding-bottom: 6px; }
 .gen-stats dt { font-size: var(--fs-small); color: var(--muted); }
@@ -1073,6 +1373,8 @@ p { margin: 0 0 1em; }
 .tabs button code { font-family: var(--mono); font-size: var(--fs-small); }
 .tabs button:hover { color: var(--ink); }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 700; }
+.code-note { margin: 0; padding: 12px max(18px, calc(100% - 62em)) 12px 18px; border: 1px solid var(--rule); border-top: 0; background: var(--lake-wash); font-size: 16px; line-height: 1.75; }
+.code-note b { margin-right: 10px; }
 .code { margin: 0; padding: 16px 0; max-height: 600px; overflow: auto; font-family: var(--mono); font-size: var(--fs-code); line-height: 1.65; background: #FAFBFC; border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 8px 8px; }
 .code .ln { display: block; padding: 0 18px; white-space: pre-wrap; word-break: break-word; min-height: 1.65em; }
 .code .add { background: #E9F4E6; color: #24561F; }
@@ -1102,6 +1404,7 @@ p { margin: 0 0 1em; }
   .gates { grid-template-columns: 1fr 1fr 1fr; row-gap: 18px; }
   .gates .gate-end { display: none; }
   .gen { grid-template-columns: 130px minmax(0, 1fr); }
+  .tool { grid-template-columns: 130px minmax(0, 1fr); gap: 28px; }
   .gen-stats { grid-column: 2; grid-template-columns: repeat(3, auto); justify-content: start; gap: 28px; }
   .gen-stats div { border: 0; gap: 10px; }
   .meta { grid-template-columns: 1fr 1fr; gap: 14px 28px; }
@@ -1117,6 +1420,8 @@ p { margin: 0 0 1em; }
   .gates { grid-template-columns: 1fr; }
   .gates li + li::before { display: none; }
   .gen { grid-template-columns: 1fr; gap: 12px; padding-right: 0; }
+  .tool { grid-template-columns: 1fr; gap: 10px; }
+  .tool-facts div, .vers li { grid-template-columns: 1fr; gap: 2px; }
   .gen-rail { flex-direction: row; align-items: center; }
   .gen-stats { grid-column: 1; grid-template-columns: repeat(3, auto); }
   .cols { grid-template-columns: 1fr !important; }
@@ -1270,7 +1575,8 @@ function renderTraces() {
     if (!cp.ran) return `<div><p class="empty">无运行记录。</p></div>`;
     const r = cp.runs[attIndex(g, S.cas)];
     const items = r.steps.map((s) => {
-      const rc = s.rc && s.rc !== 0 ? `<span class="rc">退出码 ${s.rc}</span>` : "";
+      const memKill = [-15, -9, 137, 143].includes(s.rc);
+      const rc = s.rc && s.rc !== 0 ? `<span class="rc">${memKill ? "超出 4 GB 内存上限被终止" : "退出码 " + s.rc}</span>` : "";
       const meta = `<span class="st-meta">${s.sec != null ? s.sec + " 秒" : ""}${rc}</span>`;
       const cmd = s.full
         ? `<details><summary>${esc(s.head)}</summary><pre>${esc(s.full)}</pre></details>`
@@ -1311,6 +1617,10 @@ function renderCode() {
   $("#code-tabs").innerHTML = tabs.map((t) =>
     `<button type="button" role="tab" data-file="${t.id}" aria-selected="${t.id === S.file}">${t.label}</button>`
   ).join("");
+  const note = $("#code-note");
+  const pn = (G.plain || {})[S.file];
+  note.hidden = !pn;
+  note.innerHTML = pn ? `<b>${esc(pn[0])}</b>${esc(pn[1])}` : "";
   const box = $("#code-box");
   if (S.file === "diff") {
     box.innerHTML = G.diff && G.diff.trim()
@@ -1452,7 +1762,7 @@ def generate_html(exp_dir: Path, cases_root: Path, out_paths: list[Path], brand:
         + render_cases(data)
         + render_evolution(data)
         + render_inspector()
-        + render_ask()
+        + render_ask(data)
     )
     n_runs = sum(g["train"]["total_attempts"] + (g["held"]["total_attempts"] if g["held"] else 0) for g in data["gens"].values())
 

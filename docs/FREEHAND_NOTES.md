@@ -249,32 +249,32 @@ After each turn the framework appends one line with the turn number, the current
 
 | 维度 | 微软 Freehand (`v0.1.5`) | `geo-rsi-infra` 现状（已采纳 / 已超越） | 差距与下一步可直接吸收的改进 |
 | --- | --- | --- | --- |
-| **System Prompt（A1）** | ~200 词纯描述性，零流程规矩，零中轮唠叨 | **已采纳极简底座**：[`policy.py`](../policy.py) 的 `BASE_SYSTEM_PROMPT` 仅 ~70 词；Meta-RSI 增补严格限长 `<= 1,200` 字符 + 27 词防泄露 Linter | 保持极简，严防把“拐杖”写成“牢笼”；针对 `Qwen4-35B-A3B` 这类高性价比模型，重点补**可执行工具**而非堆砌长文本规则 |
-| **动作接口（A2）** | 仅 1 个原生工具 `bash(command, timeout_s?)` | **已采纳单工具原则**：[`eval_kernel.py`](../eval_kernel.py) 仅暴露原生 Function Calling `bash(command)`，消除正则解析噪声 | **立即可借鉴 #1**：给 `bash` 增加可选参数 `timeout_s`（带合理硬上限如 `1..300s`），避免模型为长计算去写 `sleep` 轮询或撞死固定 180s 超时 |
-| **观测输出与完整落盘** | 完整输出先落盘 `log/outputs/tXXX_cK.txt`，回传上下文按 40K 字符掐中间并告知文件路径 | 当前 `policy.py` 按 `head=3500 / tail=3500` 截断，**未把完整输出落盘给沙箱内模型按需再查** | **立即可借鉴 #2**：将超长 stdout 同步写入 `/work/.obs/step_N.txt`，截断提示里告诉模型完整文件路径，彻底杜绝“被截断后只能重跑一遍重计算” |
-| **仪表盘 Meter** | `[harness] turn t \| context c tokens \| total in/cached/out \| $cost \| m min` | **已采纳轻量状态行**：`[Step s/max \| remaining=r \| exit=rc \| cmd=Xs \| total=Ys]` | **立即可借鉴 #3**：把当前 `context_tokens`（上一轮真实 `prompt_tokens`）和累计 `est_cost_rmb` 补进状态行，让模型感知上下文膨胀与成本 |
-| **上下文记忆管理（A3）** | 暴露 `transcript.json` 供模型编辑 + `.state/transcript.last_good.json` 自动回滚 | 暂未暴露可编辑 `transcript.json`（当前 25 步短程任务上下文尚未成为主要瓶颈） | **按需预研（Phase-3）**：若后续扩展到 60–100 步长程空间建模任务，可引入同款只读/可编辑 `transcript.json` + 自动回滚；但在 35B 弱模型上需先做消融，防止改坏配对 |
-| **安全沙箱与资源隔离** | **无内置沙箱**（依赖外部 Docker/VM，仅 `os.killpg` 杀进程组） | **已显著超越 Freehand**：四层 OS 内核级防护（`bwrap --ro-bind data` 防改数防泄露 + `--unshare-net/--clearenv` + **`--unshare-pid` 封堵 `setsid` 逃逸** + **`systemd-run` 4G 内存 cgroup 防宿主机 OOM**） | 继续冻结在不可变内核 [`eval_kernel.py`](../eval_kernel.py) 中，作为 Harness RSI 的铁壁裁判底座 |
-| **跨任务演进能力（RSI）** | **静态脚手架**：不积累工具、不从失败中演化 | **核心研究差异化所在**：不可变内核 vs 可变策略层 + 零泄露训练/留出分离 + 2×2 消融已证明 **自反思 + 通用可执行工具（`inspect_geo.py`）** 让 `Qwen4-35B-A3B` 在 `t02_probe_offset` 上从 50% → **100%（4/4，误差 0.0）** | **核心研究主线**：把“极简 Freehand 底座”升级为“**可执行技能库（Executable Skill Library）+ 规格不变量核验闭环**”的受控 RSI，重点攻克 `t01c_calendar` 规格漏项与 605k 节点大图路网，并在**跨城市留出集**上验证零过拟合泛化 |
+| **System Prompt（A1）** | ~200 词纯描述性，零流程规矩，零中轮唠叨 | **已采纳极简底座**：[`policy.py`](../policy.py) 的 `BASE_SYSTEM_PROMPT` 仅 ~70 词；预实验阶段 `meta_reflect.py`（27 词）与 `evolve.py`（36 词）配有独立长度与禁词门禁 | Phase-3 正式主实验将统一去除人工禁词黑名单，改由蜕变基准与留出城市自然检验过拟合（见 [`RESEARCH_PLAN.md`](RESEARCH_PLAN.md)） |
+| **动作接口（A2）** | 仅 1 个原生工具 `bash(command, timeout_s?)` | **已落地单工具 + 可控超时**：[`eval_kernel.py`](../eval_kernel.py) 仅暴露原生 Function Calling `bash(command, timeout_s?)`（上限 180s） | 保持极简，同时在 Phase-3 OCI 容器中装全 `scipy`/`xarray`/`netCDF4` 消除缺包伪难点 |
+| **观测输出与完整落盘** | 完整输出先落盘 `log/outputs/tXXX_cK.txt`，回传上下文按 40K 字符掐中间并告知文件路径 | **已落地**：[`eval_kernel.py`](../eval_kernel.py) 将超 6,000 字符的完整输出落盘到 `/work/.obs/step_XX_Y.txt`，[`policy.py`](../policy.py) 保留首尾各 3,500 字符并附完整路径 | 已完成；Phase-3 RQ2 将重点对照模型主动自截断（如 `grep \| head -40`）与观测截断机制 |
+| **仪表盘 Meter** | `[harness] turn t \| context c tokens \| total in/cached/out \| $cost \| m min` | **已落地**：[`policy.py`](../policy.py) 状态行已包含 `Step s/max`、`remaining`、`ctx` tokens、累计 `cost`、`exit` 与耗时 | 保持只报数不指挥 |
+| **上下文记忆管理（A3）** | 暴露 `transcript.json` 供模型编辑 + `.state/transcript.last_good.json` 自动回滚 | 暂未暴露可编辑 `transcript.json`（当前 25 步短程任务上下文尚未成为主要瓶颈） | 按需预研；在 35B 模型上引入前须先做消融防改坏 tool_call 配对 |
+| **安全沙箱与资源隔离** | **无内置沙箱**（依赖外部 Docker/VM，仅 `os.killpg` 杀进程组） | **已显著超越 Freehand**：四层 OS 内核级防护（`bwrap --ro-bind data` + `--unshare-net/--clearenv` + `--unshare-pid` 封堵 `setsid` 逃逸 + `systemd-run` 4G 内存 cgroup 含 `OOMPolicy=stop` `-15/143` 检测） | Phase-3 迁至 rootless Podman OCI 镜像（每题一容器 + 单步进程组/PID 清理），实现跨机器复现 |
+| **跨任务演进能力（RSI）** | **静态脚手架**：不积累工具、不从失败中演化 | **核心研究问题所在**：不可变内核 vs 可变策略层 + Phase-2 探索性预实验观察到文本自反思易受 `grep \| head -40` 自截断影响 | **Phase-3 主线**：以 150 题 4 城市去剧透基准 + 读取-vs-记忆蜕变探针，通过 8 种子同算法受控对（`evolve-tools` vs `evolve-prompt`）、FlashRSI 生态对比与 80 实例配对 RQ2 正式检验迁移 vs 过拟合 |
 
 ### 5.2 我们如何清晰定位自己的研究贡献？（相对于 Freehand）
 
-可以用一句话向导师和审稿人精准交代我们与微软 Freehand 的关系：
+相对于微软 Freehand，本课题的定位已收敛为**评测与诊断研究**（详见 [`RESEARCH_PLAN.md`](RESEARCH_PLAN.md)）：
 
-> **Freehand 证明了“不要用静态人类规矩把强模型关进牢笼”，但它的“拐杖→牢笼”实验也同时证明了：裸极简底座在中低档模型上会明显掉分（-5.1 至 -6.7 pp），且在强模型上每次都要从零重复造轮子。我们的 Harness RSI 站在 Freehand 的肩膀上，提出“极简不可变底座 + 受控演化通用可执行工具与验证纪律”：不增加臃肿的流程提示词或专用工具调用协议，而是通过严格防泄露的离线反思与单测门禁，把跨任务高频失误沉淀为 `/work/tools/` 下的只读、通用 Python 工具与结构化校验习惯——既保留了 Freehand 的单 `bash` 自由度与低开销，又把低成本小模型（`Qwen4-35B-A3B`，单次仅 ¥0.05）推向甚至超越前沿模型的精度与速度。**
+> **Freehand 证明了极简底座对前沿强模型有效，但在中低档模型上会出现明显掉分（-5.1 至 -6.7 pp）且不跨任务积累校验能力。我们沿用 Freehand 式的极简单 `bash` 内核作为共同起点 `gen_00`，核心并非宣称发明了更强的进化算法，而是构建一套去剧透、带五态陷阱标签与“读取 vs 记忆”蜕变探针的可执行地理数值基准，并用预注册的受控对照与配对机制实验回答：RSI 究竟学到了可迁移的领域校验能力，还是对评分器与题面的过拟合？改进产物形式（提示 vs 文字剧本 vs 可执行工具）是否存在因果差异？**
 
-我们在 [`docs/EXPERIMENTS.md`](EXPERIMENTS.md) 里的 2×2 因子消融，正好为这一主张提供了极佳的第一步实证：
-- 裸 Freehand 风格底座（`E0`）：**2/4（50%）**
-- 只加纯文本自反思规则（`E1`，类似加文字拐杖）：**2/4（50%）**——模型听话去查 XML，却因手写 `grep | head -40` 静默截断关键偏移量；
-- 只加通用可执行工具 `inspect_geo.py`（`E3`）：**2/4（50%）**——0.94 秒查出 `-1000`，但仍有 1 次翻错正负号；
-- **极简反思纪律 + 通用可执行工具（`E2`）**：**4/4（100%，`max_abs_dev = 0.0`）**，最快仅 **20.6 秒 / 5 轮 / ¥0.012**，速度是前沿强模型 `Gemini-4-Hydrogen`（4–5.5 分钟）的 **10 倍**！
+我们在 [`docs/EXPERIMENTS.md`](EXPERIMENTS.md) 中的单题 2×2 探索性消融（每格 4 次，Fisher `p ≈ 0.43`，尚不具统计显著性）提供了最初的机制假设：
+- 裸 Freehand 风格底座（`E0`）：`2/4`（50%）
+- 只加纯文本自反思规则（`E1`）：`2/4`（50%）——模型听话去查 XML，却主动写出 `grep | head -40` 将关键偏移量截断丢弃；
+- 只加通用可执行工具 `inspect_geo.py`（`E3`）：`2/4`（50%）——0.94 秒查出 `-1000`，但仍有 1 次翻错正负号；
+- 反思纪律 + 通用可执行工具（`E2`）：`4/4`（100%，`max_abs_dev = 0.0`），单次最快 20.6 秒（描述性观察，未计入反思开销）。正式的统计检验将由 Phase-3 的 80 实例配对五臂实验（RQ2）完成。
 
 ---
 
 ## 6. 周会答辩 Q&A 速查（导师可能会怎么追问？）
 
 1. **导师问：既然微软 Freehand 已经证明“极简最好”，那你们做 Harness RSI（改进脚手架）是不是和 Bitter Lesson 唱反调？**
-   - **答**：恰恰相反，我们和 Freehand 的核心判断高度一致——**反对盲目往脚手架里堆叠流程规则和 20+ 个封闭工具封装**。Freehand 论文自己就证明了两件事：(1) 在中低档性价比模型上，裸极简底座反而跌 5–7 分；(2) 论文 Related Work 也警示“演化出基准特化的繁琐规则会导致跨任务退化”。所以我们的 Harness RSI **不是**去演化更复杂的规则流，而是以 Freehand 式的单 `bash` 极简内核为底座，**只演化两样东西**：① 挂载在文件系统里、不占 tool-schema token、可由 `bash` 自由调用的**领域通用可执行工具**（类似给程序员提供好用的 CLI 小工具，而不是禁用 bash）；② 经严格防泄露门禁检验的**验证纪律**。而且我们已经在 2×2 消融里证实，纯堆提示词（`E1`）确实 0 收益，只有“可执行工具 + 校验纪律”（`E2`）才产生质变。
+   - **答**：恰恰相反，我们和 Freehand 的核心判断高度一致——**反对盲目往脚手架里堆叠流程规则和 20+ 个封闭工具封装**。Freehand 论文自己就证明了两件事：(1) 在中低档性价比模型上，裸极简底座反而跌 5–7 分；(2) 论文 Related Work 也警示“演化出基准特化的繁琐规则会导致跨任务退化”。所以我们以 Freehand 式的单 `bash` 极简内核为共同基线 `gen_00`，重点检验的是：当模型以不同产物形式（纯提示、文字剧本、或挂载于 `/work/tools/` 且不占 tool-schema token 的可执行脚本）进行自我改进时，究竟学到了可迁移的领域校验能力，还是对评分器与题面的过拟合。探索性预实验中的 `grep | head -40` 案例提示纯提示可能面临主动自截断问题，后续将由预注册的 8 种子受控对与 80 实例配对实验给出严格检验。
 
 2. **导师问：Freehand 靠什么在 OSWorld 这种纯图形界面（GUI）任务上，连 GUI 工具都不要还能赢 Codex 7.9 分、便宜 74%？**
    - **答**：因为两点。第一，传统 GUI MCP 工具把模型诱导进了“看全屏截图 → 猜坐标点一下”的低效循环（动辄两三百轮）；而只给 `bash` 后，强模型会优先用命令行/脚本直接读配置文件、改应用状态，或者写 `pyautogui` 批处理脚本。第二，真正需要看屏幕时，Freehand 允许模型用 `bash` 截取局部关键区域、转成 base64 塞进 `transcript.json` 的原生图像字段里看一眼，看完立刻删掉——既不需要专用看图工具，也不会让旧截图留在上下文里滚雪球烧钱。
@@ -286,7 +286,7 @@ After each turn the framework appends one line with the turn number, the current
    - **答**：因为“工具少”不等于“放权”。`mini-swe-agent` 把单条 bash 超时写死在 30 秒，打断了 60% 的任务，逼着模型在一道优化题里疯狂轮询 334 次、单题花掉 `$70.77`（贵了 12 倍）；同时它还硬编码了 6 步工作流模板导致过早结束。Freehand 强调的是**把决策权和对应的控制杠杆（如 `timeout_s`、可编辑记忆、资源仪表盘）一并交还模型**。
 
 5. **导师问：下一步 `geo-rsi-infra` 打算直接借鉴 Freehand 的哪几个具体工程点？**
-   - **答**：马上可以落地的有三件低成本、零副作用的改进：(1) 给 `eval_kernel.py` 的 `bash` 加上模型可控的 `timeout_s`（受硬上限保护）；(2) 把超长 stdout 完整落盘到沙箱内 `/work/.obs/` 并在截断提示中给出路径，避免丢信息重跑；(3) 在状态栏 Meter 里补上实时的 `context_tokens` 和累计花费。而安全隔离方面，我们现有的 `bwrap (--unshare-pid/--ro-bind/--unshare-net) + systemd-run 4G cgroup` 已经比 Freehand 完整得多，会继续作为冻结内核保留。
+   - **答**：三项低成本、零副作用的原语已经在 `eval_kernel.py` 与 `policy.py` 中落地：(1) `bash` 增加模型可控的 `timeout_s`（硬上限 180s）；(2) 超长 stdout 完整落盘到 `/work/.obs/` 并在截断提示中给出路径；(3) 状态栏 Meter 补齐实时的 `context_tokens` 和累计花费。安全隔离方面，我们现有的 `bwrap (--unshare-pid/--ro-bind/--unshare-net) + systemd-run 4G cgroup` 将在 Phase-3 演进为 rootless Podman OCI 容器（保留单步进程组/PID 隔离与 4G 内存上限），支撑大规模可复现实验。
 
 ---
 

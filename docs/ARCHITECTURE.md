@@ -48,7 +48,8 @@
   ```text
   systemd-run --user --scope --quiet -p MemoryMax=4G -p MemorySwapMax=0 bwrap ...
   ```
-- **实测验证**：用 300 MB 内存分配测试 128 MB scope，子进程立即收到 `SIGKILL`（`rc=-9`）并在观测中返回 `[KILLED: likely exceeded sandbox MemoryMax=4G]` 供 Agent 改写低内存算法，宿主机与主控进程完全不受影响。同时默认并发设为 `--workers 2`，峰值内存严格控制在 8 GB 以内。
+- **实测验证**：用 300 MB 内存分配测试 128 MB scope，子进程立即收到 `SIGKILL`（`rc=-9`/`137`）并在观测中返回 `[KILLED: likely exceeded sandbox MemoryMax=4G]` 供 Agent 改写低内存算法，宿主机与主控进程完全不受影响。同时默认并发设为 `--workers 2`，峰值内存严格控制在 8 GB 以内。
+- **补充（2026-12-10）**：若命令为复合命令或 heredoc（bash 仍作为父进程存活），内核终止 Python 进程后，systemd 会按默认的 `OOMPolicy=stop` 以 `SIGTERM` 停止整个 scope，命令返回 `rc=-15`。`evo_v1` 中共有 8 条命令因此被终止（与 systemd 日志中的 8 次 `oom-kill` 逐条对应），但当时提示仅匹配 `-9/137`，执行模型未收到内存超限提示；现已将 `-15/143` 纳入判断，并以 128 MB scope 复现验证。
 
 ---
 
@@ -65,9 +66,18 @@
 
 ---
 
-## 4. 零泄露 Meta-RSI 门禁（`meta_reflect.py`）
+## 4. 静态防泄露门禁说明（`meta_reflect.py` vs `evolve.py`）
 
-为防止 Meta-Agent 把测试集细节硬编码进 Prompt（“搬龙门”），[`meta_reflect.py`](../meta_reflect.py) 强制执行三条硬约束：
-1. **严格任务族隔离**：仅输入训练任务（`t02_probe_offset`、`t01c_calendar`）的精简失败摘要，对留出路网任务族（`t01c_probe_oneway`、`t01c_probe_topology`）完全盲测；
-2. **长度硬上限**：策略增量必须 `<= 1,200` 字符，防止 Prompt 膨胀导致 Token 成本失控；
-3. **27 个领域剧透词黑名单**：自动拦截任何具体城市名、传感器、文件名、坐标代码或公式常量（如 `vienna`、`sentinel`、`ndvi`、`boa_add_offset`、`1000`、`gtfs`、`osm`、`31256` 等），未通过门禁直接打回重写。
+Phase-2 预实验阶段包含两套独立的静态词表检查器（论文汇报时需分开说明）：
+1. **[`meta_reflect.py`](../meta_reflect.py)（Phase-2.0，27 项词表）**：仅读取训练任务（`t02_probe_offset`、`t01c_calendar`）失败摘要，限制增量 `<= 1,200` 字符，并用 27 个剧透词黑名单拦截具体城市、传感器与常量。
+2. **[`evolve.py`](../evolve.py)（Phase-2.5 `evo_v1`，36 项词表）**：对 `prompt_rules`（`<= 1,600` 字符）与工具源码（最多 3 个、单个 `<= 12,000` 字符）执行 36 项词边界正则检查，外加沙箱冒烟测试。
+
+---
+
+## 5. Phase-3 架构演进方向（详见 [`RESEARCH_PLAN.md`](RESEARCH_PLAN.md)）
+
+为支撑 NeurIPS 2027 E&D 的 3.5–5.2 万次大规模可复现评测，内核与实验架构将按以下四点升级：
+1. **标准 OCI 镜像与 rootless Podman 执行器**：统一发布含完整科学/GIS 栈（含 `scipy`、`xarray`、`netCDF4`）的 OCI 镜像，消除 `c02` 缺 `scipy` 导致的伪难点；采用“每题一容器 + 单步 `exec` 子 cgroup 清理（或容器内 `bwrap --unshare-pid`）”同时解决冷启动开销与 `setsid` 跨步逃逸，并验证 rootless cgroup v2 内存委派。
+2. **五态阈值评分器**：升级 [`benchmarks/score.py`](../benchmarks/score.py)，增加归一化距离上限与次近邻间隔阈值，将非通过输出拆分为 `near_miss`、`trap_*`、`ambiguous`、`unmatched`，修复当前无阈值最近邻强行归类问题。
+3. **去除主实验不对等禁词门与加固 Gate 2**：Phase-3 主实验对所有算法统一不挂人工禁词黑名单（改由跨城市蜕变基准自然暴露过拟合，静态禁词表单独作为 `G-lint` 消融臂）；Gate 2 冒烟测试升级为迷你真实数据 fixture 实跑校验。
+4. **高并发零现金算力拓扑**：由 GCP 64–128 GB 大内存 VM（16–24 路 Podman 并发）驱动 Colab RTX PRO 6000（96 GB VRAM，vLLM/SGLang 开启 Prefix Caching 自托管开源 `Qwen4-35B-A3B`），与 FlashRSI 外部基线共用同一执行器。
