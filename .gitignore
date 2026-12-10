@@ -9,6 +9,7 @@ benchmarks/.cache/
 benchmarks/rq2_t1_paired80/
 benchmarks/t1_v2_balanced80/
 benchmarks/week2_proto15/
+benchmarks/v2_hard8/
 .DS_Store
 *.log
 .env
