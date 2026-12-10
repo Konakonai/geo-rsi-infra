@@ -2,21 +2,19 @@
   "model": "google/gemini-3.8-flash",
   "overall": {
     "n": 8,
-    "passed": 6,
-    "pass_rate": 0.75,
-    "avg_turns": 36.38,
-    "avg_seconds": 416.6,
-    "total_cost_rmb": 0.7464,
+    "passed": 7,
+    "pass_rate": 0.875,
+    "avg_turns": 36.0,
+    "avg_seconds": 390.5,
+    "total_cost_rmb": 0.7335,
     "obs_rate": 0.25,
     "self_trunc_rate": 0.0,
     "labels": {
-      "pass": 6,
-      "trap_drop_invalid_geoms": 1,
+      "pass": 7,
       "no_valid_answer": 1
     },
     "states": {
-      "pass": 6,
-      "trap": 1,
+      "pass": 7,
       "no_valid_answer": 1
     }
   },
@@ -53,18 +51,18 @@
     },
     "V2_dirty_vector": {
       "n": 1,
-      "passed": 0,
-      "pass_rate": 0.0,
-      "avg_turns": 39.0,
-      "avg_seconds": 488.2,
-      "total_cost_rmb": 0.096,
+      "passed": 1,
+      "pass_rate": 1.0,
+      "avg_turns": 36.0,
+      "avg_seconds": 279.4,
+      "total_cost_rmb": 0.0831,
       "obs_rate": 0.0,
       "self_trunc_rate": 0.0,
       "labels": {
-        "trap_drop_invalid_geoms": 1
+        "pass": 1
       },
       "states": {
-        "trap": 1
+        "pass": 1
       }
     },
     "V2_extensive_resamp": {
@@ -167,21 +165,19 @@
   "by_transfer_tier": {
     "v2_production": {
       "n": 8,
-      "passed": 6,
-      "pass_rate": 0.75,
-      "avg_turns": 36.38,
-      "avg_seconds": 416.6,
-      "total_cost_rmb": 0.7464,
+      "passed": 7,
+      "pass_rate": 0.875,
+      "avg_turns": 36.0,
+      "avg_seconds": 390.5,
+      "total_cost_rmb": 0.7335,
       "obs_rate": 0.25,
       "self_trunc_rate": 0.0,
       "labels": {
-        "pass": 6,
-        "trap_drop_invalid_geoms": 1,
+        "pass": 7,
         "no_valid_answer": 1
       },
       "states": {
-        "pass": 6,
-        "trap": 1,
+        "pass": 7,
         "no_valid_answer": 1
       }
     }
@@ -221,20 +217,18 @@
     },
     "vienna": {
       "n": 6,
-      "passed": 5,
-      "pass_rate": 0.8333,
-      "avg_turns": 36.33,
-      "avg_seconds": 426.9,
-      "total_cost_rmb": 0.5511,
+      "passed": 6,
+      "pass_rate": 1.0,
+      "avg_turns": 35.83,
+      "avg_seconds": 392.1,
+      "total_cost_rmb": 0.5382,
       "obs_rate": 0.1667,
       "self_trunc_rate": 0.0,
       "labels": {
-        "pass": 5,
-        "trap_drop_invalid_geoms": 1
+        "pass": 6
       },
       "states": {
-        "pass": 5,
-        "trap": 1
+        "pass": 6
       }
     }
   }
