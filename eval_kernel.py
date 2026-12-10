@@ -184,7 +184,10 @@ def run_sandboxed_bash(
         combined = proc.stdout
         if proc.stderr:
             combined += ("\n[STDERR]\n" if combined else "[STDERR]\n") + proc.stderr
-        if proc.returncode in (-9, 137):
+        # An OOM kill inside the scope can surface as SIGKILL (-9/137) or, because
+        # systemd then stops the whole scope (default OOMPolicy=stop), as SIGTERM
+        # (-15/143). Timeouts are handled separately below (rc 124).
+        if proc.returncode in (-9, 137, -15, 143):
             combined += f"\n[KILLED: likely exceeded sandbox MemoryMax={memory_max}]"
         return proc.returncode, combined.strip(), elapsed
     except subprocess.TimeoutExpired as e:
