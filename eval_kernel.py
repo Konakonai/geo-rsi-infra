@@ -38,8 +38,9 @@ API_BASE_URL = os.environ.get(
 )
 # Provider payload style: "auto" | "dashscope" | "vllm" | "openai"
 API_STYLE = os.environ.get("GEO_RSI_API_STYLE", "auto")
-# Sandbox backend: "auto" (bwrap if available & functional, else isolated subprocess) | "bwrap" | "subprocess"
+# Sandbox backend: "auto" (bwrap if available & functional, else isolated subprocess) | "bwrap" | "podman" | "subprocess"
 SANDBOX_MODE = os.environ.get("GEO_RSI_SANDBOX_MODE", "auto")
+OCI_IMAGE = os.environ.get("GEO_RSI_OCI_IMAGE", "geo-rsi-sandbox:v1")
 
 # Default Bailian pricing for qwen4-35b-a3b (RMB per 1M tokens)
 PRICE_INPUT_PER_M = float(os.environ.get("GEO_RSI_PRICE_IN", "0.40"))
@@ -423,7 +424,8 @@ def evaluate_attempt(
 ) -> dict[str, Any]:
     """Immutable evaluation loop executing a pluggable AgentPolicy inside OS sandbox."""
     api_key = api_key if api_key is not None else load_api_key(api_base_url)
-    use_bwrap = _can_use_bwrap()
+    use_podman = SANDBOX_MODE == "podman"
+    use_bwrap = (not use_podman) and _can_use_bwrap()
     attempt_dir.mkdir(parents=True, exist_ok=True)
     work_root.mkdir(parents=True, exist_ok=True)
     work_dir = Path(tempfile.mkdtemp(prefix="bwrap_work_", dir=str(work_root)))
@@ -455,7 +457,20 @@ def evaluate_attempt(
         with log_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
+    oci_sb = None
     try:
+        if use_podman:
+            from sandbox_podman import OCITaskSandbox
+
+            oci_sb = OCITaskSandbox(
+                image=OCI_IMAGE,
+                work_dir=work_dir,
+                input_data_dir=input_data_dir,
+                ro_tools_dir=ro_tools_dir,
+                memory_max=memory_max,
+            )
+            oci_sb.start()
+
         messages = policy.init_messages(task_prompt)
         length_nudges = 0
         no_answer_nudges = 0
@@ -541,14 +556,17 @@ def evaluate_attempt(
                             if isinstance(req_to, (int, float)) and not isinstance(req_to, bool):
                                 eff_to = max(1, min(int(req_to), cmd_timeout_s))
                             tool_uses += 1
-                            rc, raw_out, exec_s = run_sandboxed_bash(
-                                cmd,
-                                work_dir,
-                                input_data_dir,
-                                ro_tools_dir=ro_tools_dir,
-                                timeout_s=eff_to,
-                                memory_max=memory_max,
-                            )
+                            if oci_sb is not None:
+                                rc, raw_out, exec_s = oci_sb.exec_bash(cmd, timeout_s=eff_to)
+                            else:
+                                rc, raw_out, exec_s = run_sandboxed_bash(
+                                    cmd,
+                                    work_dir,
+                                    input_data_dir,
+                                    ro_tools_dir=ro_tools_dir,
+                                    timeout_s=eff_to,
+                                    memory_max=memory_max,
+                                )
                             # Freehand-style full output persistence so truncated output is never silently lost
                             obs_file_rel = None
                             if len(raw_out) > 6000:
@@ -556,7 +574,9 @@ def evaluate_attempt(
                                 obs_dir.mkdir(exist_ok=True)
                                 obs_name = f"step_{step:02d}_{idx}.txt"
                                 (obs_dir / obs_name).write_text(raw_out, encoding="utf-8")
-                                obs_file_rel = f"/work/.obs/{obs_name}" if use_bwrap else f".obs/{obs_name}"
+                                obs_file_rel = (
+                                    f"/work/.obs/{obs_name}" if (use_bwrap or use_podman) else f".obs/{obs_name}"
+                                )
 
                         obs = policy.format_observation(
                             raw_out,
@@ -626,9 +646,13 @@ def evaluate_attempt(
             "model": model,
             "policy": policy.name,
             "sandbox": (
-                f"systemd_cgroup_{memory_max}+bwrap_pid_net_ro_data"
-                if use_bwrap
-                else "isolated_subprocess_pgkill"
+                f"oci_podman_{memory_max}_reaper"
+                if use_podman
+                else (
+                    f"systemd_cgroup_{memory_max}+bwrap_pid_net_ro_data"
+                    if use_bwrap
+                    else "isolated_subprocess_pgkill"
+                )
             ),
             "termination": termination,
             "llm_turns": llm_turns,
@@ -647,6 +671,8 @@ def evaluate_attempt(
         )
         return summary
     finally:
+        if oci_sb is not None:
+            oci_sb.stop()
         shutil.rmtree(work_dir, ignore_errors=True)
         if ro_tools_dir is not None:
             shutil.rmtree(ro_tools_dir, ignore_errors=True)
