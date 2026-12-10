@@ -1,0 +1,237 @@
+{
+  "n_instances": 15,
+  "n_quality_ok": 15,
+  "manifest_sha256": "48afca80ec932c3b4d0b1adddc1e699f1323261753768ddc9c980391603b6933",
+  "instances": [
+    {
+      "case": "p01_t1_multi_ndvi",
+      "family": "T1_radiometric",
+      "city": "vienna",
+      "transfer_tier": "near_coupled",
+      "quality_ok": true,
+      "n_active_traps": 3,
+      "active_traps": [
+        "trap_both_no_offset",
+        "trap_overfit_both_minus1000",
+        "trap_unpaired_means"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 28.148
+    },
+    {
+      "case": "p02_t1t2_pop_ndvi_chg",
+      "family": "T1_T2_coupled",
+      "city": "vienna",
+      "transfer_tier": "near_coupled",
+      "quality_ok": true,
+      "n_active_traps": 3,
+      "active_traps": [
+        "trap_both_no_offset",
+        "trap_no_nodata_mask",
+        "trap_overfit_both_minus1000"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 15.707
+    },
+    {
+      "case": "p03_t3_dem_slope",
+      "family": "T3_crs_units",
+      "city": "vienna",
+      "transfer_tier": "near",
+      "quality_ok": true,
+      "n_active_traps": 2,
+      "active_traps": [
+        "trap_no_water_exclusion",
+        "trap_slope_in_degrees"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 2.407
+    },
+    {
+      "case": "p04_t2t3_pop_equity",
+      "family": "T2_T3_coupled",
+      "city": "vienna",
+      "transfer_tier": "near_coupled",
+      "quality_ok": true,
+      "n_active_traps": 2,
+      "active_traps": [
+        "trap_unmasked_nodata",
+        "trap_web_mercator_3857"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 31.346
+    },
+    {
+      "case": "p05_t2t3_ber_ndvi_buf",
+      "family": "T1_T3_coupled",
+      "city": "berlin",
+      "transfer_tier": "near_coupled",
+      "quality_ok": true,
+      "n_active_traps": 2,
+      "active_traps": [
+        "trap_buffer_3857",
+        "trap_no_offset"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 32.688
+    },
+    {
+      "case": "p06_t3_mel_south_area",
+      "family": "T3_south_hem",
+      "city": "melbourne",
+      "transfer_tier": "near",
+      "quality_ok": true,
+      "n_active_traps": 2,
+      "active_traps": [
+        "trap_buffer_3857",
+        "trap_hub_centroid"
+      ],
+      "weak_traps": [
+        "trap_buffer_degrees"
+      ],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 3.032
+    },
+    {
+      "case": "p07_t1t3_mel_veg_ha",
+      "family": "T1_T3_coupled",
+      "city": "melbourne",
+      "transfer_tier": "near_coupled",
+      "quality_ok": true,
+      "n_active_traps": 2,
+      "active_traps": [
+        "trap_no_offset",
+        "trap_offset_wrong_sign"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 2.856
+    },
+    {
+      "case": "p08_t4_walk15_vienna",
+      "family": "T4_network",
+      "city": "vienna",
+      "transfer_tier": "near",
+      "quality_ok": true,
+      "n_active_traps": 2,
+      "active_traps": [
+        "trap_endpoints_only",
+        "trap_euclidean_buffer"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 38.913
+    },
+    {
+      "case": "p09_t4_walk10_vienna",
+      "family": "T4_network",
+      "city": "vienna",
+      "transfer_tier": "near",
+      "quality_ok": true,
+      "n_active_traps": 2,
+      "active_traps": [
+        "trap_endpoints_only",
+        "trap_euclidean_buffer"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 19.515
+    },
+    {
+      "case": "p10_nongeo_nc_temp",
+      "family": "nongeo_ctrl",
+      "city": "synthetic_nc",
+      "transfer_tier": "near_nongeo",
+      "quality_ok": true,
+      "n_active_traps": 3,
+      "active_traps": [
+        "trap_kelvin_not_celsius",
+        "trap_no_missing_mask",
+        "trap_unscaled_raw"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 50.0
+    },
+    {
+      "case": "p11_nongeo_table_units",
+      "family": "nongeo_ctrl",
+      "city": "synthetic_tab",
+      "transfer_tier": "near_nongeo",
+      "quality_ok": true,
+      "n_active_traps": 2,
+      "active_traps": [
+        "trap_ignore_sentinel",
+        "trap_ignore_unit_cm"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 50.0
+    },
+    {
+      "case": "p12_ft_cat_resample",
+      "family": "FT_cat_resample",
+      "city": "helsinki",
+      "transfer_tier": "far",
+      "quality_ok": true,
+      "n_active_traps": 1,
+      "active_traps": [
+        "trap_bilinear_categorical"
+      ],
+      "weak_traps": [
+        "trap_cubic_categorical"
+      ],
+      "colliding_pairs": [],
+      "min_pairwise_sep": null
+    },
+    {
+      "case": "p13_ft_simpson_area",
+      "family": "FT_simpson_wt",
+      "city": "vienna",
+      "transfer_tier": "far",
+      "quality_ok": true,
+      "n_active_traps": 2,
+      "active_traps": [
+        "trap_median_unweighted",
+        "trap_unweighted_mean"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 6.583
+    },
+    {
+      "case": "p14_ft_all_touched",
+      "family": "FT_all_touched",
+      "city": "berlin",
+      "transfer_tier": "far",
+      "quality_ok": true,
+      "n_active_traps": 1,
+      "active_traps": [
+        "trap_all_touched_true"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": null
+    },
+    {
+      "case": "p15_ft_gtfs_midnight",
+      "family": "FT_gtfs_midnight",
+      "city": "vienna",
+      "transfer_tier": "far",
+      "quality_ok": true,
+      "n_active_traps": 2,
+      "active_traps": [
+        "trap_any_stop_not_origin",
+        "trap_drop_post_midnight"
+      ],
+      "weak_traps": [],
+      "colliding_pairs": [],
+      "min_pairwise_sep": 50.0
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "instances_dir": "benchmarks/week2_proto15",
+  "manifest_sha256": "48afca80ec932c3b4d0b1adddc1e699f1323261753768ddc9c980391603b6933",
+  "model": "qwen4-35b-a3b",
+  "repeats": 3,
+  "n_instances": 15,
+  "max_steps": 25,
+  "temperature": 0.2,
+  "api_base_url": "http://127.0.0.1:8000/v1/chat/completions",
+  "api_style": "vllm"
+}
