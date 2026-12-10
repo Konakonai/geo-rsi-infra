@@ -50,6 +50,7 @@ start_vllm() {
     --served-model-name "$SERVED_NAME" \
     --host 127.0.0.1 --port 8000 \
     --trust-remote-code \
+    --language-model-only \
     --enable-prefix-caching \
     --tensor-parallel-size 1 \
     --max-model-len 131072 \
