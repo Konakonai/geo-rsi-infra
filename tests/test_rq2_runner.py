@@ -148,12 +148,72 @@ def test_p0_audit_fixes():
         assert m["invoked_active_calib"] is True
         assert m["used_fact_in_code"] is False
 
-    # 4. Proper NI & TOST fields present in _compare_pair
+    # 4. Proper NI & TOST fields in _compare_pair: zero variance (se == 0) must return None (NOT hardcoded 0.0!)
     ra = {f"i{k}": {"pass": k < 80} for k in range(100)}
     rb = {f"i{k}": {"pass": k < 80} for k in range(100)}
     cmp_eq = _compare_pair(ra, rb, list(ra.keys()), ni_margin=0.075)
-    assert cmp_eq["ni_one_sided_p"] == 0.0 and cmp_eq["tost_p"] == 0.0
-    print("P0 audit fixes verified (randomized schedule, fail-closed calibrator, non-tautological annotator, TOST/NI)!")
+    assert cmp_eq["se"] == 0.0
+    assert cmp_eq["ni_one_sided_p"] is None and cmp_eq["tost_p"] is None
+
+    # Non-zero variance pair produces valid numeric NI/TOST p-values
+    ra2 = {f"i{k}": {"pass": k < 82} for k in range(100)}
+    rb2 = {f"i{k}": {"pass": k < 80} for k in range(100)}
+    cmp_pos = _compare_pair(ra2, rb2, list(ra2.keys()), ni_margin=0.075)
+    assert cmp_pos["se"] is not None and cmp_pos["se"] > 0
+    assert cmp_pos["ni_one_sided_p"] is not None and cmp_pos["ni_one_sided_p"] < 0.001
+    assert cmp_pos["tost_p"] is not None and cmp_pos["tost_p"] < 0.005
+
+    # 5. system_suffix passthrough & non-generic calibrate_raster docstring
+    p_muse = make_rq2_policy("a7_active_calib_tool", system_suffix="Reasoning strength: high")
+    assert "Reasoning strength: high" in p_muse.system_prompt
+    assert "Generic metadata-driven" not in RQ2_CALIBRATE_RASTER_PY
+    assert "Sentinel-2 L2A" in RQ2_CALIBRATE_RASTER_PY
+
+    # 6. Registry near-duplicate enforcement: missing source_id/window MUST fail closed under require_source_meta=True
+    from benchmarks.registry import assert_zero_overlap, compute_struct_key
+
+    try:
+        compute_struct_key({"family": "R", "city": "vienna"}, "case_01", require_source_meta=True)
+        raise AssertionError("Expected ValueError when source_id/window missing")
+    except ValueError as e:
+        assert "source_id" in str(e) and "window/aoi" in str(e)
+
+    k1 = compute_struct_key(
+        {"family": "R", "city": "vienna", "source_id": "S2A_T33UWP_20250712", "window": [100, 100, 512, 512], "offset": -1000},
+        "case_01",
+        require_source_meta=True,
+    )
+    k2 = compute_struct_key(
+        {"family": "R", "city": "vienna", "source_id": "S2A_T33UWP_20250712", "window": [100, 100, 512, 512], "offset": -1000},
+        "renamed_case_99",
+        require_source_meta=True,
+    )
+    assert k1 == k2, "Near-duplicate with different case name must yield identical struct_key!"
+
+    # Also verify assert_zero_overlap catches internal near-duplicates across renamed cases
+    with tempfile.TemporaryDirectory() as td:
+        cand = Path(td) / "cand"
+        reg_f = Path(td) / "reg.json"
+        reg_f.write_text(json.dumps({"schema_version": 2, "entries": []}), encoding="utf-8")
+        for cid in ("c_a", "c_b"):
+            (cand / cid / "input" / "data").mkdir(parents=True)
+            (cand / cid / "input" / "prompt.md").write_text(f"Prompt {cid}", encoding="utf-8")
+        (cand / "manifest.json").write_text(
+            json.dumps({
+                "instances": [
+                    {"case": "c_a", "family": "R", "city": "vienna", "source_id": "S2A_T33UWP_20250712", "window": [0, 0, 256, 256]},
+                    {"case": "c_b", "family": "R", "city": "vienna", "source_id": "S2A_T33UWP_20250712", "window": [0, 0, 256, 256]},
+                ]
+            }),
+            encoding="utf-8",
+        )
+        try:
+            assert_zero_overlap(cand, registry_path=reg_f, require_source_meta=True)
+            raise AssertionError("Expected internal near-duplicate collision")
+        except AssertionError as e:
+            assert "INTERNAL_NEAR_DUP" in str(e)
+
+    print("P0 + review.md audit fixes verified (randomized schedule, fail-closed calibrator, non-tautological annotator, TOST/NI se=0, system_suffix, strict registry)!")
 
 
 if __name__ == "__main__":

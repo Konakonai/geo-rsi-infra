@@ -1,4 +1,5 @@
 {
+  "analysis_scope": "pilot_single_cell_descriptive",
   "n_paired_complete": 80,
   "arms": [
     "a1_none",
@@ -8,7 +9,7 @@
   ],
   "primary_contrast": "e1_active_vs_rules",
   "ni_margin": 0.075,
-  "verdict": "INCONCLUSIVE (e1_active_vs_rules, diff=+1.2pp, ni_p=0.05520)",
+  "verdict": "PILOT_SINGLE_CELL: INCONCLUSIVE (e1_active_vs_rules, diff=+1.2pp, ni_p=0.05520)",
   "overall": {
     "n_paired": 80,
     "per_arm": {

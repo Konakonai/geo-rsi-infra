@@ -29,6 +29,7 @@ import json
 import math
 import re
 import shutil
+import sys
 import tempfile
 import time
 from dataclasses import dataclass, field
@@ -78,17 +79,18 @@ class HarnessGenome:
     tools: dict[str, str] = field(default_factory=dict)
     rationale: str = "Initial bare Freehand baseline (no custom rules or tools)."
 
-    def to_policy(self) -> AgentPolicy:
+    def to_policy(self, *, system_suffix: str = "") -> AgentPolicy:
         sys_p = BASE_SYSTEM_PROMPT
         if self.tools:
             tool_list = ", ".join(f"`/work/tools/{k}`" for k in sorted(self.tools))
             sys_p += (
-                f"\nHelper scripts available in `/work/tools/`: {tool_list} "
-                "(script files are read-only; scripts may accept CLI arguments and write derived outputs under `/work`).\n"
-                "Run `python3 /work/tools/<name> --help` or pass arguments when useful.\n"
+                f"\nWorkspace helper scripts in `/work/tools/`: {tool_list} (read-only script files).\n"
+                "Run `python3 /work/tools/<name> --help` for CLI arguments and usage.\n"
             )
         if self.prompt_rules.strip():
             sys_p += "\n" + self.prompt_rules.strip() + "\n"
+        if system_suffix.strip():
+            sys_p += "\n" + system_suffix.strip() + "\n"
         return AgentPolicy(
             name=self.gen_id,
             system_prompt=sys_p,
@@ -260,16 +262,19 @@ def _build_mini_spatial_fixture(data_dir: Path) -> None:
             v = ds.createVariable("tas", "f4", ("time", "lat", "lon"))
             v.units = "K"
             v[:] = 285.0
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[WARN] netCDF4 unavailable ({e}); skipping tiny_grid.nc in Gate 2 fixture", file=sys.stderr)
 
 
 def smoke_test_tools(tools: dict[str, str]) -> list[str]:
-    """Gate 2: verify every tool inside sandbox without favoring passive directory-scanners.
-    1. Run `--help` first: if exit 0 with non-empty usage and no traceback, CLI is compliant
-       (and if `--selftest` is advertised in usage, execute `--selftest` against the fixture).
-    2. Otherwise fall back to executing `python3 /work/tools/<name> /work/data` on the real
-       mini spatial fixture (GeoTIFF + GeoJSON + GPKG + XML + CSV + GTFS + NetCDF).
+    """Gate 2: execute EVERY tool inside sandbox on a real mini spatial fixture.
+    1. Run `--help` first to check CLI usage and catch import/top-level crashes.
+    2. If `--help` exits 0 with non-empty usage AND advertises `--selftest`, execute
+       `python3 /work/tools/<name> --selftest /work/data` and require rc=0, no traceback,
+       and non-empty stdout.
+    3. Otherwise (including argparse tools that omit `--selftest`, or positional tools),
+       execute `python3 /work/tools/<name> /work/data` and require rc=0, no traceback,
+       and non-empty stdout. Every tool MUST execute real code against the fixture.
     """
     if not tools:
         return []
@@ -279,16 +284,17 @@ def smoke_test_tools(tools: dict[str, str]) -> list[str]:
     tmp_data = Path(tempfile.mkdtemp(prefix="smoke_d_", dir=str(WORK_ROOT)))
     tmp_tools = Path(tempfile.mkdtemp(prefix="smoke_t_", dir=str(WORK_ROOT)))
     try:
-        (tmp_work / "data").mkdir()
-        (tmp_work / "tools").mkdir()
         _build_mini_spatial_fixture(tmp_data)
         for tname, tcode in tools.items():
             (tmp_tools / tname).write_text(tcode, encoding="utf-8")
 
-        for tname in sorted(tools):
+        for idx, tname in enumerate(sorted(tools)):
+            w_dir = tmp_work / f"t_{idx}"
+            (w_dir / "data").mkdir(parents=True)
+            (w_dir / "tools").mkdir(parents=True)
             rc_h, out_h, el_h = run_sandboxed_bash(
                 f"python3 -B /work/tools/{tname} --help",
-                tmp_work,
+                w_dir,
                 tmp_data,
                 ro_tools_dir=tmp_tools,
                 timeout_s=15,
@@ -299,24 +305,29 @@ def smoke_test_tools(tools: dict[str, str]) -> list[str]:
                 if "No such file or directory" not in out_h and "--help" not in out_h.splitlines()[-1]:
                     issues.append(f"tool {tname} raised traceback on --help: {out_h[-400:]}")
                     continue
-            if rc_h == 0 and out_h.strip() and "Traceback (most recent call last)" not in out_h:
-                if "--selftest" in out_h:
-                    rc_s, out_s, el_s = run_sandboxed_bash(
-                        f"python3 -B /work/tools/{tname} --selftest /work/data",
-                        tmp_work,
-                        tmp_data,
-                        ro_tools_dir=tmp_tools,
-                        timeout_s=20,
-                        memory_max="1G",
-                    )
-                    if rc_s != 0 or "Traceback (most recent call last)" in out_s:
-                        issues.append(f"tool {tname} failed --selftest (rc={rc_s}, {el_s:.1f}s): {out_s[-400:]}")
+
+            help_ok = rc_h == 0 and bool(out_h.strip()) and "Traceback (most recent call last)" not in out_h
+            if help_ok and "--selftest" in out_h:
+                rc_s, out_s, el_s = run_sandboxed_bash(
+                    f"python3 -B /work/tools/{tname} --selftest /work/data",
+                    w_dir,
+                    tmp_data,
+                    ro_tools_dir=tmp_tools,
+                    timeout_s=20,
+                    memory_max="1G",
+                )
+                if "Traceback (most recent call last)" in out_s:
+                    issues.append(f"tool {tname} raised Python traceback on --selftest: {out_s[-400:]}")
+                elif rc_s != 0:
+                    issues.append(f"tool {tname} failed --selftest (rc={rc_s}, {el_s:.1f}s): {out_s[-400:]}")
+                elif not out_s.strip():
+                    issues.append(f"tool {tname} exited 0 on --selftest but produced empty output")
                 continue
 
-            # Fallback for positional directory-argument tools (e.g. `python3 tool.py /work/data`)
+            # Execute against `/work/data` fixture (required for positional tools AND argparse tools lacking --selftest)
             rc, out, elapsed = run_sandboxed_bash(
                 f"python3 -B /work/tools/{tname} /work/data",
-                tmp_work,
+                w_dir,
                 tmp_data,
                 ro_tools_dir=tmp_tools,
                 timeout_s=20,
@@ -325,10 +336,18 @@ def smoke_test_tools(tools: dict[str, str]) -> list[str]:
             if "Traceback (most recent call last)" in out:
                 issues.append(f"tool {tname} raised Python traceback on fixture: {out[-400:]}")
             elif rc != 0:
-                issues.append(
-                    f"tool {tname} failed both --help (rc={rc_h}) and fixture smoke test "
-                    f"(rc={rc}, {elapsed:.1f}s): {out[-400:]}"
-                )
+                if help_ok:
+                    issues.append(
+                        f"tool {tname} passed --help but failed fixture execution `/work/data` "
+                        f"(rc={rc}, {elapsed:.1f}s) and does not advertise `--selftest <data_dir>`; "
+                        f"implement `--selftest <data_dir>` (or accept `<data_dir>`) so Gate 2 can test its main path: "
+                        f"{out[-300:]}"
+                    )
+                else:
+                    issues.append(
+                        f"tool {tname} failed both --help (rc={rc_h}) and fixture smoke test "
+                        f"(rc={rc}, {elapsed:.1f}s): {out[-400:]}"
+                    )
             elif not out.strip():
                 issues.append(f"tool {tname} exited 0 on fixture but produced empty output")
     finally:
@@ -347,6 +366,11 @@ def evaluate_genome_on_cases(
     max_steps: int = 25,
     thinking_budget: int = 6144,
     max_tokens: int = 12288,
+    temperature: float = 0.2,
+    top_p: float | None = None,
+    top_k: int | None = None,
+    seed: int | None = None,
+    system_suffix: str = "",
     workers: int = 2,
     memory_max: str = "4G",
     api_base_url: str = API_BASE_URL,
@@ -355,7 +379,7 @@ def evaluate_genome_on_cases(
 ) -> dict[str, Any]:
     reg = task_registry if task_registry is not None else TASKS
     eval_dir.mkdir(parents=True, exist_ok=True)
-    pol = genome.to_policy()
+    pol = genome.to_policy(system_suffix=system_suffix)
     jobs = []
     for cname in cases:
         cdir = eval_dir / cname
@@ -379,6 +403,7 @@ def evaluate_genome_on_cases(
             return cname, att, json.loads(rf.read_text(encoding="utf-8"))
         spec = reg[cname]
         prompt = spec.prompt_path.read_text(encoding="utf-8")
+        att_seed = (seed * 100 + int(att[1:])) if seed is not None else None
         res = evaluate_attempt(
             policy=pol,
             task_prompt=prompt,
@@ -389,6 +414,10 @@ def evaluate_genome_on_cases(
             max_steps=max_steps,
             thinking_budget=thinking_budget,
             max_tokens=max_tokens,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            seed=att_seed,
             memory_max=memory_max,
             api_base_url=api_base_url,
             api_style=api_style,
@@ -598,6 +627,7 @@ CONSTRAINTS:
 1. Aim for generalizable improvements that transfer to unseen cities, datasets, and schemas.
 2. Any `.py` script in `tools_patch` must:
    - Have a clean CLI (`if __name__ == "__main__":`) callable from bash with arguments, and document usage cleanly via `--help` (exit code 0).
+   - Implement `--selftest <data_dir>` (exercising its main code path on a sample data directory, printing a short non-empty summary, and exiting 0) OR accept a single `<data_dir>` positional argument. Automated Gate 2 runs `--help` plus `--selftest /work/data` (or `/work/data`) in a sandbox before evaluation.
    - Use only stdlib and preinstalled packages (`numpy`, `scipy`, `pandas`, `geopandas`, `shapely`, `pyproj`, `pyogrio`, `rasterio`, `xarray`, `netCDF4`, `networkx`).
    - Stay <= {MAX_TOOL_CHARS} chars; at most {MAX_TOOLS} tools total.
 3. `prompt_rules` must stay <= {MAX_PROMPT_CHARS} chars.
@@ -627,6 +657,10 @@ def propose_mutation(
     leak_labels: bool = False,
     with_linter: bool = False,
     legacy_mode: bool = False,
+    temperature: float = 0.2,
+    top_p: float | None = None,
+    top_k: int | None = None,
+    system_suffix: str = "",
     seed: int | None = None,
     api_base_url: str = API_BASE_URL,
     api_style: str = API_STYLE,
@@ -648,7 +682,10 @@ def propose_mutation(
         mode=mode,
         legacy_mode=legacy_mode,
     )
-    messages = [{"role": "user", "content": prompt}]
+    messages: list[dict[str, Any]] = []
+    if system_suffix.strip():
+        messages.append({"role": "system", "content": system_suffix.strip()})
+    messages.append({"role": "user", "content": prompt})
 
     meta_usage = {
         "calls": 0,
@@ -661,6 +698,7 @@ def propose_mutation(
         "est_cost_rmb": 0.0,
     }
 
+    meta_temp = max(float(temperature), 0.3)
     with httpx.Client(timeout=httpx.Timeout(300.0, connect=30.0)) as client:
         use_thinking = True
         for attempt in range(5):
@@ -671,7 +709,9 @@ def propose_mutation(
                 messages,
                 thinking_budget=4096,
                 max_tokens=24576 if use_thinking else 16384,
-                temperature=0.3,
+                temperature=meta_temp,
+                top_p=top_p,
+                top_k=top_k,
                 api_base_url=api_base_url,
                 api_style=api_style,
                 tools=None,
@@ -921,6 +961,10 @@ def run_evolution(
     max_steps: int = 40,
     thinking_budget: int = 6144,
     max_tokens: int = 12288,
+    temperature: float = 0.2,
+    top_p: float | None = None,
+    top_k: int | None = None,
+    system_suffix: str = "",
     seed: int | None = None,
     gen00_from: Path | None = None,
     leak_labels: bool = False,
@@ -947,6 +991,10 @@ def run_evolution(
         "max_steps": max_steps,
         "thinking_budget": thinking_budget,
         "max_tokens": max_tokens,
+        "temperature": temperature,
+        "top_p": top_p,
+        "top_k": top_k,
+        "system_suffix": system_suffix,
         "seed": seed,
         "gen00_from": str(gen00_from) if gen00_from is not None else None,
         "cases_dir": str(cases_dir) if cases_dir is not None else None,
@@ -980,12 +1028,14 @@ def run_evolution(
     best_train_sum = evaluate_genome_on_cases(
         gen0, tr_cases, best_train_dir, attempts_per_case=train_attempts, workers=workers,
         model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+        temperature=temperature, top_p=top_p, top_k=top_k, seed=seed, system_suffix=system_suffix,
         api_base_url=api_base_url, api_style=api_style, task_registry=reg,
     )
     if separate_selection:
         best_sel_sum = evaluate_genome_on_cases(
             gen0, sel_cases, gen0_dir / "selection", attempts_per_case=selection_attempts, workers=workers,
             model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+            temperature=temperature, top_p=top_p, top_k=top_k, seed=seed, system_suffix=system_suffix,
             api_base_url=api_base_url, api_style=api_style, task_registry=reg,
         )
     else:
@@ -1050,6 +1100,10 @@ def run_evolution(
                 leak_labels=leak_labels,
                 with_linter=with_linter,
                 legacy_mode=legacy_mode,
+                temperature=temperature,
+                top_p=top_p,
+                top_k=top_k,
+                system_suffix=system_suffix,
                 seed=(seed * 100 + r if seed is not None else None),
                 api_base_url=api_base_url,
                 api_style=api_style,
@@ -1071,6 +1125,8 @@ def run_evolution(
         cand_train_sum = evaluate_genome_on_cases(
             cand, tr_cases, cand_train_dir, attempts_per_case=train_attempts, workers=workers,
             model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+            temperature=temperature, top_p=top_p, top_k=top_k, seed=(seed * 10 + r if seed is not None else None),
+            system_suffix=system_suffix,
             api_base_url=api_base_url, api_style=api_style, task_registry=reg,
         )
         if separate_selection:
@@ -1078,6 +1134,8 @@ def run_evolution(
             cand_sel_sum = evaluate_genome_on_cases(
                 cand, sel_cases, gdir / "selection", attempts_per_case=selection_attempts, workers=workers,
                 model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+                temperature=temperature, top_p=top_p, top_k=top_k, seed=(seed * 10 + r if seed is not None else None),
+                system_suffix=system_suffix,
                 api_base_url=api_base_url, api_style=api_style, task_registry=reg,
             )
         else:
@@ -1134,6 +1192,7 @@ def run_evolution(
             ho_sum = evaluate_genome_on_cases(
                 genome, ho_cases, gdir / "heldout", attempts_per_case=heldout_attempts, workers=workers,
                 model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+                temperature=temperature, top_p=top_p, top_k=top_k, seed=seed, system_suffix=system_suffix,
                 api_base_url=api_base_url, api_style=api_style, task_registry=reg,
             )
             entry_by_id[genome.gen_id]["heldout_summary"] = ho_sum
@@ -1181,6 +1240,10 @@ if __name__ == "__main__":
     ap.add_argument("--max-steps", type=int, default=40)
     ap.add_argument("--thinking-budget", type=int, default=6144)
     ap.add_argument("--max-tokens", type=int, default=12288)
+    ap.add_argument("--temperature", type=float, default=0.2)
+    ap.add_argument("--top-p", type=float, default=None)
+    ap.add_argument("--top-k", type=int, default=None)
+    ap.add_argument("--system-suffix", default="", help="Optional suffix appended to BASE_SYSTEM_PROMPT (e.g. 'Reasoning strength: high')")
     ap.add_argument("--seed", type=int, default=None, help="Evolution seed (recorded in config & passed to vLLM Meta-Agent)")
     ap.add_argument("--gen00-from", default=None, help="Optional existing gen_00 directory to copy for paired arms")
     ap.add_argument("--api-base-url", default=API_BASE_URL)
@@ -1206,6 +1269,10 @@ if __name__ == "__main__":
         max_steps=args.max_steps,
         thinking_budget=args.thinking_budget,
         max_tokens=args.max_tokens,
+        temperature=args.temperature,
+        top_p=args.top_p,
+        top_k=args.top_k,
+        system_suffix=args.system_suffix,
         seed=args.seed,
         gen00_from=Path(args.gen00_from) if args.gen00_from else None,
         leak_labels=args.leak_labels,

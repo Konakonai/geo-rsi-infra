@@ -65,8 +65,8 @@
 | `e1_toolrule_vs_passive` | Metamorphic Probe (N=40) | +27.5 pp | [+10.0, +45.0] pp | 14 / 3 | `0.01273` |
 | `e1_active_vs_toolrule` | Metamorphic Probe (N=40) | +0.0 pp | [-12.5, +15.0] pp | 4 / 4 | `1.00000` |
 
-- **Automated Runner Verdict**: `INCONCLUSIVE (e1_active_vs_both, diff=+1.2pp, ni_p=0.06446)`
-- **Primary Contrast (`e1_active_vs_both`)**: `+1.2 pp` (95% CI `[-10.0, +12.5] pp`), exact McNemar `p = 1.00000`, NI one-sided `p = 0.06446` (`δ = 7.5 pp`), TOST `p = 0.13906`.
+- **Runner Single-Cell Summary (descriptive/pilot)**: `PILOT_SINGLE_CELL: INCONCLUSIVE (e1_active_vs_both, diff=+1.2pp, ni_p=0.06446)`
+- **Reported Contrast (post-hoc pilot / single-cell, `e1_active_vs_both`)**: `+1.2 pp` (95% CI `[-10.0, +12.5] pp`), exact McNemar `p = 1.00000`, NI one-sided `p = 0.06446` (`δ = 7.5 pp`), TOST `p = 0.13906`.
 
 #### 3. 4-City Breakdown (20 paired instances per city)
 

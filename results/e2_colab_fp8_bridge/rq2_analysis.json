@@ -1,4 +1,5 @@
 {
+  "analysis_scope": "pilot_single_cell_descriptive",
   "n_paired_complete": 80,
   "arms": [
     "a1_none",
@@ -6,7 +7,7 @@
   ],
   "primary_contrast": "rules_vs_none",
   "ni_margin": 0.075,
-  "verdict": "SUPERIORITY_A_OVER_B (rules_vs_none, p=0.01067)",
+  "verdict": "PILOT_SINGLE_CELL: SUPERIORITY_A_OVER_B (rules_vs_none, p=0.01067)",
   "overall": {
     "n_paired": 80,
     "per_arm": {

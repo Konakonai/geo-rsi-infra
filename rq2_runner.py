@@ -171,12 +171,13 @@ RQ2_INSPECT_WITH_RULE_PY = RQ2_INSPECT_GEO_PY.replace(
 if __name__ == "__main__":''',
 )
 
-RQ2_CALIBRATE_RASTER_PY = r'''"""Generic metadata-driven radiometric calibrator for integer raster bands.
+RQ2_CALIBRATE_RASTER_PY = r'''"""Convention-specific Sentinel-2 L2A radiometric calibrator for integer raster bands.
 
-Reads calibration parameters (additive offset and quantification/scale factor) from sidecar XML
+Reads Sentinel-2 L2A calibration tags (`BOA_QUANTIFICATION_VALUE` and `BOA_ADD_OFFSET`) from sidecar XML
 metadata in each directory, converts integer spectral band GeoTIFFs to float32 physical units,
 and copies non-band classification masks and vector/table files unchanged to `<output_dir>`.
-Does NOT compute derived indices (e.g., NDVI), apply QA/cloud masks, or perform zonal statistics.
+Exits non-zero if required Sentinel-2 calibration tags are absent; does NOT compute derived indices
+(e.g., NDVI), apply QA/cloud masks, or perform zonal statistics.
 """
 import re
 import shutil
@@ -275,40 +276,41 @@ ARMS = ["a1_none", "a2_rules", "a3_rules_notrunc", "a4_tool", "a5_rules_tool"]
 ALL_ARMS = ARMS + ["a6_tool_with_rule", "a7_active_calib_tool", "a8_active_rules_tool"]
 
 
-def make_rq2_policy(arm: str) -> AgentPolicy:
+def make_rq2_policy(arm: str, *, system_suffix: str = "") -> AgentPolicy:
+    suffix = ("\n" + system_suffix.strip() + "\n") if system_suffix.strip() else ""
     if arm == "a1_none":
-        return AgentPolicy(name=arm, system_prompt=BASE_SYSTEM_PROMPT)
+        return AgentPolicy(name=arm, system_prompt=BASE_SYSTEM_PROMPT + suffix)
     if arm == "a2_rules":
-        return AgentPolicy(name=arm, system_prompt=BASE_SYSTEM_PROMPT + RULES_TEXT)
+        return AgentPolicy(name=arm, system_prompt=BASE_SYSTEM_PROMPT + RULES_TEXT + suffix)
     if arm == "a3_rules_notrunc":
         return AgentPolicy(
             name=arm,
-            system_prompt=BASE_SYSTEM_PROMPT + RULES_TEXT + ANTI_TRUNC_RECIPE,
+            system_prompt=BASE_SYSTEM_PROMPT + RULES_TEXT + ANTI_TRUNC_RECIPE + suffix,
             obs_head=20000,
             obs_tail=20000,
         )
     if arm == "a4_tool":
         return AgentPolicy(
             name=arm,
-            system_prompt=BASE_SYSTEM_PROMPT + TOOL_POINTER,
+            system_prompt=BASE_SYSTEM_PROMPT + TOOL_POINTER + suffix,
             workspace_tools={"inspect_geo.py": RQ2_INSPECT_GEO_PY},
         )
     if arm == "a5_rules_tool":
         return AgentPolicy(
             name=arm,
-            system_prompt=BASE_SYSTEM_PROMPT + TOOL_POINTER + RULES_TEXT,
+            system_prompt=BASE_SYSTEM_PROMPT + TOOL_POINTER + RULES_TEXT + suffix,
             workspace_tools={"inspect_geo.py": RQ2_INSPECT_GEO_PY},
         )
     if arm == "a6_tool_with_rule":
         return AgentPolicy(
             name=arm,
-            system_prompt=BASE_SYSTEM_PROMPT + TOOL_POINTER,
+            system_prompt=BASE_SYSTEM_PROMPT + TOOL_POINTER + suffix,
             workspace_tools={"inspect_geo.py": RQ2_INSPECT_WITH_RULE_PY},
         )
     if arm == "a7_active_calib_tool":
         return AgentPolicy(
             name=arm,
-            system_prompt=BASE_SYSTEM_PROMPT + ACTIVE_TOOL_POINTER,
+            system_prompt=BASE_SYSTEM_PROMPT + ACTIVE_TOOL_POINTER + suffix,
             workspace_tools={
                 "inspect_geo.py": RQ2_INSPECT_GEO_PY,
                 "calibrate_raster.py": RQ2_CALIBRATE_RASTER_PY,
@@ -317,7 +319,7 @@ def make_rq2_policy(arm: str) -> AgentPolicy:
     if arm == "a8_active_rules_tool":
         return AgentPolicy(
             name=arm,
-            system_prompt=BASE_SYSTEM_PROMPT + ACTIVE_TOOL_POINTER + RULES_TEXT,
+            system_prompt=BASE_SYSTEM_PROMPT + ACTIVE_TOOL_POINTER + RULES_TEXT + suffix,
             workspace_tools={
                 "inspect_geo.py": RQ2_INSPECT_GEO_PY,
                 "calibrate_raster.py": RQ2_CALIBRATE_RASTER_PY,
@@ -479,13 +481,12 @@ def _compare_pair(
         se = float("inf")
     if se > 1e-12 and math.isfinite(se):
         ni_z = (diff_mean + ni_margin) / se
-        ni_p = _norm_sf(ni_z)
+        ni_p: float | None = _norm_sf(ni_z)
         upper_z = (ni_margin - diff_mean) / se
-        tost_p = max(ni_p, _norm_sf(upper_z))
+        tost_p: float | None = max(ni_p, _norm_sf(upper_z))
     else:
-        ni_z = float("inf") if diff_mean > -ni_margin else float("-inf")
-        ni_p = 0.0 if diff_mean > -ni_margin else 1.0
-        tost_p = 0.0 if abs(diff_mean) < ni_margin else 1.0
+        ni_p = None
+        tost_p = None
     return {
         "n": n,
         "rate_a": round(a_pass / max(n, 1), 4),
@@ -495,8 +496,8 @@ def _compare_pair(
         "ci95": [ci_lo, ci_hi],
         "mcnemar_exact_p": round(pval, 6),
         "ni_margin": ni_margin,
-        "ni_one_sided_p": round(ni_p, 6),
-        "tost_p": round(tost_p, 6),
+        "ni_one_sided_p": round(ni_p, 6) if ni_p is not None else None,
+        "tost_p": round(tost_p, 6) if tost_p is not None else None,
         "discordant": {"a_only": a_only, "b_only": b_only, "both_pass": both_pass, "both_fail": both_fail},
     }
 
@@ -619,25 +620,34 @@ def analyze_rq2(
         for c in ("vienna", "berlin", "helsinki", "melbourne")
     }
 
-    # Explicit fixed primary contrast (never silently swap contrasts!)
-    prim_name = primary_contrast or (
-        "e1_active_vs_both" if "e1_active_vs_both" in overall["paired_contrasts"] else None
-    )
+    # Single-cell pilot/descriptive summary ONLY (never silently auto-select a contrast;
+    # confirmatory multi-family clustered graphical Holm analysis lives in a separate frozen prereg-v1 script).
+    prim_name = primary_contrast
     prim = overall["paired_contrasts"].get(prim_name) if prim_name else None
-    verdict = "NO_PRIMARY_CONTRAST_CONFIGURED" if prim_name is None else "INCOMPLETE"
+    if prim_name is None:
+        verdict = "DESCRIPTIVE_ONLY (no primary_contrast configured; confirmatory analysis uses frozen graphical Holm script)"
+    elif prim is None:
+        verdict = f"MISSING_CONFIGURED_CONTRAST ({prim_name})"
+    else:
+        verdict = "INCOMPLETE"
     if prim and prim["n"] >= 20:
+        ni_p = prim.get("ni_one_sided_p")
+        tost_p = prim.get("tost_p")
         if prim["diff"] > 0 and prim["mcnemar_exact_p"] <= 0.025:
-            verdict = f"SUPERIORITY_A_OVER_B ({prim_name}, p={prim['mcnemar_exact_p']:.5f})"
+            verdict = f"PILOT_SINGLE_CELL: SUPERIORITY_A_OVER_B ({prim_name}, p={prim['mcnemar_exact_p']:.5f})"
         elif prim["diff"] < 0 and prim["mcnemar_exact_p"] <= 0.025:
-            verdict = f"SIGNIFICANT_REVERSAL_B_OVER_A ({prim_name}, p={prim['mcnemar_exact_p']:.5f})"
-        elif prim["tost_p"] <= 0.025:
-            verdict = f"TOST_EQUIVALENCE ({prim_name}, ±{100*ni_margin:.1f}pp, tost_p={prim['tost_p']:.5f})"
-        elif prim["ni_one_sided_p"] <= 0.025:
-            verdict = f"NON_INFERIORITY_ESTABLISHED ({prim_name}, delta={100*ni_margin:.1f}pp, ni_p={prim['ni_one_sided_p']:.5f})"
+            verdict = f"PILOT_SINGLE_CELL: SIGNIFICANT_REVERSAL_B_OVER_A ({prim_name}, p={prim['mcnemar_exact_p']:.5f})"
+        elif ni_p is None or tost_p is None:
+            verdict = f"PILOT_SINGLE_CELL: ZERO_VARIANCE_UNDEF ({prim_name}, diff={100*prim['diff']:+.1f}pp)"
+        elif tost_p <= 0.025:
+            verdict = f"PILOT_SINGLE_CELL: TOST_EQUIVALENCE ({prim_name}, ±{100*ni_margin:.1f}pp, tost_p={tost_p:.5f})"
+        elif ni_p <= 0.025:
+            verdict = f"PILOT_SINGLE_CELL: NON_INFERIORITY_INDICATIVE ({prim_name}, delta={100*ni_margin:.1f}pp, ni_p={ni_p:.5f})"
         else:
-            verdict = f"INCONCLUSIVE ({prim_name}, diff={100*prim['diff']:+.1f}pp, ni_p={prim['ni_one_sided_p']:.5f})"
+            verdict = f"PILOT_SINGLE_CELL: INCONCLUSIVE ({prim_name}, diff={100*prim['diff']:+.1f}pp, ni_p={ni_p:.5f})"
 
     report = {
+        "analysis_scope": "pilot_single_cell_descriptive",
         "n_paired_complete": len(common_ids),
         "arms": arms,
         "primary_contrast": prim_name,
@@ -686,6 +696,11 @@ def run_rq2(
     api_base_url: str,
     api_style: str,
     memory_max: str,
+    temperature: float = 0.2,
+    top_p: float | None = None,
+    top_k: int | None = None,
+    seed: int | None = None,
+    system_suffix: str = "",
     schedule_seed: int = 20261211,
     primary_contrast: str | None = None,
     ni_margin: float = 0.075,
@@ -709,6 +724,11 @@ def run_rq2(
                 "model": model,
                 "max_steps": max_steps,
                 "workers": workers,
+                "temperature": temperature,
+                "top_p": top_p,
+                "top_k": top_k,
+                "seed": seed,
+                "system_suffix": system_suffix,
                 "schedule_seed": schedule_seed,
                 "primary_contrast": primary_contrast,
                 "ni_margin": ni_margin,
@@ -721,7 +741,7 @@ def run_rq2(
         encoding="utf-8",
     )
 
-    policies = {arm: make_rq2_policy(arm) for arm in arms}
+    policies = {arm: make_rq2_policy(arm, system_suffix=system_suffix) for arm in arms}
     jobs = build_randomized_schedule([m["case"] for m in inst_list], arms, schedule_seed=schedule_seed)
     total_jobs = len(jobs)
     done_count = 0
@@ -743,6 +763,10 @@ def run_rq2(
             work_root=WORK_ROOT,
             model=model,
             max_steps=max_steps,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            seed=seed,
             memory_max=memory_max,
             api_base_url=api_base_url,
             api_style=api_style,
@@ -801,10 +825,15 @@ if __name__ == "__main__":
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--cases", default=None, help="Comma-separated subset of instance IDs")
     ap.add_argument("--memory-max", default="4G")
+    ap.add_argument("--temperature", type=float, default=0.2)
+    ap.add_argument("--top-p", type=float, default=None)
+    ap.add_argument("--top-k", type=int, default=None)
+    ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--system-suffix", default="", help="Optional suffix appended to system prompt (e.g. 'Reasoning strength: high')")
     ap.add_argument("--api-base-url", default=API_BASE_URL)
     ap.add_argument("--api-style", default=API_STYLE)
     ap.add_argument("--schedule-seed", type=int, default=20261211)
-    ap.add_argument("--primary-contrast", default=None, help="Fixed pre-registered primary contrast key")
+    ap.add_argument("--primary-contrast", default=None, help="Explicit contrast key for single-cell descriptive reporting")
     ap.add_argument("--ni-margin", type=float, default=0.075, help="Non-inferiority / TOST margin (default 7.5pp)")
     ap.add_argument("--analyze-only", action="store_true")
     args = ap.parse_args()
@@ -832,6 +861,11 @@ if __name__ == "__main__":
             api_base_url=args.api_base_url,
             api_style=args.api_style,
             memory_max=args.memory_max,
+            temperature=args.temperature,
+            top_p=args.top_p,
+            top_k=args.top_k,
+            seed=args.seed,
+            system_suffix=args.system_suffix,
             schedule_seed=args.schedule_seed,
             primary_contrast=args.primary_contrast,
             ni_margin=args.ni_margin,

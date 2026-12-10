@@ -88,22 +88,23 @@ def format_rq2_markdown(analysis: dict[str, Any], records: list[dict[str, Any]],
             )
     lines.append("")
 
-    # Primary contrast verdict (never fabricate a contrast absent from paired_contrasts!)
+    # Single-cell pilot/descriptive contrast summary (never fabricate absent contrasts or label as confirmatory!)
     contrasts_ov = analysis.get("overall", {}).get("paired_contrasts", {})
     prim_name = analysis.get("primary_contrast")
     prim = contrasts_ov.get(prim_name) if prim_name else None
-    lines.append(f"- **Automated Runner Verdict**: `{analysis.get('verdict', 'N/A')}`")
+    lines.append(f"- **Runner Single-Cell Summary (descriptive/pilot)**: `{analysis.get('verdict', 'N/A')}`")
     if prim is not None:
         delta_pp = 100.0 * prim.get("diff", 0.0)
         ci = prim.get("ci95", [0.0, 0.0])
         p_val = prim.get("mcnemar_exact_p", 1.0)
         ni_p = prim.get("ni_one_sided_p")
         tost_p = prim.get("tost_p")
-        extra = ""
         if ni_p is not None and tost_p is not None:
             extra = f", NI one-sided `p = {ni_p:.5f}` (`δ = {100*prim.get('ni_margin', 0.075):.1f} pp`), TOST `p = {tost_p:.5f}`"
+        else:
+            extra = ", NI/TOST Wald `p = N/A` (zero variance)"
         lines.append(
-            f"- **Primary Contrast (`{prim_name}`)**: `{delta_pp:+.1f} pp` "
+            f"- **Reported Contrast (post-hoc pilot / single-cell, `{prim_name}`)**: `{delta_pp:+.1f} pp` "
             f"(95% CI `[{100.0*ci[0]:+.1f}, {100.0*ci[1]:+.1f}] pp`), exact McNemar `p = {p_val:.5f}`{extra}."
         )
     lines.append("")

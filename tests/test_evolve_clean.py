@@ -129,37 +129,59 @@ def test_gate2_spatial_fixture():
     crash_tool = {"crash.py": "raise ValueError('boom')\n"}
     assert smoke_test_tools(crash_tool)
 
-    # Argparse flag CLI returning rc=2 with --help support should pass
-    cli_tool = {
-        "flagcli.py": (
+    # NEGATIVE TEST: Argparse tool WITHOUT --selftest (and failing on /work/data) MUST be REJECTED by Gate 2!
+    broken_argparse_tool = {
+        "flagcli_noselftest.py": (
             "import argparse\n"
             "ap = argparse.ArgumentParser()\n"
             "ap.add_argument('--input', required=True)\n"
-            "ap.parse_args()\n"
+            "args = ap.parse_args()\n"
+            "raise RuntimeError('hidden runtime crash')\n"
         )
     }
-    assert smoke_test_tools(cli_tool) == []
+    bad_issues = smoke_test_tools(broken_argparse_tool)
+    assert bad_issues and "--selftest" in bad_issues[0], f"Expected rejection for argparse tool without --selftest, got {bad_issues}"
 
+    # NEGATIVE TEST: Argparse tool WITH --selftest that crashes at runtime MUST be REJECTED by Gate 2!
+    broken_selftest_tool = {
+        "bad_selftest.py": (
+            "import argparse\n"
+            "ap = argparse.ArgumentParser()\n"
+            "ap.add_argument('--selftest', metavar='DATA_DIR')\n"
+            "args = ap.parse_args()\n"
+            "if args.selftest:\n"
+            "    raise ValueError('broken main path')\n"
+        )
+    }
+    bad_st_issues = smoke_test_tools(broken_selftest_tool)
+    assert bad_st_issues and "traceback" in bad_st_issues[0].lower(), f"Expected traceback rejection on --selftest, got {bad_st_issues}"
 
-    # Neutral tool wording check & argparse active compute tool Gate 2 check
+    # POSITIVE TEST: Neutral tool wording + argparse active compute tool WITH working --selftest PASSES Gate 2!
     g_active = HarnessGenome(
         gen_id="g_act",
         parent_id="gen_00",
         tools={
             "transform_grid.py": (
-                "import argparse\n"
+                "import argparse, os, rasterio\n"
                 "ap = argparse.ArgumentParser(description='Transform raster grid')\n"
-                "ap.add_argument('--in', dest='inp', required=True)\n"
-                "ap.add_argument('--out', dest='out', required=True)\n"
+                "ap.add_argument('--in', dest='inp')\n"
+                "ap.add_argument('--out', dest='out')\n"
+                "ap.add_argument('--selftest', metavar='DATA_DIR', help='Run selftest on sample data dir')\n"
                 "if __name__ == '__main__':\n"
                 "    args = ap.parse_args()\n"
-                "    print('OK', args.inp, args.out)\n"
+                "    if args.selftest:\n"
+                "        with rasterio.open(os.path.join(args.selftest, 'tiny_raster.tif')) as ds:\n"
+                "            print('SELFTEST OK', ds.shape, ds.dtypes[0])\n"
+                "    else:\n"
+                "        print('OK', args.inp, args.out)\n"
             )
         },
     )
-    pol = g_active.to_policy()
+    pol = g_active.to_policy(system_suffix="Reasoning strength: high")
     assert "reusable read-only helper scripts" not in pol.system_prompt.lower()
-    assert not smoke_test_tools(g_active.tools), "Argparse active compute tool should pass Gate 2 via --help"
+    assert "write derived outputs" not in pol.system_prompt.lower()
+    assert "Reasoning strength: high" in pol.system_prompt
+    assert not smoke_test_tools(g_active.tools), "Argparse active compute tool with working --selftest should pass Gate 2"
 
 
 if __name__ == "__main__":

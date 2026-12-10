@@ -38,6 +38,7 @@ def run_eval(
     temperature: float = 0.2,
     top_p: float | None = None,
     top_k: int | None = None,
+    seed: int | None = None,
     system_suffix: str = "",
     limit: int | None = None,
     api_base_url: str = API_BASE_URL,
@@ -61,6 +62,7 @@ def run_eval(
                 "temperature": temperature,
                 "top_p": top_p,
                 "top_k": top_k,
+                "seed": seed,
                 "system_suffix": system_suffix,
                 "api_base_url": api_base_url,
                 "api_style": api_style,
@@ -85,6 +87,7 @@ def run_eval(
             return cid, att, json.loads(rf.read_text(encoding="utf-8")), True
         cdir = instances_dir / cid
         prompt = (cdir / "input/prompt.md").read_text(encoding="utf-8")
+        att_seed = (seed * 100 + int(att[1:])) if seed is not None else None
         res = evaluate_attempt(
             policy=pol,
             task_prompt=prompt,
@@ -96,6 +99,7 @@ def run_eval(
             temperature=temperature,
             top_p=top_p,
             top_k=top_k,
+            seed=att_seed,
             memory_max=memory_max,
             api_base_url=api_base_url,
             api_style=api_style,
@@ -194,6 +198,7 @@ if __name__ == "__main__":
     ap.add_argument("--temperature", type=float, default=0.2)
     ap.add_argument("--top-p", type=float, default=None)
     ap.add_argument("--top-k", type=int, default=None)
+    ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--system-suffix", default="", help="Optional suffix appended to BASE_SYSTEM_PROMPT (e.g. 'Reasoning strength: high')")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--api-base-url", default=API_BASE_URL)
@@ -210,6 +215,7 @@ if __name__ == "__main__":
         temperature=args.temperature,
         top_p=args.top_p,
         top_k=args.top_k,
+        seed=args.seed,
         system_suffix=args.system_suffix,
         limit=args.limit,
         api_base_url=args.api_base_url,
