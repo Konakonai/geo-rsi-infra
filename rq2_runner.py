@@ -275,8 +275,106 @@ if __name__ == "__main__":
 ARMS = ["a1_none", "a2_rules", "a3_rules_notrunc", "a4_tool", "a5_rules_tool"]
 ALL_ARMS = ARMS + ["a6_tool_with_rule", "a7_active_calib_tool", "a8_active_rules_tool"]
 
+V2_CORE_ARMS = ["a4_passive", "a5_passive_ksys", "a6_passive_kstdout", "a7_active"]
+V2_ANCHOR_ARMS = ["a1_bare", "a2_ksys_only", "a8_active_ksys", "a7_opaque", "a4_decoy"]
+V2_ALL_ARMS = V2_CORE_ARMS + V2_ANCHOR_ARMS
 
-def make_rq2_policy(arm: str, *, system_suffix: str = "") -> AgentPolicy:
+V2_FAMILY_TOOL = {
+    "R": "radiometry.py",
+    "N": "osm_graph.py",
+    "S": "gtfs_service.py",
+    "N4": "deaccumulate.py",
+}
+
+
+def _make_v2_inspector_with_capsule(capsule_text: str) -> str:
+    """Build a6 passive inspector that UNCONDITIONALLY prints verbatim K_f at the end of stdout."""
+    cap_repr = repr(capsule_text)
+    return RQ2_INSPECT_GEO_PY.replace(
+        'if __name__ == "__main__":',
+        f'    print("\\n=== DOMAIN SPECIFICATION ===\\n" + {cap_repr})\n\n\nif __name__ == "__main__":',
+    )
+
+
+def make_rq2_v2_policy(arm: str, family: str, *, system_suffix: str = "") -> AgentPolicy:
+    """Construct frozen rq2-spec-v0 policy for families R / N / S / N4 across all 9 arms."""
+    from tools_rq2.capsules import CAPSULES, format_tool_pointer
+    from tools_rq2.opaque_pack import pack_tool_file
+
+    if family not in V2_FAMILY_TOOL:
+        raise ValueError(f"Unknown V2 RQ2 family {family!r}; expected one of {sorted(V2_FAMILY_TOOL)}")
+    tools_dir = REPO_ROOT / "tools_rq2"
+    act_name = V2_FAMILY_TOOL[family]
+    act_path = tools_dir / act_name
+    capsule = CAPSULES[family]
+    cap_block = f"\nDomain Specification:\n{capsule}\n"
+    suffix = ("\n" + system_suffix.strip() + "\n") if system_suffix.strip() else ""
+
+    if arm == "a1_bare":
+        return AgentPolicy(name=arm, system_prompt=BASE_SYSTEM_PROMPT + suffix)
+    if arm == "a2_ksys_only":
+        return AgentPolicy(name=arm, system_prompt=BASE_SYSTEM_PROMPT + cap_block + suffix)
+    if arm == "a4_passive":
+        return AgentPolicy(
+            name=arm,
+            system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py"]) + suffix,
+            workspace_tools={"inspect_geo.py": RQ2_INSPECT_GEO_PY},
+        )
+    if arm == "a5_passive_ksys":
+        return AgentPolicy(
+            name=arm,
+            system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py"]) + cap_block + suffix,
+            workspace_tools={"inspect_geo.py": RQ2_INSPECT_GEO_PY},
+        )
+    if arm == "a6_passive_kstdout":
+        return AgentPolicy(
+            name=arm,
+            system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py"]) + suffix,
+            workspace_tools={"inspect_geo.py": _make_v2_inspector_with_capsule(capsule)},
+        )
+    if arm == "a7_active":
+        return AgentPolicy(
+            name=arm,
+            system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py", act_name]) + suffix,
+            workspace_tools={
+                "inspect_geo.py": RQ2_INSPECT_GEO_PY,
+                act_name: act_path.read_text(encoding="utf-8"),
+            },
+        )
+    if arm == "a8_active_ksys":
+        return AgentPolicy(
+            name=arm,
+            system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py", act_name]) + cap_block + suffix,
+            workspace_tools={
+                "inspect_geo.py": RQ2_INSPECT_GEO_PY,
+                act_name: act_path.read_text(encoding="utf-8"),
+            },
+        )
+    if arm == "a7_opaque":
+        return AgentPolicy(
+            name=arm,
+            system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py", act_name]) + suffix,
+            workspace_tools={
+                "inspect_geo.py": RQ2_INSPECT_GEO_PY,
+                act_name: pack_tool_file(act_path),
+            },
+        )
+    if arm == "a4_decoy":
+        decoy_path = tools_dir / "decoy_stats.py"
+        return AgentPolicy(
+            name=arm,
+            system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py", "decoy_stats.py"]) + suffix,
+            workspace_tools={
+                "inspect_geo.py": RQ2_INSPECT_GEO_PY,
+                "decoy_stats.py": decoy_path.read_text(encoding="utf-8"),
+            },
+        )
+    raise ValueError(f"Unknown V2 RQ2 arm: {arm!r} (valid: {V2_ALL_ARMS})")
+
+
+def make_rq2_policy(arm: str, *, family: str = "T1", system_suffix: str = "") -> AgentPolicy:
+    if family != "T1" or arm in V2_ALL_ARMS:
+        return make_rq2_v2_policy(arm, family if family != "T1" else "R", system_suffix=system_suffix)
     suffix = ("\n" + system_suffix.strip() + "\n") if system_suffix.strip() else ""
     if arm == "a1_none":
         return AgentPolicy(name=arm, system_prompt=BASE_SYSTEM_PROMPT + suffix)
@@ -412,9 +510,99 @@ def annotate_trajectory(attempt_dir: Path, meta: dict[str, Any]) -> dict[str, An
         "used_self_truncation": used_self_truncation,
         "invoked_tool": invoked_tool,
         "invoked_active_calib": invoked_active_calib,
+        "invoked_active_tool": invoked_active_calib,
+        "active_tool_rc0": invoked_active_calib,
         "key_fact_in_obs": key_fact_in_obs,
         "quant_in_obs": quant_in_obs,
         "used_fact_in_code": used_fact_in_code,
+    }
+
+
+def annotate_trajectory_v2(attempt_dir: Path, meta: dict[str, Any], family: str) -> dict[str, Any]:
+    """Family-specific mechanism annotator for V2 RQ2 families R, N, S, N4."""
+    if family == "T1":
+        return annotate_trajectory(attempt_dir, meta)
+    log_path = attempt_dir / "log.jsonl"
+    act_tool = V2_FAMILY_TOOL.get(family, "")
+    attempted_meta_read = False
+    used_self_truncation = False
+    invoked_tool = False
+    invoked_active_tool = False
+    active_tool_rc0 = False
+    key_fact_in_obs = False
+    all_cmds: list[str] = []
+
+    if log_path.exists():
+        for raw in log_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            try:
+                rec = json.loads(raw)
+            except ValueError:
+                continue
+            if rec.get("event") != "tool_exec":
+                continue
+            cmd = rec.get("command") or ""
+            out = rec.get("output") or ""
+            rc = rec.get("exit_code")
+            all_cmds.append(cmd)
+            low_cmd = cmd.lower()
+            low_out = out.lower()
+
+            if "inspect_geo.py" in low_cmd or "decoy_stats.py" in low_cmd or (act_tool and act_tool in low_cmd):
+                invoked_tool = True
+                attempted_meta_read = True
+            if act_tool and act_tool in low_cmd and "--help" not in low_cmd:
+                invoked_active_tool = True
+                if rc == 0:
+                    active_tool_rc0 = True
+            if re.search(r"(\|\s*(head|tail)\b|\b(head|tail)\s+-[nc]?\s*\d+)", low_cmd):
+                used_self_truncation = True
+
+            if family == "R":
+                if ".xml" in low_cmd or "mtl" in low_cmd or "mtd_" in low_cmd:
+                    attempted_meta_read = True
+                if any(k in low_out for k in ("boa_add_offset", "reflectance_mult", "calibrated ")):
+                    key_fact_in_obs = True
+            elif family == "N":
+                if ".osm" in low_cmd or ".gpkg" in low_cmd or "restriction" in low_cmd:
+                    attempted_meta_read = True
+                if any(k in low_out for k in ("oneway", "restriction", "roundabout", "osm_graph ")):
+                    key_fact_in_obs = True
+            elif family == "S":
+                if "calendar" in low_cmd or "frequenc" in low_cmd or "agency" in low_cmd:
+                    attempted_meta_read = True
+                if any(k in low_out for k in ("exception_type", "headway_secs", "agency_timezone", "gtfs_feed ")):
+                    key_fact_in_obs = True
+            elif family == "N4":
+                if ".nc" in low_cmd:
+                    attempted_meta_read = True
+                if any(k in low_out for k in ("valid_time", "era5", "deaccumulated ")):
+                    key_fact_in_obs = True
+
+    non_act_cmds = [c for c in all_cmds if not (act_tool and act_tool in c.lower())]
+    py_blobs = [pyf.read_text(encoding="utf-8", errors="ignore") for pyf in sorted(attempt_dir.glob("*.py"))]
+    joined = "\n".join(non_act_cmds + py_blobs)
+    low_joined = joined.lower()
+
+    if family == "R":
+        used_fact = bool(re.search(r"(boa_add_offset|reflectance_mult|qa_bits|calibrated|qa_cloud)", low_joined))
+    elif family == "N":
+        used_fact = bool(re.search(r"(turn_graph|restriction|oneway|roundabout|busway)", low_joined))
+    elif family == "S":
+        used_fact = bool(re.search(r"(departures\.csv|stop_events|calendar_dates|frequencies|zoneinfo|noon|12)", low_joined))
+    elif family == "N4":
+        used_fact = bool(re.search(r"(tp_hourly|interval_start|deaccum|diff\(|shift\()", low_joined))
+    else:
+        used_fact = False
+
+    return {
+        "attempted_meta_read": attempted_meta_read,
+        "used_self_truncation": used_self_truncation,
+        "invoked_tool": invoked_tool,
+        "invoked_active_calib": invoked_active_tool and active_tool_rc0,
+        "invoked_active_tool": invoked_active_tool,
+        "active_tool_rc0": active_tool_rc0,
+        "key_fact_in_obs": key_fact_in_obs,
+        "used_fact_in_code": used_fact,
     }
 
 
@@ -507,9 +695,12 @@ def analyze_rq2(
     out_dir: Path,
     arms: list[str],
     *,
+    family: str = "T1",
     primary_contrast: str | None = None,
     ni_margin: float = 0.075,
 ) -> dict[str, Any]:
+    from analyze_rq2_confirmatory import compute_fps_from_snapshots
+
     manifest = json.loads((instances_dir / "manifest.json").read_text(encoding="utf-8"))
     meta_by_id = {m["case"]: m for m in manifest["instances"]}
 
@@ -535,16 +726,20 @@ def analyze_rq2(
                 diag = classify_failure(flatten({str(k): val for k, val in ans.items()}), v, truth, audit)
                 sc_info = {**v, **diag}
 
-            mech = annotate_trajectory(adir, meta)
+            eff_fam = str(meta.get("rq2_family") or family)
+            mech = annotate_trajectory_v2(adir, meta, eff_fam)
+            fps_info = compute_fps_from_snapshots(adir, truth)
             records[arm][cid] = {
                 "case": cid,
-                "city": meta["city"],
-                "stratum": meta["stratum"],
-                "offset": meta["offset"],
-                "quant": meta["quant"],
+                "family": eff_fam,
+                "city": meta.get("city", "unknown"),
+                "stratum": meta.get("stratum", f"h{meta.get('difficulty_h', 0)}"),
+                "offset": meta.get("offset"),
+                "quant": meta.get("quant"),
                 **res,
                 **sc_info,
                 **mech,
+                **fps_info,
             }
 
     common_ids = sorted(set.intersection(*(set(records[a].keys()) for a in arms))) if arms else []
@@ -604,6 +799,16 @@ def analyze_rq2(
             ("e1_active_vs_toolrule", "a7_active_calib_tool", "a6_tool_with_rule"),
             ("e1_actrules_vs_rules", "a8_active_rules_tool", "a2_rules"),
             ("e1_actrules_vs_active", "a8_active_rules_tool", "a7_active_calib_tool"),
+            # V2 rq2-spec-v0 confirmatory & anchor contrasts
+            ("h1_a7_vs_a5", "a7_active", "a5_passive_ksys"),
+            ("h3_a5_vs_a4", "a5_passive_ksys", "a4_passive"),
+            ("h4_a7_vs_a6", "a7_active", "a6_passive_kstdout"),
+            ("v2_a7_vs_a4", "a7_active", "a4_passive"),
+            ("v2_a6_vs_a5", "a6_passive_kstdout", "a5_passive_ksys"),
+            ("v2_a5_vs_a2", "a5_passive_ksys", "a2_ksys_only"),
+            ("v2_a8_vs_a7", "a8_active_ksys", "a7_active"),
+            ("v2_opaque_vs_a7", "a7_opaque", "a7_active"),
+            ("v2_decoy_vs_a4", "a4_decoy", "a4_passive"),
         ]
         for name, a, b in pair_specs:
             if a in records and b in records:
@@ -611,12 +816,13 @@ def analyze_rq2(
         return {"n_paired": len(slice_ids), "per_arm": per_arm, "paired_contrasts": contrasts}
 
     overall = _summarize_slice(common_ids)
+    strata_vals = sorted({str(meta_by_id[i].get("stratum") or f"h{meta_by_id[i].get('difficulty_h', 0)}") for i in common_ids})
     by_stratum = {
-        st: _summarize_slice([i for i in common_ids if meta_by_id[i]["stratum"] == st])
-        for st in ("native_pb05", "metamorphic_probe")
+        st: _summarize_slice([i for i in common_ids if str(meta_by_id[i].get("stratum") or f"h{meta_by_id[i].get('difficulty_h', 0)}") == st])
+        for st in (strata_vals or ["native_pb05", "metamorphic_probe"])
     }
     by_city = {
-        c: _summarize_slice([i for i in common_ids if meta_by_id[i]["city"] == c])
+        c: _summarize_slice([i for i in common_ids if meta_by_id[i].get("city") == c])
         for c in ("vienna", "berlin", "helsinki", "melbourne")
     }
 
@@ -688,6 +894,7 @@ def run_rq2(
     out_dir: Path,
     *,
     arms: list[str],
+    family: str = "T1",
     model: str,
     workers: int,
     max_steps: int,
@@ -710,7 +917,12 @@ def run_rq2(
     if cases_filter:
         cset = set(cases_filter)
         inst_list = [m for m in inst_list if m["case"] in cset]
-    elif limit is not None:
+    elif family != "T1":
+        # Filter manifest automatically to matching rq2_family when running a multi-family pool
+        matched = [m for m in inst_list if str(m.get("rq2_family", "")) == family]
+        if matched:
+            inst_list = matched
+    if limit is not None and not cases_filter:
         inst_list = inst_list[:limit]
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -719,6 +931,7 @@ def run_rq2(
             {
                 "instances_dir": str(instances_dir),
                 "manifest_sha256": manifest.get("manifest_sha256"),
+                "family": family,
                 "n_instances": len(inst_list),
                 "arms": arms,
                 "model": model,
@@ -741,7 +954,7 @@ def run_rq2(
         encoding="utf-8",
     )
 
-    policies = {arm: make_rq2_policy(arm, system_suffix=system_suffix) for arm in arms}
+    policies = {arm: make_rq2_policy(arm, family=family, system_suffix=system_suffix) for arm in arms}
     jobs = build_randomized_schedule([m["case"] for m in inst_list], arms, schedule_seed=schedule_seed)
     total_jobs = len(jobs)
     done_count = 0
@@ -792,6 +1005,7 @@ def run_rq2(
         instances_dir,
         out_dir,
         arms,
+        family=family,
         primary_contrast=primary_contrast,
         ni_margin=ni_margin,
     )
@@ -818,10 +1032,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--instances-dir", default=str(REPO_ROOT / "benchmarks/rq2_t1_paired80"))
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "runs/rq2_t1_qwen4_paired80"))
+    ap.add_argument("--family", default="T1", choices=["T1", "R", "N", "S", "N4"])
     ap.add_argument("--arms", default=",".join(ARMS))
     ap.add_argument("--model", default="qwen4-35b-a3b")
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--max-steps", type=int, default=20)
+    ap.add_argument("--max-steps", type=int, default=40)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--cases", default=None, help="Comma-separated subset of instance IDs")
     ap.add_argument("--memory-max", default="4G")
@@ -844,6 +1059,7 @@ if __name__ == "__main__":
             Path(args.instances_dir),
             Path(args.out_dir),
             arms_list,
+            family=args.family,
             primary_contrast=args.primary_contrast,
             ni_margin=args.ni_margin,
         )
@@ -853,6 +1069,7 @@ if __name__ == "__main__":
             Path(args.instances_dir),
             Path(args.out_dir),
             arms=arms_list,
+            family=args.family,
             model=args.model,
             workers=args.workers,
             max_steps=args.max_steps,

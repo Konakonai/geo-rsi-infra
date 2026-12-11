@@ -31,7 +31,7 @@
 
 | `provenance` 取值 | 含义与适用实例 |
 | --- | --- |
-| `real` | 全量真实开放观测/统计数据（如 `e3_pop` 4 城真实 WorldPop 2020 Constrained 100 m、真实 Copernicus GLO-30 DEM、真实 OSM 路网与真实 GTFS）。 |
-| `real+metamorphic` | 真实底图上施加符合公开规范的受控变换（如 `e3_vec` 在 4 城真实 OSM 公园多边形上注入零面积自接触尖刺与重叠次级绿地宗地；T1 蜕变探针层）。 |
+| `real` | 全量真实开放观测/统计数据（如 `e3_pop` 4 城真实 WorldPop 2020 Constrained 100 m、真实 Copernicus GLO-30 DEM、`rq2_n` 4 城真实 OSM 路网与转向限制子图）。 |
+| `real+metamorphic` | 真实底图上施加符合公开规范的受控变换（如 `e3_vec` 在 4 城真实 OSM 公园多边形上注入零面积自接触尖刺与重叠次级绿地宗地；`rq2_r` 在 4 城真实 Sentinel-2 L2A PB05 景上施加 PB03/PB05/重处理重复景/Landsat C2 受控辐射与 SCL 掩膜变换；T1 蜕变探针层）。 |
 | `real_dem+synthetic_datum_buildings` | N6 `v21_floodconn` / `e3_flood`：真实 4 城 Copernicus GLO-30 30 m DEM 上配合**合成** PROJ-GTG 格式垂直基准偏移网格（`datum_to_egm2008.tif`，数值为合成平滑场，非官方 BEV/BKG/NLS/ICSM 格网）、沿真实低谷生成的河道中心线与合成情景水尺/建筑底面。 |
-| `synthetic` | 纯合成规范测试网格（如 `e3_nc` / `v2_05` CF-1.8 `noleap` 日历与 0..360 经度合成气候格网；历史归档 `v2_hard8/v2_02` 中的 S2 派生合成 Landsat 景与 `v2_08` 合成大地水准面平面）。 |
+| `synthetic` | 纯合成规范测试网格（如 `e3_nc` / `v2_05` CF-1.8 `noleap` 日历与 0..360 经度合成气候格网；`rq2_s` 按官方 GTFS Schedule 规范与真实 IANA 四城 DST 跳变日期构造的多源/跨日/夏令时时刻表；历史归档 `v2_hard8/v2_02` 中的 S2 派生合成 Landsat 景与 `v2_08` 合成大地水准面平面）。 |

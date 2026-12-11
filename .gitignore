@@ -14,6 +14,10 @@ benchmarks/e3_pool/*
 !benchmarks/e3_pool/manifest.json
 !benchmarks/e3_pool/splits_primary.json
 !benchmarks/e3_pool/splits_fallback.json
+benchmarks/rq2_rns_pilot/*
+!benchmarks/rq2_rns_pilot/manifest.json
+benchmarks/rq2_rns_pilot_retry/
+benchmarks/rq2_rns_confirmatory/
 .DS_Store
 *.log
 .env

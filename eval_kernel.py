@@ -492,12 +492,44 @@ def evaluate_attempt(
     termination = "max_steps"
     final_reply = ""
     log_path = attempt_dir / "log.jsonl"
+    snap_path = attempt_dir / "answer_snapshots.jsonl"
     if log_path.exists():
         log_path.unlink()
+    if snap_path.exists():
+        snap_path.unlink()
+    last_ans_sha: str | None = None
 
     def _log(rec: dict[str, Any]) -> None:
         with log_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+    def _maybe_snapshot_answer(step_num: int, tool_idx: int) -> None:
+        nonlocal last_ans_sha
+        ap = work_dir / "answer.json"
+        if not ap.exists() or not ap.is_file():
+            return
+        try:
+            raw_b = ap.read_bytes()
+        except OSError:
+            return
+        import hashlib as _hl
+        sha = _hl.sha256(raw_b).hexdigest()
+        if sha == last_ans_sha:
+            return
+        last_ans_sha = sha
+        with snap_path.open("a", encoding="utf-8") as f:
+            f.write(
+                json.dumps(
+                    {
+                        "step": step_num,
+                        "tool_idx": tool_idx,
+                        "sha256": sha,
+                        "content": raw_b[:200000].decode("utf-8", errors="replace"),
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
 
     oci_sb = None
     try:
@@ -647,6 +679,7 @@ def evaluate_attempt(
                                 "output": obs,
                             }
                         )
+                        _maybe_snapshot_answer(step, idx)
                         messages.append(
                             {
                                 "role": "tool",
