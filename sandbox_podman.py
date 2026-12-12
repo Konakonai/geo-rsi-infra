@@ -37,6 +37,7 @@ _REAPER_PY = (
     "    except OSError:\n"
     "        return True\n"
     "    return False\n"
+    "killed = set()\n"
     "for _ in range(3):\n"
     "    victims = [int(p) for p in os.listdir('/proc') if p.isdigit() and not keep(int(p))]\n"
     "    if not victims:\n"
@@ -44,9 +45,11 @@ _REAPER_PY = (
     "    for pid in victims:\n"
     "        try:\n"
     "            os.kill(pid, signal.SIGKILL)\n"
+    "            killed.add(pid)\n"
     "        except ProcessLookupError:\n"
     "            pass\n"
     "    time.sleep(0.02)\n"
+    "print(f'REAPED={len(killed)}')\n"
 )
 
 
@@ -118,21 +121,30 @@ class OCITaskSandbox:
             raise RuntimeError(f"Failed to start {self.runtime} container: {proc.stderr.strip()}")
         self._started = True
 
-    def reap_step_processes(self) -> None:
+    def reap_step_processes(self) -> int:
         """SIGKILL all processes in the container's PID namespace except PID 1 (`sleep infinity`)."""
         if not self._started:
-            return
-        subprocess.run(
+            return 0
+        proc = subprocess.run(
             [self.runtime, "exec", self.container_name, "python3", "-c", _REAPER_PY],
             capture_output=True,
             text=True,
             timeout=10,
         )
+        for line in (proc.stdout or "").splitlines():
+            if line.startswith("REAPED="):
+                try:
+                    return int(line.split("=", 1)[1].strip())
+                except ValueError:
+                    return 0
+        return 0
 
     def exec_bash(self, command: str, *, timeout_s: int = 180) -> tuple[int, str, float]:
         if not self._started:
             raise RuntimeError("OCITaskSandbox must be started before exec_bash().")
         t0 = time.time()
+        rc = 0
+        combined = ""
         try:
             proc = subprocess.run(
                 [self.runtime, "exec", "-w", "/work", self.container_name, "bash", "-c", command],
@@ -141,19 +153,26 @@ class OCITaskSandbox:
                 timeout=timeout_s,
             )
             elapsed = time.time() - t0
+            rc = proc.returncode
             combined = proc.stdout
             if proc.stderr:
                 combined += ("\n[STDERR]\n" if combined else "[STDERR]\n") + proc.stderr
-            if proc.returncode in (-9, 137):
+            if rc in (-9, 137):
                 combined += f"\n[KILLED: likely exceeded sandbox MemoryMax={self.memory_max}]"
-            return proc.returncode, combined.strip(), elapsed
         except subprocess.TimeoutExpired as e:
             elapsed = time.time() - t0
+            rc = 124
             out = (e.stdout or "") if isinstance(e.stdout, str) else ""
             err = (e.stderr or "") if isinstance(e.stderr, str) else ""
-            return 124, f"[TIMEOUT after {timeout_s}s]\n{out}\n{err}".strip(), elapsed
+            combined = f"[TIMEOUT after {timeout_s}s]\n{out}\n{err}"
         finally:
-            self.reap_step_processes()
+            n_reaped = self.reap_step_processes()
+        if n_reaped > 0:
+            combined += (
+                f"\n[SANDBOX NOTE] Reaped {n_reaped} lingering background process(es) on step exit; "
+                "background jobs do not persist across bash calls."
+            )
+        return rc, combined.strip(), elapsed
 
     def stop(self) -> None:
         if not self._started:

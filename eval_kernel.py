@@ -466,6 +466,7 @@ def evaluate_attempt(
     thinking_budget: int = 6144,
     max_tokens: int = 12288,
     cmd_timeout_s: int = 180,
+    max_attempt_seconds: float = 900.0,
     memory_max: str = "4G",
     temperature: float = 0.2,
     top_p: float | None = None,
@@ -562,6 +563,10 @@ def evaluate_attempt(
 
         with httpx.Client(timeout=httpx.Timeout(180.0, connect=30.0)) as client:
             for step in range(1, max_steps + 1):
+                if max_attempt_seconds > 0 and (time.time() - t_start) >= max_attempt_seconds:
+                    termination = "wall_timeout"
+                    _log({"step": step, "event": "wall_timeout", "elapsed_s": round(time.time() - t_start, 1)})
+                    break
                 try:
                     resp, lm_s = call_llm_httpx(
                         client,
@@ -724,6 +729,8 @@ def evaluate_attempt(
         if (work_dir / "answer.json").exists():
             shutil.copy2(work_dir / "answer.json", attempt_dir / "answer.json")
         for pyf in sorted(work_dir.rglob("*.py")):
+            if not pyf.is_file():
+                continue
             rel = pyf.relative_to(work_dir)
             if rel.parts[0] in ("data", "tools"):
                 continue
