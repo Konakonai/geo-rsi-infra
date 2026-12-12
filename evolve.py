@@ -44,6 +44,7 @@ from benchmarks.score import score_run_dir
 from eval_kernel import (
     API_BASE_URL,
     API_STYLE,
+    _resolve_api_style,
     call_llm_httpx,
     estimate_cost_rmb,
     evaluate_attempt,
@@ -665,6 +666,39 @@ Respond with a SINGLE valid JSON object (no markdown fences, no commentary outsi
 """
 
 
+def _extract_json_object(raw: str) -> dict[str, Any]:
+    """Robustly extract the Meta-Agent JSON object even with prose preambles, fences, or trailing tokens."""
+    s = raw.strip()
+    try:
+        obj = json.loads(s)
+        if isinstance(obj, dict):
+            return obj
+    except Exception:
+        pass
+    dec = json.JSONDecoder()
+    best_obj: dict[str, Any] | None = None
+    idx = 0
+    while True:
+        pos = s.find("{", idx)
+        if pos == -1:
+            break
+        try:
+            obj, end = dec.raw_decode(s, pos)
+            if isinstance(obj, dict):
+                if any(k in obj for k in ("prompt_rules", "tools_patch", "tools", "rationale")):
+                    return obj
+                if best_obj is None or len(obj) > len(best_obj):
+                    best_obj = obj
+                idx = end
+                continue
+        except Exception:
+            pass
+        idx = pos + 1
+    if best_obj is not None:
+        return best_obj
+    raise ValueError(f"No valid JSON object found in {len(s)}-char output")
+
+
 def propose_mutation(
     best: HarnessGenome,
     train_cases: list[str],
@@ -720,8 +754,10 @@ def propose_mutation(
     }
 
     meta_temp = max(float(temperature), 0.3)
+    resolved_style = _resolve_api_style(api_base_url, api_style)
     with httpx.Client(timeout=httpx.Timeout(300.0, connect=30.0)) as client:
-        use_thinking = True
+        # On vLLM, `thinking_budget` is ignored so unconstrained thinking overflows max_tokens -> len=0.
+        use_thinking = resolved_style != "vllm"
         for attempt in range(5):
             resp, lm_s = call_llm_httpx(
                 client,
@@ -761,11 +797,8 @@ def propose_mutation(
             )
 
             raw = (resp["choices"][0]["message"].get("content") or "").strip()
-            m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", raw, re.S)
-            if m:
-                raw = m.group(1)
             try:
-                obj = json.loads(raw)
+                obj = _extract_json_object(raw)
                 merged_tools = {} if mode == "prompt" else dict(best.tools)
                 if mode == "tools":
                     patch = obj.get("tools_patch")
@@ -1109,26 +1142,52 @@ def run_evolution(
                 meta_usage = json.loads(mu_path.read_text(encoding="utf-8"))
             print(f"  Resumed saved genome {gid}: tools={list(tools.keys())}", flush=True)
         else:
-            cand, meta_usage = propose_mutation(
-                best,
-                tr_cases,
-                best_train_dir,
-                best_train_sum,
-                history_notes,
-                gid,
-                model=model,
-                mode=mode,
-                leak_labels=leak_labels,
-                with_linter=with_linter,
-                legacy_mode=legacy_mode,
-                temperature=temperature,
-                top_p=top_p,
-                top_k=top_k,
-                system_suffix=system_suffix,
-                seed=(seed * 100 + r if seed is not None else None),
-                api_base_url=api_base_url,
-                api_style=api_style,
-            )
+            try:
+                cand, meta_usage = propose_mutation(
+                    best,
+                    tr_cases,
+                    best_train_dir,
+                    best_train_sum,
+                    history_notes,
+                    gid,
+                    model=model,
+                    mode=mode,
+                    leak_labels=leak_labels,
+                    with_linter=with_linter,
+                    legacy_mode=legacy_mode,
+                    temperature=temperature,
+                    top_p=top_p,
+                    top_k=top_k,
+                    system_suffix=system_suffix,
+                    seed=(seed * 100 + r if seed is not None else None),
+                    api_base_url=api_base_url,
+                    api_style=api_style,
+                )
+            except RuntimeError as e:
+                print(f"  >>> META-AGENT FAILED for {gid}: {e}", flush=True)
+                lineage.append(
+                    {
+                        "gen_id": gid,
+                        "parent_id": best.gen_id,
+                        "mode": mode,
+                        "accepted": False,
+                        "accept_kind": "meta_failed",
+                        "decision_reason": f"META_AGENT_FAILED: {e}",
+                        "gate_stats": {},
+                        "rationale": "",
+                        "tools": sorted(best.tools.keys()),
+                        "prompt_chars": len(best.prompt_rules),
+                        "prompt_hit_cap": False,
+                        "diff": "",
+                        "meta_agent_usage": None,
+                        "train_summary": None,
+                        "selection_summary": None,
+                        "heldout_summary": None,
+                    }
+                )
+                history_notes.append(f"{gid} (META_FAILED): {e}")
+                lineage_path.write_text(json.dumps(lineage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                continue
             cand.save(gdir)
             (gdir / "meta_usage.json").write_text(json.dumps(meta_usage, indent=2) + "\n", encoding="utf-8")
             print(
