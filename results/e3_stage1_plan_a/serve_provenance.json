@@ -1,0 +1,14 @@
+{
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition (96 GB)",
+  "colab_session": "g4_e3",
+  "repo": "Qwen/Qwen4-35B-A3B-FP8",
+  "served_model_name": "qwen4-35b-a3b",
+  "hf_revision": "96ea0a8503cae69ab63ba4710bce595e50d2998e",
+  "vllm_version": "0.35.0rc1.dev877+g47ef7350b",
+  "oci_image": "localhost/geo-rsi-sandbox:v1",
+  "memory_max": "4G",
+  "max_steps": 40,
+  "temperature": 0.2,
+  "thinking_budget": 6144,
+  "max_tokens": 12288
+}

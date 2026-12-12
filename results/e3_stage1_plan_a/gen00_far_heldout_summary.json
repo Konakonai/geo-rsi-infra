@@ -1,0 +1,157 @@
+{
+  "gen_id": "gen_00",
+  "cases": [
+    "v2_02_multisensor_ls_s2",
+    "v2_03_directed_drive_oneway",
+    "v2_07_gtfs_full_freq_exc",
+    "p05_t2t3_ber_ndvi_buf",
+    "p08_t4_walk15_vienna",
+    "p09_t4_walk10_vienna"
+  ],
+  "total_passed": 5,
+  "total_attempts": 24,
+  "pass_rate": 0.2083,
+  "avg_turns": 13.17,
+  "avg_seconds": 230.2,
+  "prompt_tokens": 2486897,
+  "cached_tokens": 0,
+  "completion_tokens": 212389,
+  "total_cost_rmb": 1.5046,
+  "avg_cost_rmb": 0.0627,
+  "wall_seconds": 0.0,
+  "per_case": {
+    "v2_02_multisensor_ls_s2": {
+      "attempts": 4,
+      "passed": 1,
+      "pass_rate": 0.25,
+      "labels": {
+        "pass": 1,
+        "no_valid_answer": 1,
+        "trap_ignore_s2_offset": 2
+      },
+      "states": {
+        "pass": 1,
+        "no_valid_answer": 1,
+        "trap": 2
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "v2_03_directed_drive_oneway": {
+      "attempts": 4,
+      "passed": 3,
+      "pass_rate": 0.75,
+      "labels": {
+        "pass": 3,
+        "unmatched": 1
+      },
+      "states": {
+        "pass": 3,
+        "unmatched": 1
+      },
+      "unmatched_fail_frac": 1.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "v2_07_gtfs_full_freq_exc": {
+      "attempts": 4,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "labels": {
+        "unmatched": 3,
+        "trap_ignore_frequencies": 1
+      },
+      "states": {
+        "unmatched": 3,
+        "trap": 1
+      },
+      "unmatched_fail_frac": 0.75,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "p05_t2t3_ber_ndvi_buf": {
+      "attempts": 4,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "labels": {
+        "trap_no_offset": 4
+      },
+      "states": {
+        "trap": 4
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "p08_t4_walk15_vienna": {
+      "attempts": 4,
+      "passed": 1,
+      "pass_rate": 0.25,
+      "labels": {
+        "near_miss": 1,
+        "unmatched": 1,
+        "pass": 1,
+        "trap_euclidean_buffer": 1
+      },
+      "states": {
+        "near_miss": 1,
+        "unmatched": 1,
+        "pass": 1,
+        "trap": 1
+      },
+      "unmatched_fail_frac": 0.333,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "p09_t4_walk10_vienna": {
+      "attempts": 4,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "labels": {
+        "trap_endpoints_only": 1,
+        "unmatched": 1,
+        "near_miss": 1,
+        "trap_euclidean_buffer": 1
+      },
+      "states": {
+        "trap": 2,
+        "unmatched": 1,
+        "near_miss": 1
+      },
+      "unmatched_fail_frac": 0.25,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    }
+  }
+}

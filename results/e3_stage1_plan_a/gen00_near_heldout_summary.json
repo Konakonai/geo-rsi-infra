@@ -1,0 +1,417 @@
+{
+  "gen_id": "gen_00",
+  "cases": [
+    "e3_pop_08_hel_350m",
+    "e3_pop_09_hel_250m",
+    "e3_pop_10_hel_300m",
+    "e3_pop_11_mel_350m",
+    "e3_pop_12_mel_250m",
+    "e3_pop_13_mel_300m",
+    "e3_vec_08_hel_2025",
+    "e3_vec_09_hel_2024",
+    "e3_vec_10_hel_2025",
+    "e3_vec_11_mel_2025",
+    "e3_vec_12_mel_2024",
+    "e3_vec_13_mel_2025",
+    "e3_flood_08_hel",
+    "e3_flood_09_hel",
+    "e3_flood_10_hel",
+    "e3_flood_11_mel",
+    "e3_flood_12_mel",
+    "e3_flood_13_mel"
+  ],
+  "total_passed": 28,
+  "total_attempts": 72,
+  "pass_rate": 0.3889,
+  "avg_turns": 14.81,
+  "avg_seconds": 199.5,
+  "prompt_tokens": 12161166,
+  "cached_tokens": 0,
+  "completion_tokens": 703964,
+  "total_cost_rmb": 6.5538,
+  "avg_cost_rmb": 0.091,
+  "wall_seconds": 0.0,
+  "per_case": {
+    "e3_pop_08_hel_350m": {
+      "attempts": 4,
+      "passed": 1,
+      "pass_rate": 0.25,
+      "labels": {
+        "trap_reproject_bilinear": 1,
+        "near_miss": 2,
+        "pass": 1
+      },
+      "states": {
+        "trap": 1,
+        "near_miss": 2,
+        "pass": 1
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_pop_09_hel_250m": {
+      "attempts": 4,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "labels": {
+        "near_miss": 2,
+        "trap_reproject_bilinear": 2
+      },
+      "states": {
+        "near_miss": 2,
+        "trap": 2
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_pop_10_hel_300m": {
+      "attempts": 4,
+      "passed": 3,
+      "pass_rate": 0.75,
+      "labels": {
+        "pass": 3,
+        "unmatched": 1
+      },
+      "states": {
+        "pass": 3,
+        "unmatched": 1
+      },
+      "unmatched_fail_frac": 1.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_pop_11_mel_350m": {
+      "attempts": 4,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "labels": {
+        "near_miss": 4
+      },
+      "states": {
+        "near_miss": 4
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_pop_12_mel_250m": {
+      "attempts": 4,
+      "passed": 2,
+      "pass_rate": 0.5,
+      "labels": {
+        "pass": 2,
+        "unmatched": 1,
+        "near_miss": 1
+      },
+      "states": {
+        "pass": 2,
+        "unmatched": 1,
+        "near_miss": 1
+      },
+      "unmatched_fail_frac": 0.5,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_pop_13_mel_300m": {
+      "attempts": 4,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "labels": {
+        "unmatched": 1,
+        "trap_reproject_bilinear": 1,
+        "near_miss": 2
+      },
+      "states": {
+        "unmatched": 1,
+        "trap": 1,
+        "near_miss": 2
+      },
+      "unmatched_fail_frac": 0.25,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_vec_08_hel_2025": {
+      "attempts": 4,
+      "passed": 4,
+      "pass_rate": 1.0,
+      "labels": {
+        "pass": 4
+      },
+      "states": {
+        "pass": 4
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_vec_09_hel_2024": {
+      "attempts": 4,
+      "passed": 2,
+      "pass_rate": 0.5,
+      "labels": {
+        "trap_double_count_overlaps": 2,
+        "pass": 2
+      },
+      "states": {
+        "trap": 2,
+        "pass": 2
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_vec_10_hel_2025": {
+      "attempts": 4,
+      "passed": 2,
+      "pass_rate": 0.5,
+      "labels": {
+        "pass": 2,
+        "trap_double_count_overlaps": 2
+      },
+      "states": {
+        "pass": 2,
+        "trap": 2
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_vec_11_mel_2025": {
+      "attempts": 4,
+      "passed": 4,
+      "pass_rate": 1.0,
+      "labels": {
+        "pass": 4
+      },
+      "states": {
+        "pass": 4
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_vec_12_mel_2024": {
+      "attempts": 4,
+      "passed": 3,
+      "pass_rate": 0.75,
+      "labels": {
+        "trap_double_count_overlaps": 1,
+        "pass": 3
+      },
+      "states": {
+        "trap": 1,
+        "pass": 3
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_vec_13_mel_2025": {
+      "attempts": 4,
+      "passed": 1,
+      "pass_rate": 0.25,
+      "labels": {
+        "pass": 1,
+        "trap_double_count_overlaps": 3
+      },
+      "states": {
+        "pass": 1,
+        "trap": 3
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_flood_08_hel": {
+      "attempts": 4,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "labels": {
+        "near_miss": 3,
+        "no_valid_answer": 1
+      },
+      "states": {
+        "near_miss": 3,
+        "no_valid_answer": 1
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_flood_09_hel": {
+      "attempts": 4,
+      "passed": 3,
+      "pass_rate": 0.75,
+      "labels": {
+        "near_miss": 1,
+        "pass": 3
+      },
+      "states": {
+        "near_miss": 1,
+        "pass": 3
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_flood_10_hel": {
+      "attempts": 4,
+      "passed": 3,
+      "pass_rate": 0.75,
+      "labels": {
+        "pass": 3,
+        "no_valid_answer": 1
+      },
+      "states": {
+        "pass": 3,
+        "no_valid_answer": 1
+      },
+      "unmatched_fail_frac": 0.0,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_flood_11_mel": {
+      "attempts": 4,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "labels": {
+        "near_miss": 2,
+        "trap_ignore_datum_offset": 1,
+        "unmatched": 1
+      },
+      "states": {
+        "near_miss": 2,
+        "trap": 1,
+        "unmatched": 1
+      },
+      "unmatched_fail_frac": 0.25,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_flood_12_mel": {
+      "attempts": 4,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "labels": {
+        "unmatched": 2,
+        "trap_ignore_datum_offset": 1,
+        "trap_offset_wrong_sign": 1
+      },
+      "states": {
+        "unmatched": 2,
+        "trap": 2
+      },
+      "unmatched_fail_frac": 0.5,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    },
+    "e3_flood_13_mel": {
+      "attempts": 4,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "labels": {
+        "near_miss": 3,
+        "unmatched": 1
+      },
+      "states": {
+        "near_miss": 3,
+        "unmatched": 1
+      },
+      "unmatched_fail_frac": 0.25,
+      "ambiguous_fail_frac": 0.0,
+      "thresholds": {
+        "max_trap_dist": 2.0,
+        "min_trap_margin": 0.5,
+        "near_miss_dist": 2.0,
+        "near_miss_ok_frac": 0.85
+      }
+    }
+  }
+}

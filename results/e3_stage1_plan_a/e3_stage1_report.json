@@ -1,0 +1,112 @@
+{
+  "stage": "interim",
+  "n_seeds": 2,
+  "verdict": "STOP_FUTILITY -> PLAN_A",
+  "eng_stop": false,
+  "futility_stop": true,
+  "proposal_success_rate": 1.0,
+  "tools_accepted_seeds": 1,
+  "mean_gain_tools": 0.0278,
+  "mean_gain_prompt": -0.1666,
+  "d_bar": 0.1944,
+  "throughput_rph": 224.2,
+  "rows": [
+    {
+      "seed": 9001,
+      "tools": {
+        "complete": true,
+        "exp_dir": "/home/lilya/Code/mine/geo-rsi-infra/evolution/e3_s9001_tools",
+        "final_gen": "gen_01",
+        "y0": 0.3889,
+        "y_final": 0.4444,
+        "gain": 0.0555,
+        "n_proposals": 5,
+        "n_meta_ok": 5,
+        "n_accepted": 1,
+        "n_accept_precision": 0,
+        "n_accept_efficiency": 1,
+        "accepted_hit_prompt_cap": 0,
+        "accepted_any_tool": true,
+        "final_tools": [
+          "geo_utils.py"
+        ],
+        "final_tool_types": {
+          "geo_utils.py": "passive_inspector"
+        },
+        "final_prompt_chars": 1555,
+        "total_rollouts": 360,
+        "total_wall_s": 3306.1
+      },
+      "prompt": {
+        "complete": true,
+        "exp_dir": "/home/lilya/Code/mine/geo-rsi-infra/evolution/e3_s9001_prompt",
+        "final_gen": "gen_04",
+        "y0": 0.3889,
+        "y_final": 0.1389,
+        "gain": -0.25,
+        "n_proposals": 5,
+        "n_meta_ok": 5,
+        "n_accepted": 2,
+        "n_accept_precision": 1,
+        "n_accept_efficiency": 1,
+        "accepted_hit_prompt_cap": 0,
+        "accepted_any_tool": false,
+        "final_tools": [],
+        "final_tool_types": {},
+        "final_prompt_chars": 1505,
+        "total_rollouts": 360,
+        "total_wall_s": 3781.1
+      },
+      "diff_tools_minus_prompt": 0.3055
+    },
+    {
+      "seed": 9002,
+      "tools": {
+        "complete": true,
+        "exp_dir": "/home/lilya/Code/mine/geo-rsi-infra/evolution/e3_s9002_tools",
+        "final_gen": "gen_00",
+        "y0": 0.3889,
+        "y_final": 0.3889,
+        "gain": 0.0,
+        "n_proposals": 5,
+        "n_meta_ok": 5,
+        "n_accepted": 0,
+        "n_accept_precision": 0,
+        "n_accept_efficiency": 0,
+        "accepted_hit_prompt_cap": 0,
+        "accepted_any_tool": false,
+        "final_tools": [],
+        "final_tool_types": {},
+        "final_prompt_chars": 0,
+        "total_rollouts": 324,
+        "total_wall_s": 5469.7
+      },
+      "prompt": {
+        "complete": true,
+        "exp_dir": "/home/lilya/Code/mine/geo-rsi-infra/evolution/e3_s9002_prompt",
+        "final_gen": "gen_02",
+        "y0": 0.3889,
+        "y_final": 0.3056,
+        "gain": -0.0833,
+        "n_proposals": 5,
+        "n_meta_ok": 5,
+        "n_accepted": 1,
+        "n_accept_precision": 0,
+        "n_accept_efficiency": 1,
+        "accepted_hit_prompt_cap": 0,
+        "accepted_any_tool": false,
+        "final_tools": [],
+        "final_tool_types": {},
+        "final_prompt_chars": 1286,
+        "total_rollouts": 360,
+        "total_wall_s": 4097.8
+      },
+      "diff_tools_minus_prompt": 0.0833
+    }
+  ],
+  "pool_mode": "primary_with_n6",
+  "global_gen00_near_pass_rate": 0.3889,
+  "global_gen00_far_pass_rate": 0.2083,
+  "new_rollouts_executed": 1170,
+  "active_wall_seconds": 18786.3
+}
