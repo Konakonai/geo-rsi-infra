@@ -27,8 +27,10 @@ import concurrent.futures
 import difflib
 import json
 import math
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -263,7 +265,26 @@ def _build_mini_spatial_fixture(data_dir: Path) -> None:
             v.units = "K"
             v[:] = 285.0
     except Exception as e:
-        print(f"[WARN] netCDF4 unavailable ({e}); skipping tiny_grid.nc in Gate 2 fixture", file=sys.stderr)
+        if os.environ.get("GEO_RSI_SANDBOX_MODE") == "podman":
+            img = os.environ.get("GEO_RSI_OCI_IMAGE", "geo-rsi-sandbox:v1")
+            nc_code = (
+                "import netCDF4 as nc\n"
+                "with nc.Dataset('/d/tiny_grid.nc', 'w') as ds:\n"
+                "  ds.Conventions='CF-1.8'\n"
+                "  ds.createDimension('time',2); ds.createDimension('lat',2); ds.createDimension('lon',2)\n"
+                "  vt=ds.createVariable('time','i4',('time',)); vt.units='days since 2025-01-01 00:00:00'; vt.calendar='noleap'; vt[:]=[0,31]\n"
+                "  ds.createVariable('lat','f8',('lat',))[:]=[48.0,48.5]\n"
+                "  ds.createVariable('lon','f8',('lon',))[:]=[16.0,359.5]\n"
+                "  v=ds.createVariable('tas','f4',('time','lat','lon')); v.units='K'; v[:]=285.0\n"
+            )
+            subprocess.run(
+                ["podman", "run", "--rm", "--network=none", "-v", f"{data_dir.resolve()}:/d", img, "python3", "-c", nc_code],
+                capture_output=True,
+                timeout=20,
+                check=False,
+            )
+        else:
+            print(f"[WARN] netCDF4 unavailable ({e}); skipping tiny_grid.nc in Gate 2 fixture", file=sys.stderr)
 
 
 def smoke_test_tools(tools: dict[str, str]) -> list[str]:

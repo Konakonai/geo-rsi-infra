@@ -278,8 +278,19 @@ def run_sandboxed_bash(
     timeout_s: int = 180,
     memory_max: str = "4G",
 ) -> tuple[int, str, float]:
-    """Execute bash inside an OS-level cgroup + bubblewrap sandbox (or isolated
-    process-group fallback inside containers without user namespaces)."""
+    """Execute bash inside the configured sandbox (OCI Podman, OS-level cgroup +
+    bubblewrap, or isolated process-group fallback)."""
+    if SANDBOX_MODE == "podman":
+        from sandbox_podman import OCITaskSandbox
+
+        with OCITaskSandbox(
+            image=OCI_IMAGE,
+            work_dir=work_dir,
+            input_data_dir=input_data_dir,
+            ro_tools_dir=ro_tools_dir,
+            memory_max=memory_max,
+        ) as sb:
+            return sb.exec_bash(command, timeout_s=timeout_s)
     if not _can_use_bwrap():
         return _run_subprocess_isolated(
             command,
