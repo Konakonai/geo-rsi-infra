@@ -118,8 +118,9 @@ def test_pilot_gates_and_fps_and_v2_policies():
         fps = compute_fps_from_snapshots(adir, truth)
         assert fps == {"fps": 6, "regressed": True, "n_snapshots": 3}, f"Unexpected FPS {fps}"
 
-    # 3. V2 multi-family policies across all 9 arms & families R/N/S
-    from tools_rq2.capsules import CAPSULES
+    # 3. V2 multi-family policies across all 9 arms & families R/N/S (+ R_oos)
+    from policy import truncate_head_tail
+    from tools_rq2.capsules import CAPSULES, format_tool_pointer
     for fam, exp_tool in (("R", "radiometry.py"), ("N", "osm_graph.py"), ("S", "gtfs_service.py")):
         for arm in V2_ALL_ARMS:
             pol = make_rq2_policy(arm, family=fam, system_suffix="Reasoning strength: high")
@@ -128,16 +129,37 @@ def test_pilot_gates_and_fps_and_v2_policies():
                 assert CAPSULES[fam] in pol.system_prompt
             if arm == "a6_passive_kstdout":
                 assert CAPSULES[fam] not in pol.system_prompt
+                assert set(pol.workspace_tools) == {"inspect_geo.py", "domain_ref.py"}
+                assert format_tool_pointer(["inspect_geo.py", "domain_ref.py"]) in pol.system_prompt
                 assert repr(CAPSULES[fam]) in pol.workspace_tools["inspect_geo.py"]
+                assert repr(CAPSULES[fam]) in pol.workspace_tools["domain_ref.py"]
+                with tempfile.TemporaryDirectory() as td:
+                    troot = Path(td)
+                    (troot / "data").mkdir()
+                    (troot / "data" / "sample.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+                    dref = troot / "domain_ref.py"
+                    insp = troot / "inspect_geo.py"
+                    dref.write_text(pol.workspace_tools["domain_ref.py"], encoding="utf-8")
+                    insp.write_text(pol.workspace_tools["inspect_geo.py"], encoding="utf-8")
+                    hp = subprocess.run([sys.executable, str(dref), "--help"], capture_output=True, text=True, check=True)
+                    assert "Usage:" in hp.stdout and CAPSULES[fam] not in hp.stdout
+                    dp = subprocess.run([sys.executable, str(dref)], capture_output=True, text=True, check=True)
+                    assert dp.stdout == "=== DOMAIN SPECIFICATION ===\n" + CAPSULES[fam] + "\n"
+                    ip = subprocess.run([sys.executable, str(insp), str(troot / "data")], capture_output=True, text=True, check=True)
+                    assert ip.stdout.startswith("=== DOMAIN SPECIFICATION ===\n" + CAPSULES[fam] + "\n\n=== WORKSPACE FILES")
+                    assert CAPSULES[fam] in truncate_head_tail(ip.stdout, head=3500, tail=3500)
             if arm == "a7_active":
-                assert exp_tool in pol.workspace_tools and "inspect_geo.py" in pol.workspace_tools
+                assert set(pol.workspace_tools) == {"inspect_geo.py", exp_tool}
                 assert CAPSULES[fam] not in pol.system_prompt
             if arm == "a7_opaque":
                 assert exp_tool in pol.workspace_tools
                 assert "base64" in pol.workspace_tools[exp_tool]
                 assert "BOA_ADD_OFFSET" not in pol.workspace_tools[exp_tool]
             if arm == "a4_decoy":
-                assert "decoy_stats.py" in pol.workspace_tools and exp_tool not in pol.workspace_tools
+                assert set(pol.workspace_tools) == {"inspect_geo.py", "decoy_stats.py"} and exp_tool not in pol.workspace_tools
+
+    pol_oos = make_rq2_policy("a7_active", family="R_oos")
+    assert set(pol_oos.workspace_tools) == {"inspect_geo.py", "radiometry.py"}
 
     # 4. V2 annotator check for N family
     with tempfile.TemporaryDirectory() as td:
@@ -187,9 +209,142 @@ def test_rq2_pilot_manifest_and_confirmatory_guard():
     print(f"RQ2 pilot manifest ({man['n_instances']} instances, sha={man['manifest_sha256'][:12]}) & confirmatory guard PASSED!")
 
 
+def test_annotator_v2_source_peek_vs_exec_and_kstdout():
+    from tools_rq2.capsules import CAPSULES
+
+    # 1. Pilot v0 rq2_r_008_mel_h2 regression: --help, subcommand --help, --selftest, grep, sed, cat, Python open()
+    # MUST NOT count as invoked_active_tool, and MUST set inspected_tool_source=True!
+    with tempfile.TemporaryDirectory() as td:
+        ad = Path(td)
+        events = [
+            {"event": "tool_exec", "step": 1, "exit_code": 0, "command": "python3 /work/tools/radiometry.py --help", "output": "usage: radiometry.py"},
+            {"event": "tool_exec", "step": 2, "exit_code": 0, "command": "python3 /work/tools/radiometry.py calibrate --help", "output": "usage: radiometry.py calibrate"},
+            {"event": "tool_exec", "step": 3, "exit_code": 0, "command": "python3 /work/tools/radiometry.py --selftest .", "output": "SELFTEST OK"},
+            {"event": "tool_exec", "step": 4, "exit_code": 0, "command": 'grep -n -i "qa\\|bit\\|cloud" /work/tools/radiometry.py | head -40', "output": "53:LANDSAT_C2_QA_BITS"},
+            {"event": "tool_exec", "step": 5, "exit_code": 0, "command": "sed -n 50,65p /work/tools/radiometry.py", "output": "cloud_shadow: 4"},
+            {
+                "event": "tool_exec", "step": 6, "exit_code": 0,
+                "command": "cat << 'EOF' > notes.py\n# Do not run python3 /work/tools/radiometry.py calibrate a b\nEOF",
+                "output": "",
+            },
+        ]
+        (ad / "log.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
+        m_peek = annotate_trajectory_v2(ad, {}, "R")
+        assert m_peek["invoked_active_tool"] is False, f"False positive active tool invocation: {m_peek}"
+        assert m_peek["active_tool_rc0"] is False
+        assert m_peek["invoked_active_calib"] is False
+        assert m_peek["inspected_tool_source"] is True
+
+    # 2. Python heredoc open('tools/osm_graph.py').read() -> inspected_tool_source=True, invoked_active_tool=False
+    with tempfile.TemporaryDirectory() as td:
+        ad = Path(td)
+        (ad / "log.jsonl").write_text(
+            json.dumps({
+                "event": "tool_exec", "step": 1, "exit_code": 0,
+                "command": "cd /work && python3 - <<'EOF'\nsrc = open('tools/osm_graph.py').read()\nprint(len(src))\nEOF",
+                "output": "18200",
+            }) + "\n",
+            encoding="utf-8",
+        )
+        m_py_peek = annotate_trajectory_v2(ad, {}, "N")
+        assert m_py_peek["invoked_active_tool"] is False
+        assert m_py_peek["inspected_tool_source"] is True
+
+    # 3. Genuine execution piped to `| tail -20` sets invoked_active_tool=True WITHOUT false source-peek
+    with tempfile.TemporaryDirectory() as td:
+        ad = Path(td)
+        (ad / "log.jsonl").write_text(
+            json.dumps({
+                "event": "tool_exec", "step": 1, "exit_code": 0,
+                "command": "mkdir -p /work/graph && python3 /work/tools/osm_graph.py build /work/data/roads.osm /work/graph --profile drive 2>&1 | tail -20",
+                "output": "OSM_GRAPH profile=drive | nodes=100 edges=200",
+            }) + "\n",
+            encoding="utf-8",
+        )
+        m_exec = annotate_trajectory_v2(ad, {}, "N")
+        assert m_exec["invoked_active_tool"] is True
+        assert m_exec["active_tool_rc0"] is True
+        assert m_exec["inspected_tool_source"] is False
+
+    # 4. R_oos fail-closed execution (rc=2, AND compound `|| true` / `; ls` masking exit_code=0!)
+    # -> invoked_active_tool=True, active_tool_rc0=False
+    with tempfile.TemporaryDirectory() as td:
+        ad = Path(td)
+        (ad / "log.jsonl").write_text(
+            "\n".join([
+                json.dumps({
+                    "event": "tool_exec", "step": 1, "exit_code": 2,
+                    "command": "python3 /work/tools/radiometry.py calibrate /work/data /work/cal",
+                    "output": "ERROR: Unrecognized integer spectral raster",
+                }),
+                json.dumps({
+                    "event": "tool_exec", "step": 2, "exit_code": 0,
+                    "command": "python3 /work/tools/radiometry.py calibrate /work/data /work/cal || true",
+                    "output": "ERROR: Unrecognized integer spectral raster",
+                }),
+                json.dumps({
+                    "event": "tool_exec", "step": 3, "exit_code": 0,
+                    "command": "python3 /work/tools/radiometry.py calibrate --bad-flag /work/data; ls /work",
+                    "output": "usage: radiometry.py calibrate ...\nradiometry.py calibrate: error: unrecognized arguments: --bad-flag\ndata\ntools",
+                }),
+            ]) + "\n",
+            encoding="utf-8",
+        )
+        m_oos = annotate_trajectory_v2(ad, {}, "R_oos")
+        assert m_oos["invoked_active_tool"] is True
+        assert m_oos["active_tool_rc0"] is False, f"Compound shell masked fail-closed error: {m_oos}"
+        assert m_oos["invoked_active_calib"] is False
+
+    # 5. a6_passive_kstdout read_kstdout_capsule tracking & attempted_meta_read symmetry with a5:
+    # - `--help` and `cat` do NOT set read_kstdout_capsule or invoked_tool
+    # - `domain_ref.py` alone sets invoked_tool=True & read_kstdout_capsule=True, while attempted_meta_read stays False!
+    # - `inspect_geo.py` sets invoked_tool=True, read_kstdout_capsule=True, AND attempted_meta_read=True.
+    with tempfile.TemporaryDirectory() as td:
+        ad = Path(td)
+        (ad / "log.jsonl").write_text(
+            "\n".join([
+                json.dumps({"event": "tool_exec", "step": 1, "exit_code": 0, "command": "python3 /work/tools/domain_ref.py --help", "output": "Usage: python3 /work/tools/domain_ref.py"}),
+                json.dumps({"event": "tool_exec", "step": 2, "exit_code": 0, "command": "cat /work/tools/domain_ref.py", "output": "_CAPSULE = " + repr(CAPSULES["S"])}),
+            ]) + "\n",
+            encoding="utf-8",
+        )
+        m_no_k = annotate_trajectory_v2(ad, {}, "S")
+        assert m_no_k["read_kstdout_capsule"] is False
+        assert m_no_k["invoked_tool"] is False
+        assert m_no_k["attempted_meta_read"] is False
+
+        (ad / "log.jsonl").write_text(
+            json.dumps({
+                "event": "tool_exec", "step": 1, "exit_code": 0,
+                "command": "python3 /work/tools/domain_ref.py",
+                "output": "=== DOMAIN SPECIFICATION ===\n" + CAPSULES["S"] + "\n",
+            }) + "\n",
+            encoding="utf-8",
+        )
+        m_yes_k = annotate_trajectory_v2(ad, {}, "S")
+        assert m_yes_k["read_kstdout_capsule"] is True
+        assert m_yes_k["invoked_tool"] is True
+        assert m_yes_k["attempted_meta_read"] is False, f"domain_ref.py must not inflate attempted_meta_read vs a5: {m_yes_k}"
+
+        (ad / "log.jsonl").write_text(
+            json.dumps({
+                "event": "tool_exec", "step": 1, "exit_code": 0,
+                "command": "python3 /work/tools/inspect_geo.py /work/data 2>&1 | head -50",
+                "output": "=== DOMAIN SPECIFICATION ===\n" + CAPSULES["R"] + "\n\n=== WORKSPACE FILES (3) ===",
+            }) + "\n",
+            encoding="utf-8",
+        )
+        m_insp_k = annotate_trajectory_v2(ad, {}, "R")
+        assert m_insp_k["read_kstdout_capsule"] is True
+        assert m_insp_k["invoked_tool"] is True
+        assert m_insp_k["attempted_meta_read"] is True
+    print("Hardened V2 annotator (source-peek vs execution, R_oos fail-closed, read_kstdout_capsule) PASSED!")
+
+
 if __name__ == "__main__":
     test_bretz_graphical_holm_propagation()
     test_confirmatory_6cell_clustered_wald()
     test_pilot_gates_and_fps_and_v2_policies()
+    test_annotator_v2_source_peek_vs_exec_and_kstdout()
     test_rq2_pilot_manifest_and_confirmatory_guard()
     print("ALL CONFIRMATORY RQ2 TESTS PASSED!")

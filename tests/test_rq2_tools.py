@@ -16,7 +16,13 @@ from rasterio.transform import from_origin
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from tools_rq2.capsules import CAPSULES, capsule_sha256, format_tool_pointer
+from tools_rq2.capsules import (
+    CAPSULES,
+    NEUTRAL_TOOL_POINTERS,
+    TOOL_IO_SIGNATURES,
+    capsule_sha256,
+    format_tool_pointer,
+)
 from tools_rq2.opaque_pack import pack_tool_file
 
 
@@ -30,15 +36,37 @@ def _run_py(script: Path, *args: str, check: bool = True) -> subprocess.Complete
 
 
 def test_capsules_and_pointers():
-    for fam in ("R", "N", "S", "N4"):
+    expected_shas = {
+        "R": "ab12669216fce478bca77c61c39e0ef336e4c97534d53e7c505ba8fe94006335",
+        "N": "b4d306c8137235aaa76f593054c5c9475524f35816cc54a6aa2245d27ed83496",
+        "S": "b0fdc9d94138b32869dc2a0c6b5fc256ae263fc8b10b051c3088053b0bbac1cb",
+        "N4": "d1c6278784f69a7635150bf90c74665f602433e5ba74306a47679377aab6ef83",
+    }
+    for fam, exp_sha in expected_shas.items():
         txt = CAPSULES[fam]
         wc = len(txt.split())
         assert 80 <= wc <= 220, f"Capsule {fam} unexpected word count: {wc}"
-        assert len(capsule_sha256(fam)) == 64
+        assert capsule_sha256(fam) == exp_sha, f"Capsule {fam} SHA drifted from rq2-spec-v0!"
     assert "busway" in CAPSULES["N"] and "customers" in CAPSULES["N"]
     assert "noon minus 12 hours" in CAPSULES["S"] and "exact_times = 1" in CAPSULES["S"]
+
+    # R pointer must name Sentinel-2 / Landsat scene directories & QA rasters with ZERO K_R spoilers
+    r_sig = NEUTRAL_TOOL_POINTERS["R"]
+    assert r_sig == TOOL_IO_SIGNATURES["radiometry.py"]
+    assert "Sentinel-2 / Landsat scene directories or QA rasters" in r_sig
     ptr = format_tool_pointer(["inspect_geo.py", "radiometry.py"])
-    assert "BOA_ADD_OFFSET" not in ptr and "REFLECTANCE_MULT" not in ptr
+    for spoiler in (
+        "BOA_ADD_OFFSET", "QUANTIFICATION", "REFLECTANCE_MULT", "REFLECTANCE_ADD",
+        "-1000", "10000", "2.75e-5", "04.00", "05.00", "Collection-1",
+        "MTD_MSIL2A", "MTL", "QA_PIXEL", "bit 0", "dilated", "cirrus",
+    ):
+        assert spoiler.lower() not in ptr.lower(), f"K_R spoiler {spoiler!r} leaked into tool pointer!"
+
+    # a6 domain_ref.py pointer must be 100% family-neutral with zero domain spoilers
+    a6_ptr = format_tool_pointer(["inspect_geo.py", "domain_ref.py"])
+    assert "/work/tools/domain_ref.py" in a6_ptr
+    for spoiler in ("Sentinel-2", "Landsat", "OSM", "GTFS", "ECMWF", "ERA5", "BOA_ADD_OFFSET", "oneway", "calendar_dates"):
+        assert spoiler.lower() not in a6_ptr.lower(), f"Domain spoiler {spoiler!r} leaked into a6 pointer!"
     print("Capsules & neutral pointers OK:", {f: capsule_sha256(f)[:10] for f in ("R", "N", "S", "N4")})
 
 

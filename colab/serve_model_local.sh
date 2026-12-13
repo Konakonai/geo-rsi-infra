@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# Parameterized Stateless Colab G4 (RTX PRO 6000 96 GB, sm_120) vLLM Server.
+# Supports MODEL_PROFILE=qwen4|muse30b|gemma4 (env var or $1), pinned to vllm==0.35.0.
+# Binds strictly to 127.0.0.1:8000 with Bearer auth for native `colab ssh --proxy-mode`:
+#   ssh -N -L 127.0.0.1:18000:127.0.0.1:8000 -o ProxyCommand="colab ssh --proxy-mode -s <sess>" root@colab
+# Outputs /content/logs/serve_ready.json and writes SERVE_READY to /content/logs/status_serve.
+set -euo pipefail
+
+MODEL_PROFILE="${1:-${MODEL_PROFILE:-qwen4}}"
+TARGET_VLLM_VER="${VLLM_VERSION:-0.35.0}"
+
+L=/content/logs
+mkdir -p "$L"
+exec > >(tee -a "$L/serve_local_${MODEL_PROFILE}.log") 2>&1
+trap 'echo "SERVE_FAILED ${MODEL_PROFILE} $(date -u +%T)" > "$L/status_serve"' ERR
+cd /content
+
+API_KEY="${VLLM_API_KEY:-$(python3 -c 'import secrets; print("sk-geo-" + secrets.token_hex(16))')}"
+
+echo "== Hardware check (profile=${MODEL_PROFILE}) $(date -u +%T)"
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+pip install -q uv
+
+CUR_VLLM_VER=""
+if [ -x /content/venv_vllm/bin/python ]; then
+  CUR_VLLM_VER=$(/content/venv_vllm/bin/python -c "import vllm; print(vllm.__version__)" 2>/dev/null || true)
+fi
+if [ "$CUR_VLLM_VER" != "$TARGET_VLLM_VER" ] || [ ! -x /content/venv_vllm/bin/vllm ]; then
+  echo "== Installing pinned vllm==${TARGET_VLLM_VER} (was: ${CUR_VLLM_VER:-none}) $(date -u +%T)"
+  if [ ! -x /content/venv_vllm/bin/python ]; then
+    uv venv -q /content/venv_vllm --python 3.12
+  fi
+  uv pip install -q --python /content/venv_vllm/bin/python "vllm==${TARGET_VLLM_VER}"
+fi
+
+VLLM_VER=$(/content/venv_vllm/bin/python -c "import vllm; print(vllm.__version__)")
+echo "== Active vLLM version: ${VLLM_VER}"
+
+PROFILE_ARGS=()
+case "$MODEL_PROFILE" in
+  qwen4)
+    REPO="${MODEL_REPO:-Qwen/Qwen4-35B-A3B-FP8}"
+    REVISION="${MODEL_REVISION:-96ea0a8503cae69ab63ba4710bce595e50d2998e}"
+    SERVED_NAME="${SERVED_MODEL_NAME:-qwen4-35b-a3b}"
+    PROFILE_ARGS=(
+      --trust-remote-code
+      --language-model-only
+      --kv-cache-dtype fp8
+      --disable-flashinfer-autotune
+      --max-model-len 131072
+      --tool-call-parser qwen4
+      --reasoning-parser qwen4
+      --max-num-seqs 32
+    )
+    ;;
+  muse30b)
+    REPO="${MODEL_REPO:-RedHatAI/Muse-Glimmer-30B-FP8-block}"
+    REVISION="${MODEL_REVISION:-982206fc1cded1d2347d400c26149f51e9ab098e}"
+    SERVED_NAME="${SERVED_MODEL_NAME:-muse-glimmer-30b-fp8}"
+    # Mandatory on Blackwell sm_120 (vLLM #51884 FP32 block-scale assert)
+    export VLLM_USE_DEEP_GEMM=0
+    export VLLM_MOE_USE_DEEP_GEMM=0
+    PROFILE_ARGS=(
+      --max-model-len 65536
+      --tool-call-parser muse_glimmer
+      --reasoning-parser muse_glimmer
+      --limit-mm-per-prompt '{"image": 0, "video": 0}'
+      --generation-config auto
+      --max-num-seqs 16
+    )
+    ;;
+  gemma4)
+    REPO="${MODEL_REPO:-RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic}"
+    REVISION="${MODEL_REVISION:-24225d6fc3613bb4367d1b48953d2c35722c9135}"
+    SERVED_NAME="${SERVED_MODEL_NAME:-gemma4-26b-a4b-fp8}"
+    CHAT_TEMPLATE_PATH="examples/tool_chat_template_gemma4.jinja"
+    if [ ! -s "$CHAT_TEMPLATE_PATH" ]; then
+      FOUND_TMPL=$(/content/venv_vllm/bin/python -c "
+import pathlib, vllm
+root = pathlib.Path(vllm.__file__).resolve().parent
+cands = list(root.rglob('tool_chat_template_gemma4.jinja'))
+print(cands[0] if cands else '')
+" 2>/dev/null || true)
+      if [ -n "$FOUND_TMPL" ] && [ -s "$FOUND_TMPL" ]; then
+        CHAT_TEMPLATE_PATH="$FOUND_TMPL"
+      else
+        CHAT_TEMPLATE_PATH="$L/tool_chat_template_gemma4.jinja"
+        echo "== Fetching tool_chat_template_gemma4.jinja (vLLM v${TARGET_VLLM_VER}) $(date -u +%T)"
+        curl -fsSL --max-time 30 \
+          "https://raw.githubusercontent.com/vllm-project/vllm/v${TARGET_VLLM_VER}/examples/tool_chat_template_gemma4.jinja" \
+          -o "$CHAT_TEMPLATE_PATH" \
+          || curl -fsSL --max-time 30 \
+          "https://raw.githubusercontent.com/vllm-project/vllm/main/examples/tool_chat_template_gemma4.jinja" \
+          -o "$CHAT_TEMPLATE_PATH"
+      fi
+    fi
+    if [ ! -s "$CHAT_TEMPLATE_PATH" ]; then
+      echo "== ERROR: missing Gemma 4 chat template at $CHAT_TEMPLATE_PATH"
+      exit 1
+    fi
+    PROFILE_ARGS=(
+      --max-model-len 65536
+      --tool-call-parser gemma4
+      --reasoning-parser gemma4
+      --chat-template "$CHAT_TEMPLATE_PATH"
+      --default-chat-template-kwargs '{"enable_thinking": true}'
+      --limit-mm-per-prompt '{"image": 0, "video": 0}'
+      --generation-config auto
+      --max-num-seqs 24
+    )
+    ;;
+  *)
+    echo "ERROR: unknown MODEL_PROFILE='${MODEL_PROFILE}' (expected: qwen4 | muse30b | gemma4)" >&2
+    exit 2
+    ;;
+esac
+
+echo "== Ensuring pinned weights ${REPO}@${REVISION} cached $(date -u +%T)"
+HF_REV=$(/content/venv_vllm/bin/python - "$REPO" "$REVISION" <<'PY' | tee -a "$L/weights.log" | grep '^WEIGHTS_REV=' | tail -n 1 | cut -d= -f2
+import sys
+from huggingface_hub import HfApi, snapshot_download
+
+repo, rev = sys.argv[1], sys.argv[2]
+snapshot_download(repo, revision=rev)
+try:
+    resolved = HfApi().model_info(repo, revision=rev).sha or rev
+except Exception:
+    resolved = rev
+print("WEIGHTS_REV=" + str(resolved))
+PY
+)
+
+pkill -f 'vllm serve' 2>/dev/null || true
+sleep 1
+
+echo "== Starting vllm serve ${REPO}@${HF_REV} (profile=${MODEL_PROFILE}, served=${SERVED_NAME}, bearer auth) $(date -u +%T)"
+export PATH="/content/venv_vllm/bin:$PATH"
+nohup setsid vllm serve "$REPO" \
+  --revision "$REVISION" \
+  --served-model-name "$SERVED_NAME" \
+  --host 127.0.0.1 --port 8000 \
+  --api-key "$API_KEY" \
+  --tensor-parallel-size 1 \
+  --gpu-memory-utilization 0.90 \
+  --enable-prefix-caching \
+  --enable-auto-tool-choice \
+  "${PROFILE_ARGS[@]}" \
+  < /dev/null > "$L/vllm.log" 2>&1 &
+echo $! > "$L/vllm.pid"
+
+READY=0
+for _ in $(seq 1 180); do
+  if curl -sf --max-time 10 -H "Authorization: Bearer $API_KEY" http://127.0.0.1:8000/v1/models > /dev/null; then
+    echo "== vLLM READY locally at $(date -u +%T)"
+    READY=1
+    break
+  fi
+  if ! kill -0 "$(cat "$L/vllm.pid")" 2>/dev/null; then
+    echo "== vLLM exited early!"
+    tail -50 "$L/vllm.log"
+    exit 1
+  fi
+  sleep 5
+done
+
+if [ "$READY" -ne 1 ]; then
+  echo "== ERROR: vLLM did not become ready within 900s"
+  tail -50 "$L/vllm.log"
+  exit 1
+fi
+
+curl -sf --max-time 10 -H "Authorization: Bearer $API_KEY" http://127.0.0.1:8000/v1/models | head -c 400
+echo ""
+
+python3 - "$MODEL_PROFILE" "$API_KEY" "$SERVED_NAME" "$REPO" "$HF_REV" "$VLLM_VER" <<'PY'
+import json, sys
+from pathlib import Path
+Path('/content/logs/serve_ready.json').write_text(json.dumps({
+    "profile": sys.argv[1],
+    "api_key": sys.argv[2],
+    "model": sys.argv[3],
+    "repo": sys.argv[4],
+    "hf_revision": sys.argv[5],
+    "vllm_version": sys.argv[6],
+    "remote_url": "http://127.0.0.1:8000/v1/chat/completions",
+}, indent=2) + "\n")
+PY
+echo "SERVE_READY ${MODEL_PROFILE} $(date -u +%T)" > "$L/status_serve"

@@ -85,11 +85,19 @@ CAPSULES: dict[str, str] = {
 
 TOOL_IO_SIGNATURES: dict[str, str] = {
     "inspect_geo.py": "prints directory file inventory, geospatial headers, and sidecar metadata",
-    "radiometry.py": "reads integer raster directories or QA rasters and writes float32 or bitmask GeoTIFFs into an output directory",
+    "domain_ref.py": "prints the verbatim domain data-format and processing convention specification to stdout",
+    "radiometry.py": "reads Sentinel-2 / Landsat scene directories or QA rasters and writes float32 or bitmask GeoTIFFs into an output directory",
     "osm_graph.py": "reads an OSM road file (.gpkg or .osm) and writes directed graph CSV tables into an output directory",
     "gtfs_service.py": "reads one or more GTFS feed directories and a YYYYMMDD date and writes expanded departure CSV rows to an output path",
     "deaccumulate.py": "reads an ECMWF precipitation NetCDF file and writes hourly increment NetCDF output with explicit [start, end) intervals",
     "decoy_stats.py": "reads files in a directory and writes a JSON inventory of file sizes, SHA-256 digests, and table row counts",
+}
+
+NEUTRAL_TOOL_POINTERS: dict[str, str] = {
+    "R": TOOL_IO_SIGNATURES["radiometry.py"],
+    "N": TOOL_IO_SIGNATURES["osm_graph.py"],
+    "S": TOOL_IO_SIGNATURES["gtfs_service.py"],
+    "N4": TOOL_IO_SIGNATURES["deaccumulate.py"],
 }
 
 

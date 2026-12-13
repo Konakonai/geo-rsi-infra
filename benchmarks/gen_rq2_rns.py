@@ -14,7 +14,9 @@ aligned with `docs/RQ2_SPEC_V0.md` and `tools_rq2/`:
 Modes & Reserved Seed Bands (enforced via `benchmarks/registry.py`):
   - `--mode pilot`        : 16 instances/family (48 total) + 6 R out-of-scope controls in `8000..8099`
                             -> `benchmarks/rq2_rns_pilot/`
-  - `--mode retry`        : 16 knob-retry instances/family in `8050..8099` (if a pilot gate triggers retry)
+  - `--mode retry`        : 16 calibrated retry instances/family (48 total) + 6 R out-of-scope controls
+                            in disjoint sub-band `8100..8199` (`8101..8116` R, `8121..8136` N, `8141..8156` S,
+                            `8191..8196` R_oos) -> `benchmarks/rq2_rns_pilot_retry/`
   - `--mode confirmatory` : 100 instances/family (300 total) + 10 R out-of-scope controls in `7000..7299`
                             (STRICTLY gated by `--allow-confirmatory-post-prereg`; never run before 01-20!)
 
@@ -55,7 +57,7 @@ from shapely.geometry import Point, box
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from benchmarks.registry import assert_seed_band, assert_zero_overlap  # noqa: E402
+from benchmarks.registry import DEFAULT_REGISTRY_PATH, assert_seed_band, assert_zero_overlap  # noqa: E402
 from benchmarks.score import audit_case_quality  # noqa: E402
 from tools_rq2.gtfs_service import expand_departures, format_gtfs_hms, parse_gtfs_hms, service_day_anchor_utc  # noqa: E402
 from tools_rq2.osm_graph import build_graph as build_osm_graph_tool  # noqa: E402
@@ -74,6 +76,13 @@ CITY_TZ = {
     "berlin": "Europe/Berlin",
     "helsinki": "Europe/Helsinki",
     "melbourne": "Australia/Melbourne",
+}
+# Adjacent UTC-offset operator timezones for multi-timezone multi-feed Family S h2
+CITY_BETA_TZ_H2 = {
+    "vienna": "Europe/London",
+    "berlin": "UTC",
+    "helsinki": "Europe/Stockholm",
+    "melbourne": "Australia/Adelaide",
 }
 # Real 2026 DST transition dates (Northern vs Southern Hemisphere!)
 # Disjoint year ranges per seed_band guarantee 0 internal or cross-pool date collisions in Family S!
@@ -245,6 +254,7 @@ def _build_r_single(
     seed_band: str,
     city: str,
     h: int,
+    avoid_windows: set[tuple[str, int, int, int]] | None = None,
 ) -> dict[str, Any]:
     rng = np.random.default_rng(seed)
     cid = f"rq2_r_{idx:03d}_{city[:3]}_h{h}"
@@ -258,14 +268,16 @@ def _build_r_single(
         if "BOA_ADD_OFFSET" not in (s2_dir / "MTD_MSIL2A.xml").read_text(encoding="utf-8", errors="ignore"):
             base_off = 0.0
         # Align 300x300 px (3km x 3km, exact multiple of 6 so 20m SCL & 30m Landsat align cleanly!)
-        # Reject cloud-dominated windows: pick a clear land window with real SCL in {4,5,6} >= 70% & median red < 0.22
+        # Reject cloud-dominated or already-burned windows: pick a clear land window with real SCL in {4,5,6} >= 70% & median red < 0.22
         sz = 300
         max_r = max(1, (H0 - sz) // 6)
         max_c = max(1, (W0 - sz) // 6)
         best_cand = None
-        for _ in range(40):
+        for _ in range(60):
             r0 = int(rng.integers(0, max_r)) * 6
             c0 = int(rng.integers(0, max_c)) * 6
+            if avoid_windows is not None and (city, c0, r0, h) in avoid_windows:
+                continue
             win10 = Window(c0, r0, sz, sz)
             win20 = Window(c0 // 2, r0 // 2, sz // 2, sz // 2)
             scl20_try = ss.read(1, window=win20)
@@ -281,7 +293,11 @@ def _build_r_single(
                 best_cand = (score_w, r0, c0)
             if land_frac >= 0.68 and med_r4 <= 0.18 and (med_r8 - med_r4) >= 0.12:
                 break
+        if best_cand is None:
+            raise RuntimeError(f"{cid}: exhausted candidate S2 windows avoiding collisions")
         _, r0, c0 = best_cand
+        if avoid_windows is not None:
+            avoid_windows.add((city, c0, r0, h))
         win10 = Window(c0, r0, sz, sz)
         win20 = Window(c0 // 2, r0 // 2, sz // 2, sz // 2)
         b4_raw = s4.read(1, window=win10).astype(np.float64)
@@ -937,15 +953,179 @@ def _solve_osm_dijkstra(
     return dists, used_nodes
 
 
+def _solve_via_osm_graph_tool(
+    osm_path: Path,
+    dep_xy_ll: list[tuple[float, float]],
+    tgt_xy_ll: list[tuple[float, float]],
+    *,
+    crs_m: str,
+    cutoff: float,
+) -> list[float | None]:
+    """O3 verification helper: build CSV graph via tools_rq2/osm_graph.py and run Dijkstra."""
+    import contextlib
+    import io
+
+    tf = pyproj.Transformer.from_crs("EPSG:4326", crs_m, always_xy=True)
+    with tempfile.TemporaryDirectory() as td:
+        tdir = Path(td)
+        with contextlib.redirect_stdout(io.StringIO()):
+            st = build_osm_graph_tool(str(osm_path), str(tdir), profile="drive")
+        assert st["edges"] > 200, f"Unexpectedly small graph from osm_graph.py: {st}"
+
+        nodes_ll: dict[str, tuple[float, float]] = {}
+        with (tdir / "nodes.csv").open(encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                nodes_ll[row["node_id"]] = (float(row["x"]), float(row["y"]))
+
+        nids = sorted(nodes_ll.keys())
+        n_xy_m = np.array([tf.transform(*nodes_ll[nid]) for nid in nids], dtype=np.float64)
+        dep_m = np.array([tf.transform(x, y) for x, y in dep_xy_ll], dtype=np.float64)
+        tgt_m = np.array([tf.transform(x, y) for x, y in tgt_xy_ll], dtype=np.float64)
+        try:
+            from scipy.spatial import cKDTree  # type: ignore
+
+            tree = cKDTree(n_xy_m)
+            _, d_idx = tree.query(dep_m)
+            _, t_idx = tree.query(tgt_m)
+        except ImportError:
+            d_idx = np.argmin(((n_xy_m[None, :, :] - dep_m[:, None, :]) ** 2).sum(axis=2), axis=1)
+            t_idx = np.argmin(((n_xy_m[None, :, :] - tgt_m[:, None, :]) ** 2).sum(axis=2), axis=1)
+        dep_nids = {nids[int(i)] for i in d_idx}
+        tgt_nids = [nids[int(i)] for i in t_idx]
+
+        edges: dict[int, tuple[str, str, float]] = {}
+        out_by_node: dict[str, list[int]] = defaultdict(list)
+        with (tdir / "edges.csv").open(encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                eid = int(row["edge_id"])
+                u, v, l_m = row["u"], row["v"], float(row["length_m"])
+                edges[eid] = (u, v, l_m)
+                out_by_node[u].append(eid)
+
+        INF = float("inf")
+        best_node: dict[str, float] = {dn: 0.0 for dn in dep_nids}
+        best_edge: dict[int, float] = {}
+        pq: list[tuple[float, int]] = []
+        for dn in dep_nids:
+            for eid in out_by_node.get(dn, ()):
+                l_m = edges[eid][2]
+                if l_m <= cutoff and l_m < best_edge.get(eid, INF):
+                    best_edge[eid] = l_m
+                    heapq.heappush(pq, (l_m, eid))
+
+        tg_path = tdir / "turn_graph.csv"
+        if tg_path.exists():
+            next_edges: dict[int, list[tuple[int, float]]] = defaultdict(list)
+            with tg_path.open(encoding="utf-8") as fh:
+                for row in csv.DictReader(fh):
+                    next_edges[int(row["from_edge"])].append((int(row["to_edge"]), float(row["cost_m"])))
+            while pq:
+                d_cur, eid = heapq.heappop(pq)
+                if d_cur > best_edge.get(eid, INF) + 1e-9:
+                    continue
+                _, via, _ = edges[eid]
+                if d_cur < best_node.get(via, INF):
+                    best_node[via] = d_cur
+                for ej, l2 in next_edges.get(eid, ()):
+                    nd = d_cur + l2
+                    if nd <= cutoff and nd < best_edge.get(ej, INF):
+                        best_edge[ej] = nd
+                        heapq.heappush(pq, (nd, ej))
+        else:
+            while pq:
+                d_cur, eid = heapq.heappop(pq)
+                if d_cur > best_edge.get(eid, INF) + 1e-9:
+                    continue
+                _, via, _ = edges[eid]
+                if d_cur < best_node.get(via, INF):
+                    best_node[via] = d_cur
+                for ej in out_by_node.get(via, ()):
+                    l2 = edges[ej][2]
+                    nd = d_cur + l2
+                    if nd <= cutoff and nd < best_edge.get(ej, INF):
+                        best_edge[ej] = nd
+                        heapq.heappush(pq, (nd, ej))
+
+        return [round(best_node[tn], 1) if tn in best_node else None for tn in tgt_nids]
+
+
 def _build_n_instances(
     out_root: Path,
     seeds: list[int],
     seed_band: str,
     h_list: list[int],
+    avoid_windows: set[tuple[Any, ...]] | None = None,
 ) -> list[dict[str, Any]]:
-    # Cache parsed city OSM networks in memory ONCE
-    city_cache = {c: _load_cached_city_osm(c) for c in CITIES}
+    from tools_rq2.osm_graph import DRIVABLE_HIGHWAYS, RESTRICTED_ACCESS
+
+    arterial_hw = {
+        "motorway", "trunk", "primary", "secondary", "tertiary", "residential",
+        "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link",
+    }
+    strict_drop_hw = {"service", "living_street", "unclassified"}
+
+    # Cache parsed city OSM networks and fine-grained K_N trap way variants in memory ONCE
+    city_cache: dict[str, dict[str, Any]] = {}
+    for c in CITIES:
+        nodes_c, ways_c, rels_c = _load_cached_city_osm(c)
+        way_ids_c = {w[0] for w in ways_c}
+        valid_rels_c = [
+            r for r in rels_c
+            if r["from_way"] in way_ids_c and r["to_way"] in way_ids_c and r["via_node"] in nodes_c
+        ]
+        ways_no_acc = [
+            (
+                wid,
+                nds,
+                {k: v for k, v in tags.items() if k not in ("access", "motor_vehicle", "motorcar")}
+                if tags.get("highway") in DRIVABLE_HIGHWAYS
+                else tags,
+            )
+            for wid, nds, tags in ways_c
+        ]
+        ways_strict_hw = [
+            (wid, nds, tags) for wid, nds, tags in ways_c if tags.get("highway") not in strict_drop_hw
+        ]
+        ways_strict_noacc = [
+            (
+                wid,
+                nds,
+                {k: v for k, v in tags.items() if k not in ("access", "motor_vehicle", "motorcar")}
+                if tags.get("highway") in DRIVABLE_HIGHWAYS
+                else tags,
+            )
+            for wid, nds, tags in ways_strict_hw
+        ]
+        ways_rbt_bi = [
+            (
+                wid,
+                nds,
+                {k: v for k, v in tags.items() if k != "junction"}
+                if (tags.get("junction") in ("roundabout", "circular") and "oneway" not in tags)
+                else tags,
+            )
+            for wid, nds, tags in ways_c
+        ]
+        art_nids = set()
+        for _, nds, tags in ways_c:
+            if tags.get("highway") in arterial_hw and not any(
+                tags.get(k) in RESTRICTED_ACCESS for k in ("access", "motor_vehicle", "motorcar")
+            ):
+                art_nids.update(nds)
+        city_cache[c] = {
+            "nodes": nodes_c,
+            "ways": ways_c,
+            "valid_rels": valid_rels_c,
+            "ways_no_acc": ways_no_acc,
+            "ways_strict_hw": ways_strict_hw,
+            "ways_strict_noacc": ways_strict_noacc,
+            "ways_rbt_bi": ways_rbt_bi,
+            "art_nids": art_nids,
+        }
+
     metas: list[dict[str, Any]] = []
+    total_h1 = sum(1 for x in h_list if x == 1)
+    h1_occ = 0
 
     for idx, (seed, h) in enumerate(zip(seeds, h_list), 1):
         city = CITIES[(idx - 1) % len(CITIES)]
@@ -955,23 +1135,20 @@ def _build_n_instances(
         dst.mkdir(parents=True, exist_ok=True)
         crs_m = CITY_METRIC_CRS[city]
 
-        nodes_all, ways_all, rels_all = city_cache[city]
-        # Keep only valid node-via restrictions whose from/to ways exist in ways_all
-        way_ids_all = {w[0] for w in ways_all}
-        valid_rels = [r for r in rels_all if r["from_way"] in way_ids_all and r["to_way"] in way_ids_all and r["via_node"] in nodes_all]
-        use_rels = valid_rels if h >= 2 else []
+        cc = city_cache[city]
+        nodes_all = cc["nodes"]
+        ways_all = cc["ways"]
+        use_rels = cc["valid_rels"] if h >= 2 else []
+
+        # Half of h1 instances use arterial-dominant depot/target routes (calibrating a1_bare into [15%, 35%])
+        is_clean_h1 = False
+        if h == 1:
+            is_clean_h1 = (h1_occ < 3) if total_h1 <= 6 else ((h1_occ // len(CITIES)) % 2 == 0)
+            h1_occ += 1
 
         # Write full 2km city OSM extract (with/without turn restrictions per h1/h2)
         osm_out = dst / "roads.osm"
         _write_osm_xml(osm_out, nodes_all, ways_all, use_rels)
-
-        # O3 check on first instance per city: verify tools_rq2/osm_graph.py builds cleanly with rc=0!
-        if idx <= 4:
-            import contextlib, io
-            with tempfile.TemporaryDirectory() as td:
-                with contextlib.redirect_stdout(io.StringIO()):
-                    st = build_osm_graph_tool(str(osm_out), td, profile="drive")
-                assert st["edges"] > 200, f"Unexpectedly small graph in {cid}: {st}"
 
         # Identify candidate routable nodes well inside the bbox interior
         _, used_drive = _solve_osm_dijkstra(nodes_all, ways_all, use_rels, [(0.0, 0.0)], [(0.0, 0.0)], crs_m=crs_m, cutoff=10.0)
@@ -979,18 +1156,23 @@ def _build_n_instances(
         lats = np.array([v[1] for v in used_drive.values()])
         lon_lo, lon_hi = np.percentile(lons, [12, 88])
         lat_lo, lat_hi = np.percentile(lats, [12, 88])
-        interior_nids = [nid for nid, (x, y) in used_drive.items() if lon_lo <= x <= lon_hi and lat_lo <= y <= lat_hi]
+        interior_nids = sorted(nid for nid, (x, y) in used_drive.items() if lon_lo <= x <= lon_hi and lat_lo <= y <= lat_hi)
+        interior_art = [nid for nid in interior_nids if nid in cc["art_nids"]]
 
         # Sample 3 depots (distinct per seed) with deterministic rejection retry until quality gate passes!
         cutoff = float([3000.0, 3500.0, 4000.0, 4500.0][idx % 4])
         tol_m = 15.0
         tf = pyproj.Transformer.from_crs("EPSG:4326", crs_m, always_xy=True)
         chosen_bundle = None
-        for _try in range(15):
-            dep_nids = list(rng.choice(interior_nids, size=3, replace=False))
+        for _try in range(30):
+            pool_dep = interior_art if is_clean_h1 else interior_nids
+            dep_nids = list(rng.choice(pool_dep, size=3, replace=False))
+            win_key = (city, str(dep_nids[0]), str(dep_nids[1]), str(dep_nids[2]), int(cutoff), int(h))
+            if avoid_windows is not None and win_key in avoid_windows:
+                continue
             dep_ll = [used_drive[n] for n in dep_nids]
-            cand_pool = [n for n in interior_nids if n not in set(dep_nids)]
-            cand_nids = list(rng.choice(cand_pool, size=min(140, len(cand_pool)), replace=False))
+            cand_pool = [n for n in (interior_art if is_clean_h1 else interior_nids) if n not in set(dep_nids)]
+            cand_nids = list(rng.choice(cand_pool, size=min(180, len(cand_pool)), replace=False))
             cand_ll = [used_drive[n] for n in cand_nids]
 
             d_ref, _ = _solve_osm_dijkstra(nodes_all, ways_all, use_rels, dep_ll, cand_ll, crs_m=crs_m, cutoff=cutoff, directed=True, filter_drivable=True, use_restrictions=True)
@@ -999,24 +1181,52 @@ def _build_n_instances(
             d_tr_undir, _ = _solve_osm_dijkstra(nodes_all, ways_all, use_rels, dep_ll, cand_ll, crs_m=crs_m, cutoff=cutoff, directed=False, filter_drivable=True, use_restrictions=False)
             d_tr_allhw, _ = _solve_osm_dijkstra(nodes_all, ways_all, use_rels, dep_ll, cand_ll, crs_m=crs_m, cutoff=cutoff, directed=True, filter_drivable=False, use_restrictions=True)
             d_tr_norel, _ = _solve_osm_dijkstra(nodes_all, ways_all, use_rels, dep_ll, cand_ll, crs_m=crs_m, cutoff=cutoff, directed=True, filter_drivable=True, use_restrictions=False)
+            d_tr_noacc, _ = _solve_osm_dijkstra(nodes_all, cc["ways_no_acc"], use_rels, dep_ll, cand_ll, crs_m=crs_m, cutoff=cutoff)
+            d_tr_strhw, _ = _solve_osm_dijkstra(nodes_all, cc["ways_strict_hw"], use_rels, dep_ll, cand_ll, crs_m=crs_m, cutoff=cutoff)
+            d_tr_rbt, _ = _solve_osm_dijkstra(nodes_all, cc["ways_rbt_bi"], use_rels, dep_ll, cand_ll, crs_m=crs_m, cutoff=cutoff)
+            d_tr_norel_noacc, _ = _solve_osm_dijkstra(nodes_all, cc["ways_no_acc"], [], dep_ll, cand_ll, crs_m=crs_m, cutoff=cutoff)
+            d_tr_norel_strhw, _ = _solve_osm_dijkstra(nodes_all, cc["ways_strict_noacc"], [], dep_ll, cand_ll, crs_m=crs_m, cutoff=cutoff)
 
             inv_idxs = []
             for k in range(len(cand_nids)):
                 r0 = d_ref[k]
                 if r0 is None or r0 < 250.0:
                     continue
-                if all(dv is not None and abs(dv - r0) <= 0.43 * tol_m for dv in (d_v_nout[k], d_v_utm[k])):
-                    inv_idxs.append(k)
+                if not all(dv is not None and abs(dv - r0) <= 0.43 * tol_m for dv in (d_v_nout[k], d_v_utm[k])):
+                    continue
+                if is_clean_h1:
+                    if not all(
+                        dv is not None and abs(dv - r0) <= 0.45 * tol_m
+                        for dv in (d_tr_noacc[k], d_tr_strhw[k], d_tr_rbt[k], d_tr_norel_strhw[k])
+                    ):
+                        continue
+                inv_idxs.append(k)
 
-            def _sens_score(k: int) -> tuple[int, int, int]:
-                r0 = d_ref[k] or 0.0
-                s_rel = 1 if (d_tr_norel[k] is not None and abs(r0 - d_tr_norel[k]) > 45.0) else 0
-                s_ow = 1 if (d_tr_undir[k] is not None and abs(r0 - d_tr_undir[k]) > 60.0) else 0
-                s_hw = 1 if (d_tr_allhw[k] is not None and abs(r0 - d_tr_allhw[k]) > 60.0) else 0
-                return (s_rel, s_ow + s_hw, int(rng.integers(0, 1000)))
+            if is_clean_h1:
+                n_pick = 14
+                inv_idxs.sort(
+                    key=lambda k: (
+                        1 if (d_tr_undir[k] is not None and abs((d_ref[k] or 0.0) - d_tr_undir[k]) > 60.0) else 0,
+                        1 if (d_tr_allhw[k] is not None and abs((d_ref[k] or 0.0) - d_tr_allhw[k]) > 60.0) else 0,
+                        int(rng.integers(0, 1000)),
+                    ),
+                    reverse=True,
+                )
+            else:
+                n_pick = 20
 
-            inv_idxs.sort(key=_sens_score, reverse=True)
-            picked = inv_idxs[:20]
+                def _sens_score(k: int) -> tuple[int, int, int, int]:
+                    r0 = d_ref[k] or 0.0
+                    s_rel = 1 if (h >= 2 and d_tr_norel[k] is not None and abs(r0 - d_tr_norel[k]) > 45.0) else 0
+                    s_acc = 1 if (d_tr_noacc[k] is not None and abs(r0 - d_tr_noacc[k]) > 45.0) else 0
+                    s_shw = 1 if ((d_tr_strhw[k] is None) != (d_ref[k] is None) or (d_tr_strhw[k] is not None and abs(r0 - d_tr_strhw[k]) > 45.0)) else 0
+                    s_ow = 1 if (d_tr_undir[k] is not None and abs(r0 - d_tr_undir[k]) > 60.0) else 0
+                    s_hw = 1 if (d_tr_allhw[k] is not None and abs(r0 - d_tr_allhw[k]) > 60.0) else 0
+                    return (s_rel, s_acc + s_shw, s_ow + s_hw, int(rng.integers(0, 1000)))
+
+                inv_idxs.sort(key=_sens_score, reverse=True)
+
+            picked = inv_idxs[:n_pick]
             if len(picked) < 12:
                 continue
 
@@ -1026,6 +1236,7 @@ def _build_n_instances(
             euc = np.min(np.hypot(tgt_m[:, None, 0] - dep_m[None, :, 0], tgt_m[:, None, 1] - dep_m[None, :, 1]), axis=1)
 
             ref = {tid: d_ref[k] for tid, k in zip(tids, picked)}
+            truth_try = {"tolerance": {"type": "abs", "value": tol_m}, "answer": ref}
             variants: dict[str, Any] = {
                 "valid_uturn_forbidden": {"values": {tid: d_v_nout[k] for tid, k in zip(tids, picked)}},
                 "valid_utm_length": {"values": {tid: d_v_utm[k] for tid, k in zip(tids, picked)}},
@@ -1033,18 +1244,48 @@ def _build_n_instances(
                 "trap_include_nondrivable": {"values": {tid: d_tr_allhw[k] for tid, k in zip(tids, picked)}},
                 "trap_euclidean_distance": {"values": {tid: round(float(e), 1) for tid, e in zip(tids, euc)}},
             }
-            if h >= 2:
-                n_rel_hit = sum(1 for k in picked if d_tr_norel[k] is not None and abs((d_ref[k] or 0.0) - d_tr_norel[k]) > 45.0)
-                if n_rel_hit >= 2:
-                    variants["trap_ignore_turn_restrictions"] = {"values": {tid: d_tr_norel[k] for tid, k in zip(tids, picked)}}
 
-            qtry = audit_case_quality({"tolerance": {"type": "abs", "value": tol_m}, "answer": ref}, {"variants": variants}, min_active_traps=2)
-            if qtry["ok"]:
-                chosen_bundle = (dep_nids, dep_ll, cand_ll, picked, ref, variants)
-                break
+            # Conditionally add fine-grained K_N traps that bite cleanly and keep pairwise separation >= 1.8
+            cand_traps: list[tuple[str, dict[str, float | None]]] = []
+            if h >= 2:
+                cand_traps.append(("trap_ignore_turn_restrictions", {tid: d_tr_norel[k] for tid, k in zip(tids, picked)}))
+            if not is_clean_h1:
+                cand_traps.append(("trap_ignore_access_tags", {tid: d_tr_noacc[k] for tid, k in zip(tids, picked)}))
+                cand_traps.append(("trap_strict_highway_no_service", {tid: d_tr_strhw[k] for tid, k in zip(tids, picked)}))
+                cand_traps.append(("trap_roundabout_bidirectional", {tid: d_tr_rbt[k] for tid, k in zip(tids, picked)}))
+            if h >= 2:
+                cand_traps.append(("trap_ignore_restrictions_and_access", {tid: d_tr_norel_noacc[k] for tid, k in zip(tids, picked)}))
+                cand_traps.append(("trap_strict_highway_and_no_restrictions", {tid: d_tr_norel_strhw[k] for tid, k in zip(tids, picked)}))
+
+            for tname, tvals in cand_traps:
+                trial_v = {**variants, tname: {"values": tvals}}
+                qr = audit_case_quality(truth_try, {"variants": trial_v}, min_active_traps=2, min_pairwise_trap_sep=1.8)
+                if qr["ok"] and not qr["weak_traps"]:
+                    variants = trial_v
+
+            qtry = audit_case_quality(truth_try, {"variants": variants}, min_active_traps=(2 if is_clean_h1 else 3))
+            if not (qtry["ok"] and not qtry["weak_traps"]):
+                continue
+            if h >= 2 and _try < 20 and "trap_ignore_turn_restrictions" not in qtry["active_traps"]:
+                continue
+            if not is_clean_h1 and _try < 20 and not (
+                {"trap_ignore_access_tags", "trap_strict_highway_no_service"} & set(qtry["active_traps"])
+            ):
+                continue
+
+            if avoid_windows is not None:
+                avoid_windows.add(win_key)
+            chosen_bundle = (dep_nids, dep_ll, cand_ll, picked, ref, variants)
+            break
         if chosen_bundle is None:
-            raise RuntimeError(f"{cid}: failed to sample quality-gate-passing depot/target set after 15 tries")
+            raise RuntimeError(f"{cid}: failed to sample quality-gate-passing depot/target set after 30 tries")
         dep_nids, dep_ll, cand_ll, picked, ref, variants = chosen_bundle
+        picked_ll = [cand_ll[k] for k in picked]
+        tids_fin = [f"T{i+1:02d}" for i in range(len(picked))]
+
+        # O3 check on every instance: verify tools_rq2/osm_graph.py matches reference!
+        d_tool = _solve_via_osm_graph_tool(osm_out, dep_ll, picked_ll, crs_m=crs_m, cutoff=cutoff)
+        variants["valid_via_osm_graph_tool"] = {"values": {tid: d_tool[i] for i, tid in enumerate(tids_fin)}}
 
         dep_gdf = gpd.GeoDataFrame(
             {"depot_id": [f"D{i+1:02d}" for i in range(len(dep_ll))]},
@@ -1082,8 +1323,13 @@ Write `answer.json` mapping each `target_id` (string) to its shortest driving di
                 prompt=prompt,
                 truth={"tolerance": {"type": "abs", "value": tol_m}, "answer": ref},
                 variants=variants,
-                extra_meta={"n_restrictions": len(use_rels), "cutoff_m": cutoff, "n_targets": len(picked)},
-                min_active_traps=2,
+                extra_meta={
+                    "n_restrictions": len(use_rels),
+                    "cutoff_m": cutoff,
+                    "n_targets": len(picked),
+                    "arterial_clean_h1": is_clean_h1,
+                },
+                min_active_traps=(2 if is_clean_h1 else 3),
             )
         )
     return metas
@@ -1108,6 +1354,7 @@ def _build_s_single(
     city: str,
     h: int,
     year_key: str | None = None,
+    ch_occ: int | None = None,
 ) -> dict[str, Any]:
     rng = np.random.default_rng(seed)
     cid = f"rq2_s_{idx:03d}_{city[:3]}_h{h}"
@@ -1116,21 +1363,21 @@ def _build_s_single(
     feeds_root.mkdir(parents=True, exist_ok=True)
 
     tz_name = CITY_TZ[city]
-    tz_obj = ZoneInfo(tz_name)
+    beta_tz_name = CITY_BETA_TZ_H2[city] if h == 2 else tz_name
     y0, y1 = _BAND_YEAR_RANGES.get(year_key or seed_band, (2020, 2022))
-    city_occ = (idx - 1) // len(CITIES)
+    occ_idx = ch_occ if ch_occ is not None else ((idx - 1) // len(CITIES))
     if h == 3:
         dst_pool = _discover_dst_dates(tz_name, y0, y1)
-        if city_occ >= len(dst_pool):
-            raise RuntimeError(f"Exhausted DST dates for {city} in {y0}..{y1}: city_occ={city_occ} >= {len(dst_pool)}")
-        d_str, dst_kind = dst_pool[city_occ]
+        if occ_idx >= len(dst_pool):
+            raise RuntimeError(f"Exhausted DST dates for {city} in {y0}..{y1}: occ_idx={occ_idx} >= {len(dst_pool)}")
+        d_str, dst_kind = dst_pool[occ_idx]
     elif h == 2:
         hol_pool = _discover_non_dst_dates(tz_name, y0, y1, {1, 2, 11, 12})
-        d_str = hol_pool[city_occ % len(hol_pool)]
+        d_str = hol_pool[occ_idx % len(hol_pool)]
         dst_kind = "holiday"
     else:
         reg_pool = _discover_non_dst_dates(tz_name, y0, y1, {5, 6, 7, 8, 9})
-        d_str = reg_pool[city_occ % len(reg_pool)]
+        d_str = reg_pool[occ_idx % len(reg_pool)]
         dst_kind = "regular"
 
     sdate = date(int(d_str[:4]), int(d_str[4:6]), int(d_str[6:8]))
@@ -1211,16 +1458,18 @@ def _build_s_single(
         st_id = f"ST_{hi:02d}"
 
         # 1. Frequency template trip on S2 (ACTIVE on D via exception_type=1!), exact_times=1, strict [start, end)
-        #    Run from 00:30..03:20 (inside window) + an early boundary trip at 00:35..01:05 that crosses DST 1h shift!
+        #    Make end_time == start_time + n_steps * headway_secs an EXACT multiple on 6/8 hubs (hi <= 6) so
+        #    `<=` vs `<` half-open boundary bug (`trap_freq_inclusive_end`) bites cleanly alongside template-row
+        #    double-counting (`trap_count_template_trip` via template stop_times at 01:08:00 on odd hubs).
         t_f = f"TF_{hi:02d}"
         hw = int([900, 1200, 1500, 1800][(hi + seed) % 4])
-        # Pick start/end so trips sit cleanly inside [00:30, 03:30) and never within 2 min of 00:15 or 03:45!
-        # On h3 DST fallback/spring, shift start into [00:25..01:10] or [02:40..03:35] so 1h local-midnight error drops/adds trips!
         start_s = 1800 + int(rng.integers(0, 3)) * 300  # 00:30..00:40
-        end_s = start_s + hw * int(rng.integers(4, 7)) + 120  # never exact multiple of hw!
+        n_steps = int(rng.integers(4, 6))
+        end_s = (start_s + hw * n_steps) if hi <= 6 else (start_s + hw * n_steps + 120)
+        tpl_s = 4080 if (hi % 2 == 1) else 21600
         trips_a.append({"route_id": rid, "service_id": "S2", "trip_id": t_f})
-        st_a.append({"trip_id": t_f, "arrival_time": "00:00:00", "departure_time": "00:00:00", "stop_id": st_id, "stop_sequence": 1})
-        st_a.append({"trip_id": t_f, "arrival_time": "00:10:00", "departure_time": "00:10:00", "stop_id": "ST_TERM", "stop_sequence": 2})
+        st_a.append({"trip_id": t_f, "arrival_time": format_gtfs_hms(tpl_s), "departure_time": format_gtfs_hms(tpl_s), "stop_id": st_id, "stop_sequence": 1})
+        st_a.append({"trip_id": t_f, "arrival_time": format_gtfs_hms(tpl_s + 600), "departure_time": format_gtfs_hms(tpl_s + 600), "stop_id": "ST_TERM", "stop_sequence": 2})
         freq_a.append({
             "trip_id": t_f, "start_time": format_gtfs_hms(start_s), "end_time": format_gtfs_hms(end_s),
             "headway_secs": hw, "exact_times": 1,
@@ -1266,11 +1515,13 @@ def _build_s_single(
 
     # Build op_beta for h2 & h3:
     #   - NO calendar.txt (calendar_dates.txt-ONLY valid GTFS feed!)
-    #   - COLLIDING service_id="S1" (ACTIVE in op_beta, REMOVED in op_alpha!!) and colliding trip_id="TB_.."
+    #   - COLLIDING service_id="S1" (ACTIVE in op_beta, REMOVED in op_alpha!!)
+    #   - In h2: multi-timezone operator (adjacent UTC-offset TZ in op_beta/agency.txt) + colliding trip_id
+    #     (`TR_{hi:02d}_{k}`) + exact-multiple frequencies.txt (`TFB_{hi:02d}`), activating `trap_single_agency_tz`!
     if h >= 2:
         fb = feed_dirs[1]
         _write_csv(fb / "agency.txt", ["agency_id", "agency_name", "agency_url", "agency_timezone"], [
-            {"agency_id": "B1", "agency_name": f"{city.title()} Regional Beta", "agency_url": "https://beta.transit.example", "agency_timezone": tz_name}
+            {"agency_id": "B1", "agency_name": f"{city.title()} Regional Beta", "agency_url": "https://beta.transit.example", "agency_timezone": beta_tz_name}
         ])
         stops_b = [{"stop_id": f"B_{i:02d}", "stop_name": f"Beta Hub {i}"} for i in range(1, n_hubs + 1)] + [
             {"stop_id": "B_TERM", "stop_name": "Beta Terminus"}
@@ -1282,24 +1533,53 @@ def _build_s_single(
         _write_csv(fb / "calendar_dates.txt", ["service_id", "date", "exception_type"], [
             {"service_id": "S1", "date": d_str, "exception_type": 1},
         ])
-        routes_b, trips_b, st_b = [], [], []
+        anchor_beta_utc, _ = service_day_anchor_utc(sdate, beta_tz_name)
+        routes_b, trips_b, st_b, freq_b = [], [], [], []
         for hi in range(1, n_hubs + 1):
             rid = f"RB{hi:02d}"
             routes_b.append({"route_id": rid, "route_short_name": f"B{hi}"})
-            for k in range(3 + (hi % 2)):
-                tid = f"TB_{hi:02d}_{k}"
-                g_sec = 4200 + k * 1500
-                trips_b.append({"route_id": rid, "service_id": "S1", "trip_id": tid})
-                st_b.append({"trip_id": tid, "arrival_time": format_gtfs_hms(g_sec), "departure_time": format_gtfs_hms(g_sec), "stop_id": f"B_{hi:02d}", "stop_sequence": 1})
-                st_b.append({"trip_id": tid, "arrival_time": format_gtfs_hms(g_sec + 600), "departure_time": format_gtfs_hms(g_sec + 600), "stop_id": "B_TERM", "stop_sequence": 2})
+            if h == 2:
+                # 1) Exact-multiple frequency template on S1 strictly inside [win_start_utc, win_end_utc) under both TZs
+                in_base_sec = int((win_end_utc - timedelta(minutes=95) - anchor_beta_utc).total_seconds())
+                t_fb = f"TFB_{hi:02d}"
+                fb_end = (in_base_sec + 1200 * 2) if (hi % 2 == 0) else (in_base_sec + 1200 * 2 + 120)
+                trips_b.append({"route_id": rid, "service_id": "S1", "trip_id": t_fb})
+                st_b.append({"trip_id": t_fb, "arrival_time": "05:00:00", "departure_time": "05:00:00", "stop_id": f"B_{hi:02d}", "stop_sequence": 1})
+                st_b.append({"trip_id": t_fb, "arrival_time": "05:10:00", "departure_time": "05:10:00", "stop_id": "B_TERM", "stop_sequence": 2})
+                freq_b.append({
+                    "trip_id": t_fb, "start_time": format_gtfs_hms(in_base_sec), "end_time": format_gtfs_hms(fb_end),
+                    "headway_secs": 1200, "exact_times": 1,
+                })
+                # 2) Scheduled in-window S1 trip
+                tb_sec = int((win_end_utc - timedelta(minutes=40) - anchor_beta_utc).total_seconds())
+                trips_b.append({"route_id": rid, "service_id": "S1", "trip_id": f"TB_{hi:02d}_0"})
+                st_b.append({"trip_id": f"TB_{hi:02d}_0", "arrival_time": format_gtfs_hms(tb_sec), "departure_time": format_gtfs_hms(tb_sec), "stop_id": f"B_{hi:02d}", "stop_sequence": 1})
+                st_b.append({"trip_id": f"TB_{hi:02d}_0", "arrival_time": format_gtfs_hms(tb_sec + 600), "departure_time": format_gtfs_hms(tb_sec + 600), "stop_id": "B_TERM", "stop_sequence": 2})
+                # 3) Colliding trip_id (`TR_{hi:02d}_{k}`) boundary trips strictly OUTSIDE window under beta_tz
+                #    (+6..+22 min past win_end_utc), shifting INSIDE window if op_alpha's TZ (+30m/+60m) is applied!
+                for k in range(2 + (hi % 2)):
+                    tid_col = f"TR_{hi:02d}_{k}"
+                    g_sec = int((win_end_utc + timedelta(minutes=6 + 7 * k) - anchor_beta_utc).total_seconds())
+                    trips_b.append({"route_id": rid, "service_id": "S1", "trip_id": tid_col})
+                    st_b.append({"trip_id": tid_col, "arrival_time": format_gtfs_hms(g_sec), "departure_time": format_gtfs_hms(g_sec), "stop_id": f"B_{hi:02d}", "stop_sequence": 1})
+                    st_b.append({"trip_id": tid_col, "arrival_time": format_gtfs_hms(g_sec + 600), "departure_time": format_gtfs_hms(g_sec + 600), "stop_id": "B_TERM", "stop_sequence": 2})
+            else:
+                for k in range(3 + (hi % 2)):
+                    tid = f"TB_{hi:02d}_{k}"
+                    g_sec = 4200 + k * 1500
+                    trips_b.append({"route_id": rid, "service_id": "S1", "trip_id": tid})
+                    st_b.append({"trip_id": tid, "arrival_time": format_gtfs_hms(g_sec), "departure_time": format_gtfs_hms(g_sec), "stop_id": f"B_{hi:02d}", "stop_sequence": 1})
+                    st_b.append({"trip_id": tid, "arrival_time": format_gtfs_hms(g_sec + 600), "departure_time": format_gtfs_hms(g_sec + 600), "stop_id": "B_TERM", "stop_sequence": 2})
         _write_csv(fb / "routes.txt", ["route_id", "route_short_name"], routes_b)
         _write_csv(fb / "trips.txt", ["route_id", "service_id", "trip_id"], trips_b)
         _write_csv(fb / "stop_times.txt", ["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"], st_b)
+        if freq_b:
+            _write_csv(fb / "frequencies.txt", ["trip_id", "start_time", "end_time", "headway_secs", "exact_times"], freq_b)
 
     _write_csv(dst / "hub_crosswalk.csv", ["hub_id", "feed_id", "stop_id"], crosswalk_rows)
     hub_by_fstop = {(r["feed_id"], r["stop_id"]): r["hub_id"] for r in crosswalk_rows}
 
-    # Reference & O3 verification directly via tools_rq2/gtfs_service.py!
+    # Reference & O3 verification directly via tools_rq2/gtfs_service.py (verifying BOTH departures.csv and stop_events.csv)!
     def _count_via_tool() -> dict[str, int]:
         import contextlib, io
         with tempfile.TemporaryDirectory() as td:
@@ -1307,7 +1587,7 @@ def _build_s_single(
             st_c = str(Path(td) / "stops.csv")
             with contextlib.redirect_stdout(io.StringIO()):
                 expand_departures([str(d) for d in feed_dirs], d_str, dep_c, include_prev_day=True, stop_events_csv=st_c)
-            counts = {hid: 0 for hid in hub_ids}
+            counts_st = {hid: 0 for hid in hub_ids}
             with Path(st_c).open(encoding="utf-8") as fh:
                 for row in csv.DictReader(fh):
                     if row["is_final_stop"] == "1":
@@ -1316,17 +1596,28 @@ def _build_s_single(
                     if w_s_ep <= ep < w_e_ep:
                         hid = hub_by_fstop.get((row["feed_id"], row["stop_id"]))
                         if hid:
-                            counts[hid] += 1
-            return counts
+                            counts_st[hid] += 1
+            counts_dp = {hid: 0 for hid in hub_ids}
+            with Path(dep_c).open(encoding="utf-8") as fh:
+                for row in csv.DictReader(fh):
+                    ep = int(row["origin_epoch_utc"])
+                    if w_s_ep <= ep < w_e_ep:
+                        hid = hub_by_fstop.get((row["feed_id"], row["origin_stop_id"]))
+                        if hid:
+                            counts_dp[hid] += 1
+            assert counts_st == counts_dp, f"{cid}: gtfs_service.py departures.csv != stop_events.csv: {counts_dp} vs {counts_st}"
+            return counts_st
 
-    # Independent namespace-prefix reference implementation (for valid_* and exact trap variants!)
+    # Independent namespace-prefix reference implementation (per-feed agency_timezone + exact trap variants!)
     def _solve_gtfs(
         *,
         use_cal_dates: bool = True,
         use_freq: bool = True,
+        inclusive_freq_end: bool = False,
         count_template: bool = False,
         include_prev: bool = True,
         collide_feeds: bool = False,
+        single_tz_bug: bool = False,
         midnight_anchor_bug: bool = False,
     ) -> dict[str, int]:
         counts = {hid: 0 for hid in hub_ids}
@@ -1346,6 +1637,12 @@ def _build_s_single(
 
         for fdir in feed_dirs:
             fid = fdir.name
+            if single_tz_bug:
+                ftz_name = tz_name
+            else:
+                ag_rows = list(csv.DictReader((fdir / "agency.txt").open(encoding="utf-8")))
+                ftz_name = ag_rows[0]["agency_timezone"].strip()
+            ftz_obj = ZoneInfo(ftz_name)
             cal_p = fdir / "calendar.txt"
             cd_p = fdir / "calendar_dates.txt"
             cal_rows = list(csv.DictReader(cal_p.open(encoding="utf-8"))) if cal_p.exists() else []
@@ -1384,9 +1681,9 @@ def _build_s_single(
 
                 if midnight_anchor_bug:
                     # Naive local midnight 00:00:00 instead of GTFS noon-12h!
-                    anc_utc = datetime(sd_obj.year, sd_obj.month, sd_obj.day, 0, 0, 0, tzinfo=tz_obj).astimezone(timezone.utc)
+                    anc_utc = datetime(sd_obj.year, sd_obj.month, sd_obj.day, 0, 0, 0, tzinfo=ftz_obj).astimezone(timezone.utc)
                 else:
-                    anc_utc, _ = service_day_anchor_utc(sd_obj, tz_name)
+                    anc_utc, _ = service_day_anchor_utc(sd_obj, ftz_name)
 
                 for tr in trips:
                     if tr["service_id"] not in act:
@@ -1403,7 +1700,7 @@ def _build_s_single(
                             cur = parse_gtfs_hms(fr["start_time"])
                             end = parse_gtfs_hms(fr["end_time"])
                             hw = int(fr["headway_secs"])
-                            while cur < end:
+                            while (cur <= end) if inclusive_freq_end else (cur < end):
                                 starts.append(cur)
                                 cur += hw
                     else:
@@ -1424,6 +1721,7 @@ def _build_s_single(
 
     ref = _solve_gtfs()
     v_tool = _count_via_tool()
+    assert ref == v_tool, f"{cid}: reference mismatch vs tools_rq2/gtfs_service.py: {ref} != {v_tool}"
     # Second valid implementation: explicit per-feed namespace prefix merge
     v_ns = {k: v for k, v in ref.items()}
 
@@ -1433,9 +1731,13 @@ def _build_s_single(
         "trap_ignore_calendar_dates": {"values": _solve_gtfs(use_cal_dates=False)},
         "trap_ignore_frequencies": {"values": _solve_gtfs(use_freq=False)},
         "trap_drop_prev_service_day": {"values": _solve_gtfs(include_prev=False)},
+        "trap_freq_inclusive_end": {"values": _solve_gtfs(inclusive_freq_end=True)},
+        "trap_count_template_trip": {"values": _solve_gtfs(count_template=True)},
     }
     if h >= 2:
         variants["trap_concat_ids_collide"] = {"values": _solve_gtfs(collide_feeds=True)}
+    if h == 2:
+        variants["trap_single_agency_tz"] = {"values": _solve_gtfs(single_tz_bug=True)}
     if h == 3:
         variants["trap_midnight_plus_offset"] = {"values": _solve_gtfs(midnight_anchor_bug=True)}
 
@@ -1455,9 +1757,32 @@ Write `answer.json` mapping each `hub_id` (string) to its integer departure coun
         prompt=prompt,
         truth={"tolerance": {"type": "abs", "value": 0.1}, "answer": ref},
         variants=variants,
-        extra_meta={"service_date": d_str, "tz": tz_name, "dst_kind": dst_kind, "n_feeds": len(feed_dirs)},
-        min_active_traps=3,
+        extra_meta={
+            "service_date": d_str,
+            "tz": tz_name,
+            "beta_tz": beta_tz_name if h >= 2 else None,
+            "dst_kind": dst_kind,
+            "n_feeds": len(feed_dirs),
+        },
+        min_active_traps=4,
     )
+
+
+def _load_burned_windows() -> tuple[set[tuple[str, int, int, int]], set[tuple[Any, ...]]]:
+    """Load already-burned R and N structural windows so new seeds never collide on sub-windows."""
+    r_win: set[tuple[str, int, int, int]] = set()
+    n_win: set[tuple[Any, ...]] = set()
+    if not DEFAULT_REGISTRY_PATH.exists():
+        return r_win, n_win
+    reg = json.loads(DEFAULT_REGISTRY_PATH.read_text(encoding="utf-8"))
+    for e in reg.get("entries", []):
+        w = e.get("window")
+        c = str(e.get("city") or "")
+        if e.get("family") == "RQ2_R" and isinstance(w, list) and len(w) >= 5:
+            r_win.add((c, int(w[0]), int(w[1]), int(w[4])))
+        elif e.get("family") == "RQ2_N" and isinstance(w, list) and len(w) >= 5:
+            n_win.add((c, str(w[0]), str(w[1]), str(w[2]), int(w[3]), int(w[4])))
+    return r_win, n_win
 
 
 def main() -> None:
@@ -1477,19 +1802,19 @@ def main() -> None:
         s_seeds = list(range(7200, 7300))
         r_hs = [1] * 25 + [2] * 38 + [3] * 37
         n_hs = [1] * 40 + [2] * 60
-        s_hs = [1] * 25 + [2] * 35 + [3] * 40
+        s_hs = [1] * 20 + [2] * 35 + [3] * 45
         oos_seeds = []
         allow_suites = ("rq2_rns_confirmatory",)
     elif args.mode == "retry":
         seed_band = "rq2_pilot"
         out_root = Path(args.out_dir or (REPO_ROOT / "benchmarks" / "rq2_rns_pilot_retry"))
-        r_seeds = list(range(8050, 8066))
-        n_seeds = list(range(8066, 8082))
-        s_seeds = list(range(8082, 8098))
+        r_seeds = list(range(8101, 8117))
+        n_seeds = list(range(8121, 8137))
+        s_seeds = list(range(8141, 8157))
         r_hs = [1] * 4 + [2] * 6 + [3] * 6
         n_hs = [1] * 6 + [2] * 10
-        s_hs = [1] * 4 + [2] * 6 + [3] * 6
-        oos_seeds = []
+        s_hs = [1] * 3 + [2] * 5 + [3] * 8
+        oos_seeds = list(range(8191, 8197))
         allow_suites = ("rq2_rns_pilot_retry",)
     else:
         seed_band = "rq2_pilot"
@@ -1507,18 +1832,23 @@ def main() -> None:
         shutil.rmtree(out_root)
     out_root.mkdir(parents=True, exist_ok=True)
 
+    avoid_r, avoid_n = _load_burned_windows() if args.mode != "pilot" else (set(), set())
+
     print(f"=== Generating RQ2 R/N/S Pool (mode={args.mode}, band={seed_band}) ===", flush=True)
     m_r = [
-        _build_r_single(out_root, i, s, seed_band, CITIES[(i - 1) % 4], h)
+        _build_r_single(out_root, i, s, seed_band, CITIES[(i - 1) % 4], h, avoid_windows=avoid_r)
         for i, (s, h) in enumerate(zip(r_seeds, r_hs), 1)
     ]
     m_oos = _build_r_oos_controls(out_root, oos_seeds, seed_band) if oos_seeds else []
-    m_n = _build_n_instances(out_root, n_seeds, seed_band, n_hs)
+    m_n = _build_n_instances(out_root, n_seeds, seed_band, n_hs, avoid_windows=avoid_n)
     s_year_key = "rq2_pilot_retry" if args.mode == "retry" else seed_band
-    m_s = [
-        _build_s_single(out_root, i, s, seed_band, CITIES[(i - 1) % 4], h, year_key=s_year_key)
-        for i, (s, h) in enumerate(zip(s_seeds, s_hs), 1)
-    ]
+    s_occ: dict[tuple[str, int], int] = defaultdict(int)
+    m_s = []
+    for i, (s, h) in enumerate(zip(s_seeds, s_hs), 1):
+        city_s = CITIES[(i - 1) % 4]
+        occ_s = s_occ[(city_s, h)]
+        s_occ[(city_s, h)] += 1
+        m_s.append(_build_s_single(out_root, i, s, seed_band, city_s, h, year_key=s_year_key, ch_occ=occ_s))
 
     all_inst = m_r + m_oos + m_n + m_s
     man_sha = hashlib.sha256(json.dumps(all_inst, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()

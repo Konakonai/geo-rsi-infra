@@ -288,25 +288,45 @@ V2_FAMILY_TOOL = {
 
 
 def _make_v2_inspector_with_capsule(capsule_text: str) -> str:
-    """Build a6 passive inspector that UNCONDITIONALLY prints verbatim K_f at the end of stdout."""
+    """Build a6 passive inspector that UNCONDITIONALLY prints verbatim K_f at the VERY TOP of stdout."""
     cap_repr = repr(capsule_text)
+    anchor = 'def inspect_dir(root: str = "data"):\n'
+    assert anchor in RQ2_INSPECT_GEO_PY, "Missing inspect_dir anchor in RQ2_INSPECT_GEO_PY"
     return RQ2_INSPECT_GEO_PY.replace(
-        'if __name__ == "__main__":',
-        f'    print("\\n=== DOMAIN SPECIFICATION ===\\n" + {cap_repr})\n\n\nif __name__ == "__main__":',
+        anchor,
+        anchor + f'    print("=== DOMAIN SPECIFICATION ===\\n" + {cap_repr} + "\\n")\n',
+        1,
+    )
+
+
+def _make_v2_domain_ref_tool(capsule_text: str) -> str:
+    """Build dedicated read-only /work/tools/domain_ref.py for symmetric a6_passive_kstdout."""
+    cap_repr = repr(capsule_text)
+    return (
+        '"""Read-only domain data-format and processing convention specification reference."""\n'
+        "import sys\n\n"
+        f"_CAPSULE = {cap_repr}\n\n"
+        'if __name__ == "__main__":\n'
+        '    if any(a in ("-h", "--help") for a in sys.argv[1:]):\n'
+        '        print("Usage: python3 /work/tools/domain_ref.py")\n'
+        '        print("Prints the verbatim domain data-format and processing convention specification to stdout (no arguments required).")\n'
+        "        sys.exit(0)\n"
+        '    print("=== DOMAIN SPECIFICATION ===\\n" + _CAPSULE)\n'
     )
 
 
 def make_rq2_v2_policy(arm: str, family: str, *, system_suffix: str = "") -> AgentPolicy:
-    """Construct frozen rq2-spec-v0 policy for families R / N / S / N4 across all 9 arms."""
+    """Construct frozen rq2-spec-v0 policy for families R / R_oos / N / S / N4 across all 9 arms."""
     from tools_rq2.capsules import CAPSULES, format_tool_pointer
     from tools_rq2.opaque_pack import pack_tool_file
 
-    if family not in V2_FAMILY_TOOL:
+    base_family = "R" if family == "R_oos" else family
+    if base_family not in V2_FAMILY_TOOL:
         raise ValueError(f"Unknown V2 RQ2 family {family!r}; expected one of {sorted(V2_FAMILY_TOOL)}")
     tools_dir = REPO_ROOT / "tools_rq2"
-    act_name = V2_FAMILY_TOOL[family]
+    act_name = V2_FAMILY_TOOL[base_family]
     act_path = tools_dir / act_name
-    capsule = CAPSULES[family]
+    capsule = CAPSULES[base_family]
     cap_block = f"\nDomain Specification:\n{capsule}\n"
     suffix = ("\n" + system_suffix.strip() + "\n") if system_suffix.strip() else ""
 
@@ -329,8 +349,11 @@ def make_rq2_v2_policy(arm: str, family: str, *, system_suffix: str = "") -> Age
     if arm == "a6_passive_kstdout":
         return AgentPolicy(
             name=arm,
-            system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py"]) + suffix,
-            workspace_tools={"inspect_geo.py": _make_v2_inspector_with_capsule(capsule)},
+            system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py", "domain_ref.py"]) + suffix,
+            workspace_tools={
+                "inspect_geo.py": _make_v2_inspector_with_capsule(capsule),
+                "domain_ref.py": _make_v2_domain_ref_tool(capsule),
+            },
         )
     if arm == "a7_active":
         return AgentPolicy(
@@ -512,23 +535,187 @@ def annotate_trajectory(attempt_dir: Path, meta: dict[str, Any]) -> dict[str, An
         "invoked_active_calib": invoked_active_calib,
         "invoked_active_tool": invoked_active_calib,
         "active_tool_rc0": invoked_active_calib,
+        "inspected_tool_source": False,
+        "read_kstdout_capsule": False,
         "key_fact_in_obs": key_fact_in_obs,
         "quant_in_obs": quant_in_obs,
         "used_fact_in_code": used_fact_in_code,
     }
 
 
+_V2_ACTIVE_SUBCMDS: dict[str, set[str]] = {
+    "R": {"calibrate", "qa-bits"},
+    "N": {"build"},
+    "S": {"departures"},
+}
+
+_SOURCE_READ_VERBS: set[str] = {
+    "cat", "sed", "grep", "egrep", "fgrep", "rg", "awk", "gawk",
+    "head", "tail", "less", "more", "nl", "strings", "bat", "view", "pygmentize",
+}
+
+_SHELL_PREFIX_RE = re.compile(
+    r"^(?:[\(\{]\s*|(?:do|then|else|elif|time|nice|nohup|env)\s+|"
+    r"[A-Za-z_][A-Za-z0-9_]*=(?:['\"][^'\"]*['\"]|\S*)\s+|"
+    r"timeout\s+(?:-\S+\s+)*\d+[smhd]?\s+)+"
+)
+
+
+def _strip_heredocs(cmd: str) -> str:
+    """Remove heredoc stdin payloads so embedded comments/Python lines are not parsed as shell verbs."""
+    lines = cmd.splitlines()
+    out: list[str] = []
+    end_marker: str | None = None
+    for line in lines:
+        if end_marker is not None:
+            if line.strip() == end_marker:
+                end_marker = None
+            continue
+        m = re.search(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?", line)
+        out.append(line)
+        if m:
+            end_marker = m.group(1)
+    return "\n".join(out)
+
+
+def _split_shell_clauses(cmd: str) -> list[str]:
+    """Quote-aware splitter breaking a bash command into individual pipeline/list clauses."""
+    s = _strip_heredocs(cmd)
+    clauses: list[str] = []
+    buf: list[str] = []
+    in_sq = False
+    in_dq = False
+    esc = False
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if esc:
+            buf.append(ch)
+            esc = False
+            i += 1
+            continue
+        if ch == "\\" and not in_sq:
+            buf.append(ch)
+            esc = True
+            i += 1
+            continue
+        if ch == "'" and not in_dq:
+            in_sq = not in_sq
+            buf.append(ch)
+            i += 1
+            continue
+        if ch == '"' and not in_sq:
+            in_dq = not in_dq
+            buf.append(ch)
+            i += 1
+            continue
+        if not in_sq and not in_dq:
+            if s[i : i + 2] in ("&&", "||", "|&"):
+                clauses.append("".join(buf))
+                buf = []
+                i += 2
+                continue
+            if ch in (";", "\n", "|", "&"):
+                clauses.append("".join(buf))
+                buf = []
+                i += 1
+                continue
+        buf.append(ch)
+        i += 1
+    if buf:
+        clauses.append("".join(buf))
+    return [c.strip() for c in clauses if c.strip()]
+
+
+def _clean_shell_clause(clause: str) -> str:
+    c = clause.strip()
+    while True:
+        nc = _SHELL_PREFIX_RE.sub("", c).strip()
+        if nc == c:
+            return c
+        c = nc
+
+
+def _is_python_tool_exec(
+    clause: str,
+    tool_name: str,
+    *,
+    required_subcmds: set[str] | None = None,
+    require_min_args: int = 0,
+) -> bool:
+    """Return True iff `clause` executes `tool_name` via Python (excluding -h/--help/--selftest & text readers)."""
+    if not tool_name:
+        return False
+    c = _clean_shell_clause(clause)
+    m = re.match(
+        rf"^(?:\S*/)?python(?:3(?:\.\d+)?)?\b"
+        rf"(?:\s+-[uBEsSO]+)*\s+"
+        rf"['\"]?(?:\S*/)?{re.escape(tool_name)}['\"]?(?=\s|$)(.*)$",
+        c,
+        re.I,
+    )
+    if not m:
+        return False
+    rest = m.group(1) or ""
+    rest_clean = re.sub(r"(?:\d*>&\d+|\d*>>?\s*\S+)", " ", rest).strip()
+    tokens = rest_clean.split()
+    if any(
+        t in ("-h", "--help", "--selftest") or t.startswith(("--help=", "--selftest="))
+        for t in tokens
+    ):
+        return False
+    if required_subcmds is not None:
+        return len(tokens) >= max(2, require_min_args) and tokens[0].lower() in required_subcmds
+    return len(tokens) >= require_min_args
+
+
+def _is_tool_source_inspection(text_or_cmd: str, tool_name: str, *, is_shell_cmd: bool = True) -> bool:
+    """Return True iff `text_or_cmd` reads `tool_name` source via shell utilities or Python file/inspect APIs."""
+    if not tool_name:
+        return False
+    if re.search(rf"(?:open|Path)\s*\([^)]*{re.escape(tool_name)}", text_or_cmd, re.I):
+        return True
+    mod_name = tool_name[:-3] if tool_name.endswith(".py") else tool_name
+    if re.search(rf"inspect\.getsource\s*\([^)]*{re.escape(mod_name)}", text_or_cmd, re.I):
+        return True
+    if not is_shell_cmd:
+        return False
+    for raw_c in _split_shell_clauses(text_or_cmd):
+        c = _clean_shell_clause(raw_c)
+        if tool_name.lower() not in c.lower():
+            continue
+        parts = c.split()
+        if not parts:
+            continue
+        verb = Path(parts[0]).name.lower()
+        if verb in _SOURCE_READ_VERBS:
+            return True
+        if verb == "xargs" and len(parts) > 1 and Path(parts[1]).name.lower() in _SOURCE_READ_VERBS:
+            return True
+    return False
+
+
 def annotate_trajectory_v2(attempt_dir: Path, meta: dict[str, Any], family: str) -> dict[str, Any]:
-    """Family-specific mechanism annotator for V2 RQ2 families R, N, S, N4."""
+    """Family-specific mechanism annotator for V2 RQ2 families R (incl. R_oos), N, S, N4."""
     if family == "T1":
         return annotate_trajectory(attempt_dir, meta)
+    from tools_rq2.capsules import CAPSULES
+
+    norm_fam = "R" if family == "R_oos" else family
     log_path = attempt_dir / "log.jsonl"
-    act_tool = V2_FAMILY_TOOL.get(family, "")
+    act_tool = V2_FAMILY_TOOL.get(norm_fam, "")
+    req_subcmds = _V2_ACTIVE_SUBCMDS.get(norm_fam)
+    req_min_args = 2 if norm_fam == "N4" else 0
+    cap_prefix = CAPSULES.get(norm_fam, "")[:80]
+
     attempted_meta_read = False
     used_self_truncation = False
     invoked_tool = False
     invoked_active_tool = False
     active_tool_rc0 = False
+    inspected_tool_source = False
+    read_kstdout_capsule = False
     key_fact_in_obs = False
     all_cmds: list[str] = []
 
@@ -546,33 +733,61 @@ def annotate_trajectory_v2(attempt_dir: Path, meta: dict[str, Any], family: str)
             all_cmds.append(cmd)
             low_cmd = cmd.lower()
             low_out = out.lower()
+            clauses = _split_shell_clauses(cmd)
 
-            if "inspect_geo.py" in low_cmd or "decoy_stats.py" in low_cmd or (act_tool and act_tool in low_cmd):
+            ran_inspect = any(_is_python_tool_exec(cl, "inspect_geo.py") for cl in clauses)
+            ran_domain_ref = any(_is_python_tool_exec(cl, "domain_ref.py") for cl in clauses)
+            ran_decoy = any(_is_python_tool_exec(cl, "decoy_stats.py") for cl in clauses)
+            ran_active = bool(
+                act_tool
+                and any(
+                    _is_python_tool_exec(
+                        cl,
+                        act_tool,
+                        required_subcmds=req_subcmds,
+                        require_min_args=req_min_args,
+                    )
+                    for cl in clauses
+                )
+            )
+
+            if ran_inspect or ran_domain_ref or ran_decoy or ran_active:
                 invoked_tool = True
+            if ran_inspect or ran_decoy or ran_active:
                 attempted_meta_read = True
-            if act_tool and act_tool in low_cmd and "--help" not in low_cmd:
+            if ran_active:
                 invoked_active_tool = True
-                if rc == 0:
+                tool_err_in_out = bool(
+                    re.search(r"(?:^|\n)error:\s", low_out)
+                    or re.search(rf"\b{re.escape(act_tool.lower())}(?:\s+[\w-]+)?:\s*error:", low_out)
+                    or "traceback (most recent call last):" in low_out
+                )
+                if rc == 0 and not tool_err_in_out:
                     active_tool_rc0 = True
+            if act_tool and _is_tool_source_inspection(cmd, act_tool, is_shell_cmd=True):
+                inspected_tool_source = True
+            if (ran_inspect or ran_domain_ref) and cap_prefix and cap_prefix in out:
+                read_kstdout_capsule = True
+
             if re.search(r"(\|\s*(head|tail)\b|\b(head|tail)\s+-[nc]?\s*\d+)", low_cmd):
                 used_self_truncation = True
 
-            if family == "R":
-                if ".xml" in low_cmd or "mtl" in low_cmd or "mtd_" in low_cmd:
+            if norm_fam == "R":
+                if any(k in low_cmd for k in (".xml", "mtl", "mtd_", "sensor_calib")):
                     attempted_meta_read = True
                 if any(k in low_out for k in ("boa_add_offset", "reflectance_mult", "calibrated ")):
                     key_fact_in_obs = True
-            elif family == "N":
+            elif norm_fam == "N":
                 if ".osm" in low_cmd or ".gpkg" in low_cmd or "restriction" in low_cmd:
                     attempted_meta_read = True
                 if any(k in low_out for k in ("oneway", "restriction", "roundabout", "osm_graph ")):
                     key_fact_in_obs = True
-            elif family == "S":
+            elif norm_fam == "S":
                 if "calendar" in low_cmd or "frequenc" in low_cmd or "agency" in low_cmd:
                     attempted_meta_read = True
                 if any(k in low_out for k in ("exception_type", "headway_secs", "agency_timezone", "gtfs_feed ")):
                     key_fact_in_obs = True
-            elif family == "N4":
+            elif norm_fam == "N4":
                 if ".nc" in low_cmd:
                     attempted_meta_read = True
                 if any(k in low_out for k in ("valid_time", "era5", "deaccumulated ")):
@@ -580,16 +795,19 @@ def annotate_trajectory_v2(attempt_dir: Path, meta: dict[str, Any], family: str)
 
     non_act_cmds = [c for c in all_cmds if not (act_tool and act_tool in c.lower())]
     py_blobs = [pyf.read_text(encoding="utf-8", errors="ignore") for pyf in sorted(attempt_dir.glob("*.py"))]
+    if act_tool and not inspected_tool_source:
+        if any(_is_tool_source_inspection(blob, act_tool, is_shell_cmd=False) for blob in py_blobs):
+            inspected_tool_source = True
     joined = "\n".join(non_act_cmds + py_blobs)
     low_joined = joined.lower()
 
-    if family == "R":
+    if norm_fam == "R":
         used_fact = bool(re.search(r"(boa_add_offset|reflectance_mult|qa_bits|calibrated|qa_cloud)", low_joined))
-    elif family == "N":
+    elif norm_fam == "N":
         used_fact = bool(re.search(r"(turn_graph|restriction|oneway|roundabout|busway)", low_joined))
-    elif family == "S":
+    elif norm_fam == "S":
         used_fact = bool(re.search(r"(departures\.csv|stop_events|calendar_dates|frequencies|zoneinfo|noon|12)", low_joined))
-    elif family == "N4":
+    elif norm_fam == "N4":
         used_fact = bool(re.search(r"(tp_hourly|interval_start|deaccum|diff\(|shift\()", low_joined))
     else:
         used_fact = False
@@ -601,6 +819,8 @@ def annotate_trajectory_v2(attempt_dir: Path, meta: dict[str, Any], family: str)
         "invoked_active_calib": invoked_active_tool and active_tool_rc0,
         "invoked_active_tool": invoked_active_tool,
         "active_tool_rc0": active_tool_rc0,
+        "inspected_tool_source": inspected_tool_source,
+        "read_kstdout_capsule": read_kstdout_capsule,
         "key_fact_in_obs": key_fact_in_obs,
         "used_fact_in_code": used_fact,
     }
@@ -773,6 +993,10 @@ def analyze_rq2(
                     "self_truncation_rate": round(sum(r["used_self_truncation"] for r in rs) / max(n, 1), 4),
                     "invoked_tool_rate": round(sum(r["invoked_tool"] for r in rs) / max(n, 1), 4),
                     "invoked_active_calib_rate": round(sum(r.get("invoked_active_calib", False) for r in rs) / max(n, 1), 4),
+                    "invoked_active_tool_rate": round(sum(r.get("invoked_active_tool", False) for r in rs) / max(n, 1), 4),
+                    "active_tool_rc0_rate": round(sum(r.get("active_tool_rc0", False) for r in rs) / max(n, 1), 4),
+                    "inspected_tool_source_rate": round(sum(r.get("inspected_tool_source", False) for r in rs) / max(n, 1), 4),
+                    "read_kstdout_capsule_rate": round(sum(r.get("read_kstdout_capsule", False) for r in rs) / max(n, 1), 4),
                     "key_fact_in_obs_rate": round(n_obs / max(n, 1), 4),
                     "used_fact_in_code_rate": round(sum(r["used_fact_in_code"] for r in rs) / max(n, 1), 4),
                     "pass_given_obs": round(pass_given_obs / n_obs, 4) if n_obs else None,
@@ -1032,7 +1256,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--instances-dir", default=str(REPO_ROOT / "benchmarks/rq2_t1_paired80"))
     ap.add_argument("--out-dir", default=str(REPO_ROOT / "runs/rq2_t1_qwen4_paired80"))
-    ap.add_argument("--family", default="T1", choices=["T1", "R", "N", "S", "N4"])
+    ap.add_argument("--family", default="T1", choices=["T1", "R", "R_oos", "N", "S", "N4"])
     ap.add_argument("--arms", default=",".join(ARMS))
     ap.add_argument("--model", default="qwen4-35b-a3b")
     ap.add_argument("--workers", type=int, default=4)

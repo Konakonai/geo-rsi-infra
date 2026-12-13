@@ -32,7 +32,7 @@ DEFAULT_REGISTRY_PATH = BENCH_ROOT / "BURNED_REGISTRY.json"
 SEED_BANDS: dict[str, tuple[int, int]] = {
     "main_pool": (1000, 1999),          # Ecological benchmark pool (1000-1099 calibration pilot)
     "rq2_confirmatory": (7000, 7299),   # Post-prereg confirmatory RQ2 (R:7000-7099, N:7100-7199, S:7200-7299)
-    "rq2_pilot": (8000, 8099),          # Pre-prereg RQ2 pilot/gates
+    "rq2_pilot": (8000, 8199),          # Pre-prereg RQ2 pilot/gates (8000-8099 v0, 8100-8199 retry)
     "e3": (9000, 9099),                 # E3 Plan A vs B fork pilot
 }
 
