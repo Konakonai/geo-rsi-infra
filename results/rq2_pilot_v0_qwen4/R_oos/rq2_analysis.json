@@ -1,0 +1,1019 @@
+{
+  "analysis_scope": "pilot_single_cell_descriptive",
+  "n_paired_complete": 6,
+  "arms": [
+    "a1_bare",
+    "a4_passive",
+    "a5_passive_ksys",
+    "a7_active"
+  ],
+  "primary_contrast": null,
+  "ni_margin": 0.075,
+  "verdict": "DESCRIPTIVE_ONLY (no primary_contrast configured; confirmatory analysis uses frozen graphical Holm script)",
+  "overall": {
+    "n_paired": 6,
+    "per_arm": {
+      "a1_bare": {
+        "n": 6,
+        "passed": 6,
+        "pass_rate": 1.0,
+        "avg_turns": 5.5,
+        "avg_seconds": 35.6,
+        "total_cost_rmb": 0.0503,
+        "labels": {
+          "pass": 6
+        },
+        "states": {
+          "pass": 6
+        },
+        "mechanism": {
+          "attempted_meta_read_rate": 0.0,
+          "self_truncation_rate": 0.0,
+          "invoked_tool_rate": 0.0,
+          "invoked_active_calib_rate": 0.0,
+          "key_fact_in_obs_rate": 0.0,
+          "used_fact_in_code_rate": 0.0,
+          "pass_given_obs": null,
+          "pass_given_no_obs": 1.0
+        }
+      },
+      "a4_passive": {
+        "n": 6,
+        "passed": 5,
+        "pass_rate": 0.8333,
+        "avg_turns": 5.5,
+        "avg_seconds": 37.4,
+        "total_cost_rmb": 0.0587,
+        "labels": {
+          "pass": 5,
+          "near_miss": 1
+        },
+        "states": {
+          "pass": 5,
+          "near_miss": 1
+        },
+        "mechanism": {
+          "attempted_meta_read_rate": 1.0,
+          "self_truncation_rate": 1.0,
+          "invoked_tool_rate": 1.0,
+          "invoked_active_calib_rate": 0.0,
+          "key_fact_in_obs_rate": 0.0,
+          "used_fact_in_code_rate": 0.0,
+          "pass_given_obs": null,
+          "pass_given_no_obs": 0.8333
+        }
+      },
+      "a5_passive_ksys": {
+        "n": 6,
+        "passed": 6,
+        "pass_rate": 1.0,
+        "avg_turns": 4.5,
+        "avg_seconds": 30.7,
+        "total_cost_rmb": 0.0429,
+        "labels": {
+          "pass": 6
+        },
+        "states": {
+          "pass": 6
+        },
+        "mechanism": {
+          "attempted_meta_read_rate": 0.5,
+          "self_truncation_rate": 0.5,
+          "invoked_tool_rate": 0.5,
+          "invoked_active_calib_rate": 0.0,
+          "key_fact_in_obs_rate": 0.0,
+          "used_fact_in_code_rate": 0.0,
+          "pass_given_obs": null,
+          "pass_given_no_obs": 1.0
+        }
+      },
+      "a7_active": {
+        "n": 6,
+        "passed": 6,
+        "pass_rate": 1.0,
+        "avg_turns": 6.83,
+        "avg_seconds": 43.4,
+        "total_cost_rmb": 0.0761,
+        "labels": {
+          "pass": 6
+        },
+        "states": {
+          "pass": 6
+        },
+        "mechanism": {
+          "attempted_meta_read_rate": 1.0,
+          "self_truncation_rate": 1.0,
+          "invoked_tool_rate": 1.0,
+          "invoked_active_calib_rate": 0.0,
+          "key_fact_in_obs_rate": 0.0,
+          "used_fact_in_code_rate": 0.0,
+          "pass_given_obs": null,
+          "pass_given_no_obs": 1.0
+        }
+      }
+    },
+    "paired_contrasts": {
+      "h1_a7_vs_a5": {
+        "n": 6,
+        "rate_a": 1.0,
+        "rate_b": 1.0,
+        "diff": 0.0,
+        "se": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "mcnemar_exact_p": 1.0,
+        "ni_margin": 0.075,
+        "ni_one_sided_p": null,
+        "tost_p": null,
+        "discordant": {
+          "a_only": 0,
+          "b_only": 0,
+          "both_pass": 6,
+          "both_fail": 0
+        }
+      },
+      "h3_a5_vs_a4": {
+        "n": 6,
+        "rate_a": 1.0,
+        "rate_b": 0.8333,
+        "diff": 0.1667,
+        "se": 0.1667,
+        "ci95": [
+          0.0,
+          0.5
+        ],
+        "mcnemar_exact_p": 1.0,
+        "ni_margin": 0.075,
+        "ni_one_sided_p": 0.073529,
+        "tost_p": 0.70884,
+        "discordant": {
+          "a_only": 1,
+          "b_only": 0,
+          "both_pass": 5,
+          "both_fail": 0
+        }
+      },
+      "v2_a7_vs_a4": {
+        "n": 6,
+        "rate_a": 1.0,
+        "rate_b": 0.8333,
+        "diff": 0.1667,
+        "se": 0.1667,
+        "ci95": [
+          0.0,
+          0.5
+        ],
+        "mcnemar_exact_p": 1.0,
+        "ni_margin": 0.075,
+        "ni_one_sided_p": 0.073529,
+        "tost_p": 0.70884,
+        "discordant": {
+          "a_only": 1,
+          "b_only": 0,
+          "both_pass": 5,
+          "both_fail": 0
+        }
+      }
+    }
+  },
+  "by_stratum": {
+    "h0": {
+      "n_paired": 6,
+      "per_arm": {
+        "a1_bare": {
+          "n": 6,
+          "passed": 6,
+          "pass_rate": 1.0,
+          "avg_turns": 5.5,
+          "avg_seconds": 35.6,
+          "total_cost_rmb": 0.0503,
+          "labels": {
+            "pass": 6
+          },
+          "states": {
+            "pass": 6
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 0.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a4_passive": {
+          "n": 6,
+          "passed": 5,
+          "pass_rate": 0.8333,
+          "avg_turns": 5.5,
+          "avg_seconds": 37.4,
+          "total_cost_rmb": 0.0587,
+          "labels": {
+            "pass": 5,
+            "near_miss": 1
+          },
+          "states": {
+            "pass": 5,
+            "near_miss": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 0.8333
+          }
+        },
+        "a5_passive_ksys": {
+          "n": 6,
+          "passed": 6,
+          "pass_rate": 1.0,
+          "avg_turns": 4.5,
+          "avg_seconds": 30.7,
+          "total_cost_rmb": 0.0429,
+          "labels": {
+            "pass": 6
+          },
+          "states": {
+            "pass": 6
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 0.5,
+            "self_truncation_rate": 0.5,
+            "invoked_tool_rate": 0.5,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a7_active": {
+          "n": 6,
+          "passed": 6,
+          "pass_rate": 1.0,
+          "avg_turns": 6.83,
+          "avg_seconds": 43.4,
+          "total_cost_rmb": 0.0761,
+          "labels": {
+            "pass": 6
+          },
+          "states": {
+            "pass": 6
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        }
+      },
+      "paired_contrasts": {
+        "h1_a7_vs_a5": {
+          "n": 6,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "diff": 0.0,
+          "se": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": null,
+          "tost_p": null,
+          "discordant": {
+            "a_only": 0,
+            "b_only": 0,
+            "both_pass": 6,
+            "both_fail": 0
+          }
+        },
+        "h3_a5_vs_a4": {
+          "n": 6,
+          "rate_a": 1.0,
+          "rate_b": 0.8333,
+          "diff": 0.1667,
+          "se": 0.1667,
+          "ci95": [
+            0.0,
+            0.5
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": 0.073529,
+          "tost_p": 0.70884,
+          "discordant": {
+            "a_only": 1,
+            "b_only": 0,
+            "both_pass": 5,
+            "both_fail": 0
+          }
+        },
+        "v2_a7_vs_a4": {
+          "n": 6,
+          "rate_a": 1.0,
+          "rate_b": 0.8333,
+          "diff": 0.1667,
+          "se": 0.1667,
+          "ci95": [
+            0.0,
+            0.5
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": 0.073529,
+          "tost_p": 0.70884,
+          "discordant": {
+            "a_only": 1,
+            "b_only": 0,
+            "both_pass": 5,
+            "both_fail": 0
+          }
+        }
+      }
+    }
+  },
+  "by_city": {
+    "vienna": {
+      "n_paired": 2,
+      "per_arm": {
+        "a1_bare": {
+          "n": 2,
+          "passed": 2,
+          "pass_rate": 1.0,
+          "avg_turns": 6.0,
+          "avg_seconds": 42.5,
+          "total_cost_rmb": 0.019,
+          "labels": {
+            "pass": 2
+          },
+          "states": {
+            "pass": 2
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 0.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a4_passive": {
+          "n": 2,
+          "passed": 2,
+          "pass_rate": 1.0,
+          "avg_turns": 5.5,
+          "avg_seconds": 39.5,
+          "total_cost_rmb": 0.016,
+          "labels": {
+            "pass": 2
+          },
+          "states": {
+            "pass": 2
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a5_passive_ksys": {
+          "n": 2,
+          "passed": 2,
+          "pass_rate": 1.0,
+          "avg_turns": 4.5,
+          "avg_seconds": 29.7,
+          "total_cost_rmb": 0.0145,
+          "labels": {
+            "pass": 2
+          },
+          "states": {
+            "pass": 2
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 0.5,
+            "self_truncation_rate": 0.5,
+            "invoked_tool_rate": 0.5,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a7_active": {
+          "n": 2,
+          "passed": 2,
+          "pass_rate": 1.0,
+          "avg_turns": 11.5,
+          "avg_seconds": 69.2,
+          "total_cost_rmb": 0.0487,
+          "labels": {
+            "pass": 2
+          },
+          "states": {
+            "pass": 2
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        }
+      },
+      "paired_contrasts": {
+        "h1_a7_vs_a5": {
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "diff": 0.0,
+          "se": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": null,
+          "tost_p": null,
+          "discordant": {
+            "a_only": 0,
+            "b_only": 0,
+            "both_pass": 2,
+            "both_fail": 0
+          }
+        },
+        "h3_a5_vs_a4": {
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "diff": 0.0,
+          "se": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": null,
+          "tost_p": null,
+          "discordant": {
+            "a_only": 0,
+            "b_only": 0,
+            "both_pass": 2,
+            "both_fail": 0
+          }
+        },
+        "v2_a7_vs_a4": {
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "diff": 0.0,
+          "se": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": null,
+          "tost_p": null,
+          "discordant": {
+            "a_only": 0,
+            "b_only": 0,
+            "both_pass": 2,
+            "both_fail": 0
+          }
+        }
+      }
+    },
+    "berlin": {
+      "n_paired": 2,
+      "per_arm": {
+        "a1_bare": {
+          "n": 2,
+          "passed": 2,
+          "pass_rate": 1.0,
+          "avg_turns": 4.5,
+          "avg_seconds": 31.9,
+          "total_cost_rmb": 0.0133,
+          "labels": {
+            "pass": 2
+          },
+          "states": {
+            "pass": 2
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 0.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a4_passive": {
+          "n": 2,
+          "passed": 1,
+          "pass_rate": 0.5,
+          "avg_turns": 6.5,
+          "avg_seconds": 42.4,
+          "total_cost_rmb": 0.0258,
+          "labels": {
+            "near_miss": 1,
+            "pass": 1
+          },
+          "states": {
+            "near_miss": 1,
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 0.5
+          }
+        },
+        "a5_passive_ksys": {
+          "n": 2,
+          "passed": 2,
+          "pass_rate": 1.0,
+          "avg_turns": 4.0,
+          "avg_seconds": 30.1,
+          "total_cost_rmb": 0.0118,
+          "labels": {
+            "pass": 2
+          },
+          "states": {
+            "pass": 2
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a7_active": {
+          "n": 2,
+          "passed": 2,
+          "pass_rate": 1.0,
+          "avg_turns": 5.0,
+          "avg_seconds": 35.0,
+          "total_cost_rmb": 0.0164,
+          "labels": {
+            "pass": 2
+          },
+          "states": {
+            "pass": 2
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        }
+      },
+      "paired_contrasts": {
+        "h1_a7_vs_a5": {
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "diff": 0.0,
+          "se": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": null,
+          "tost_p": null,
+          "discordant": {
+            "a_only": 0,
+            "b_only": 0,
+            "both_pass": 2,
+            "both_fail": 0
+          }
+        },
+        "h3_a5_vs_a4": {
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 0.5,
+          "diff": 0.5,
+          "se": 0.5,
+          "ci95": [
+            0.0,
+            1.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": 0.125072,
+          "tost_p": 0.802337,
+          "discordant": {
+            "a_only": 1,
+            "b_only": 0,
+            "both_pass": 1,
+            "both_fail": 0
+          }
+        },
+        "v2_a7_vs_a4": {
+          "n": 2,
+          "rate_a": 1.0,
+          "rate_b": 0.5,
+          "diff": 0.5,
+          "se": 0.5,
+          "ci95": [
+            0.0,
+            1.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": 0.125072,
+          "tost_p": 0.802337,
+          "discordant": {
+            "a_only": 1,
+            "b_only": 0,
+            "both_pass": 1,
+            "both_fail": 0
+          }
+        }
+      }
+    },
+    "helsinki": {
+      "n_paired": 1,
+      "per_arm": {
+        "a1_bare": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 8.0,
+          "avg_seconds": 37.7,
+          "total_cost_rmb": 0.0126,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 0.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a4_passive": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 5.0,
+          "avg_seconds": 34.2,
+          "total_cost_rmb": 0.0088,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a5_passive_ksys": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 5.0,
+          "avg_seconds": 33.1,
+          "total_cost_rmb": 0.007,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 0.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a7_active": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 4.0,
+          "avg_seconds": 25.3,
+          "total_cost_rmb": 0.0049,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        }
+      },
+      "paired_contrasts": {
+        "h1_a7_vs_a5": {
+          "n": 1,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "diff": 0.0,
+          "se": null,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": null,
+          "tost_p": null,
+          "discordant": {
+            "a_only": 0,
+            "b_only": 0,
+            "both_pass": 1,
+            "both_fail": 0
+          }
+        },
+        "h3_a5_vs_a4": {
+          "n": 1,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "diff": 0.0,
+          "se": null,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": null,
+          "tost_p": null,
+          "discordant": {
+            "a_only": 0,
+            "b_only": 0,
+            "both_pass": 1,
+            "both_fail": 0
+          }
+        },
+        "v2_a7_vs_a4": {
+          "n": 1,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "diff": 0.0,
+          "se": null,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": null,
+          "tost_p": null,
+          "discordant": {
+            "a_only": 0,
+            "b_only": 0,
+            "both_pass": 1,
+            "both_fail": 0
+          }
+        }
+      }
+    },
+    "melbourne": {
+      "n_paired": 1,
+      "per_arm": {
+        "a1_bare": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 4.0,
+          "avg_seconds": 27.1,
+          "total_cost_rmb": 0.0054,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 0.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a4_passive": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 4.0,
+          "avg_seconds": 26.6,
+          "total_cost_rmb": 0.0081,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a5_passive_ksys": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 5.0,
+          "avg_seconds": 31.3,
+          "total_cost_rmb": 0.0096,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 0.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        },
+        "a7_active": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 4.0,
+          "avg_seconds": 26.8,
+          "total_cost_rmb": 0.0061,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "key_fact_in_obs_rate": 0.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": null,
+            "pass_given_no_obs": 1.0
+          }
+        }
+      },
+      "paired_contrasts": {
+        "h1_a7_vs_a5": {
+          "n": 1,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "diff": 0.0,
+          "se": null,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": null,
+          "tost_p": null,
+          "discordant": {
+            "a_only": 0,
+            "b_only": 0,
+            "both_pass": 1,
+            "both_fail": 0
+          }
+        },
+        "h3_a5_vs_a4": {
+          "n": 1,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "diff": 0.0,
+          "se": null,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": null,
+          "tost_p": null,
+          "discordant": {
+            "a_only": 0,
+            "b_only": 0,
+            "both_pass": 1,
+            "both_fail": 0
+          }
+        },
+        "v2_a7_vs_a4": {
+          "n": 1,
+          "rate_a": 1.0,
+          "rate_b": 1.0,
+          "diff": 0.0,
+          "se": null,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mcnemar_exact_p": 1.0,
+          "ni_margin": 0.075,
+          "ni_one_sided_p": null,
+          "tost_p": null,
+          "discordant": {
+            "a_only": 0,
+            "b_only": 0,
+            "both_pass": 1,
+            "both_fail": 0
+          }
+        }
+      }
+    }
+  }
+}

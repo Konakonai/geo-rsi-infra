@@ -1,0 +1,26 @@
+{
+  "instances_dir": "benchmarks/rq2_rns_pilot",
+  "manifest_sha256": "11cba308f8d45163dbfc9e6fcb3544e1f836f295cbd7f4cd9eb7331c388fc25b",
+  "family": "N",
+  "n_instances": 16,
+  "arms": [
+    "a1_bare",
+    "a4_passive",
+    "a5_passive_ksys",
+    "a6_passive_kstdout",
+    "a7_active"
+  ],
+  "model": "qwen4-35b-a3b",
+  "max_steps": 40,
+  "workers": 12,
+  "temperature": 0.2,
+  "top_p": null,
+  "top_k": null,
+  "seed": 8000,
+  "system_suffix": "",
+  "schedule_seed": 20261211,
+  "primary_contrast": null,
+  "ni_margin": 0.075,
+  "api_base_url": "http://127.0.0.1:18000/v1/chat/completions",
+  "api_style": "vllm"
+}
