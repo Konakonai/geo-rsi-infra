@@ -42,37 +42,43 @@ case "$MODEL_PROFILE" in
     REPO="${MODEL_REPO:-Qwen/Qwen4-35B-A3B-FP8}"
     REVISION="${MODEL_REVISION:-96ea0a8503cae69ab63ba4710bce595e50d2998e}"
     SERVED_NAME="${SERVED_MODEL_NAME:-qwen4-35b-a3b}"
+    EFF_MAX_MODEL_LEN="${MAX_MODEL_LEN:-131072}"
+    EFF_MAX_NUM_SEQS="${MAX_NUM_SEQS:-32}"
     PROFILE_ARGS=(
       --trust-remote-code
       --language-model-only
       --kv-cache-dtype fp8
       --disable-flashinfer-autotune
-      --max-model-len 131072
+      --max-model-len "$EFF_MAX_MODEL_LEN"
       --tool-call-parser qwen4
       --reasoning-parser qwen4
-      --max-num-seqs 32
+      --max-num-seqs "$EFF_MAX_NUM_SEQS"
     )
     ;;
   muse30b)
     REPO="${MODEL_REPO:-RedHatAI/Muse-Glimmer-30B-FP8-block}"
     REVISION="${MODEL_REVISION:-982206fc1cded1d2347d400c26149f51e9ab098e}"
     SERVED_NAME="${SERVED_MODEL_NAME:-muse-glimmer-30b-fp8}"
+    EFF_MAX_MODEL_LEN="${MAX_MODEL_LEN:-65536}"
+    EFF_MAX_NUM_SEQS="${MAX_NUM_SEQS:-16}"
     # Mandatory on Blackwell sm_120 (vLLM #51884 FP32 block-scale assert)
     export VLLM_USE_DEEP_GEMM=0
     export VLLM_MOE_USE_DEEP_GEMM=0
     PROFILE_ARGS=(
-      --max-model-len 65536
+      --max-model-len "$EFF_MAX_MODEL_LEN"
       --tool-call-parser muse_glimmer
       --reasoning-parser muse_glimmer
       --limit-mm-per-prompt '{"image": 0, "video": 0}'
       --generation-config auto
-      --max-num-seqs 16
+      --max-num-seqs "$EFF_MAX_NUM_SEQS"
     )
     ;;
   gemma4)
     REPO="${MODEL_REPO:-RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic}"
     REVISION="${MODEL_REVISION:-24225d6fc3613bb4367d1b48953d2c35722c9135}"
     SERVED_NAME="${SERVED_MODEL_NAME:-gemma4-26b-a4b-fp8}"
+    EFF_MAX_MODEL_LEN="${MAX_MODEL_LEN:-65536}"
+    EFF_MAX_NUM_SEQS="${MAX_NUM_SEQS:-24}"
     CHAT_TEMPLATE_PATH="examples/tool_chat_template_gemma4.jinja"
     if [ ! -s "$CHAT_TEMPLATE_PATH" ]; then
       FOUND_TMPL=$(/content/venv_vllm/bin/python -c "
@@ -99,14 +105,14 @@ print(cands[0] if cands else '')
       exit 1
     fi
     PROFILE_ARGS=(
-      --max-model-len 65536
+      --max-model-len "$EFF_MAX_MODEL_LEN"
       --tool-call-parser gemma4
       --reasoning-parser gemma4
       --chat-template "$CHAT_TEMPLATE_PATH"
       --default-chat-template-kwargs '{"enable_thinking": true}'
       --limit-mm-per-prompt '{"image": 0, "video": 0}'
       --generation-config auto
-      --max-num-seqs 24
+      --max-num-seqs "$EFF_MAX_NUM_SEQS"
     )
     ;;
   *)
@@ -172,7 +178,8 @@ fi
 curl -sf --max-time 10 -H "Authorization: Bearer $API_KEY" http://127.0.0.1:8000/v1/models | head -c 400
 echo ""
 
-python3 - "$MODEL_PROFILE" "$API_KEY" "$SERVED_NAME" "$REPO" "$HF_REV" "$VLLM_VER" <<'PY'
+GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1 | xargs)
+python3 - "$MODEL_PROFILE" "$API_KEY" "$SERVED_NAME" "$REPO" "$HF_REV" "$VLLM_VER" "$GPU_NAME" "$EFF_MAX_MODEL_LEN" "$EFF_MAX_NUM_SEQS" <<'PY'
 import json, sys
 from pathlib import Path
 Path('/content/logs/serve_ready.json').write_text(json.dumps({
@@ -182,6 +189,9 @@ Path('/content/logs/serve_ready.json').write_text(json.dumps({
     "repo": sys.argv[4],
     "hf_revision": sys.argv[5],
     "vllm_version": sys.argv[6],
+    "gpu_name": sys.argv[7],
+    "max_model_len": int(sys.argv[8]),
+    "max_num_seqs": int(sys.argv[9]),
     "remote_url": "http://127.0.0.1:8000/v1/chat/completions",
 }, indent=2) + "\n")
 PY
