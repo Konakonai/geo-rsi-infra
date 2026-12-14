@@ -1,0 +1,105 @@
+{
+  "profiles": [
+    "qwen4",
+    "gemma4"
+  ],
+  "all_families_pass": false,
+  "gates_by_family": {
+    "R": {
+      "family": "R",
+      "all_gates_pass": false,
+      "gates": {
+        "G1_range_a1_a5": false,
+        "G2_knowledge_traps_ge_50pct": true,
+        "G3_active_tool_use_70_rc0_95": false,
+        "G4_knowledge_effect_ge_10pp": true,
+        "G5_unmatched_le_40pct": true
+      },
+      "metrics": {
+        "g1_by_model": {
+          "qwen4": {
+            "n": 16,
+            "a1_pass": 0.1875,
+            "a5_pass": 0.8125,
+            "ok": true
+          },
+          "gemma4": {
+            "n": 16,
+            "a1_pass": 0.0,
+            "a5_pass": 0.75,
+            "ok": false
+          }
+        },
+        "a1_knowledge_trap_frac": 0.7586,
+        "a7_invoke_rate": 0.125,
+        "a7_rc0_given_invoke": 1.0,
+        "pooled_a5_minus_a4": 0.6875,
+        "unmatched_fail_frac": 0.1304
+      }
+    },
+    "N": {
+      "family": "N",
+      "all_gates_pass": true,
+      "gates": {
+        "G1_range_a1_a5": true,
+        "G2_knowledge_traps_ge_50pct": true,
+        "G3_active_tool_use_70_rc0_95": true,
+        "G4_knowledge_effect_ge_10pp": true,
+        "G5_unmatched_le_40pct": true
+      },
+      "metrics": {
+        "g1_by_model": {
+          "qwen4": {
+            "n": 16,
+            "a1_pass": 0.1875,
+            "a5_pass": 0.6875,
+            "ok": true
+          },
+          "gemma4": {
+            "n": 16,
+            "a1_pass": 0.1875,
+            "a5_pass": 0.375,
+            "ok": true
+          }
+        },
+        "a1_knowledge_trap_frac": 0.6538,
+        "a7_invoke_rate": 1.0,
+        "a7_rc0_given_invoke": 1.0,
+        "pooled_a5_minus_a4": 0.4062,
+        "unmatched_fail_frac": 0.2394
+      }
+    },
+    "S": {
+      "family": "S",
+      "all_gates_pass": false,
+      "gates": {
+        "G1_range_a1_a5": false,
+        "G2_knowledge_traps_ge_50pct": false,
+        "G3_active_tool_use_70_rc0_95": true,
+        "G4_knowledge_effect_ge_10pp": false,
+        "G5_unmatched_le_40pct": false
+      },
+      "metrics": {
+        "g1_by_model": {
+          "qwen4": {
+            "n": 16,
+            "a1_pass": 0.0,
+            "a5_pass": 0.125,
+            "ok": false
+          },
+          "gemma4": {
+            "n": 16,
+            "a1_pass": 0.0,
+            "a5_pass": 0.0625,
+            "ok": false
+          }
+        },
+        "a1_knowledge_trap_frac": 0.3438,
+        "a7_invoke_rate": 1.0,
+        "a7_rc0_given_invoke": 1.0,
+        "pooled_a5_minus_a4": 0.0938,
+        "unmatched_fail_frac": 0.6923
+      }
+    }
+  }
+}

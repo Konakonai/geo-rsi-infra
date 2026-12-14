@@ -150,6 +150,8 @@ class OCITaskSandbox:
                 [self.runtime, "exec", "-w", "/work", self.container_name, "bash", "-c", command],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=timeout_s,
             )
             elapsed = time.time() - t0
@@ -162,8 +164,8 @@ class OCITaskSandbox:
         except subprocess.TimeoutExpired as e:
             elapsed = time.time() - t0
             rc = 124
-            out = (e.stdout or "") if isinstance(e.stdout, str) else ""
-            err = (e.stderr or "") if isinstance(e.stderr, str) else ""
+            out = e.stdout.decode("utf-8", errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+            err = e.stderr.decode("utf-8", errors="replace") if isinstance(e.stderr, bytes) else (e.stderr or "")
             combined = f"[TIMEOUT after {timeout_s}s]\n{out}\n{err}"
         finally:
             n_reaped = self.reap_step_processes()

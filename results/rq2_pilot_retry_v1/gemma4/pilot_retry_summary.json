@@ -1,0 +1,155 @@
+{
+  "profile": "gemma4",
+  "model_spec": {
+    "model": "gemma4-26b-a4b-fp8",
+    "repo": "RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic",
+    "revision": "24225d6fc3613bb4367d1b48953d2c35722c9135",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 64,
+    "system_suffix": ""
+  },
+  "instances_dir": "benchmarks/rq2_rns_pilot_retry",
+  "all_main_families_pass": false,
+  "gates_by_family": {
+    "R": {
+      "family": "R",
+      "all_gates_pass": false,
+      "gates": {
+        "G1_range_a1_a5": false,
+        "G2_knowledge_traps_ge_50pct": true,
+        "G3_active_tool_use_70_rc0_95": false,
+        "G4_knowledge_effect_ge_10pp": true,
+        "G5_unmatched_le_40pct": true
+      },
+      "metrics": {
+        "g1_by_model": {
+          "gemma4": {
+            "n": 16,
+            "a1_pass": 0.0,
+            "a5_pass": 0.75,
+            "ok": false
+          }
+        },
+        "a1_knowledge_trap_frac": 0.625,
+        "a7_invoke_rate": 0.0,
+        "a7_rc0_given_invoke": 0.0,
+        "pooled_a5_minus_a4": 0.75,
+        "unmatched_fail_frac": 0.1538
+      }
+    },
+    "N": {
+      "family": "N",
+      "all_gates_pass": true,
+      "gates": {
+        "G1_range_a1_a5": true,
+        "G2_knowledge_traps_ge_50pct": true,
+        "G3_active_tool_use_70_rc0_95": true,
+        "G4_knowledge_effect_ge_10pp": true,
+        "G5_unmatched_le_40pct": true
+      },
+      "metrics": {
+        "g1_by_model": {
+          "gemma4": {
+            "n": 16,
+            "a1_pass": 0.1875,
+            "a5_pass": 0.375,
+            "ok": true
+          }
+        },
+        "a1_knowledge_trap_frac": 1.0,
+        "a7_invoke_rate": 1.0,
+        "a7_rc0_given_invoke": 1.0,
+        "pooled_a5_minus_a4": 0.3125,
+        "unmatched_fail_frac": 0.0769
+      }
+    },
+    "S": {
+      "family": "S",
+      "all_gates_pass": false,
+      "gates": {
+        "G1_range_a1_a5": false,
+        "G2_knowledge_traps_ge_50pct": false,
+        "G3_active_tool_use_70_rc0_95": true,
+        "G4_knowledge_effect_ge_10pp": false,
+        "G5_unmatched_le_40pct": false
+      },
+      "metrics": {
+        "g1_by_model": {
+          "gemma4": {
+            "n": 16,
+            "a1_pass": 0.0,
+            "a5_pass": 0.0625,
+            "ok": false
+          }
+        },
+        "a1_knowledge_trap_frac": 0.25,
+        "a7_invoke_rate": 1.0,
+        "a7_rc0_given_invoke": 1.0,
+        "pooled_a5_minus_a4": 0.0625,
+        "unmatched_fail_frac": 0.8276
+      }
+    }
+  },
+  "diagnostics_by_family": {
+    "R": {
+      "per_arm_pass_rate": {
+        "a1_bare": 0.0,
+        "a4_passive": 0.0,
+        "a5_passive_ksys": 0.75,
+        "a6_passive_kstdout": 0.4375,
+        "a7_active": 0.0
+      },
+      "a6_read_kstdout_capsule_rate": 0.5625,
+      "a6_invoked_tool_rate": 0.5625,
+      "a7_invoked_active_tool_rate": 0.0,
+      "a7_active_tool_rc0_rate": 0.0,
+      "a7_inspected_tool_source_rate": 0.0,
+      "a7_vs_a5_completion_token_geom_ratio": 0.7465
+    },
+    "N": {
+      "per_arm_pass_rate": {
+        "a1_bare": 0.1875,
+        "a4_passive": 0.0625,
+        "a5_passive_ksys": 0.375,
+        "a6_passive_kstdout": 0.3125,
+        "a7_active": 0.9375
+      },
+      "a6_read_kstdout_capsule_rate": 0.25,
+      "a6_invoked_tool_rate": 0.25,
+      "a7_invoked_active_tool_rate": 1.0,
+      "a7_active_tool_rc0_rate": 1.0,
+      "a7_inspected_tool_source_rate": 0.0,
+      "a7_vs_a5_completion_token_geom_ratio": 0.3822
+    },
+    "S": {
+      "per_arm_pass_rate": {
+        "a1_bare": 0.0,
+        "a4_passive": 0.0,
+        "a5_passive_ksys": 0.0625,
+        "a6_passive_kstdout": 0.0,
+        "a7_active": 0.3125
+      },
+      "a6_read_kstdout_capsule_rate": 0.0625,
+      "a6_invoked_tool_rate": 0.0625,
+      "a7_invoked_active_tool_rate": 1.0,
+      "a7_active_tool_rc0_rate": 1.0,
+      "a7_inspected_tool_source_rate": 0.0625,
+      "a7_vs_a5_completion_token_geom_ratio": 0.4649
+    },
+    "R_oos": {
+      "per_arm_pass_rate": {
+        "a1_bare": 1.0,
+        "a4_passive": 1.0,
+        "a5_passive_ksys": 1.0,
+        "a7_active": 1.0
+      },
+      "a6_read_kstdout_capsule_rate": null,
+      "a6_invoked_tool_rate": null,
+      "a7_invoked_active_tool_rate": 0.0,
+      "a7_active_tool_rc0_rate": 0.0,
+      "a7_inspected_tool_source_rate": 0.0,
+      "a7_vs_a5_completion_token_geom_ratio": 0.8492
+    }
+  }
+}

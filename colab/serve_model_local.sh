@@ -7,11 +7,17 @@
 set -euo pipefail
 
 MODEL_PROFILE="${1:-${MODEL_PROFILE:-qwen4}}"
-TARGET_VLLM_VER="${VLLM_VERSION:-0.35.0}"
+TARGET_VLLM_VER="${VLLM_VERSION:-0.35.0rc1.dev910+g807e9d0be}"
+VLLM_WHEEL_URL="${VLLM_WHEEL_URL:-https://wheels.vllm.ai/807e9d0be300ded3a7f648eed0f603242e075d9f/vllm-0.35.0rc1.dev910%2Bg807e9d0be-cp311-abi3-manylinux_2_28_x86_64.whl}"
 
 L=/content/logs
 mkdir -p "$L"
 exec > >(tee -a "$L/serve_local_${MODEL_PROFILE}.log") 2>&1
+fail() {
+  echo "== ERROR: $*"
+  echo "SERVE_FAILED ${MODEL_PROFILE} $(date -u +%T)" > "$L/status_serve"
+  exit 1
+}
 trap 'echo "SERVE_FAILED ${MODEL_PROFILE} $(date -u +%T)" > "$L/status_serve"' ERR
 cd /content
 
@@ -26,11 +32,18 @@ if [ -x /content/venv_vllm/bin/python ]; then
   CUR_VLLM_VER=$(/content/venv_vllm/bin/python -c "import vllm; print(vllm.__version__)" 2>/dev/null || true)
 fi
 if [ "$CUR_VLLM_VER" != "$TARGET_VLLM_VER" ] || [ ! -x /content/venv_vllm/bin/vllm ]; then
-  echo "== Installing pinned vllm==${TARGET_VLLM_VER} (was: ${CUR_VLLM_VER:-none}) $(date -u +%T)"
+  echo "== Installing pinned vLLM ${TARGET_VLLM_VER} (was: ${CUR_VLLM_VER:-none}) $(date -u +%T)"
   if [ ! -x /content/venv_vllm/bin/python ]; then
     uv venv -q /content/venv_vllm --python 3.12
   fi
-  uv pip install -q --python /content/venv_vllm/bin/python "vllm==${TARGET_VLLM_VER}"
+  if [ -n "$VLLM_WHEEL_URL" ]; then
+    uv pip install -q --python /content/venv_vllm/bin/python \
+      --prerelease=allow --index-strategy unsafe-best-match \
+      "$VLLM_WHEEL_URL" \
+      --extra-index-url https://wheels.vllm.ai/807e9d0be300ded3a7f648eed0f603242e075d9f
+  else
+    uv pip install -q --python /content/venv_vllm/bin/python "vllm==${TARGET_VLLM_VER}"
+  fi
 fi
 
 VLLM_VER=$(/content/venv_vllm/bin/python -c "import vllm; print(vllm.__version__)")
@@ -66,6 +79,8 @@ case "$MODEL_PROFILE" in
     export VLLM_MOE_USE_DEEP_GEMM=0
     PROFILE_ARGS=(
       --max-model-len "$EFF_MAX_MODEL_LEN"
+      --disable-flashinfer-autotune
+      --attention-backend FLASHINFER
       --tool-call-parser muse_glimmer
       --reasoning-parser muse_glimmer
       --limit-mm-per-prompt '{"image": 0, "video": 0}'
@@ -93,7 +108,7 @@ print(cands[0] if cands else '')
         CHAT_TEMPLATE_PATH="$L/tool_chat_template_gemma4.jinja"
         echo "== Fetching tool_chat_template_gemma4.jinja (vLLM v${TARGET_VLLM_VER}) $(date -u +%T)"
         curl -fsSL --max-time 30 \
-          "https://raw.githubusercontent.com/vllm-project/vllm/v${TARGET_VLLM_VER}/examples/tool_chat_template_gemma4.jinja" \
+          "https://raw.githubusercontent.com/vllm-project/vllm/807e9d0be300ded3a7f648eed0f603242e075d9f/examples/tool_chat_template_gemma4.jinja" \
           -o "$CHAT_TEMPLATE_PATH" \
           || curl -fsSL --max-time 30 \
           "https://raw.githubusercontent.com/vllm-project/vllm/main/examples/tool_chat_template_gemma4.jinja" \
@@ -106,6 +121,8 @@ print(cands[0] if cands else '')
     fi
     PROFILE_ARGS=(
       --max-model-len "$EFF_MAX_MODEL_LEN"
+      --disable-flashinfer-autotune
+      --attention-backend FLASHINFER
       --tool-call-parser gemma4
       --reasoning-parser gemma4
       --chat-template "$CHAT_TEMPLATE_PATH"
@@ -162,17 +179,15 @@ for _ in $(seq 1 180); do
     break
   fi
   if ! kill -0 "$(cat "$L/vllm.pid")" 2>/dev/null; then
-    echo "== vLLM exited early!"
     tail -50 "$L/vllm.log"
-    exit 1
+    fail "vLLM exited early!"
   fi
   sleep 5
 done
 
 if [ "$READY" -ne 1 ]; then
-  echo "== ERROR: vLLM did not become ready within 900s"
   tail -50 "$L/vllm.log"
-  exit 1
+  fail "vLLM did not become ready within 900s"
 fi
 
 curl -sf --max-time 10 -H "Authorization: Bearer $API_KEY" http://127.0.0.1:8000/v1/models | head -c 400

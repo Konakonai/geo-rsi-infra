@@ -1,0 +1,42 @@
+{
+  "profile": "muse30b",
+  "accept_instances_dir": "/home/lilya/Code/mine/geo-rsi-infra/benchmarks/rq2_rns_pilot",
+  "n_runs": 24,
+  "passed": 4,
+  "pass_rate": 0.1667,
+  "has_answer_rate": 0.5833,
+  "api_error_runs": 0,
+  "total_tool_calls": 781,
+  "invalid_tool_calls": 0,
+  "valid_tool_call_rate": 1.0,
+  "effective_wall_seconds": 3102.4,
+  "rollouts_per_hour": 27.8,
+  "est_rollouts_per_hour_from_run_seconds": 32.9,
+  "checks": {
+    "complete_24_runs": true,
+    "zero_api_errors": true,
+    "valid_tool_call_ge_98pct": true,
+    "throughput_ge_60_per_hr": false
+  },
+  "accept_smoke_pass": false,
+  "by_family": {
+    "R": {
+      "n_runs": 8,
+      "passed": 1,
+      "tool_calls": 300,
+      "invalid_tool_calls": 0
+    },
+    "N": {
+      "n_runs": 8,
+      "passed": 3,
+      "tool_calls": 305,
+      "invalid_tool_calls": 0
+    },
+    "S": {
+      "n_runs": 8,
+      "passed": 0,
+      "tool_calls": 176,
+      "invalid_tool_calls": 0
+    }
+  }
+}
