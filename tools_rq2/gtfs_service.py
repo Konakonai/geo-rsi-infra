@@ -120,15 +120,34 @@ def expand_departures(
     stop_events_csv: str | None = None,
     allow_inexact: bool = False,
 ) -> dict[str, int]:
-    if len(date_str) != 8 or not date_str.isdigit():
-        raise ValueError(f"Invalid --date {date_str!r}; expected YYYYMMDD")
-    target_d = date(int(date_str[:4]), int(date_str[4:6]), int(date_str[6:8]))
-    eval_dates: list[tuple[date, bool]] = [(target_d, False)]
+    raw_dates = [d.strip() for d in str(date_str).split(",") if d.strip()]
+    if not raw_dates:
+        raise ValueError(f"Invalid --date {date_str!r}; expected YYYYMMDD (or comma-separated YYYYMMDD values)")
+    target_dates: list[date] = []
+    seen_targets: set[date] = set()
+    for ds in raw_dates:
+        if len(ds) != 8 or not ds.isdigit():
+            raise ValueError(f"Invalid --date {ds!r}; expected YYYYMMDD")
+        td = date(int(ds[:4]), int(ds[4:6]), int(ds[6:8]))
+        if td not in seen_targets:
+            seen_targets.add(td)
+            target_dates.append(td)
+
+    # Order service dates chronologically; if D-1 is already requested directly, evaluate it once as full day (is_prev=False)
+    eval_map: dict[date, bool] = {}
+    for td in target_dates:
+        eval_map[td] = False
     if include_prev_day:
-        eval_dates.insert(0, (target_d - timedelta(days=1), True))
+        for td in target_dates:
+            pd_prev = td - timedelta(days=1)
+            if pd_prev not in eval_map:
+                eval_map[pd_prev] = True
+    eval_dates: list[tuple[date, bool]] = sorted(eval_map.items(), key=lambda x: x[0])
 
     dep_rows: list[dict] = []
     stop_rows: list[dict] = []
+    seen_dep_keys: set[tuple[str, str, str, int]] = set()
+    seen_stop_keys: set[tuple[str, str, str, int, int]] = set()
     total_freq_templates = 0
     max_gtfs_sec = 0
 
@@ -185,7 +204,10 @@ def expand_departures(
 
                 base_dep = stops_list[0][2]
                 origin_stop = stops_list[0][1]
-                rel_stops = [(st_id, t_sec - base_dep, idx == len(stops_list) - 1) for idx, (_, st_id, t_sec) in enumerate(stops_list)]
+                rel_stops = [
+                    (seq, st_id, t_sec - base_dep, idx == len(stops_list) - 1)
+                    for idx, (seq, st_id, t_sec) in enumerate(stops_list)
+                ]
 
                 if tid in freq_by_trip:
                     n_freq_feed += 1
@@ -208,35 +230,42 @@ def expand_departures(
                     max_gtfs_sec = max(max_gtfs_sec, dep_sec)
                     if is_prev and dep_sec < 86400:
                         # For prev service day, check whether any stop event crosses >= 24:00:00
-                        last_sec = dep_sec + rel_stops[-1][1]
+                        last_sec = dep_sec + rel_stops[-1][2]
                         if last_sec < 86400:
                             continue
                     if not (is_prev and dep_sec < 86400):
-                        dt_utc = anchor_utc + timedelta(seconds=dep_sec)
-                        dt_loc = dt_utc.astimezone(tz_obj)
-                        dep_rows.append({
-                            "feed_id": feed_id,
-                            "service_date": sdate_str,
-                            "from_prev_service_day": 1 if is_prev else 0,
-                            "trip_id": tid,
-                            "instance_idx": inst_idx,
-                            "route_id": rid,
-                            "route_short_name": rshort,
-                            "service_id": sid,
-                            "origin_stop_id": origin_stop,
-                            "origin_gtfs_time": format_gtfs_hms(dep_sec),
-                            "origin_epoch_utc": int(dt_utc.timestamp()),
-                            "origin_iso_utc": dt_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                            "origin_iso_local": dt_loc.isoformat(),
-                            "is_frequency_based": 1 if is_freq else 0,
-                        })
-                        n_dep_feed += 1
+                        dep_key = (feed_id, sdate_str, tid, inst_idx)
+                        if dep_key not in seen_dep_keys:
+                            seen_dep_keys.add(dep_key)
+                            dt_utc = anchor_utc + timedelta(seconds=dep_sec)
+                            dt_loc = dt_utc.astimezone(tz_obj)
+                            dep_rows.append({
+                                "feed_id": feed_id,
+                                "service_date": sdate_str,
+                                "from_prev_service_day": 1 if is_prev else 0,
+                                "trip_id": tid,
+                                "instance_idx": inst_idx,
+                                "route_id": rid,
+                                "route_short_name": rshort,
+                                "service_id": sid,
+                                "origin_stop_id": origin_stop,
+                                "origin_gtfs_time": format_gtfs_hms(dep_sec),
+                                "origin_epoch_utc": int(dt_utc.timestamp()),
+                                "origin_iso_utc": dt_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                "origin_iso_local": dt_loc.isoformat(),
+                                "is_frequency_based": 1 if is_freq else 0,
+                            })
+                            n_dep_feed += 1
 
                     if stop_events_csv:
-                        for st_id, rel_off, is_final in rel_stops:
+                        for st_seq, st_id, rel_off, is_final in rel_stops:
                             st_sec = dep_sec + rel_off
                             if is_prev and st_sec < 86400:
                                 continue
+                            st_key = (feed_id, sdate_str, tid, inst_idx, st_seq)
+                            if st_key in seen_stop_keys:
+                                continue
+                            seen_stop_keys.add(st_key)
                             dt_utc_s = anchor_utc + timedelta(seconds=st_sec)
                             stop_rows.append({
                                 "feed_id": feed_id,
@@ -322,7 +351,11 @@ def main() -> None:
 
     p_d = sub.add_parser("departures", help="Expand scheduled departures for service date YYYYMMDD")
     p_d.add_argument("feed_dirs", nargs="+", help="One or more GTFS feed directories")
-    p_d.add_argument("--date", required=True, help="Target service date YYYYMMDD")
+    p_d.add_argument(
+        "--date",
+        required=True,
+        help="Local service date(s) YYYYMMDD in each feed's agency_timezone (comma-separated to expand multiple dates without duplicate --prev-day rows)",
+    )
     p_d.add_argument("--out", required=True, help="Output departures CSV path")
     p_d.add_argument("--tz", default=None, help="Optional IANA timezone override")
     p_d.add_argument("--prev-day", action="store_true", help="Also include D-1 trips with times >= 24:00:00")

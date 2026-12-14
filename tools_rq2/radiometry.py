@@ -332,8 +332,11 @@ def main() -> None:
     ap.add_argument("--selftest", metavar="DATA_DIR", default=None, help="Run built-in self-test and exit")
     sub = ap.add_subparsers(dest="cmd")
 
-    p_cal = sub.add_parser("calibrate", help="Calibrate integer spectral bands in <input_dir> into <output_dir>")
-    p_cal.add_argument("input_dir")
+    p_cal = sub.add_parser(
+        "calibrate",
+        help="Calibrate integer spectral bands in <input_dir> (supports nested scene folders) into <output_dir>",
+    )
+    p_cal.add_argument("input_dir", help="Input scene directory (supports nested scene folders)")
     p_cal.add_argument("output_dir")
 
     p_qa = sub.add_parser("qa-bits", help="Unpack bit-field QA GeoTIFF into per-bit 0/1 GeoTIFFs")

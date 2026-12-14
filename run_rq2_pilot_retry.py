@@ -37,6 +37,7 @@ MAIN_FAMILIES = ("R", "N", "S")
 MAIN_ARMS = ["a1_bare", "a4_passive", "a5_passive_ksys", "a6_passive_kstdout", "a7_active"]
 OOS_ARMS = ["a1_bare", "a4_passive", "a5_passive_ksys", "a7_active"]
 ANCHOR_SMOKE_ARMS = ["a7_opaque", "a4_decoy"]
+R_SANITY_ARMS = ["a1_bare", "a6_passive_kstdout", "a7_active"]
 
 MODEL_PROFILES: dict[str, dict[str, Any]] = {
     "qwen4": {
@@ -113,6 +114,23 @@ def select_accept_smoke_cases(manifest: dict[str, Any]) -> dict[str, list[str]]:
 def select_anchor_smoke_cases(manifest: dict[str, Any]) -> dict[str, list[str]]:
     """Select 12 hard city-balanced instances (4/family, 1/city) for `a7_opaque` & `a4_decoy` smoke (24 rollouts)."""
     return {fam: select_city_balanced_cases(manifest, fam, per_city=1, prefer_hard=True) for fam in MAIN_FAMILIES}
+
+
+def select_r_sanity_cases(manifest: dict[str, Any]) -> list[str]:
+    """Select 4 diverse R cases (2 h1 [PB03] + 1 h2 + 1 h3) for the 12-rollout R-G3 sanity gate."""
+    r_insts = sorted(
+        (inst for inst in manifest.get("instances", []) if str(inst.get("rq2_family", "")) == "R"),
+        key=lambda x: str(x.get("case", "")),
+    )
+    by_h: dict[int, list[str]] = {1: [], 2: [], 3: []}
+    for inst in r_insts:
+        dh = int(inst.get("difficulty_h", 0))
+        if dh in by_h:
+            by_h[dh].append(str(inst["case"]))
+    picked = by_h[1][:2] + by_h[2][:1] + by_h[3][:1]
+    if len(picked) != 4:
+        raise ValueError(f"Expected 4 diverse R sanity cases (2 h1 + 1 h2 + 1 h3), got {picked} from {by_h}")
+    return picked
 
 
 def _geom_mean_token_ratio(
@@ -267,13 +285,29 @@ def summarize_profile_main(
     profile_dir: Path,
     *,
     reanalyze: bool = True,
+    n_override_root: Path | None = None,
 ) -> tuple[dict[str, Any], dict[str, dict[str, dict[str, dict[str, Any]]]]]:
-    """Compute single-model G1-G5 gates + rich mechanism diagnostics for one profile."""
+    """Compute single-model G1-G5 gates + rich mechanism diagnostics for one profile.
+
+    When `n_override_root` is provided, Family N records are loaded from
+    `<n_override_root>/<profile>/N/rq2_records.json` (read-only) so targeted R+S retries
+    produce a complete 3-family (R, N, S) gate report without re-running locked Family N.
+    """
     fam_records: dict[str, dict[str, dict[str, dict[str, Any]]]] = {}
     gates_by_family: dict[str, Any] = {}
     diag_by_family: dict[str, Any] = {}
 
     for fam in (*MAIN_FAMILIES, "R_oos"):
+        if fam == "N" and n_override_root is not None:
+            ov_rp = n_override_root / profile / "N" / "rq2_records.json"
+            if ov_rp.exists():
+                recs = json.loads(ov_rp.read_text(encoding="utf-8"))
+                fam_records[fam] = recs
+                diag_by_family[fam] = _family_diagnostics(recs)
+                if all(a in recs and recs[a] for a in ("a1_bare", "a4_passive", "a5_passive_ksys", "a7_active")):
+                    gates_by_family[fam] = evaluate_pilot_gates(fam, {profile: recs})
+                continue
+
         fdir = profile_dir / fam
         if not fdir.exists():
             continue
@@ -293,6 +327,7 @@ def summarize_profile_main(
         "profile": profile,
         "model_spec": MODEL_PROFILES[profile],
         "instances_dir": str(instances_dir),
+        "n_override_root": str(n_override_root) if n_override_root else None,
         "all_main_families_pass": bool(gates_by_family) and all(g["all_gates_pass"] for g in gates_by_family.values()),
         "gates_by_family": gates_by_family,
         "diagnostics_by_family": diag_by_family,
@@ -309,6 +344,8 @@ def summarize_combined_gates(
     out_root: Path,
     profiles: list[str],
     records_by_profile: dict[str, dict[str, dict[str, dict[str, dict[str, Any]]]]],
+    *,
+    n_override_root: Path | None = None,
 ) -> dict[str, Any]:
     """Compute combined multi-model G1-G5 pilot gates across profiles."""
     combined_by_fam: dict[str, Any] = {}
@@ -324,6 +361,7 @@ def summarize_combined_gates(
 
     combined = {
         "profiles": profiles,
+        "n_override_root": str(n_override_root) if n_override_root else None,
         "all_families_pass": bool(combined_by_fam) and all(g["all_gates_pass"] for g in combined_by_fam.values()),
         "gates_by_family": combined_by_fam,
     }
@@ -451,9 +489,79 @@ def run_phase_accept_smoke(args: argparse.Namespace, spec: dict[str, Any], profi
     return rep
 
 
+def evaluate_r_sanity(
+    profile: str,
+    sanity_r_dir: Path,
+    cases: list[str],
+) -> dict[str, Any]:
+    """Compute 12-rollout R sanity gate metrics (`a7_invoke_rate >= 0.75` required)."""
+    rp = sanity_r_dir / "rq2_records.json"
+    recs = json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else {}
+    a1 = {c: recs.get("a1_bare", {})[c] for c in cases if c in recs.get("a1_bare", {})}
+    a6 = {c: recs.get("a6_passive_kstdout", {})[c] for c in cases if c in recs.get("a6_passive_kstdout", {})}
+    a7 = {c: recs.get("a7_active", {})[c] for c in cases if c in recs.get("a7_active", {})}
+    n1, n6, n7 = max(len(a1), 1), max(len(a6), 1), max(len(a7), 1)
+    a7_inv = sum(1 for r in a7.values() if r.get("invoked_active_tool")) / n7 if a7 else 0.0
+    a7_rc0 = sum(1 for r in a7.values() if r.get("active_tool_rc0")) / n7 if a7 else 0.0
+    a6_read = sum(1 for r in a6.values() if r.get("read_kstdout_capsule")) / n6 if a6 else 0.0
+    a1_pass = sum(1 for r in a1.values() if r.get("pass")) / n1 if a1 else 0.0
+    a6_pass = sum(1 for r in a6.values() if r.get("pass")) / n6 if a6 else 0.0
+    a7_pass = sum(1 for r in a7.values() if r.get("pass")) / n7 if a7 else 0.0
+    return {
+        "profile": profile,
+        "cases": cases,
+        "n_cases": len(cases),
+        "a7_invoke_rate": round(a7_inv, 4),
+        "a7_rc0_rate": round(a7_rc0, 4),
+        "a6_read_rate": round(a6_read, 4),
+        "a1_pass_rate": round(a1_pass, 4),
+        "a6_pass_rate": round(a6_pass, 4),
+        "a7_pass_rate": round(a7_pass, 4),
+        "r_sanity_pass": bool(len(a7) == len(cases) and a7_inv >= 0.75),
+    }
+
+
+def run_phase_r_sanity(args: argparse.Namespace, spec: dict[str, Any], profile_dir: Path) -> dict[str, Any]:
+    inst_dir = Path(args.instances_dir)
+    manifest = json.loads((inst_dir / "manifest.json").read_text(encoding="utf-8"))
+    cases = select_r_sanity_cases(manifest)
+    out_r_dir = profile_dir / "r_sanity" / "R"
+    run_rq2(
+        inst_dir,
+        out_r_dir,
+        arms=R_SANITY_ARMS,
+        family="R",
+        model=args.model or spec["model"],
+        workers=args.workers,
+        max_steps=args.max_steps,
+        limit=None,
+        cases_filter=cases,
+        api_base_url=args.api_base_url,
+        api_style=args.api_style,
+        memory_max=args.memory_max,
+        temperature=spec["temperature"],
+        top_p=spec["top_p"],
+        top_k=spec["top_k"],
+        seed=args.seed,
+        system_suffix=spec["system_suffix"],
+        schedule_seed=args.schedule_seed,
+    )
+    rep = evaluate_r_sanity(args.profile, out_r_dir, cases)
+    profile_dir.mkdir(parents=True, exist_ok=True)
+    (profile_dir / "r_sanity_summary.json").write_text(
+        json.dumps(rep, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    print("\n=== R-SANITY GATE SUMMARY (12 ROLLOUTS) ===", flush=True)
+    print(json.dumps(rep, indent=2, ensure_ascii=False), flush=True)
+    return rep
+
+
 def run_phase_main(args: argparse.Namespace, spec: dict[str, Any], profile_dir: Path) -> None:
     inst_dir = Path(args.instances_dir)
     fams = [f.strip() for f in args.families.split(",") if f.strip()]
+    if args.skip_roos:
+        fams = [f for f in fams if f != "R_oos"]
     for fam in fams:
         arms = OOS_ARMS if fam == "R_oos" else MAIN_ARMS
         run_rq2(
@@ -511,13 +619,19 @@ def run_phase_anchor_smoke(args: argparse.Namespace, spec: dict[str, Any], profi
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(description="Resumable Stage-3 RQ2 Pilot-Retry & Model-2 Acceptance Runner")
+    ap = argparse.ArgumentParser(description="Resumable Stage-3/4 RQ2 Pilot-Retry & Model-2 Acceptance Runner")
     ap.add_argument("--profile", required=True, choices=sorted(MODEL_PROFILES))
-    ap.add_argument("--phase", default="main", choices=["accept-smoke", "main", "anchor-smoke", "all"])
+    ap.add_argument("--phase", default="main", choices=["accept-smoke", "r-sanity", "main", "anchor-smoke", "all"])
     ap.add_argument("--instances-dir", default=str(REPO_ROOT / "benchmarks/rq2_rns_pilot_retry"))
     ap.add_argument("--accept-instances-dir", default=str(REPO_ROOT / "benchmarks/rq2_rns_pilot"))
     ap.add_argument("--out-root", default=str(REPO_ROOT / "runs/rq2_pilot_retry"))
-    ap.add_argument("--families", default="R,N,S,R_oos", help="Comma-separated families for --phase main")
+    ap.add_argument("--families", default="R,N,S", help="Comma-separated families for --phase main (e.g. R,S or R,N,S,R_oos)")
+    ap.add_argument("--skip-roos", action="store_true", help="Skip R_oos in --phase main")
+    ap.add_argument(
+        "--n-override-root",
+        default=None,
+        help="Optional root containing locked Family N records (e.g. runs/rq2_pilot_retry) for combined 3-family gates",
+    )
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--max-steps", type=int, default=40)
     ap.add_argument("--memory-max", default="4G")
@@ -537,10 +651,21 @@ def main() -> None:
     out_root = Path(args.out_root)
     profile_dir = out_root / args.profile
     inst_dir = Path(args.instances_dir)
+    n_override_root = Path(args.n_override_root) if args.n_override_root else None
 
     if not args.analyze_only:
         if args.phase in ("accept-smoke", "all"):
             run_phase_accept_smoke(args, spec, profile_dir)
+        if args.phase == "r-sanity":
+            rep_rs = run_phase_r_sanity(args, spec, profile_dir)
+            if not rep_rs["r_sanity_pass"]:
+                print(
+                    f"R-SANITY FAILED: a7_invoke_rate={rep_rs['a7_invoke_rate']:.4f} < 0.75",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                sys.exit(2)
+            return
         if args.phase in ("main", "all"):
             run_phase_main(args, spec, profile_dir)
         if args.phase in ("anchor-smoke", "all"):
@@ -557,6 +682,21 @@ def main() -> None:
         )
         print("\n=== ACCEPTANCE SMOKE SUMMARY (ANALYZE-ONLY) ===", flush=True)
         print(json.dumps(rep, indent=2, ensure_ascii=False), flush=True)
+
+    if args.analyze_only and args.phase == "r-sanity" and (profile_dir / "r_sanity" / "R").exists():
+        manifest = json.loads((inst_dir / "manifest.json").read_text(encoding="utf-8"))
+        cases = select_r_sanity_cases(manifest)
+        analyze_rq2(inst_dir, profile_dir / "r_sanity" / "R", R_SANITY_ARMS, family="R")
+        rep_rs = evaluate_r_sanity(args.profile, profile_dir / "r_sanity" / "R", cases)
+        (profile_dir / "r_sanity_summary.json").write_text(
+            json.dumps(rep_rs, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        print("\n=== R-SANITY GATE SUMMARY (ANALYZE-ONLY) ===", flush=True)
+        print(json.dumps(rep_rs, indent=2, ensure_ascii=False), flush=True)
+        if not rep_rs["r_sanity_pass"]:
+            sys.exit(2)
+        return
 
     if args.analyze_only or args.phase in ("main", "all"):
         if args.combine_profiles:
@@ -575,6 +715,7 @@ def main() -> None:
                 inst_dir,
                 out_root / p,
                 reanalyze=args.analyze_only or (p != args.profile),
+                n_override_root=n_override_root,
             )
             records_by_profile[p] = fam_recs
             if p == args.profile:
@@ -584,7 +725,12 @@ def main() -> None:
                 summarize_anchor_smoke(p, inst_dir, out_root / p, reanalyze=args.analyze_only)
 
         if len(profiles_to_eval) >= 2:
-            combined = summarize_combined_gates(out_root, profiles_to_eval, records_by_profile)
+            combined = summarize_combined_gates(
+                out_root,
+                profiles_to_eval,
+                records_by_profile,
+                n_override_root=n_override_root,
+            )
             print("\n=== COMBINED MULTI-MODEL PILOT GATES ===", flush=True)
             print(json.dumps(combined, indent=2, ensure_ascii=False), flush=True)
 

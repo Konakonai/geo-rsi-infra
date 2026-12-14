@@ -18,6 +18,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from tools_rq2.capsules import (
     CAPSULES,
+    DOMAIN_REF_SIGNATURES,
     NEUTRAL_TOOL_POINTERS,
     TOOL_IO_SIGNATURES,
     capsule_sha256,
@@ -50,11 +51,13 @@ def test_capsules_and_pointers():
     assert "busway" in CAPSULES["N"] and "customers" in CAPSULES["N"]
     assert "noon minus 12 hours" in CAPSULES["S"] and "exact_times = 1" in CAPSULES["S"]
 
-    # R pointer must name Sentinel-2 / Landsat scene directories & QA rasters with ZERO K_R spoilers
+    # R pointer must name Sentinel-2 / Landsat scene directories & surface-reflectance / QA with ZERO K_R spoilers
     r_sig = NEUTRAL_TOOL_POINTERS["R"]
     assert r_sig == TOOL_IO_SIGNATURES["radiometry.py"]
-    assert "Sentinel-2 / Landsat scene directories or QA rasters" in r_sig
+    assert "calibrates Sentinel-2 / Landsat scene directories (including nested folders) to surface-reflectance float32 GeoTIFFs" in r_sig
+    assert "parses scene metadata" not in r_sig.lower()
     ptr = format_tool_pointer(["inspect_geo.py", "radiometry.py"])
+    assert "Workspace Tools (check available /work/tools/*.py with --help before writing custom data loaders):" in ptr
     for spoiler in (
         "BOA_ADD_OFFSET", "QUANTIFICATION", "REFLECTANCE_MULT", "REFLECTANCE_ADD",
         "-1000", "10000", "2.75e-5", "04.00", "05.00", "Collection-1",
@@ -62,17 +65,22 @@ def test_capsules_and_pointers():
     ):
         assert spoiler.lower() not in ptr.lower(), f"K_R spoiler {spoiler!r} leaked into tool pointer!"
 
-    # a6 domain_ref.py pointer must be 100% family-neutral with zero domain spoilers
-    a6_ptr = format_tool_pointer(["inspect_geo.py", "domain_ref.py"])
-    assert "/work/tools/domain_ref.py" in a6_ptr
-    for spoiler in ("Sentinel-2", "Landsat", "OSM", "GTFS", "ECMWF", "ERA5", "BOA_ADD_OFFSET", "oneway", "calendar_dates"):
-        assert spoiler.lower() not in a6_ptr.lower(), f"Domain spoiler {spoiler!r} leaked into a6 pointer!"
+    # a6 domain_ref.py pointer: generic fallback + per-family format-noun parity with zero domain-rule spoilers
+    a6_ptr_generic = format_tool_pointer(["inspect_geo.py", "domain_ref.py"])
+    assert "/work/tools/domain_ref.py" in a6_ptr_generic
+    for fam, exp_sig in DOMAIN_REF_SIGNATURES.items():
+        a6_fam_ptr = format_tool_pointer(["inspect_geo.py", "domain_ref.py"], family=fam)
+        assert exp_sig in a6_fam_ptr
+        for spoiler in ("BOA_ADD_OFFSET", "-1000", "oneway", "busway", "calendar_dates", "noon minus 12", "exact_times", "tp(t)"):
+            assert spoiler.lower() not in a6_fam_ptr.lower(), f"Rule spoiler {spoiler!r} leaked into a6 {fam} pointer!"
     print("Capsules & neutral pointers OK:", {f: capsule_sha256(f)[:10] for f in ("R", "N", "S", "N4")})
 
 
 def test_radiometry_tool():
     tool = REPO_ROOT / "tools_rq2" / "radiometry.py"
     assert _run_py(tool, "--help").returncode == 0
+    cal_help = _run_py(tool, "calibrate", "--help").stdout
+    assert "supports nested scene folders" in cal_help
     assert "SELFTEST OK" in _run_py(tool, "--selftest", ".").stdout
 
     with tempfile.TemporaryDirectory() as td:
@@ -253,7 +261,29 @@ def test_gtfs_service_tool():
         f2_rows = [r for r in rows if r["feed_id"] == "op_two"]
         assert len(f1_rows) == 1 and f1_rows[0]["from_prev_service_day"] == "1" and f1_rows[0]["origin_iso_utc"] == "2026-10-24T23:30:00Z"
         assert [r["origin_iso_utc"] for r in f2_rows] == ["2026-10-25T00:00:00Z", "2026-10-25T00:30:00Z"]
-    print("gtfs_service.py tests PASSED (multi-feed isolation, calendar_dates-only, prev-day >=24h, DST noon-12h, exact_times=1)!")
+
+        # Multi-date comma-separated --date deduplication across overlapping --prev-day windows
+        dep_help = " ".join(_run_py(tool, "departures", "--help").stdout.split())
+        assert "comma-separated to expand multiple dates without duplicate --prev-day rows" in dep_help
+        assert "UTC+" not in dep_help
+
+        out_multi = root / "deps_multi.csv"
+        st_multi = root / "stops_multi.csv"
+        _run_py(tool, "departures", str(f1), str(f2), "--date", "20261024,20261025", "--prev-day", "--out", str(out_multi), "--stop-events", str(st_multi))
+        m_rows = list(csv.DictReader(out_multi.open()))
+        m_stops = list(csv.DictReader(st_multi.open()))
+        # op_one on 20261024 (1 trip at 25:30) MUST appear ONCE (not duplicated by 20261025 --prev-day!),
+        # plus op_two's 2 frequency trips on 20261025 => 3 unique departures, 6 unique stop events!
+        dep_keys = [(r["feed_id"], r["service_date"], r["trip_id"], r["instance_idx"]) for r in m_rows]
+        assert len(dep_keys) == len(set(dep_keys)) == 3, f"Duplicate or wrong multi-date departures: {m_rows}"
+        stop_keys = [(r["feed_id"], r["service_date"], r["trip_id"], r["instance_idx"], r["stop_id"], r["gtfs_time"]) for r in m_stops]
+        assert len(stop_keys) == len(set(stop_keys)) == 6, f"Duplicate or wrong multi-date stop events: {m_stops}"
+
+        # Repeated identical date in --date also deduplicates cleanly
+        out_dup = root / "deps_dup.csv"
+        _run_py(tool, "departures", str(f1), str(f2), "--date", "20261025,20261025", "--prev-day", "--out", str(out_dup))
+        assert len(list(csv.DictReader(out_dup.open()))) == 3
+    print("gtfs_service.py tests PASSED (multi-feed isolation, calendar_dates-only, prev-day >=24h, DST noon-12h, exact_times=1, multi-date dedup)!")
 
 
 def test_decoy_and_opaque_anchors():

@@ -86,11 +86,18 @@ CAPSULES: dict[str, str] = {
 TOOL_IO_SIGNATURES: dict[str, str] = {
     "inspect_geo.py": "prints directory file inventory, geospatial headers, and sidecar metadata",
     "domain_ref.py": "prints the verbatim domain data-format and processing convention specification to stdout",
-    "radiometry.py": "reads Sentinel-2 / Landsat scene directories or QA rasters and writes float32 or bitmask GeoTIFFs into an output directory",
+    "radiometry.py": "calibrates Sentinel-2 / Landsat scene directories (including nested folders) to surface-reflectance float32 GeoTIFFs and unpacks QA rasters into per-bit mask GeoTIFFs",
     "osm_graph.py": "reads an OSM road file (.gpkg or .osm) and writes directed graph CSV tables into an output directory",
     "gtfs_service.py": "reads one or more GTFS feed directories and a YYYYMMDD date and writes expanded departure CSV rows to an output path",
     "deaccumulate.py": "reads an ECMWF precipitation NetCDF file and writes hourly increment NetCDF output with explicit [start, end) intervals",
     "decoy_stats.py": "reads files in a directory and writes a JSON inventory of file sizes, SHA-256 digests, and table row counts",
+}
+
+DOMAIN_REF_SIGNATURES: dict[str, str] = {
+    "R": "prints the Sentinel-2 / Landsat radiometry and QA data-format specification to stdout",
+    "N": "prints the OpenStreetMap (OSM) motor-vehicle road-network specification to stdout",
+    "S": "prints the GTFS Schedule feed and service-day specification to stdout",
+    "N4": "prints the ECMWF ERA5 / ERA5-Land precipitation NetCDF specification to stdout",
 }
 
 NEUTRAL_TOOL_POINTERS: dict[str, str] = {
@@ -105,11 +112,15 @@ def capsule_sha256(family: str) -> str:
     return hashlib.sha256(CAPSULES[family].encode("utf-8")).hexdigest()
 
 
-def format_tool_pointer(tool_names: list[str]) -> str:
+def format_tool_pointer(tool_names: list[str], *, family: str | None = None) -> str:
     """Uniform neutral pointer template across ALL passive and active RQ2 arms."""
-    lines = ["", "Workspace Helper Scripts:"]
+    base_fam = ("R" if family == "R_oos" else family) if family is not None else None
+    lines = ["", "Workspace Tools (check available /work/tools/*.py with --help before writing custom data loaders):"]
     for name in tool_names:
-        sig = TOOL_IO_SIGNATURES[name]
+        if name == "domain_ref.py" and base_fam in DOMAIN_REF_SIGNATURES:
+            sig = DOMAIN_REF_SIGNATURES[base_fam]
+        else:
+            sig = TOOL_IO_SIGNATURES[name]
         lines.append(
             f"- `/work/tools/{name}`: {sig}. Run `python3 /work/tools/{name} --help` for usage."
         )

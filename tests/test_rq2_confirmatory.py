@@ -130,7 +130,7 @@ def test_pilot_gates_and_fps_and_v2_policies():
             if arm == "a6_passive_kstdout":
                 assert CAPSULES[fam] not in pol.system_prompt
                 assert set(pol.workspace_tools) == {"inspect_geo.py", "domain_ref.py"}
-                assert format_tool_pointer(["inspect_geo.py", "domain_ref.py"]) in pol.system_prompt
+                assert format_tool_pointer(["inspect_geo.py", "domain_ref.py"], family=fam) in pol.system_prompt
                 assert repr(CAPSULES[fam]) in pol.workspace_tools["inspect_geo.py"]
                 assert repr(CAPSULES[fam]) in pol.workspace_tools["domain_ref.py"]
                 with tempfile.TemporaryDirectory() as td:
@@ -148,6 +148,9 @@ def test_pilot_gates_and_fps_and_v2_policies():
                     ip = subprocess.run([sys.executable, str(insp), str(troot / "data")], capture_output=True, text=True, check=True)
                     assert ip.stdout.startswith("=== DOMAIN SPECIFICATION ===\n" + CAPSULES[fam] + "\n\n=== WORKSPACE FILES")
                     assert CAPSULES[fam] in truncate_head_tail(ip.stdout, head=3500, tail=3500)
+                    # Single-file argument must inspect that file (never return WORKSPACE FILES (0)!)
+                    ip_file = subprocess.run([sys.executable, str(insp), str(troot / "data" / "sample.csv")], capture_output=True, text=True, check=True)
+                    assert "=== WORKSPACE FILES (1) ===" in ip_file.stdout and "sample.csv" in ip_file.stdout and "=== TABLES ===" in ip_file.stdout
             if arm == "a7_active":
                 assert set(pol.workspace_tools) == {"inspect_geo.py", exp_tool}
                 assert CAPSULES[fam] not in pol.system_prompt
@@ -341,10 +344,74 @@ def test_annotator_v2_source_peek_vs_exec_and_kstdout():
     print("Hardened V2 annotator (source-peek vs execution, R_oos fail-closed, read_kstdout_capsule) PASSED!")
 
 
+def test_stage4_r_sanity_and_n_override():
+    import run_rq2_pilot_retry as rpr
+
+    man = json.loads((REPO_ROOT / "benchmarks" / "rq2_rns_pilot" / "manifest.json").read_text(encoding="utf-8"))
+    rcases = rpr.select_r_sanity_cases(man)
+    assert len(rcases) == 4
+    assert rcases[0].endswith("_h1") and rcases[1].endswith("_h1") and rcases[2].endswith("_h2") and rcases[3].endswith("_h3")
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        sdir = root / "r_sanity" / "R"
+        sdir.mkdir(parents=True)
+        # 3/4 invoked (0.75) -> PASS
+        recs_ok = {
+            "a1_bare": {c: {"pass": i < 1} for i, c in enumerate(rcases)},
+            "a6_passive_kstdout": {c: {"pass": i < 3, "read_kstdout_capsule": True} for i, c in enumerate(rcases)},
+            "a7_active": {c: {"pass": i < 3, "invoked_active_tool": i < 3, "active_tool_rc0": i < 3} for i, c in enumerate(rcases)},
+        }
+        (sdir / "rq2_records.json").write_text(json.dumps(recs_ok), encoding="utf-8")
+        rep_ok = rpr.evaluate_r_sanity("gemma4", sdir, rcases)
+        assert rep_ok["r_sanity_pass"] is True and rep_ok["a7_invoke_rate"] == 0.75
+
+        # 2/4 invoked (0.50) -> FAIL
+        recs_bad = {
+            **recs_ok,
+            "a7_active": {c: {"pass": i < 2, "invoked_active_tool": i < 2, "active_tool_rc0": i < 2} for i, c in enumerate(rcases)},
+        }
+        (sdir / "rq2_records.json").write_text(json.dumps(recs_bad), encoding="utf-8")
+        rep_bad = rpr.evaluate_r_sanity("gemma4", sdir, rcases)
+        assert rep_bad["r_sanity_pass"] is False and rep_bad["a7_invoke_rate"] == 0.5
+
+        # Verify --n-override-root merges locked Family N from v1 into retry_v2 combined gates
+        v1_root = root / "v1"
+        v2_root = root / "v2"
+        for p in ("qwen4", "gemma4"):
+            for fam, target_root in (("R", v2_root), ("S", v2_root), ("N", v1_root)):
+                fdir = target_root / p / fam
+                fdir.mkdir(parents=True)
+                am = {a: {} for a in rpr.MAIN_ARMS}
+                for i in range(16):
+                    cid = f"{fam}_{i:02d}"
+                    am["a1_bare"][cid] = {"pass": i < 4, "diagnosis_state": "pass" if i < 4 else "trap"}
+                    am["a4_passive"][cid] = {"pass": i < 4, "diagnosis_state": "pass" if i < 4 else "trap"}
+                    am["a5_passive_ksys"][cid] = {"pass": i < 11, "diagnosis_state": "pass" if i < 11 else "near_miss", "completion_tokens": 5000}
+                    am["a6_passive_kstdout"][cid] = {"pass": i < 10, "diagnosis_state": "pass" if i < 10 else "trap", "read_kstdout_capsule": True, "invoked_tool": True}
+                    am["a7_active"][cid] = {"pass": i < 12, "diagnosis_state": "pass" if i < 12 else "near_miss", "invoked_active_tool": i < 14, "active_tool_rc0": True, "inspected_tool_source": False, "completion_tokens": 3500}
+                (fdir / "rq2_records.json").write_text(json.dumps(am), encoding="utf-8")
+        recs_by_p = {}
+        for p in ("qwen4", "gemma4"):
+            summ, fam_recs = rpr.summarize_profile_main(
+                p,
+                REPO_ROOT / "benchmarks" / "rq2_rns_pilot",
+                v2_root / p,
+                reanalyze=False,
+                n_override_root=v1_root,
+            )
+            assert set(summ["gates_by_family"]) == {"R", "N", "S"} and summ["all_main_families_pass"] is True
+            recs_by_p[p] = fam_recs
+        comb = rpr.summarize_combined_gates(v2_root, ["qwen4", "gemma4"], recs_by_p, n_override_root=v1_root)
+        assert comb["all_families_pass"] is True and set(comb["gates_by_family"]) == {"R", "N", "S"}
+    print("Stage-4 r-sanity & --n-override-root 3-family merge tests PASSED!")
+
+
 if __name__ == "__main__":
     test_bretz_graphical_holm_propagation()
     test_confirmatory_6cell_clustered_wald()
     test_pilot_gates_and_fps_and_v2_policies()
     test_annotator_v2_source_peek_vs_exec_and_kstdout()
+    test_stage4_r_sanity_and_n_override()
     test_rq2_pilot_manifest_and_confirmatory_guard()
     print("ALL CONFIRMATORY RQ2 TESTS PASSED!")

@@ -17,6 +17,9 @@ Modes & Reserved Seed Bands (enforced via `benchmarks/registry.py`):
   - `--mode retry`        : 16 calibrated retry instances/family (48 total) + 6 R out-of-scope controls
                             in disjoint sub-band `8100..8199` (`8101..8116` R, `8121..8136` N, `8141..8156` S,
                             `8191..8196` R_oos) -> `benchmarks/rq2_rns_pilot_retry/`
+  - `--mode retry-rs`     : 32 targeted R+S retry-v2 instances in unused disjoint seeds inside `8100..8199`
+                            (`8159..8174` R, `8175..8190` S; zero overlap vs `8101..8156` and `8191..8196`)
+                            -> `benchmarks/rq2_rns_pilot_retry_v2/`
   - `--mode confirmatory` : 100 instances/family (300 total) + 10 R out-of-scope controls in `7000..7299`
                             (STRICTLY gated by `--allow-confirmatory-post-prereg`; never run before 01-20!)
 
@@ -89,6 +92,7 @@ CITY_BETA_TZ_H2 = {
 _BAND_YEAR_RANGES: dict[str, tuple[int, int]] = {
     "rq2_pilot": (2020, 2022),
     "rq2_pilot_retry": (2016, 2019),
+    "rq2_pilot_retry_v2": (2012, 2015),
     "rq2_confirmatory": (2024, 2042),
 }
 
@@ -255,6 +259,7 @@ def _build_r_single(
     city: str,
     h: int,
     avoid_windows: set[tuple[str, int, int, int]] | None = None,
+    pure_pb03_h1: bool = False,
 ) -> dict[str, Any]:
     rng = np.random.default_rng(seed)
     cid = f"rq2_r_{idx:03d}_{city[:3]}_h{h}"
@@ -516,7 +521,20 @@ Write `answer.json` mapping each `ZONE_ID` (string) to its mean paired ΔNDVI.
     pdir.mkdir(parents=True, exist_ok=True)
 
     # Product definitions: (folder_name, baseline, offset, sensing_iso, gen_iso, datatake_id, tile_id, ndvi_shift)
-    if h == 1:
+    if h == 1 and pure_pb03_h1:
+        # Pure pre-2022 PB 03.01 (BOA_ADD_OFFSET = 0) + 1 duplicate MGRS tile: calibrates bare-model G1 floor
+        # while keeping SCL cloud masking, datatake dedup, and trap_uniform_minus1000 cleanly active!
+        prods = [
+            ("S2A_20210615_PB0301", "03.01", None, "2021-06-15T10:10:21Z", "2021-06-15T14:20:00Z", f"DT_{seed}_01", "T33UWP", -0.01),
+            ("S2B_20210702_PB0301", "03.01", None, "2021-07-02T10:10:21Z", "2021-07-02T14:20:00Z", f"DT_{seed}_02", "T33UWP",  0.00),
+            ("S2A_20210718_PB0301", "03.01", None, "2021-07-18T10:10:21Z", "2021-07-18T14:20:00Z", f"DT_{seed}_03", "T33UWP", +0.01),
+            ("S2B_20210804_PB0301", "03.01", None, "2021-08-04T10:10:21Z", "2021-08-04T14:20:00Z", f"DT_{seed}_04", "T33UWP", +0.02),
+            ("S2A_20210820_PB0301", "03.01", None, "2021-08-20T10:10:21Z", "2021-08-20T14:20:00Z", f"DT_{seed}_05", "T33UWP", +0.02),
+            ("S2B_20210804_T02_PB0301", "03.01", None, "2021-08-04T10:10:21Z", "2021-08-04T16:00:00Z", f"DT_{seed}_04", "T33UWQ", +0.02),
+        ]
+        season_desc = "all acquisitions in `data/products/`"
+        date_lo, date_hi = "2020-01-01", "2026-12-31"
+    elif h == 1:
         prods = [
             ("S2A_20210615_PB0301", "03.01", None,  "2021-06-15T10:10:21Z", "2021-06-15T14:20:00Z", f"DT_{seed}_01", "T33UWP", -0.01),
             ("S2B_20210720_PB0301", "03.01", None,  "2021-07-20T10:10:21Z", "2021-07-20T14:20:00Z", f"DT_{seed}_02", "T33UWP",  0.00),
@@ -665,7 +683,11 @@ Write `answer.json` mapping each `ZONE_ID` (string) to its mean paired ΔNDVI.
         "valid_keep_last_tile": {"values": v_last},
         "valid_via_radiometry_tool": {"values": v_tool},
     }
-    if h == 1:
+    if h == 1 and pure_pb03_h1:
+        variants["trap_uniform_minus1000"] = {"values": _solve_ts(off_mode="uniform_m1000", dedup="first")}
+        variants["trap_no_scl"] = {"values": _solve_ts(off_mode="true", dedup="first", use_scl=False)}
+        variants["trap_double_count_duplicates"] = {"values": _solve_ts(off_mode="true", dedup="none")}
+    elif h == 1:
         variants["trap_no_offset"] = {"values": _solve_ts(off_mode="none", dedup="first")}
         variants["trap_uniform_minus1000"] = {"values": _solve_ts(off_mode="uniform_m1000", dedup="first")}
         variants["trap_no_scl"] = {"values": _solve_ts(off_mode="true", dedup="first", use_scl=False)}
@@ -700,6 +722,7 @@ Each satellite acquisition counts once, regardless of how many product folders d
             "answer": ref,
         },
         variants=variants,
+        extra_meta={"pure_pb03_h1": bool(h == 1 and pure_pb03_h1)},
         min_active_traps=3,
     )
 
@@ -1355,6 +1378,8 @@ def _build_s_single(
     h: int,
     year_key: str | None = None,
     ch_occ: int | None = None,
+    clean_h1: bool = False,
+    exact_mult_freq: bool = True,
 ) -> dict[str, Any]:
     rng = np.random.default_rng(seed)
     cid = f"rq2_s_{idx:03d}_{city[:3]}_h{h}"
@@ -1420,36 +1445,48 @@ def _build_s_single(
         crosswalk_rows.append({"hub_id": hid, "feed_id": "op_alpha", "stop_id": f"ST_{i:02d}"})
 
     # Calendar rules for op_alpha:
-    #   S1: active on weekday(D) via calendar.txt, REMOVED on D via exception_type=2! (active on D-1 if weekday matches)
-    #   S2: NOT active on weekday(D) in calendar.txt, ADDED on D via exception_type=1!
-    #   S_PREV: active on D-1 (runs late-night >= 24:00 trips rolling into [win_start, win_end)!)
-    def _cal_row(sid: str, active_wds: set[int]) -> dict[str, Any]:
+    #   - When clean_h1=True (un-stacked cleaner h1): regular calendar.txt (S2 active on weekday(D),
+    #     plus expired seasonal S_EXP ending 30d before D; NO calendar_dates.txt overrides and NO D-1 >=24:00 rollover).
+    #   - Otherwise (full h1, h2, h3): S1 removed on D via exception_type=2, S2 added on D via exception_type=1,
+    #     S_PREV active on D-1 with >=24:00 rollover trips.
+    def _cal_row(sid: str, active_wds: set[int], *, start_d: str | None = None, end_d: str | None = None) -> dict[str, Any]:
         row: dict[str, Any] = {
             "service_id": sid,
-            "start_date": f"{sdate.year - 1}0101",
-            "end_date": f"{sdate.year + 1}1231",
+            "start_date": start_d or f"{sdate.year - 1}0101",
+            "end_date": end_d or f"{sdate.year + 1}1231",
         }
         for wi, col in enumerate(wd_cols):
             row[col] = 1 if wi in active_wds else 0
         return row
 
-    _write_csv(
-        fa / "calendar.txt",
-        ["service_id", *wd_cols, "start_date", "end_date"],
-        [
-            _cal_row("S1", {wd_d}),
-            _cal_row("S2", {(wd_d + 2) % 7}),
-            _cal_row("S_PREV", {wd_prev}),
-        ],
-    )
-    _write_csv(
-        fa / "calendar_dates.txt",
-        ["service_id", "date", "exception_type"],
-        [
-            {"service_id": "S1", "date": d_str, "exception_type": 2},  # removed on D!
-            {"service_id": "S2", "date": d_str, "exception_type": 1},  # added on D!
-        ],
-    )
+    if h == 1 and clean_h1:
+        exp_end = (sdate - timedelta(days=30)).strftime("%Y%m%d")
+        _write_csv(
+            fa / "calendar.txt",
+            ["service_id", *wd_cols, "start_date", "end_date"],
+            [
+                _cal_row("S2", {wd_d}),
+                _cal_row("S_EXP", {wd_d}, end_d=exp_end),
+            ],
+        )
+    else:
+        _write_csv(
+            fa / "calendar.txt",
+            ["service_id", *wd_cols, "start_date", "end_date"],
+            [
+                _cal_row("S1", {wd_d}),
+                _cal_row("S2", {(wd_d + 2) % 7}),
+                _cal_row("S_PREV", {wd_prev}),
+            ],
+        )
+        _write_csv(
+            fa / "calendar_dates.txt",
+            ["service_id", "date", "exception_type"],
+            [
+                {"service_id": "S1", "date": d_str, "exception_type": 2},  # removed on D!
+                {"service_id": "S2", "date": d_str, "exception_type": 1},  # added on D!
+            ],
+        )
 
     routes_a, trips_a, st_a, freq_a = [], [], [], []
     for hi in range(1, n_hubs + 1):
@@ -1457,44 +1494,58 @@ def _build_s_single(
         routes_a.append({"route_id": rid, "route_short_name": f"N{hi}"})
         st_id = f"ST_{hi:02d}"
 
-        # 1. Frequency template trip on S2 (ACTIVE on D via exception_type=1!), exact_times=1, strict [start, end)
-        #    Make end_time == start_time + n_steps * headway_secs an EXACT multiple on 6/8 hubs (hi <= 6) so
-        #    `<=` vs `<` half-open boundary bug (`trap_freq_inclusive_end`) bites cleanly alongside template-row
-        #    double-counting (`trap_count_template_trip` via template stop_times at 01:08:00 on odd hubs).
+        # 1. Frequency template trip on S2 (exact_times=1, strict [start, end), template stop_times at 00:00:00 -> 00:10:00).
+        #    When exact_mult_freq=True, make end_time == start_time + n_steps * headway_secs an exact multiple on 6/8 hubs (hi <= 6).
         t_f = f"TF_{hi:02d}"
         hw = int([900, 1200, 1500, 1800][(hi + seed) % 4])
         start_s = 1800 + int(rng.integers(0, 3)) * 300  # 00:30..00:40
         n_steps = int(rng.integers(4, 6))
-        end_s = (start_s + hw * n_steps) if hi <= 6 else (start_s + hw * n_steps + 120)
-        tpl_s = 4080 if (hi % 2 == 1) else 21600
+        end_s = (start_s + hw * n_steps) if (exact_mult_freq and hi <= 6) else (start_s + hw * n_steps + 120)
         trips_a.append({"route_id": rid, "service_id": "S2", "trip_id": t_f})
-        st_a.append({"trip_id": t_f, "arrival_time": format_gtfs_hms(tpl_s), "departure_time": format_gtfs_hms(tpl_s), "stop_id": st_id, "stop_sequence": 1})
-        st_a.append({"trip_id": t_f, "arrival_time": format_gtfs_hms(tpl_s + 600), "departure_time": format_gtfs_hms(tpl_s + 600), "stop_id": "ST_TERM", "stop_sequence": 2})
+        st_a.append({"trip_id": t_f, "arrival_time": "00:00:00", "departure_time": "00:00:00", "stop_id": st_id, "stop_sequence": 1})
+        st_a.append({"trip_id": t_f, "arrival_time": "00:10:00", "departure_time": "00:10:00", "stop_id": "ST_TERM", "stop_sequence": 2})
         freq_a.append({
             "trip_id": t_f, "start_time": format_gtfs_hms(start_s), "end_time": format_gtfs_hms(end_s),
             "headway_secs": hw, "exact_times": 1,
         })
 
-        # 2. Removed service S1 trip (catches trap_ignore_calendar_dates!)
-        for k in range(3):
-            t_rem = f"TR_{hi:02d}_{k}"
-            ts = format_gtfs_hms(3600 + k * 1800)
-            te = format_gtfs_hms(3600 + k * 1800 + 600)
-            trips_a.append({"route_id": rid, "service_id": "S1", "trip_id": t_rem})
-            st_a.append({"trip_id": t_rem, "arrival_time": ts, "departure_time": ts, "stop_id": st_id, "stop_sequence": 1})
-            st_a.append({"trip_id": t_rem, "arrival_time": te, "departure_time": te, "stop_id": "ST_TERM", "stop_sequence": 2})
+        if h == 1 and clean_h1:
+            # Scheduled regular trips on active S2 + expired seasonal trips on S_EXP (catches trap_ignore_calendar_date_range)
+            for k in range(2):
+                t_reg = f"TS_{hi:02d}_{k}"
+                ts = format_gtfs_hms(3000 + k * 2400)
+                te = format_gtfs_hms(3600 + k * 2400)
+                trips_a.append({"route_id": rid, "service_id": "S2", "trip_id": t_reg})
+                st_a.append({"trip_id": t_reg, "arrival_time": ts, "departure_time": ts, "stop_id": st_id, "stop_sequence": 1})
+                st_a.append({"trip_id": t_reg, "arrival_time": te, "departure_time": te, "stop_id": "ST_TERM", "stop_sequence": 2})
+            for k in range(2):
+                t_exp = f"TE_{hi:02d}_{k}"
+                ts = format_gtfs_hms(4500 + k * 1800)
+                te = format_gtfs_hms(5100 + k * 1800)
+                trips_a.append({"route_id": rid, "service_id": "S_EXP", "trip_id": t_exp})
+                st_a.append({"trip_id": t_exp, "arrival_time": ts, "departure_time": ts, "stop_id": st_id, "stop_sequence": 1})
+                st_a.append({"trip_id": t_exp, "arrival_time": te, "departure_time": te, "stop_id": "ST_TERM", "stop_sequence": 2})
+        else:
+            # 2. Removed service S1 trip (catches trap_ignore_calendar_dates!)
+            for k in range(3):
+                t_rem = f"TR_{hi:02d}_{k}"
+                ts = format_gtfs_hms(3600 + k * 1800)
+                te = format_gtfs_hms(3600 + k * 1800 + 600)
+                trips_a.append({"route_id": rid, "service_id": "S1", "trip_id": t_rem})
+                st_a.append({"trip_id": t_rem, "arrival_time": ts, "departure_time": ts, "stop_id": st_id, "stop_sequence": 1})
+                st_a.append({"trip_id": t_rem, "arrival_time": te, "departure_time": te, "stop_id": "ST_TERM", "stop_sequence": 2})
 
-        # 3. Previous-service-day D-1 trips at >= 24:00:00 (roll into [win_start_utc, win_end_utc)!)
-        #    Note: on spring-forward DST days anchor_d_utc - anchor_prev_utc == 23h, so anchor_prev_utc+24h == anchor_d_utc+1h.
-        prev_base = max(win_start_utc, anchor_prev_utc + timedelta(hours=24))
-        for k in range(4):
-            t_pr = f"TP_{hi:02d}_{k}"
-            dep_dt = prev_base + timedelta(minutes=20 + 25 * k)
-            gtfs_s = int((dep_dt - anchor_prev_utc).total_seconds())
-            assert gtfs_s >= 86400 and dep_dt < win_end_utc - timedelta(minutes=10)
-            trips_a.append({"route_id": rid, "service_id": "S_PREV", "trip_id": t_pr})
-            st_a.append({"trip_id": t_pr, "arrival_time": format_gtfs_hms(gtfs_s), "departure_time": format_gtfs_hms(gtfs_s), "stop_id": st_id, "stop_sequence": 1})
-            st_a.append({"trip_id": t_pr, "arrival_time": format_gtfs_hms(gtfs_s + 600), "departure_time": format_gtfs_hms(gtfs_s + 600), "stop_id": "ST_TERM", "stop_sequence": 2})
+            # 3. Previous-service-day D-1 trips at >= 24:00:00 (roll into [win_start_utc, win_end_utc)!)
+            #    Note: on spring-forward DST days anchor_d_utc - anchor_prev_utc == 23h, so anchor_prev_utc+24h == anchor_d_utc+1h.
+            prev_base = max(win_start_utc, anchor_prev_utc + timedelta(hours=24))
+            for k in range(4):
+                t_pr = f"TP_{hi:02d}_{k}"
+                dep_dt = prev_base + timedelta(minutes=20 + 25 * k)
+                gtfs_s = int((dep_dt - anchor_prev_utc).total_seconds())
+                assert gtfs_s >= 86400 and dep_dt < win_end_utc - timedelta(minutes=10)
+                trips_a.append({"route_id": rid, "service_id": "S_PREV", "trip_id": t_pr})
+                st_a.append({"trip_id": t_pr, "arrival_time": format_gtfs_hms(gtfs_s), "departure_time": format_gtfs_hms(gtfs_s), "stop_id": st_id, "stop_sequence": 1})
+                st_a.append({"trip_id": t_pr, "arrival_time": format_gtfs_hms(gtfs_s + 600), "departure_time": format_gtfs_hms(gtfs_s + 600), "stop_id": "ST_TERM", "stop_sequence": 2})
 
         # 4. In h3 (DST day): add extra trips right inside the 1-hour DST boundary band:
         #    - spring-forward: naive local midnight == anchor + 1h -> trips at 03:00..03:21 get shifted OUT (> 03:45)!
@@ -1544,8 +1595,8 @@ def _build_s_single(
                 t_fb = f"TFB_{hi:02d}"
                 fb_end = (in_base_sec + 1200 * 2) if (hi % 2 == 0) else (in_base_sec + 1200 * 2 + 120)
                 trips_b.append({"route_id": rid, "service_id": "S1", "trip_id": t_fb})
-                st_b.append({"trip_id": t_fb, "arrival_time": "05:00:00", "departure_time": "05:00:00", "stop_id": f"B_{hi:02d}", "stop_sequence": 1})
-                st_b.append({"trip_id": t_fb, "arrival_time": "05:10:00", "departure_time": "05:10:00", "stop_id": "B_TERM", "stop_sequence": 2})
+                st_b.append({"trip_id": t_fb, "arrival_time": "00:00:00", "departure_time": "00:00:00", "stop_id": f"B_{hi:02d}", "stop_sequence": 1})
+                st_b.append({"trip_id": t_fb, "arrival_time": "00:10:00", "departure_time": "00:10:00", "stop_id": "B_TERM", "stop_sequence": 2})
                 freq_b.append({
                     "trip_id": t_fb, "start_time": format_gtfs_hms(in_base_sec), "end_time": format_gtfs_hms(fb_end),
                     "headway_secs": 1200, "exact_times": 1,
@@ -1612,6 +1663,7 @@ def _build_s_single(
     def _solve_gtfs(
         *,
         use_cal_dates: bool = True,
+        use_cal_date_range: bool = True,
         use_freq: bool = True,
         inclusive_freq_end: bool = False,
         count_template: bool = False,
@@ -1664,7 +1716,8 @@ def _build_s_single(
                 wcol = wd_cols[sd_obj.weekday()]
                 act: set[str] = set()
                 for r in cal_rows:
-                    if r["start_date"] <= sd_s <= r["end_date"] and r[wcol] == "1":
+                    in_range = (r["start_date"] <= sd_s <= r["end_date"]) if use_cal_date_range else True
+                    if in_range and r[wcol] == "1":
                         act.add(r["service_id"])
                 if use_cal_dates:
                     for r in cd_rows:
@@ -1728,12 +1781,17 @@ def _build_s_single(
     variants: dict[str, Any] = {
         "valid_via_gtfs_service_tool": {"values": v_tool},
         "valid_namespace_prefix_merge": {"values": v_ns},
-        "trap_ignore_calendar_dates": {"values": _solve_gtfs(use_cal_dates=False)},
         "trap_ignore_frequencies": {"values": _solve_gtfs(use_freq=False)},
-        "trap_drop_prev_service_day": {"values": _solve_gtfs(include_prev=False)},
-        "trap_freq_inclusive_end": {"values": _solve_gtfs(inclusive_freq_end=True)},
-        "trap_count_template_trip": {"values": _solve_gtfs(count_template=True)},
     }
+    if h == 1 and clean_h1:
+        variants["trap_ignore_calendar_date_range"] = {"values": _solve_gtfs(use_cal_date_range=False)}
+        if exact_mult_freq:
+            variants["trap_freq_inclusive_end"] = {"values": _solve_gtfs(inclusive_freq_end=True)}
+    else:
+        variants["trap_ignore_calendar_dates"] = {"values": _solve_gtfs(use_cal_dates=False)}
+        variants["trap_drop_prev_service_day"] = {"values": _solve_gtfs(include_prev=False)}
+        if exact_mult_freq:
+            variants["trap_freq_inclusive_end"] = {"values": _solve_gtfs(inclusive_freq_end=True)}
     if h >= 2:
         variants["trap_concat_ids_collide"] = {"values": _solve_gtfs(collide_feeds=True)}
     if h == 2:
@@ -1763,8 +1821,10 @@ Write `answer.json` mapping each `hub_id` (string) to its integer departure coun
             "beta_tz": beta_tz_name if h >= 2 else None,
             "dst_kind": dst_kind,
             "n_feeds": len(feed_dirs),
+            "clean_h1": bool(h == 1 and clean_h1),
+            "exact_mult_freq": bool(exact_mult_freq),
         },
-        min_active_traps=4,
+        min_active_traps=(2 if (h == 1 and clean_h1) else 4),
     )
 
 
@@ -1787,7 +1847,7 @@ def _load_burned_windows() -> tuple[set[tuple[str, int, int, int]], set[tuple[An
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Generate RQ2 R / N / S benchmark pools (pilot or post-prereg confirmatory)")
-    ap.add_argument("--mode", choices=["pilot", "retry", "confirmatory"], default="pilot")
+    ap.add_argument("--mode", choices=["pilot", "retry", "retry-rs", "confirmatory"], default="pilot")
     ap.add_argument("--out-dir", default=None)
     ap.add_argument("--allow-confirmatory-post-prereg", action="store_true", help="Required safety flag for 7000..7299 confirmatory pool")
     args = ap.parse_args()
@@ -1802,9 +1862,21 @@ def main() -> None:
         s_seeds = list(range(7200, 7300))
         r_hs = [1] * 25 + [2] * 38 + [3] * 37
         n_hs = [1] * 40 + [2] * 60
-        s_hs = [1] * 20 + [2] * 35 + [3] * 45
+        s_hs = [1] * 25 + [2] * 35 + [3] * 40
         oos_seeds = []
         allow_suites = ("rq2_rns_confirmatory",)
+    elif args.mode == "retry-rs":
+        seed_band = "rq2_pilot"
+        out_root = Path(args.out_dir or (REPO_ROOT / "benchmarks" / "rq2_rns_pilot_retry_v2"))
+        # Strictly unused disjoint seeds inside rq2_pilot [8000, 8199] (zero overlap vs 8001..8096, 8101..8156, 8191..8196)
+        r_seeds = list(range(8159, 8175))
+        n_seeds = []
+        s_seeds = list(range(8175, 8191))
+        r_hs = [1] * 4 + [2] * 6 + [3] * 6
+        n_hs = []
+        s_hs = [1] * 4 + [2] * 6 + [3] * 6
+        oos_seeds = []
+        allow_suites = ("rq2_rns_pilot_retry_v2",)
     elif args.mode == "retry":
         seed_band = "rq2_pilot"
         out_root = Path(args.out_dir or (REPO_ROOT / "benchmarks" / "rq2_rns_pilot_retry"))
@@ -1835,20 +1907,51 @@ def main() -> None:
     avoid_r, avoid_n = _load_burned_windows() if args.mode != "pilot" else (set(), set())
 
     print(f"=== Generating RQ2 R/N/S Pool (mode={args.mode}, band={seed_band}) ===", flush=True)
-    m_r = [
-        _build_r_single(out_root, i, s, seed_band, CITIES[(i - 1) % 4], h, avoid_windows=avoid_r)
-        for i, (s, h) in enumerate(zip(r_seeds, r_hs), 1)
-    ]
+    total_r_h1 = sum(1 for x in r_hs if x == 1)
+    r_h1_occ = 0
+    m_r = []
+    for i, (s, h) in enumerate(zip(r_seeds, r_hs), 1):
+        pure_pb03 = False
+        if h == 1:
+            if args.mode in ("retry-rs", "confirmatory"):
+                pure_pb03 = (r_h1_occ < 3) if total_r_h1 <= 4 else (r_h1_occ < 12)
+            r_h1_occ += 1
+        m_r.append(_build_r_single(out_root, i, s, seed_band, CITIES[(i - 1) % 4], h, avoid_windows=avoid_r, pure_pb03_h1=pure_pb03))
+
     m_oos = _build_r_oos_controls(out_root, oos_seeds, seed_band) if oos_seeds else []
-    m_n = _build_n_instances(out_root, n_seeds, seed_band, n_hs, avoid_windows=avoid_n)
-    s_year_key = "rq2_pilot_retry" if args.mode == "retry" else seed_band
+    m_n = _build_n_instances(out_root, n_seeds, seed_band, n_hs, avoid_windows=avoid_n) if n_seeds else []
+
+    if args.mode == "retry-rs":
+        s_year_key = "rq2_pilot_retry_v2"
+    elif args.mode == "retry":
+        s_year_key = "rq2_pilot_retry"
+    else:
+        s_year_key = seed_band
+    total_s_h1 = sum(1 for x in s_hs if x == 1)
+    s_h1_occ = 0
     s_occ: dict[tuple[str, int], int] = defaultdict(int)
     m_s = []
     for i, (s, h) in enumerate(zip(s_seeds, s_hs), 1):
         city_s = CITIES[(i - 1) % 4]
         occ_s = s_occ[(city_s, h)]
         s_occ[(city_s, h)] += 1
-        m_s.append(_build_s_single(out_root, i, s, seed_band, city_s, h, year_key=s_year_key, ch_occ=occ_s))
+        clean_h1 = False
+        exact_mult_freq = True
+        if h == 1:
+            if args.mode in ("retry-rs", "confirmatory"):
+                if total_s_h1 <= 4:
+                    clean_h1 = s_h1_occ < 3
+                    exact_mult_freq = s_h1_occ >= 2  # idx 1,2 non-multiple (+120s) for G1 floor; idx 3,4 exact-multiple!
+                else:
+                    clean_h1 = s_h1_occ < 16
+                    exact_mult_freq = s_h1_occ >= 8
+            s_h1_occ += 1
+        m_s.append(
+            _build_s_single(
+                out_root, i, s, seed_band, city_s, h,
+                year_key=s_year_key, ch_occ=occ_s, clean_h1=clean_h1, exact_mult_freq=exact_mult_freq,
+            )
+        )
 
     all_inst = m_r + m_oos + m_n + m_s
     man_sha = hashlib.sha256(json.dumps(all_inst, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()

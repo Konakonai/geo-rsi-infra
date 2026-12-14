@@ -46,10 +46,15 @@ import xml.etree.ElementTree as ET
 
 def inspect_dir(root: str = "data"):
     p = Path(root)
-    files = sorted(f for f in p.rglob("*") if f.is_file())
+    if p.is_file():
+        files = [p]
+        base = p.parent
+    else:
+        files = sorted(f for f in p.rglob("*") if f.is_file())
+        base = p
     print(f"=== WORKSPACE FILES ({len(files)}) ===")
     for f in files:
-        print(f"  {f.relative_to(p)}  ({f.stat().st_size / 1024:.1f} KB)")
+        print(f"  {f.relative_to(base)}  ({f.stat().st_size / 1024:.1f} KB)")
 
     tifs = [f for f in files if f.suffix.lower() in (".tif", ".tiff", ".jp2")]
     if tifs:
@@ -62,7 +67,7 @@ def inspect_dir(root: str = "data"):
                 nz = arr[arr != 0] if arr.size else arr
                 p5, p50, p95 = (np.percentile(nz, [5, 50, 95]).tolist() if nz.size else [None] * 3)
                 print(
-                    f"  {f.relative_to(p)}: shape={ds.shape} count={ds.count} dtype={ds.dtypes[0]} "
+                    f"  {f.relative_to(base)}: shape={ds.shape} count={ds.count} dtype={ds.dtypes[0]} "
                     f"crs={ds.crs} res={ds.res} nodata={ds.nodata} "
                     f"bounds={tuple(round(x, 2) for x in ds.bounds)}"
                 )
@@ -81,7 +86,7 @@ def inspect_dir(root: str = "data"):
                 info = pyogrio.read_info(f, layer=lname)
                 gdf = gpd.read_file(f, layer=lname, rows=5)
                 print(
-                    f"  {f.relative_to(p)} [layer={lname}]: features={info.get('features')} "
+                    f"  {f.relative_to(base)} [layer={lname}]: features={info.get('features')} "
                     f"geom={gtype} crs={info.get('crs')} cols={list(gdf.columns)}"
                 )
                 if len(gdf):
@@ -97,16 +102,16 @@ def inspect_dir(root: str = "data"):
                 df = pd.read_csv(f, nrows=3)
                 with open(f, "rb") as fh:
                     nlines = sum(1 for _ in fh) - 1
-                print(f"  {f.relative_to(p)}: rows~={nlines} cols={list(df.columns)}")
+                print(f"  {f.relative_to(base)}: rows~={nlines} cols={list(df.columns)}")
             except Exception as e:
-                print(f"  {f.relative_to(p)}: (parse err: {e})")
+                print(f"  {f.relative_to(base)}: (parse err: {e})")
 
     xmls = [f for f in files if f.suffix.lower() == ".xml"]
     if xmls:
         print("\n=== XML METADATA HIGHLIGHTS ===")
         kws = ("offset", "quantif", "scale", "nodata", "crs", "epsg", "class", "processing_baseline", "baseline")
         for f in xmls:
-            print(f"  {f.relative_to(p)}:")
+            print(f"  {f.relative_to(base)}:")
             shown = 0
             try:
                 for _, elem in ET.iterparse(f, events=("end",)):
@@ -127,7 +132,7 @@ def inspect_dir(root: str = "data"):
 
 if __name__ == "__main__":
     if any(a in ("-h", "--help") for a in sys.argv[1:]):
-        print("Usage: python3 inspect_geo.py [data_dir]")
+        print("Usage: python3 inspect_geo.py [data_dir_or_file]")
         print("Prints file inventory, raster/vector/table headers, and sidecar metadata.")
         sys.exit(0)
     inspect_dir(sys.argv[1] if len(sys.argv) > 1 else "data")
@@ -349,7 +354,7 @@ def make_rq2_v2_policy(arm: str, family: str, *, system_suffix: str = "") -> Age
     if arm == "a6_passive_kstdout":
         return AgentPolicy(
             name=arm,
-            system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py", "domain_ref.py"]) + suffix,
+            system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py", "domain_ref.py"], family=base_family) + suffix,
             workspace_tools={
                 "inspect_geo.py": _make_v2_inspector_with_capsule(capsule),
                 "domain_ref.py": _make_v2_domain_ref_tool(capsule),
