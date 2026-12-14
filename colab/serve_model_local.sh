@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Parameterized Stateless Colab G4 (RTX PRO 6000 96 GB, sm_120) vLLM Server.
-# Supports MODEL_PROFILE=qwen4|muse30b|gemma4 (env var or $1), pinned to vllm==0.35.0.
+# Supports MODEL_PROFILE=qwen4|muse30b|gemma4 (env var or $1), pinned to vllm==0.35.0rc1.dev910+g807e9d0be.
 # Binds strictly to 127.0.0.1:8000 with Bearer auth for native `colab ssh --proxy-mode`:
 #   ssh -N -L 127.0.0.1:18000:127.0.0.1:8000 -o ProxyCommand="colab ssh --proxy-mode -s <sess>" root@colab
 # Outputs /content/logs/serve_ready.json and writes SERVE_READY to /content/logs/status_serve.
@@ -49,6 +49,8 @@ fi
 VLLM_VER=$(/content/venv_vllm/bin/python -c "import vllm; print(vllm.__version__)")
 echo "== Active vLLM version: ${VLLM_VER}"
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CHAT_TEMPLATE_SHA256=""
 PROFILE_ARGS=()
 case "$MODEL_PROFILE" in
   qwen4)
@@ -94,31 +96,29 @@ case "$MODEL_PROFILE" in
     SERVED_NAME="${SERVED_MODEL_NAME:-gemma4-26b-a4b-fp8}"
     EFF_MAX_MODEL_LEN="${MAX_MODEL_LEN:-65536}"
     EFF_MAX_NUM_SEQS="${MAX_NUM_SEQS:-24}"
-    CHAT_TEMPLATE_PATH="examples/tool_chat_template_gemma4.jinja"
-    if [ ! -s "$CHAT_TEMPLATE_PATH" ]; then
-      FOUND_TMPL=$(/content/venv_vllm/bin/python -c "
-import pathlib, vllm
-root = pathlib.Path(vllm.__file__).resolve().parent
-cands = list(root.rglob('tool_chat_template_gemma4.jinja'))
-print(cands[0] if cands else '')
-" 2>/dev/null || true)
-      if [ -n "$FOUND_TMPL" ] && [ -s "$FOUND_TMPL" ]; then
-        CHAT_TEMPLATE_PATH="$FOUND_TMPL"
-      else
-        CHAT_TEMPLATE_PATH="$L/tool_chat_template_gemma4.jinja"
-        echo "== Fetching tool_chat_template_gemma4.jinja (vLLM v${TARGET_VLLM_VER}) $(date -u +%T)"
-        curl -fsSL --max-time 30 \
-          "https://raw.githubusercontent.com/vllm-project/vllm/807e9d0be300ded3a7f648eed0f603242e075d9f/examples/tool_chat_template_gemma4.jinja" \
-          -o "$CHAT_TEMPLATE_PATH" \
-          || curl -fsSL --max-time 30 \
-          "https://raw.githubusercontent.com/vllm-project/vllm/main/examples/tool_chat_template_gemma4.jinja" \
-          -o "$CHAT_TEMPLATE_PATH"
+    EXPECTED_TMPL_SHA="afdbb2abe3667ccde95cc2f86919f05370339399bab5f750950a4390523b8927"
+    CHAT_TEMPLATE_PATH=""
+    for cand in "${GEMMA4_CHAT_TEMPLATE:-}" "$SCRIPT_DIR/tool_chat_template_gemma4.jinja" "/content/tool_chat_template_gemma4.jinja"; do
+      if [ -n "$cand" ] && [ -s "$cand" ]; then
+        CHAT_TEMPLATE_PATH="$cand"
+        break
       fi
+    done
+    if [ -z "$CHAT_TEMPLATE_PATH" ]; then
+      CHAT_TEMPLATE_PATH="$L/tool_chat_template_gemma4.jinja"
+      echo "== Fetching pinned tool_chat_template_gemma4.jinja (vLLM commit 807e9d0be) $(date -u +%T)"
+      curl -fsSL --max-time 30 \
+        "https://raw.githubusercontent.com/vllm-project/vllm/807e9d0be300ded3a7f648eed0f603242e075d9f/examples/tool_chat_template_gemma4.jinja" \
+        -o "$CHAT_TEMPLATE_PATH"
     fi
     if [ ! -s "$CHAT_TEMPLATE_PATH" ]; then
-      echo "== ERROR: missing Gemma 4 chat template at $CHAT_TEMPLATE_PATH"
-      exit 1
+      fail "missing Gemma 4 chat template at $CHAT_TEMPLATE_PATH"
     fi
+    CHAT_TEMPLATE_SHA256=$(sha256sum "$CHAT_TEMPLATE_PATH" | awk '{print $1}')
+    if [ "$CHAT_TEMPLATE_SHA256" != "$EXPECTED_TMPL_SHA" ]; then
+      fail "Gemma 4 chat template SHA-256 mismatch: got $CHAT_TEMPLATE_SHA256 expected $EXPECTED_TMPL_SHA"
+    fi
+    echo "== Verified Gemma 4 chat template: $CHAT_TEMPLATE_PATH (sha256=$CHAT_TEMPLATE_SHA256)"
     PROFILE_ARGS=(
       --max-model-len "$EFF_MAX_MODEL_LEN"
       --disable-flashinfer-autotune
@@ -194,9 +194,10 @@ curl -sf --max-time 10 -H "Authorization: Bearer $API_KEY" http://127.0.0.1:8000
 echo ""
 
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1 | xargs)
-python3 - "$MODEL_PROFILE" "$API_KEY" "$SERVED_NAME" "$REPO" "$HF_REV" "$VLLM_VER" "$GPU_NAME" "$EFF_MAX_MODEL_LEN" "$EFF_MAX_NUM_SEQS" <<'PY'
+python3 - "$MODEL_PROFILE" "$API_KEY" "$SERVED_NAME" "$REPO" "$HF_REV" "$VLLM_VER" "$GPU_NAME" "$EFF_MAX_MODEL_LEN" "$EFF_MAX_NUM_SEQS" "$CHAT_TEMPLATE_SHA256" <<'PY'
 import json, sys
 from pathlib import Path
+tmpl_sha = sys.argv[10] or None
 Path('/content/logs/serve_ready.json').write_text(json.dumps({
     "profile": sys.argv[1],
     "api_key": sys.argv[2],
@@ -207,6 +208,7 @@ Path('/content/logs/serve_ready.json').write_text(json.dumps({
     "gpu_name": sys.argv[7],
     "max_model_len": int(sys.argv[8]),
     "max_num_seqs": int(sys.argv[9]),
+    "chat_template_sha256": tmpl_sha,
     "remote_url": "http://127.0.0.1:8000/v1/chat/completions",
 }, indent=2) + "\n")
 PY

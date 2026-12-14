@@ -32,8 +32,8 @@
           }
         },
         "a1_knowledge_trap_frac": 0.8,
-        "a7_invoke_rate": 0.625,
-        "a7_rc0_given_invoke": 0.95,
+        "a7_invoke_rate": 0.6875,
+        "a7_rc0_given_invoke": 0.9091,
         "pooled_a5_minus_a4": 0.4062,
         "unmatched_fail_frac": 0.2698
       }

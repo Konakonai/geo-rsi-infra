@@ -33,8 +33,8 @@
           }
         },
         "a1_knowledge_trap_frac": 0.7143,
-        "a7_invoke_rate": 0.5,
-        "a7_rc0_given_invoke": 0.875,
+        "a7_invoke_rate": 0.625,
+        "a7_rc0_given_invoke": 0.8,
         "pooled_a5_minus_a4": 0.5625,
         "unmatched_fail_frac": 0.359
       }
@@ -103,8 +103,8 @@
       },
       "a6_read_kstdout_capsule_rate": 0.4375,
       "a6_invoked_tool_rate": 0.4375,
-      "a7_invoked_active_tool_rate": 0.5,
-      "a7_active_tool_rc0_rate": 0.4375,
+      "a7_invoked_active_tool_rate": 0.625,
+      "a7_active_tool_rc0_rate": 0.5,
       "a7_inspected_tool_source_rate": 0.0,
       "a7_vs_a5_completion_token_geom_ratio": 0.9451
     },

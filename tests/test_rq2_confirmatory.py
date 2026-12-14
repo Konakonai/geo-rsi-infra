@@ -60,8 +60,10 @@ def test_confirmatory_6cell_clustered_wald():
                 arm_map["a7_active"][cid] = {"pass": u < p7, "completion_tokens": int(4000 * math.exp(rng.gauss(0.0, 0.3)))}
             cells[(fam, mod)] = arm_map
 
-    rep = analyze_confirmatory_rq2(cells, alpha_onesided=0.025, ni_margin=0.075)
+    rep = analyze_confirmatory_rq2(cells, alpha_onesided=0.025, ni_margin=0.075, expected_n_per_cell=100)
     dec = rep["decisions"]
+    assert "H1_cpmp_superiority_switch" not in dec, "CPMP switch must be outside confirmatory decisions!"
+    assert "descriptive_h1_superiority_ci95_gt_0" in rep["descriptive"]
     assert dec["H3_knowledge_manipulation"] is True
     assert dec["H1_non_inferiority_guarded_by_H3"] is True
     assert dec["H2_completion_tokens_less"] is True
@@ -407,11 +409,374 @@ def test_stage4_r_sanity_and_n_override():
     print("Stage-4 r-sanity & --n-override-root 3-family merge tests PASSED!")
 
 
+def test_b1_b2_b3_analyzer_and_eval_kernel_hardening():
+    import hashlib
+    import httpx
+    import eval_kernel as ek
+    from analyze_rq2_confirmatory import _cell_direction_heterogeneity
+
+    # B1: Alphabetically ordered dict with a4_decoy BEFORE a4_passive and a7_opaque BEFORE a7_active
+    rng = random.Random(42)
+    cells = {}
+    for fam in ("R", "N", "S"):
+        for mod in ("qwen4", "gemma4"):
+            decoy_40 = {f"{fam}_{i:03d}": {"pass": True, "completion_tokens": 9000} for i in range(40)}
+            opaque_40 = {f"{fam}_{i:03d}": {"pass": False, "completion_tokens": 9000} for i in range(40)}
+            r4, r5, r6, r7 = {}, {}, {}, {}
+            for i in range(100):
+                cid = f"{fam}_{i:03d}"
+                r4[cid] = {"pass": i < 20, "completion_tokens": 4000, "termination": "final"}
+                r5[cid] = {"pass": i < 65, "completion_tokens": 5000 + (i % 7) * 100, "termination": "final"}
+                r6[cid] = {"pass": i < 50, "completion_tokens": 4500, "termination": "final"}
+                r7[cid] = {"pass": i < 80, "completion_tokens": 3000 + (i % 5) * 80, "termination": "final"}
+            # Deliberate alphabetical insertion order putting decoy & opaque FIRST!
+            cells[(fam, mod)] = {
+                "a4_decoy": decoy_40,
+                "a4_passive": r4,
+                "a5_passive_ksys": r5,
+                "a6_passive_kstdout": r6,
+                "a7_active": r7,
+                "a7_opaque": opaque_40,
+            }
+
+    rep = analyze_confirmatory_rq2(cells, expected_n_per_cell=100)
+    # Must have used 100-instance canonical a4_passive / a7_active (theta_54 = +0.45, theta_75 = +0.15)
+    assert rep["endpoints"]["H3_a5_vs_a4_knowledge"]["n_instances_by_family"] == {"N": 100, "R": 100, "S": 100}
+    assert abs(rep["endpoints"]["H3_a5_vs_a4_knowledge"]["theta"] - 0.45) < 1e-6
+    assert abs(rep["endpoints"]["H1_a7_vs_a5_ni_7p5pp"]["theta"] - 0.15) < 1e-6
+
+    # B1: Missing canonical arm must NEVER fall back to a4_decoy / a7_opaque
+    bad_cells = {k: {ak: av for ak, av in v.items() if ak != "a4_passive"} for k, v in cells.items()}
+    try:
+        analyze_confirmatory_rq2(bad_cells)
+        raise AssertionError("Expected KeyError when a4_passive missing even with a4_decoy present")
+    except KeyError:
+        pass
+
+    # B1: evaluate_pilot_gates also rejects decoy/opaque prefix hijacking
+    pilot_mod = {
+        "qwen4": {
+            "a1_bare": {f"c{i:02d}": {"pass": i < 4, "diagnosis_state": "pass" if i < 4 else "trap"} for i in range(16)},
+            "a4_decoy": {f"c{i:02d}": {"pass": True, "diagnosis_state": "pass"} for i in range(16)},
+            "a4_passive": {f"c{i:02d}": {"pass": i < 4, "diagnosis_state": "pass" if i < 4 else "trap"} for i in range(16)},
+            "a5_passive_ksys": {f"c{i:02d}": {"pass": i < 11, "diagnosis_state": "pass" if i < 11 else "near_miss"} for i in range(16)},
+            "a7_opaque": {f"c{i:02d}": {"pass": False, "diagnosis_state": "trap", "invoked_active_tool": False} for i in range(16)},
+            "a7_active": {f"c{i:02d}": {"pass": i < 12, "diagnosis_state": "pass" if i < 12 else "near_miss", "invoked_active_tool": True, "active_tool_rc0": True} for i in range(16)},
+        }
+    }
+    pg = evaluate_pilot_gates("R", pilot_mod)
+    assert pg["all_gates_pass"] is True and pg["metrics"]["pooled_a5_minus_a4"] > 0.40
+
+    # B1: expected_n_per_cell mismatch raises ValueError
+    try:
+        analyze_confirmatory_rq2(cells, expected_n_per_cell=99)
+        raise AssertionError("Expected ValueError on expected_n_per_cell mismatch")
+    except ValueError:
+        pass
+
+    # B2: CPMP strictly descriptive, M2 note, leave-one-cell-out keys, zero-cell heterogeneity rule
+    assert "H1_cpmp_superiority_switch" not in rep["decisions"]
+    assert rep["descriptive"]["descriptive_h1_superiority_ci95_gt_0"] is True
+    assert "reporting_restriction" in rep["m2_assay_sensitivity_guard"]
+    loco = rep["descriptive"]["leave_one_cell_out_H1"]
+    assert "drop_S_gemma4" in loco and "drop_R_gemma4" in loco and len(loco) == 6
+    het = _cell_direction_heterogeneity(
+        {"R:qwen4": 0.0, "R:gemma4": -0.25, "N:qwen4": 0.25, "N:gemma4": 0.56, "S:qwen4": 0.19, "S:gemma4": 0.38},
+        theta=0.188,
+    )
+    assert het["zero_cells"] == ["R:qwen4"] and het["n_same_sign"] == 4 and het["heterogeneity_flag_le_half"] is False
+    het2 = _cell_direction_heterogeneity(
+        {"R:qwen4": 0.0, "R:gemma4": 0.0, "N:qwen4": -0.1, "N:gemma4": 0.2, "S:qwen4": 0.2, "S:gemma4": 0.2},
+        theta=0.08,
+    )
+    assert het2["n_same_sign"] == 3 and het2["n_zero"] == 2 and het2["heterogeneity_flag_le_half"] is True
+
+    # B3: Missingness taxonomy (transport_error complete-case vs ITT fail; wall_timeout sensitivity; H2 fail-closed)
+    cells_miss = json.loads(json.dumps({f"{f}|{m}": v for (f, m), v in cells.items()}))
+    cells_m = {tuple(k.split("|")): v for k, v in cells_miss.items()}
+    # Inject 2 transport_errors (with 0 tokens) and 3 wall_timeouts in S:gemma4 a5_passive_ksys
+    for idx in (0, 1):
+        cells_m[("S", "gemma4")]["a5_passive_ksys"][f"S_{idx:03d}"] = {
+            "pass": False, "completion_tokens": 0, "termination": "transport_error"
+        }
+    for idx in (2, 3, 4):
+        cells_m[("S", "gemma4")]["a5_passive_ksys"][f"S_{idx:03d}"] = {
+            "pass": False, "completion_tokens": 4500, "termination": "wall_timeout"
+        }
+    cells_m[("R", "qwen4")]["a5_passive_ksys"]["R_000"]["termination"] = "context_overflow"
+    cells_m[("R", "qwen4")]["a5_passive_ksys"]["R_000"]["pass"] = False
+
+    rep_m = analyze_confirmatory_rq2(cells_m, expected_n_per_cell=100)
+    assert rep_m["missingness"]["excluded_pairs_by_cell_primary"]["S:gemma4"] == 2
+    assert rep_m["missingness"]["excluded_pairs_by_cell_primary"]["R:qwen4"] == 0
+    assert rep_m["missingness"]["by_arm"]["a5_passive_ksys"]["transport_error"] == 2
+    assert rep_m["missingness"]["by_arm"]["a5_passive_ksys"]["wall_timeout"] == 3
+    assert rep_m["missingness"]["by_arm"]["a5_passive_ksys"]["context_overflow"] == 1
+    assert rep_m["sensitivity"]["wall_timeout_as_missing"]["excluded_pairs_by_cell"]["S:gemma4"] == 5
+    assert rep_m["sensitivity"]["itt_transport_missing_as_fail"]["endpoints"]["H1_a7_vs_a5_ni_7p5pp"]["n_instances_by_family"]["S"] == 100
+
+    # B3: H2 fails closed on missing / zero completion_tokens in non-transport record
+    cells_bad_tok = json.loads(json.dumps({f"{f}|{m}": v for (f, m), v in cells.items()}))
+    cells_bt = {tuple(k.split("|")): v for k, v in cells_bad_tok.items()}
+    cells_bt[("R", "qwen4")]["a7_active"]["R_000"]["completion_tokens"] = 0
+    try:
+        analyze_confirmatory_rq2(cells_bt)
+        raise AssertionError("Expected ValueError on 0 completion_tokens in H2")
+    except ValueError:
+        pass
+    del cells_bt[("R", "qwen4")]["a7_active"]["R_000"]["completion_tokens"]
+    try:
+        analyze_confirmatory_rq2(cells_bt)
+        raise AssertionError("Expected ValueError on missing completion_tokens in H2")
+    except ValueError:
+        pass
+
+    # B3: eval_kernel ContextOverflowError (0 retries) vs TransportAPIError (<=2 retries)
+    class _FakeResp:
+        def __init__(self, status_code: int, text: str):
+            self.status_code = status_code
+            self.text = text
+
+        def json(self):
+            return json.loads(self.text)
+
+    class _FakeClient:
+        def __init__(self, seq):
+            self.seq = list(seq)
+            self.calls = 0
+
+        def post(self, *args, **kwargs):
+            item = self.seq[min(self.calls, len(self.seq) - 1)]
+            self.calls += 1
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+    fc_ovf = _FakeClient([_FakeResp(400, '{"error":{"message":"This model\'s maximum context length is 65536 tokens."}}')])
+    try:
+        ek.call_llm_httpx(fc_ovf, "k", "m", [{"role": "user", "content": "hi"}], api_base_url="http://127.0.0.1:18000/v1/chat/completions")
+        raise AssertionError("Expected ContextOverflowError")
+    except ek.ContextOverflowError:
+        assert fc_ovf.calls == 1, f"ContextOverflowError must not retry; got {fc_ovf.calls} calls"
+
+    orig_sleep = ek.time.sleep
+    ek.time.sleep = lambda _s: None
+    try:
+        fc_tr = _FakeClient([httpx.ReadTimeout("timed out")])
+        try:
+            ek.call_llm_httpx(
+                fc_tr, "k", "m", [{"role": "user", "content": "hi"}],
+                api_base_url="http://127.0.0.1:18000/v1/chat/completions",
+                max_transport_retries=2,
+            )
+            raise AssertionError("Expected TransportAPIError")
+        except ek.TransportAPIError:
+            assert fc_tr.calls == 3, f"Expected 1 + 2 retries = 3 calls, got {fc_tr.calls}"
+    finally:
+        ek.time.sleep = orig_sleep
+
+    # Verify pinned Gemma 4 chat template exists and has exact pinned SHA-256, and serve script has no main fallback
+    tmpl_p = REPO_ROOT / "colab" / "tool_chat_template_gemma4.jinja"
+    assert tmpl_p.exists(), f"Missing {tmpl_p}"
+    assert hashlib.sha256(tmpl_p.read_bytes()).hexdigest() == "afdbb2abe3667ccde95cc2f86919f05370339399bab5f750950a4390523b8927"
+    serve_txt = (REPO_ROOT / "colab" / "serve_model_local.sh").read_text(encoding="utf-8")
+    assert "vllm/main/examples/tool_chat_template_gemma4.jinja" not in serve_txt
+    assert "chat_template_sha256" in serve_txt
+    print("B1 (exact arm keys + expected_n), B2 (descriptive CPMP + LOCO + zero-cell), B3 (missingness + strict H2 + eval_kernel), and Gemma4 template pin PASSED!")
+
+
+def test_b4_annotator_shell_comments_gemma4_r_regressions():
+    # Exact logged gemma4 R Stage-4 commands containing `# Let's ...` apostrophes in shell comments!
+    # 1. rq2_r_008_mel_h2: qa-bits missing --product followed by `; ls` -> exit_code=0, error in stderr
+    #    MUST report invoked_active_tool=True AND active_tool_rc0=False!
+    with tempfile.TemporaryDirectory() as td:
+        ad = Path(td)
+        (ad / "log.jsonl").write_text(
+            json.dumps({
+                "event": "tool_exec",
+                "step": 6,
+                "exit_code": 0,
+                "command": (
+                    "# Let's try to see what qa-bits does\n"
+                    "mkdir -p /work/qa_output\n"
+                    "python3 /work/tools/radiometry.py qa-bits /work/data/landsat_t1 /work/qa_output\n"
+                    "ls /work/qa_output\n"
+                ),
+                "output": (
+                    "[STDERR]\n"
+                    "usage: radiometry.py qa-bits [-h] --product {landsat-c2} qa_tif output_dir\n"
+                    "radiometry.py qa-bits: error: the following arguments are required: --product\n"
+                ),
+            }) + "\n",
+            encoding="utf-8",
+        )
+        m8 = annotate_trajectory_v2(ad, {}, "R")
+        assert m8["invoked_active_tool"] is True, f"Missed rq2_r_008 invocation due to comment apostrophe: {m8}"
+        assert m8["active_tool_rc0"] is False, f"Failed to detect qa-bits argparse error: {m8}"
+
+    # 2. rq2_r_012_mel_h3: calibrate inside bash for-loop after `# Let's just pass the whole dir to radiometry.py`
+    #    MUST report invoked_active_tool=True AND active_tool_rc0=True!
+    with tempfile.TemporaryDirectory() as td:
+        ad = Path(td)
+        (ad / "log.jsonl").write_text(
+            json.dumps({
+                "event": "tool_exec",
+                "step": 7,
+                "exit_code": 0,
+                "command": (
+                    "mkdir -p /work/calibrated\n"
+                    "for dir in /work/data/products/*; do\n"
+                    "    if [ -d \"$dir\" ]; then\n"
+                    "        # Extract the date part from the directory name\n"
+                    "        folder_name=$(basename \"$dir\")\n"
+                    "        # Assuming the date is always in the same position\n"
+                    "        # Let's just pass the whole dir to radiometry.py\n"
+                    "        python3 /work/tools/radiometry.py calibrate \"$dir\" \"/work/calibrated/$folder_name\"\n"
+                    "    fi\n"
+                    "done\n"
+                ),
+                "output": "CALIBRATED B04.tif -> /work/calibrated/S2A_20210610_T01_N0301/B04.tif\n",
+            }) + "\n",
+            encoding="utf-8",
+        )
+        m12 = annotate_trajectory_v2(ad, {}, "R")
+        assert m12["invoked_active_tool"] is True, f"Missed rq2_r_012 invocation due to comment apostrophe: {m12}"
+        assert m12["active_tool_rc0"] is True, f"Expected active_tool_rc0=True on rq2_r_012: {m12}"
+
+    # 3. Verify parameter length `${#arr[@]}` and quoted `#` are preserved safely
+    from rq2_runner import _split_shell_clauses
+    cls = _split_shell_clauses('echo "${#arr[@]}" # comment with \' quote\npython3 /work/tools/radiometry.py calibrate a b')
+    assert len(cls) == 2 and cls[0] == 'echo "${#arr[@]}"' and cls[1] == "python3 /work/tools/radiometry.py calibrate a b"
+    print("B4 shell-comment apostrophe regressions (gemma4 R rq2_r_008 & rq2_r_012) PASSED!")
+
+
+def test_b5_confirmatory_anchor_selector_and_interleaved_schedule():
+    import run_rq2_confirmatory as rqc
+
+    # Construct synthetic 300-instance confirmatory manifest matching gen_rq2_rns.py strata:
+    # R: 25/38/37, N: 40/60, S: 25/35/40 across 4 cities
+    cities = ("vienna", "berlin", "helsinki", "melbourne")
+    strata_plan = {
+        "R": [(1, 25), (2, 38), (3, 37)],
+        "N": [(1, 40), (2, 60)],
+        "S": [(1, 25), (2, 35), (3, 40)],
+    }
+    insts = []
+    for fam, hlist in strata_plan.items():
+        idx = 0
+        for h, cnt in hlist:
+            for j in range(cnt):
+                city = cities[j % 4]
+                insts.append({
+                    "case": f"rq2_{fam.lower()}_{idx:03d}_{city[:3]}_h{h}",
+                    "rq2_family": fam,
+                    "difficulty_h": h,
+                    "city": city,
+                })
+                idx += 1
+    manifest = {"mode": "confirmatory", "manifest_sha256": "deadbeef", "instances": insts}
+
+    with tempfile.TemporaryDirectory() as td:
+        out_p = Path(td) / "anchor_subset_40.json"
+        res1 = rqc.select_anchor_subset_40(manifest, seed=20261211, out_path=out_p)
+        res2 = rqc.select_anchor_subset_40(manifest, seed=20261211)
+        assert out_p.exists()
+        assert res1["anchor_subset_sha256"] == res2["anchor_subset_sha256"]
+        assert res1["by_family"] == res2["by_family"]
+        assert res1["total_anchor_cases"] == 120
+        assert res1["stratum_counts_by_family"] == {
+            "R": {"h1": 10, "h2": 15, "h3": 15},
+            "N": {"h1": 16, "h2": 24},
+            "S": {"h1": 10, "h2": 14, "h3": 16},
+        }
+        for fam in ("R", "N", "S"):
+            assert res1["city_counts_by_family"][fam] == {"vienna": 10, "berlin": 10, "helsinki": 10, "melbourne": 10}
+
+    # Verify interleaved schedule: 600 jobs/fam, anchor blocks run all 9 arms together
+    s_cases = [m["case"] for m in insts if m["rq2_family"] == "S"]
+    s_anchors = set(res1["by_family"]["S"])
+    sched = rqc.build_interleaved_confirmatory_schedule(s_cases, s_anchors, schedule_seed=20261211)
+    assert len(sched) == 100 * 4 + 40 * 5 == 600
+    # Verify consecutive grouping per instance block (zero temporal separation between core and anchor arms)
+    seen_cids = set()
+    i = 0
+    while i < len(sched):
+        cid = sched[i][1]
+        assert cid not in seen_cids, f"Instance {cid} split across non-contiguous blocks!"
+        seen_cids.add(cid)
+        block_arms = []
+        while i < len(sched) and sched[i][1] == cid:
+            block_arms.append(sched[i][0])
+            i += 1
+        exp_arms = set(rqc.V2_CORE_ARMS) | (set(rqc.V2_ANCHOR_ARMS) if cid in s_anchors else set())
+        assert set(block_arms) == exp_arms and len(block_arms) == len(exp_arms)
+
+    # Verify code-integrity provenance helper, all 18 frozen file SHAs, dirty-tree refusal, and --emit-anchor-subset CLI
+    prov = rqc.collect_code_integrity_provenance(REPO_ROOT)
+    assert isinstance(prov["git_head"], str) and len(prov["git_head"]) == 40
+    assert isinstance(prov["git_dirty"], bool)
+    assert set(prov["frozen_file_shas"]) == set(rqc.FROZEN_PROVENANCE_FILES)
+    for rel, dig in prov["frozen_file_shas"].items():
+        assert len(dig) == 64 and all(ch in "0123456789abcdef" for ch in dig), f"Bad sha for {rel}: {dig}"
+    # Verify dirty-tree guard refuses live execution unless allow_dirty=True
+    orig_prov_fn = rqc.collect_code_integrity_provenance
+    rqc.collect_code_integrity_provenance = lambda _root=REPO_ROOT: {
+        **prov,
+        "git_dirty": True,
+        "git_dirty_files": ["M rq2_runner.py"],
+    }
+    try:
+        try:
+            rqc.run_confirmatory_family(
+                Path("/nonexistent"),
+                Path("/nonexistent"),
+                family="R",
+                profile="qwen4",
+                anchor_case_ids=[],
+                anchor_subset_sha256="0" * 64,
+                allow_dirty=False,
+            )
+            raise AssertionError("Expected RuntimeError refusing dirty git tree")
+        except RuntimeError as exc:
+            assert "REFUSED" in str(exc) and "--allow-dirty" in str(exc)
+    finally:
+        rqc.collect_code_integrity_provenance = orig_prov_fn
+
+    # Verify --emit-anchor-subset CLI flag writes anchor_subset_40.json cleanly
+    with tempfile.TemporaryDirectory() as td:
+        td_p = Path(td)
+        (td_p / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        out_r = td_p / "out"
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "run_rq2_confirmatory.py"),
+                "--instances-dir",
+                str(td_p),
+                "--out-root",
+                str(out_r),
+                "--emit-anchor-subset",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=True,
+        )
+        emitted = json.loads((out_r / "anchor_subset_40.json").read_text(encoding="utf-8"))
+        assert emitted["anchor_subset_sha256"] == res1["anchor_subset_sha256"]
+        assert emitted["total_anchor_cases"] == 120 and "anchor_subset_sha256" in proc.stdout
+
+    print(f"B5 confirmatory anchor selector (sha={res1['anchor_subset_sha256'][:12]}, S 10/14/16, 10/10/10/10), interleaved schedule & code-integrity guard PASSED!")
+
+
 if __name__ == "__main__":
     test_bretz_graphical_holm_propagation()
     test_confirmatory_6cell_clustered_wald()
     test_pilot_gates_and_fps_and_v2_policies()
     test_annotator_v2_source_peek_vs_exec_and_kstdout()
     test_stage4_r_sanity_and_n_override()
+    test_b1_b2_b3_analyzer_and_eval_kernel_hardening()
+    test_b4_annotator_shell_comments_gemma4_r_regressions()
+    test_b5_confirmatory_anchor_selector_and_interleaved_schedule()
     test_rq2_pilot_manifest_and_confirmatory_guard()
     print("ALL CONFIRMATORY RQ2 TESTS PASSED!")

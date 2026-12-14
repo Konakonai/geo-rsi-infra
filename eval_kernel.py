@@ -377,6 +377,37 @@ def run_sandboxed_bash(
         return 124, f"[TIMEOUT after {timeout_s}s]\n{out}\n{err}".strip(), elapsed
 
 
+class ContextOverflowError(RuntimeError):
+    """Agent-induced context window / max_model_len overflow (ITT failure, non-retryable)."""
+
+
+class TransportAPIError(RuntimeError):
+    """Infrastructure/transport LLM API failure after retries (timeout, connection, 5xx)."""
+
+
+def _is_context_overflow_error(status_code: int | None, err_text: str) -> bool:
+    low = (err_text or "").lower()
+    if any(
+        k in low
+        for k in (
+            "maximum context length",
+            "context_length_exceeded",
+            "context window",
+            "prompt is too long",
+            "input is too long",
+            "decoder prompt",
+        )
+    ):
+        return True
+    if ("max_tokens" in low or "max_completion_tokens" in low) and "too large" in low:
+        return True
+    if "exceeds the maximum" in low and any(k in low for k in ("token", "context", "length")):
+        return True
+    if status_code == 400 and any(k in low for k in ("context", "token", "length")):
+        return True
+    return False
+
+
 def call_llm_httpx(
     client: httpx.Client,
     api_key: str,
@@ -393,6 +424,7 @@ def call_llm_httpx(
     api_style: str = API_STYLE,
     tools: list[dict[str, Any]] | None = BASH_TOOL_SPEC,
     enable_thinking: bool = True,
+    max_transport_retries: int = 2,
 ) -> tuple[dict[str, Any], float]:
     style = _resolve_api_style(api_base_url, api_style)
     payload: dict[str, Any] = {
@@ -418,40 +450,53 @@ def call_llm_httpx(
 
     t0 = time.time()
     last_err = None
-    for retry in range(4):
+    max_attempts = max(1, int(max_transport_retries) + 1)
+    for attempt in range(max_attempts):
         try:
-            bearer = _get_gcloud_access_token(force_refresh=(retry > 0)) if api_key == "__GCLOUD_ADC__" else api_key
+            bearer = _get_gcloud_access_token(force_refresh=(attempt > 0)) if api_key == "__GCLOUD_ADC__" else api_key
             headers = {
                 "Authorization": f"Bearer {bearer}",
                 "Content-Type": "application/json",
             }
             resp = client.post(api_base_url, headers=headers, json=payload)
             elapsed = time.time() - t0
-            if resp.status_code == 401 and api_key == "__GCLOUD_ADC__" and retry < 3:
+            if resp.status_code == 401 and api_key == "__GCLOUD_ADC__" and attempt < max_attempts - 1:
                 last_err = f"HTTP 401 (refreshing gcloud token): {resp.text[:200]}"
                 continue
             if resp.status_code in (429, 500, 502, 503, 504):
                 last_err = f"HTTP {resp.status_code}: {resp.text[:300]}"
-                time.sleep(2.5 * (retry + 1))
+                if attempt < max_attempts - 1:
+                    time.sleep(2.5 * (attempt + 1))
                 continue
+            if resp.status_code == 400:
+                body_txt = resp.text[:500]
+                if _is_context_overflow_error(400, body_txt):
+                    raise ContextOverflowError(f"HTTP 400 context overflow: {body_txt}")
+                raise RuntimeError(f"HTTP 400 API error: {body_txt}")
             data = resp.json()
             if isinstance(data, list) and data and isinstance(data[0], dict) and "error" in data[0]:
                 data = data[0]
             if "error" in data:
                 err_msg = str(data["error"])
+                if _is_context_overflow_error(resp.status_code, err_msg):
+                    raise ContextOverflowError(f"API context overflow: {err_msg}")
                 if any(
                     k in err_msg.lower()
-                    for k in ("rate", "429", "500", "502", "503", "timeout", "busy", "overloaded", "resource_exhausted")
+                    for k in ("rate", "429", "500", "502", "503", "504", "timeout", "busy", "overloaded", "resource_exhausted")
                 ):
                     last_err = err_msg
-                    time.sleep(3.0 * (retry + 1))
+                    if attempt < max_attempts - 1:
+                        time.sleep(3.0 * (attempt + 1))
                     continue
                 raise RuntimeError(f"API error: {err_msg}")
             return data, elapsed
+        except (ContextOverflowError,):
+            raise
         except (httpx.TimeoutException, httpx.TransportError, ValueError) as e:
-            last_err = str(e)
-            time.sleep(2.5 * (retry + 1))
-    raise RuntimeError(f"LLM call failed after retries: {last_err}")
+            last_err = f"{type(e).__name__}: {e}"
+            if attempt < max_attempts - 1:
+                time.sleep(2.5 * (attempt + 1))
+    raise TransportAPIError(f"LLM transport failed after {max_transport_retries} retries: {last_err}")
 
 
 def evaluate_attempt(
@@ -467,6 +512,8 @@ def evaluate_attempt(
     max_tokens: int = 12288,
     cmd_timeout_s: int = 180,
     max_attempt_seconds: float = 900.0,
+    http_timeout_s: float = 180.0,
+    max_transport_retries: int = 2,
     memory_max: str = "4G",
     temperature: float = 0.2,
     top_p: float | None = None,
@@ -561,7 +608,7 @@ def evaluate_attempt(
         length_nudges = 0
         no_answer_nudges = 0
 
-        with httpx.Client(timeout=httpx.Timeout(180.0, connect=30.0)) as client:
+        with httpx.Client(timeout=httpx.Timeout(http_timeout_s, connect=30.0)) as client:
             for step in range(1, max_steps + 1):
                 if max_attempt_seconds > 0 and (time.time() - t_start) >= max_attempt_seconds:
                     termination = "wall_timeout"
@@ -581,7 +628,16 @@ def evaluate_attempt(
                         seed=seed,
                         api_base_url=api_base_url,
                         api_style=api_style,
+                        max_transport_retries=max_transport_retries,
                     )
+                except ContextOverflowError as e:
+                    termination = "context_overflow"
+                    _log({"step": step, "event": "context_overflow", "error": str(e)})
+                    break
+                except TransportAPIError as e:
+                    termination = "transport_error"
+                    _log({"step": step, "event": "transport_error", "error": str(e)})
+                    break
                 except Exception as e:
                     termination = "api_error"
                     _log({"step": step, "event": "api_error", "error": str(e)})
@@ -756,6 +812,9 @@ def evaluate_attempt(
             "llm_turns": llm_turns,
             "tool_uses": tool_uses,
             "seconds": elapsed,
+            "cmd_timeout_s": cmd_timeout_s,
+            "max_attempt_seconds": max_attempt_seconds,
+            "http_timeout_s": http_timeout_s,
             "prompt_tokens": prompt_tok,
             "cached_tokens": cached_tok,
             "completion_tokens": comp_tok,

@@ -106,3 +106,9 @@
 | **O4 Knowledge-aligned** | Bidirectional `Tool ↔ K` tables in §3 above, independently verified by human + non-subject LLM before `prereg-v1`. |
 | **O5 General-purpose** | Each tool serves ≥ 2 distinct task templates and mirrors standard open-source GIS libraries (`radiometry.py` ~ `rasterio`/ESA/USGS guide; `osm_graph.py` with 3 profiles `{drive,bike,walk}` ~ `osmnx`/OSRM; `gtfs_service.py` ~ `partridge`/`gtfs_kit`). |
 | **O6 Optional & misusable** | Tools never auto-execute; non-callers in `a7` naturally degrade to `a4` behaviour (reported descriptively as non-randomized stratification; never claimed as causal proof). |
+
+---
+
+## Pre-Registration Supersession Note (`prereg-v1`)
+
+The original frozen sections above document the pre-E3 `rq2-spec-v0` baseline (including the four immutable Knowledge Capsule texts `K_R`, `K_N`, `K_S`, `K_N4`, whose SHA-256 digests remain unchanged). Draft scheduling and placeholder details in the original `rq2-spec-v0` header — specifically the tentative `01-20` calendar target date, the `"one knob-only retry in 8050–8099"` pilot note, and the `~10` confirmatory `R_oos` placeholder — are superseded by [`docs/PREREG_V1.md`](PREREG_V1.md), which locks the exact 300-instance confirmatory pool (`100 R`, `100 N`, `100 S` in `7000–7299`, with `R_oos` completed during pilot safety verification), updated file digests, and full delta table against `rq2-spec-v0`.

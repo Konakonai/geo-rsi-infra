@@ -584,7 +584,7 @@ def _strip_heredocs(cmd: str) -> str:
 
 
 def _split_shell_clauses(cmd: str) -> list[str]:
-    """Quote-aware splitter breaking a bash command into individual pipeline/list clauses."""
+    """Quote- and comment-aware splitter breaking a bash command into individual pipeline/list clauses."""
     s = _strip_heredocs(cmd)
     clauses: list[str] = []
     buf: list[str] = []
@@ -604,6 +604,11 @@ def _split_shell_clauses(cmd: str) -> list[str]:
             buf.append(ch)
             esc = True
             i += 1
+            continue
+        if not in_sq and not in_dq and ch == "#" and (i == 0 or s[i - 1] in (" ", "\t", "\n", "\r", ";", "&", "|", "(")):
+            # Skip unquoted shell comment up to (not including) newline so apostrophes in comments cannot open quotes
+            while i < n and s[i] != "\n":
+                i += 1
             continue
         if ch == "'" and not in_dq:
             in_sq = not in_sq
@@ -1140,6 +1145,9 @@ def run_rq2(
     schedule_seed: int = 20261211,
     primary_contrast: str | None = None,
     ni_margin: float = 0.075,
+    cmd_timeout_s: int = 180,
+    max_attempt_seconds: float = 900.0,
+    http_timeout_s: float = 180.0,
 ) -> dict[str, Any]:
     manifest = json.loads((instances_dir / "manifest.json").read_text(encoding="utf-8"))
     inst_list = manifest["instances"]
@@ -1165,6 +1173,9 @@ def run_rq2(
                 "arms": arms,
                 "model": model,
                 "max_steps": max_steps,
+                "cmd_timeout_s": cmd_timeout_s,
+                "max_attempt_seconds": max_attempt_seconds,
+                "http_timeout_s": http_timeout_s,
                 "workers": workers,
                 "temperature": temperature,
                 "top_p": top_p,
@@ -1205,6 +1216,9 @@ def run_rq2(
             work_root=WORK_ROOT,
             model=model,
             max_steps=max_steps,
+            cmd_timeout_s=cmd_timeout_s,
+            max_attempt_seconds=max_attempt_seconds,
+            http_timeout_s=http_timeout_s,
             temperature=temperature,
             top_p=top_p,
             top_k=top_k,

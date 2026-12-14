@@ -20,8 +20,9 @@ Modes & Reserved Seed Bands (enforced via `benchmarks/registry.py`):
   - `--mode retry-rs`     : 32 targeted R+S retry-v2 instances in unused disjoint seeds inside `8100..8199`
                             (`8159..8174` R, `8175..8190` S; zero overlap vs `8101..8156` and `8191..8196`)
                             -> `benchmarks/rq2_rns_pilot_retry_v2/`
-  - `--mode confirmatory` : 100 instances/family (300 total) + 10 R out-of-scope controls in `7000..7299`
-                            (STRICTLY gated by `--allow-confirmatory-post-prereg`; never run before 01-20!)
+  - `--mode confirmatory` : 300 confirmatory instances (100 R, 100 N, 100 S; R_oos completed in pilot)
+                            in `7000..7299` (STRICTLY gated by `--allow-confirmatory-post-prereg`, verified
+                            `prereg-v1` git tag, and clean frozen code tree!)
 
 Every instance passes:
   1. `audit_case_quality(..., min_active_traps >= 2)` with `>= 2 valid_*` variants (including O3
@@ -1845,6 +1846,116 @@ def _load_burned_windows() -> tuple[set[tuple[str, int, int, int]], set[tuple[An
     return r_win, n_win
 
 
+_CONFIRMATORY_FROZEN_PATHS = (
+    "tools_rq2",
+    "rq2_runner.py",
+    "analyze_rq2_confirmatory.py",
+    "benchmarks/gen_rq2_rns.py",
+    "benchmarks/score.py",
+    "eval_kernel.py",
+    "policy.py",
+    "sandbox_podman.py",
+    "run_rq2_confirmatory.py",
+)
+
+
+def _has_prereg_tag_pure_python() -> bool:
+    git_dir = REPO_ROOT / ".git"
+    if (git_dir / "refs" / "tags" / "prereg-v1").is_file():
+        return True
+    packed = git_dir / "packed-refs"
+    if packed.is_file():
+        for line in packed.read_text(encoding="utf-8", errors="ignore").splitlines():
+            parts = line.strip().split()
+            if len(parts) >= 2 and parts[1] == "refs/tags/prereg-v1":
+                return True
+    return False
+
+
+def _verify_frozen_shas_against_prereg_doc() -> None:
+    """Fallback clean-tree verification inside git-less OCI containers using docs/PREREG_V1.md SHA-256 table."""
+    import re
+
+    prereg = REPO_ROOT / "docs" / "PREREG_V1.md"
+    if not prereg.is_file():
+        raise SystemExit("REFUSED: `git` unavailable and `docs/PREREG_V1.md` missing; cannot verify frozen code integrity.")
+    expected: dict[str, str] = {}
+    for line in prereg.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^\|\s*`([A-Za-z0-9_./-]+\.py)`\s*\|.*\|\s*`([0-9a-f]{64})`\s*\|$", line.strip())
+        if m:
+            expected[m.group(1)] = m.group(2)
+
+    check_files: list[str] = []
+    for rel in _CONFIRMATORY_FROZEN_PATHS:
+        p = REPO_ROOT / rel
+        if p.is_dir():
+            check_files.extend(sorted(f.relative_to(REPO_ROOT).as_posix() for f in p.glob("*.py") if f.name != "__init__.py"))
+        else:
+            check_files.append(rel)
+
+    mismatches: list[str] = []
+    for rel in check_files:
+        fp = REPO_ROOT / rel
+        if not fp.is_file():
+            mismatches.append(f"missing file: {rel}")
+            continue
+        exp = expected.get(rel)
+        if not exp:
+            mismatches.append(f"missing SHA-256 in docs/PREREG_V1.md: {rel}")
+            continue
+        got = hashlib.sha256(fp.read_bytes()).hexdigest()
+        if got != exp:
+            mismatches.append(f"SHA mismatch on {rel}: live={got[:12]} != prereg={exp[:12]}")
+    if mismatches:
+        raise SystemExit(
+            "REFUSED: Frozen confirmatory code does not match docs/PREREG_V1.md digests:\n"
+            + "\n".join(mismatches)
+        )
+
+
+def _assert_confirmatory_prereg_ready(allow_flag: bool) -> None:
+    """Enforce post-prereg safety: CLI flag + existing `prereg-v1` git tag + clean frozen code paths."""
+    if not allow_flag:
+        raise SystemExit(
+            "REFUSED: Confirmatory pool (7000..7299) may ONLY be generated after prereg-v1 tag "
+            "with --allow-confirmatory-post-prereg!"
+        )
+    if shutil.which("git") is None:
+        if not _has_prereg_tag_pure_python():
+            raise SystemExit(
+                "REFUSED: Git tag `prereg-v1` does not exist in repository! "
+                "Tag `prereg-v1` before generating confirmatory instances (7000..7299)."
+            )
+        _verify_frozen_shas_against_prereg_doc()
+        return
+
+    git_base = ["git", "-c", "safe.directory=*", "-C", str(REPO_ROOT)]
+    tag_proc = subprocess.run(
+        [*git_base, "rev-parse", "-q", "--verify", "refs/tags/prereg-v1"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if tag_proc.returncode != 0 or not tag_proc.stdout.strip():
+        raise SystemExit(
+            "REFUSED: Git tag `prereg-v1` does not exist in repository! "
+            "Tag `prereg-v1` before generating confirmatory instances (7000..7299)."
+        )
+    st_proc = subprocess.run(
+        [*git_base, "status", "--porcelain", "--", *_CONFIRMATORY_FROZEN_PATHS],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if st_proc.returncode != 0:
+        raise SystemExit(f"REFUSED: Could not verify git cleanliness of frozen code: {st_proc.stderr.strip()}")
+    if st_proc.stdout.strip():
+        raise SystemExit(
+            "REFUSED: Uncommitted modifications detected in frozen confirmatory code paths:\n"
+            + st_proc.stdout.strip()
+        )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Generate RQ2 R / N / S benchmark pools (pilot or post-prereg confirmatory)")
     ap.add_argument("--mode", choices=["pilot", "retry", "retry-rs", "confirmatory"], default="pilot")
@@ -1853,8 +1964,7 @@ def main() -> None:
     args = ap.parse_args()
 
     if args.mode == "confirmatory":
-        if not args.allow_confirmatory_post_prereg:
-            raise SystemExit("REFUSED: Confirmatory pool (7000..7299) may ONLY be generated after prereg-v1 tag with --allow-confirmatory-post-prereg!")
+        _assert_confirmatory_prereg_ready(args.allow_confirmatory_post_prereg)
         seed_band = "rq2_confirmatory"
         out_root = Path(args.out_dir or (REPO_ROOT / "benchmarks" / "rq2_rns_confirmatory"))
         r_seeds = list(range(7000, 7100))

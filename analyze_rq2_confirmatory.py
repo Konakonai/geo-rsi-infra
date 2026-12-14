@@ -13,11 +13,13 @@ Implements the pre-registered confirmatory RQ2 statistical plan (`docs/gemini-re
          `SE(theta) = (1/F) * sqrt(sum_f s_f^2 / N_f)`
   2. **Confirmatory Hypotheses (One-Sided Directional)**:
      - **H1 (sole primary)**: `a7` vs `a5` pass-rate non-inferiority (`theta_75 > -delta`, `delta = 7.5 pp`).
-       *Assay sensitivity guard (M2)*: H1 non-inferiority is interpreted ONLY if confirmatory H3 rejects!
-       *CPMP superiority switch*: If H1 rejects AND CI lower bound at H1's rejected local alpha > 0,
-       declare superiority without extra alpha penalty.
-       *Sensitivity analyses*: CI at `delta = 5.0 pp` AND Pigeot et al. (2003) 3-arm retention ratio
-       `rho = (a7 - a4) / (a5 - a4)` with instance-clustered bootstrap 95% CI.
+       *Assay sensitivity guard (M2)*: Interpretive reporting restriction — H1 non-inferiority is
+       interpreted ONLY if confirmatory H3 rejects (Bretz FWER control holds unconditionally).
+       *Descriptive superiority check*: `descriptive_h1_superiority_ci95_gt_0` is reported strictly
+       outside confirmatory `decisions` so FWER remains strictly `<= alpha_onesided` (no reuse of H1 alpha).
+       *Sensitivity analyses*: CI at `delta = 5.0 pp`, Pigeot et al. (2003) 3-arm retention ratio
+       `rho = (a7 - a4) / (a5 - a4)` with instance-clustered bootstrap 95% CI, ITT transport-missing-as-fail,
+       `wall_timeout`-as-missing, and leave-one-cell-out descriptive H1.
      - **H2 (gated strictly after H1)**: `a7 / a5` geometric-mean ratio of `completion_tokens` < 1
        (`theta_L = mean(log(tok_a7) - log(tok_a5)) < 0`). `H1 ∧ H2` establishes Pareto dominance.
      - **H3 (manipulation check)**: Knowledge effect `a5 - a4 > 0`.
@@ -63,6 +65,88 @@ DEFAULT_TRANSITIONS: dict[str, dict[str, float]] = {
     "H3": {"H1": 0.5, "H4": 0.5},
     "H4": {"H1": 0.5, "H3": 0.5},
 }
+
+CANONICAL_ARM_KEYS: dict[str, tuple[str, str]] = {
+    "a1": ("a1_bare", "a1"),
+    "a4": ("a4_passive", "a4"),
+    "a5": ("a5_passive_ksys", "a5"),
+    "a6": ("a6_passive_kstdout", "a6"),
+    "a7": ("a7_active", "a7"),
+}
+
+ITT_FAIL_TERMINATIONS: frozenset[str] = frozenset(
+    {"context_overflow", "max_steps", "wall_timeout", "no_answer", "api_error"}
+)
+TRANSPORT_MISSING_TERMINATIONS: frozenset[str] = frozenset({"transport_error", "infra_error"})
+
+
+def _pick_canonical_arm(
+    arm_map: dict[str, dict[str, dict[str, Any]]],
+    slot: str,
+    *,
+    context: str,
+) -> dict[str, dict[str, Any]]:
+    """Exact canonical arm-key lookup (never prefix-matching decoy/opaque anchors)."""
+    canonical, legacy_short = CANONICAL_ARM_KEYS[slot]
+    if canonical in arm_map:
+        return arm_map[canonical]
+    if legacy_short in arm_map:
+        return arm_map[legacy_short]
+    raise KeyError(
+        f"{context} missing required arm {canonical!r} (or legacy exact {legacy_short!r}); "
+        f"present keys={sorted(arm_map)}"
+    )
+
+
+def _strict_completion_tokens(
+    rec: dict[str, Any],
+    *,
+    cell: tuple[str, str],
+    arm: str,
+    cid: str,
+) -> int:
+    """Fail-closed completion token extractor for H2 (never silently default missing/<=0 to 1)."""
+    tok = rec.get("completion_tokens")
+    if isinstance(tok, bool) or not isinstance(tok, (int, float)) or int(tok) <= 0:
+        raise ValueError(
+            f"Missing or non-positive completion_tokens ({tok!r}) for cell={cell} arm={arm} case={cid}; "
+            "H2 fails closed."
+        )
+    return int(tok)
+
+
+def _is_transport_missing(rec: dict[str, Any]) -> bool:
+    return str(rec.get("termination") or "") in TRANSPORT_MISSING_TERMINATIONS
+
+
+def _cell_direction_heterogeneity(cell_means: dict[str, float], theta: float) -> dict[str, Any]:
+    """Check <=3/6 same-sign heterogeneity with explicit zero-valued cell handling.
+
+    Zero-valued cells (|mean| <= 1e-12) do NOT count toward strict same-sign agreement
+    with `theta` and are enumerated explicitly.
+    """
+    same_sign: list[str] = []
+    zero_cells: list[str] = []
+    opposite_sign: list[str] = []
+    for cname, val in sorted(cell_means.items()):
+        if abs(val) <= 1e-12:
+            zero_cells.append(cname)
+        elif (theta > 0 and val > 0) or (theta < 0 and val < 0):
+            same_sign.append(cname)
+        else:
+            opposite_sign.append(cname)
+    n_cells = len(cell_means)
+    return {
+        "n_cells": n_cells,
+        "n_same_sign": len(same_sign),
+        "n_zero": len(zero_cells),
+        "n_opposite_sign": len(opposite_sign),
+        "same_sign_cells": same_sign,
+        "zero_cells": zero_cells,
+        "opposite_sign_cells": opposite_sign,
+        "heterogeneity_flag_le_half": len(same_sign) <= (n_cells // 2),
+        "zero_cell_rule": "Zero-valued cells (|cell_mean| <= 1e-12) are excluded from strict same-sign count.",
+    }
 
 
 def _norm_sf(z: float) -> float:
@@ -294,43 +378,63 @@ def pigeot_retention_ci(
     }
 
 
-def analyze_confirmatory_rq2(
-    cell_records: dict[tuple[str, str], dict[str, dict[str, dict[str, Any]]]],
+def _run_4arm_endpoints(
+    cell_arm_maps: dict[tuple[str, str], tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, dict[str, Any]]]],
     *,
-    alpha_onesided: float = 0.025,
-    ni_margin: float = 0.075,
-    sensitivity_ni_margin: float = 0.05,
+    alpha_onesided: float,
+    ni_margin: float,
+    sensitivity_ni_margin: float,
+    exclude_terminations: frozenset[str],
+    code_transport_as_fail: bool = False,
+    include_pigeot: bool = False,
 ) -> dict[str, Any]:
-    """Run full confirmatory graphical weighted Holm analysis across all (family, model) cells.
-
-    `cell_records[(family, model)][arm][instance_id] = record_dict` containing at least
-    `pass` (bool) and `completion_tokens` (int >= 1).
-    """
+    """Compute clustered Wald H1–H4 + Bretz Holm under a specified missingness policy."""
     d_75: dict[tuple[str, str], dict[str, float]] = {}
     d_54: dict[tuple[str, str], dict[str, float]] = {}
     d_76: dict[tuple[str, str], dict[str, float]] = {}
     d_74: dict[tuple[str, str], dict[str, float]] = {}
     d_logtok_75: dict[tuple[str, str], dict[str, float]] = {}
+    excluded_by_cell: dict[str, int] = {}
+    h2_excluded_transport_zero_tok: dict[str, int] = {}
 
-    for cell, arm_map in cell_records.items():
-        # Support both short ('a4'..'a7') and full ('a4_passive'..'a7_active' / 'a4_tool'..'a7_active_calib_tool') arm keys
-        def _pick(prefix: str) -> dict[str, dict[str, Any]]:
-            for k in arm_map:
-                if k == prefix or k.startswith(prefix + "_"):
-                    return arm_map[k]
-            raise KeyError(f"Cell {cell} missing arm matching prefix {prefix!r}; keys={list(arm_map)}")
+    for cell, (r4, r5, r6, r7) in cell_arm_maps.items():
+        all_ids = sorted(set(r4) & set(r5) & set(r6) & set(r7))
+        if exclude_terminations:
+            ids = [
+                i
+                for i in all_ids
+                if all(str(rm[i].get("termination") or "") not in exclude_terminations for rm in (r4, r5, r6, r7))
+            ]
+        else:
+            ids = all_ids
+        excluded_by_cell[f"{cell[0]}:{cell[1]}"] = len(all_ids) - len(ids)
 
-        r4, r5, r6, r7 = _pick("a4"), _pick("a5"), _pick("a6"), _pick("a7")
-        ids = sorted(set(r4) & set(r5) & set(r6) & set(r7))
-        d_75[cell] = {i: (1.0 if r7[i]["pass"] else 0.0) - (1.0 if r5[i]["pass"] else 0.0) for i in ids}
-        d_54[cell] = {i: (1.0 if r5[i]["pass"] else 0.0) - (1.0 if r4[i]["pass"] else 0.0) for i in ids}
-        d_76[cell] = {i: (1.0 if r7[i]["pass"] else 0.0) - (1.0 if r6[i]["pass"] else 0.0) for i in ids}
-        d_74[cell] = {i: (1.0 if r7[i]["pass"] else 0.0) - (1.0 if r4[i]["pass"] else 0.0) for i in ids}
-        d_logtok_75[cell] = {
-            i: math.log(max(int(r7[i].get("completion_tokens", 1)), 1))
-            - math.log(max(int(r5[i].get("completion_tokens", 1)), 1))
-            for i in ids
-        }
+        def _pass_val(rec: dict[str, Any]) -> float:
+            if code_transport_as_fail and _is_transport_missing(rec):
+                return 0.0
+            return 1.0 if rec["pass"] else 0.0
+
+        d_75[cell] = {i: _pass_val(r7[i]) - _pass_val(r5[i]) for i in ids}
+        d_54[cell] = {i: _pass_val(r5[i]) - _pass_val(r4[i]) for i in ids}
+        d_76[cell] = {i: _pass_val(r7[i]) - _pass_val(r6[i]) for i in ids}
+        d_74[cell] = {i: _pass_val(r7[i]) - _pass_val(r4[i]) for i in ids}
+
+        cell_logtok: dict[str, float] = {}
+        n_tr_skip = 0
+        for i in ids:
+            if code_transport_as_fail and (_is_transport_missing(r7[i]) or _is_transport_missing(r5[i])):
+                # Transport errors before completion may carry 0 tokens; exclude only those from log-token H2
+                t7_raw = r7[i].get("completion_tokens")
+                t5_raw = r5[i].get("completion_tokens")
+                if not (isinstance(t7_raw, (int, float)) and not isinstance(t7_raw, bool) and int(t7_raw) > 0 and
+                        isinstance(t5_raw, (int, float)) and not isinstance(t5_raw, bool) and int(t5_raw) > 0):
+                    n_tr_skip += 1
+                    continue
+            t7 = _strict_completion_tokens(r7[i], cell=cell, arm="a7_active", cid=i)
+            t5 = _strict_completion_tokens(r5[i], cell=cell, arm="a5_passive_ksys", cid=i)
+            cell_logtok[i] = math.log(t7) - math.log(t5)
+        d_logtok_75[cell] = cell_logtok
+        h2_excluded_transport_zero_tok[f"{cell[0]}:{cell[1]}"] = n_tr_skip
 
     res_h1 = clustered_wald_from_cells(d_75, margin=ni_margin, direction="greater")
     res_h1_sens5 = clustered_wald_from_cells(d_75, margin=sensitivity_ni_margin, direction="greater")
@@ -346,37 +450,27 @@ def analyze_confirmatory_rq2(
     }
     holm = bretz_graphical_holm(p_map, alpha=alpha_onesided)
 
-    # Assay sensitivity guard (M2): interpret H1 ONLY if H3 rejects!
+    # M2 assay-sensitivity guard (interpretive reporting restriction; Bretz FWER holds unconditionally)
     h3_rej = holm["rejected_set"]["H3"]
     h1_rej = holm["rejected_set"]["H1"] and h3_rej
     h2_rej = holm["rejected_set"]["H2"] and h1_rej
     h4_rej = holm["rejected_set"]["H4"]
 
-    # CPMP superiority switch: if H1 rejects, check CI lower bound at H1's rejected local alpha > 0
-    h1_superiority = False
-    if h1_rej and res_h1["se"] > 0:
-        loc_a = holm["rejected_local_alpha"]["H1"]
-        lb = res_h1["theta"] - _norm_isf(loc_a) * res_h1["se"]
-        h1_superiority = lb > 0.0
+    pigeot = pigeot_retention_ci(d_74, d_54) if include_pigeot else None
 
-    # Pigeot (2003) 3-arm retention ratio sensitivity
-    pigeot = pigeot_retention_ci(d_74, d_54)
-
-    # Strip internal bootstrap cluster arrays before serializing
     for blk in (res_h1, res_h1_sens5, res_h2, res_h3, res_h4):
         blk.pop("_fam_clusters", None)
 
     res_h2["geom_mean_ratio"] = round(math.exp(res_h2["theta"]), 4)
     res_h2["geom_mean_ratio_ci95"] = [round(math.exp(res_h2["ci95"][0]), 4), round(math.exp(res_h2["ci95"][1]), 4)]
 
-    return {
-        "alpha_onesided": alpha_onesided,
-        "ni_margin": ni_margin,
+    out: dict[str, Any] = {
+        "excluded_pairs_by_cell": excluded_by_cell,
+        "h2_excluded_transport_zero_tokens_by_cell": h2_excluded_transport_zero_tok,
         "graphical_holm": holm,
         "decisions": {
             "H3_knowledge_manipulation": h3_rej,
             "H1_non_inferiority_guarded_by_H3": h1_rej,
-            "H1_cpmp_superiority_switch": h1_superiority,
             "H2_completion_tokens_less": h2_rej,
             "pareto_dominance_H1_and_H2": h1_rej and h2_rej,
             "H4_executable_over_stdout_prose": h4_rej,
@@ -388,7 +482,215 @@ def analyze_confirmatory_rq2(
             "H3_a5_vs_a4_knowledge": res_h3,
             "H4_a7_vs_a6_channel": res_h4,
         },
-        "pigeot_3arm_retention": pigeot,
+        "_d_75": d_75,
+    }
+    if pigeot is not None:
+        out["pigeot_3arm_retention"] = pigeot
+    return out
+
+
+def analyze_confirmatory_rq2(
+    cell_records: dict[tuple[str, str], dict[str, dict[str, dict[str, Any]]]],
+    *,
+    alpha_onesided: float = 0.025,
+    ni_margin: float = 0.075,
+    sensitivity_ni_margin: float = 0.05,
+    expected_n_per_cell: int | None = None,
+) -> dict[str, Any]:
+    """Run full confirmatory graphical weighted Holm analysis across all (family, model) cells.
+
+    `cell_records[(family, model)][arm][instance_id] = record_dict` containing at least
+    `pass` (bool) and `completion_tokens` (int >= 1).
+
+    Missingness taxonomy (§4.4):
+      - `context_overflow` / `max_steps` / `wall_timeout` / `no_answer` / `api_error`: ITT fail.
+      - `transport_error` / `infra_error`: excluded in complete-case primary; coded as fail in
+        mandatory `sensitivity_itt_missing_as_fail`; also reports `sensitivity_wall_timeout_as_missing`.
+    """
+    cell_arm_maps: dict[tuple[str, str], tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, dict[str, Any]]]] = {}
+    missingness_by_arm: dict[str, dict[str, Any]] = {
+        a: {
+            "total": 0,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0,
+            "by_cell": {},
+        }
+        for a in ("a4_passive", "a5_passive_ksys", "a6_passive_kstdout", "a7_active")
+    }
+
+    for cell, arm_map in sorted(cell_records.items()):
+        ctx = f"Cell {cell}"
+        r4 = _pick_canonical_arm(arm_map, "a4", context=ctx)
+        r5 = _pick_canonical_arm(arm_map, "a5", context=ctx)
+        r6 = _pick_canonical_arm(arm_map, "a6", context=ctx)
+        r7 = _pick_canonical_arm(arm_map, "a7", context=ctx)
+        all_ids = sorted(set(r4) & set(r5) & set(r6) & set(r7))
+        if expected_n_per_cell is not None and len(all_ids) != expected_n_per_cell:
+            raise ValueError(
+                f"Cell {cell} expected exactly {expected_n_per_cell} complete paired instances across "
+                f"(a4_passive, a5_passive_ksys, a6_passive_kstdout, a7_active), got {len(all_ids)}"
+            )
+        cell_arm_maps[cell] = (r4, r5, r6, r7)
+
+        cname = f"{cell[0]}:{cell[1]}"
+        for aname, rmap in (
+            ("a4_passive", r4),
+            ("a5_passive_ksys", r5),
+            ("a6_passive_kstdout", r6),
+            ("a7_active", r7),
+        ):
+            mblk = missingness_by_arm[aname]
+            c_counts = {
+                "total": len(all_ids),
+                "transport_error": 0,
+                "context_overflow": 0,
+                "wall_timeout": 0,
+                "max_steps": 0,
+                "no_answer": 0,
+                "api_error": 0,
+            }
+            for cid in all_ids:
+                term = str(rmap[cid].get("termination") or "")
+                mblk["total"] += 1
+                if term in TRANSPORT_MISSING_TERMINATIONS:
+                    mblk["transport_error"] += 1
+                    c_counts["transport_error"] += 1
+                elif term in c_counts:
+                    mblk[term] += 1
+                    c_counts[term] += 1
+            mblk["by_cell"][cname] = c_counts
+
+    any_arm_transport_gt_3pct = False
+    for aname, mblk in missingness_by_arm.items():
+        tot = max(mblk["total"], 1)
+        rate = mblk["transport_error"] / tot
+        mblk["transport_missing_rate"] = round(rate, 5)
+        if rate > 0.03:
+            any_arm_transport_gt_3pct = True
+
+    # 1. Primary analysis: complete-case excluding residual transport_error pairs
+    primary = _run_4arm_endpoints(
+        cell_arm_maps,
+        alpha_onesided=alpha_onesided,
+        ni_margin=ni_margin,
+        sensitivity_ni_margin=sensitivity_ni_margin,
+        exclude_terminations=TRANSPORT_MISSING_TERMINATIONS,
+        code_transport_as_fail=False,
+        include_pigeot=True,
+    )
+    d_75_primary = primary.pop("_d_75")
+
+    # 2. Mandatory sensitivity A: ITT transport-missing coded as fail
+    sens_itt = _run_4arm_endpoints(
+        cell_arm_maps,
+        alpha_onesided=alpha_onesided,
+        ni_margin=ni_margin,
+        sensitivity_ni_margin=sensitivity_ni_margin,
+        exclude_terminations=frozenset(),
+        code_transport_as_fail=True,
+        include_pigeot=False,
+    )
+    sens_itt.pop("_d_75", None)
+
+    # 3. Mandatory sensitivity B: wall_timeout (plus transport_error) treated as missing
+    sens_wall = _run_4arm_endpoints(
+        cell_arm_maps,
+        alpha_onesided=alpha_onesided,
+        ni_margin=ni_margin,
+        sensitivity_ni_margin=sensitivity_ni_margin,
+        exclude_terminations=TRANSPORT_MISSING_TERMINATIONS | frozenset({"wall_timeout"}),
+        code_transport_as_fail=False,
+        include_pigeot=False,
+    )
+    sens_wall.pop("_d_75", None)
+
+    # 4. Descriptive diagnostics (strictly outside confirmatory Bretz Holm FWER)
+    res_h1 = primary["endpoints"]["H1_a7_vs_a5_ni_7p5pp"]
+    h1_rej = primary["decisions"]["H1_non_inferiority_guarded_by_H3"]
+    desc_sup = bool(h1_rej and res_h1["ci95"][0] > 0.0)
+
+    loco_h1: dict[str, Any] = {}
+    for drop_cell in sorted(d_75_primary.keys()):
+        sub_d75 = {c: v for c, v in d_75_primary.items() if c != drop_cell}
+        if not sub_d75:
+            continue
+        w_sub = clustered_wald_from_cells(sub_d75, margin=ni_margin, direction="greater")
+        w_sub.pop("_fam_clusters", None)
+        loco_h1[f"drop_{drop_cell[0]}_{drop_cell[1]}"] = w_sub
+
+    dir_het = {
+        "H1": _cell_direction_heterogeneity(
+            primary["endpoints"]["H1_a7_vs_a5_ni_7p5pp"]["cell_means"],
+            primary["endpoints"]["H1_a7_vs_a5_ni_7p5pp"]["theta"],
+        ),
+        "H2": _cell_direction_heterogeneity(
+            primary["endpoints"]["H2_a7_vs_a5_log_completion_tokens"]["cell_means"],
+            primary["endpoints"]["H2_a7_vs_a5_log_completion_tokens"]["theta"],
+        ),
+        "H3": _cell_direction_heterogeneity(
+            primary["endpoints"]["H3_a5_vs_a4_knowledge"]["cell_means"],
+            primary["endpoints"]["H3_a5_vs_a4_knowledge"]["theta"],
+        ),
+        "H4": _cell_direction_heterogeneity(
+            primary["endpoints"]["H4_a7_vs_a6_channel"]["cell_means"],
+            primary["endpoints"]["H4_a7_vs_a6_channel"]["theta"],
+        ),
+    }
+
+    return {
+        "alpha_onesided": alpha_onesided,
+        "ni_margin": ni_margin,
+        "expected_n_per_cell": expected_n_per_cell,
+        "m2_assay_sensitivity_guard": {
+            "H3_rejected": primary["decisions"]["H3_knowledge_manipulation"],
+            "H1_raw_holm_rejected": primary["graphical_holm"]["rejected_set"]["H1"],
+            "H1_guarded_decision": h1_rej,
+            "reporting_restriction": (
+                "M2 is an interpretive reporting restriction (H1 NI is interpreted only when confirmatory "
+                "H3 rejects); Bretz graphical Holm FWER <= alpha_onesided holds unconditionally."
+            ),
+        },
+        "missingness": {
+            "taxonomy": {
+                "itt_fail": sorted(ITT_FAIL_TERMINATIONS),
+                "transport_missing": sorted(TRANSPORT_MISSING_TERMINATIONS),
+            },
+            "any_arm_transport_missing_gt_3pct": any_arm_transport_gt_3pct,
+            "excluded_pairs_by_cell_primary": primary["excluded_pairs_by_cell"],
+            "by_arm": missingness_by_arm,
+        },
+        "graphical_holm": primary["graphical_holm"],
+        "decisions": primary["decisions"],
+        "endpoints": primary["endpoints"],
+        "pigeot_3arm_retention": primary["pigeot_3arm_retention"],
+        "descriptive": {
+            "note": (
+                "All metrics in this block are strictly descriptive (outside confirmatory Bretz Holm "
+                "FWER <= alpha_onesided)."
+            ),
+            "descriptive_h1_superiority_ci95_gt_0": desc_sup,
+            "h1_ci95": res_h1["ci95"],
+            "direction_heterogeneity": dir_het,
+            "leave_one_cell_out_H1": loco_h1,
+        },
+        "sensitivity": {
+            "itt_transport_missing_as_fail": {
+                "decisions": sens_itt["decisions"],
+                "graphical_holm": sens_itt["graphical_holm"],
+                "endpoints": sens_itt["endpoints"],
+                "h2_excluded_transport_zero_tokens_by_cell": sens_itt["h2_excluded_transport_zero_tokens_by_cell"],
+            },
+            "wall_timeout_as_missing": {
+                "excluded_pairs_by_cell": sens_wall["excluded_pairs_by_cell"],
+                "decisions": sens_wall["decisions"],
+                "graphical_holm": sens_wall["graphical_holm"],
+                "endpoints": sens_wall["endpoints"],
+            },
+        },
     }
 
 
@@ -409,13 +711,11 @@ def evaluate_pilot_gates(
     d54_vals: list[float] = []
 
     for model, arm_map in model_records.items():
-        def _pick(prefix: str) -> dict[str, dict[str, Any]]:
-            for k in arm_map:
-                if k == prefix or k.startswith(prefix + "_"):
-                    return arm_map[k]
-            raise KeyError(f"Model {model} missing arm {prefix!r}")
-
-        r1, r4, r5, r7 = _pick("a1"), _pick("a4"), _pick("a5"), _pick("a7")
+        ctx = f"Model {model} (family {family})"
+        r1 = _pick_canonical_arm(arm_map, "a1", context=ctx)
+        r4 = _pick_canonical_arm(arm_map, "a4", context=ctx)
+        r5 = _pick_canonical_arm(arm_map, "a5", context=ctx)
+        r7 = _pick_canonical_arm(arm_map, "a7", context=ctx)
         ids = sorted(set(r1) & set(r4) & set(r5) & set(r7))
         n = max(len(ids), 1)
         p1 = sum(1 for i in ids if r1[i]["pass"]) / n
@@ -507,6 +807,12 @@ def main() -> None:
     )
     ap.add_argument("--alpha-onesided", type=float, default=0.025, help="Total one-sided alpha (0.025 Plan A, 0.0125 Plan B)")
     ap.add_argument("--ni-margin", type=float, default=0.075)
+    ap.add_argument(
+        "--expected-n-per-cell",
+        type=int,
+        default=100,
+        help="Assert exact instance count per cell in confirmatory CLI mode (default 100; pass 0 to disable)",
+    )
     ap.add_argument("--pilot-gates", action="store_true", help="Evaluate G1-G5 pilot gates per family instead of confirmatory Holm")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
@@ -522,7 +828,13 @@ def main() -> None:
             by_fam[f] = evaluate_pilot_gates(f, {m: cells[(f, m)] for ff, m in cells if ff == f})
         report: Any = {"mode": "pilot_gates", "by_family": by_fam}
     else:
-        report = analyze_confirmatory_rq2(cells, alpha_onesided=args.alpha_onesided, ni_margin=args.ni_margin)
+        exp_n = args.expected_n_per_cell if args.expected_n_per_cell > 0 else None
+        report = analyze_confirmatory_rq2(
+            cells,
+            alpha_onesided=args.alpha_onesided,
+            ni_margin=args.ni_margin,
+            expected_n_per_cell=exp_n,
+        )
 
     txt = json.dumps(report, indent=2, ensure_ascii=False)
     print(txt)
