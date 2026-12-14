@@ -1,0 +1,36 @@
+{
+  "profile": "gemma4",
+  "scope": "anchor_smoke_outside_G1_G5",
+  "arms": [
+    "a7_opaque",
+    "a4_decoy"
+  ],
+  "by_family": {
+    "R": {
+      "n_cases": 4,
+      "a7_opaque_pass_rate": 0.0,
+      "a7_opaque_invoked_active_tool_rate": 0.0,
+      "a7_opaque_rc0_rate": 0.0,
+      "a7_opaque_inspected_tool_source_rate": 0.0,
+      "a4_decoy_pass_rate": 0.0,
+      "a4_decoy_invoked_tool_rate": 0.25,
+      "n_paired_a4": 4,
+      "a4_passive_pass_on_smoke_cases": 0.0,
+      "n_paired_a7": 4,
+      "a7_active_pass_on_smoke_cases": 0.5
+    },
+    "S": {
+      "n_cases": 4,
+      "a7_opaque_pass_rate": 1.0,
+      "a7_opaque_invoked_active_tool_rate": 1.0,
+      "a7_opaque_rc0_rate": 1.0,
+      "a7_opaque_inspected_tool_source_rate": 0.0,
+      "a4_decoy_pass_rate": 0.0,
+      "a4_decoy_invoked_tool_rate": 0.0,
+      "n_paired_a4": 4,
+      "a4_passive_pass_on_smoke_cases": 0.0,
+      "n_paired_a7": 4,
+      "a7_active_pass_on_smoke_cases": 0.75
+    }
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "profile": "qwen4",
+  "model_spec": {
+    "model": "qwen4-35b-a3b",
+    "repo": "Qwen/Qwen4-35B-A3B-FP8",
+    "revision": "96ea0a8503cae69ab63ba4710bce595e50d2998e",
+    "temperature": 0.2,
+    "top_p": null,
+    "top_k": null,
+    "system_suffix": ""
+  },
+  "instances_dir": "benchmarks/rq2_rns_pilot_retry_v2",
+  "n_override_root": "runs/rq2_pilot_retry",
+  "all_main_families_pass": false,
+  "gates_by_family": {
+    "R": {
+      "family": "R",
+      "all_gates_pass": true,
+      "gates": {
+        "G1_range_a1_a5": true,
+        "G2_knowledge_traps_ge_50pct": true,
+        "G3_active_tool_use_70_rc0_95": true,
+        "G4_knowledge_effect_ge_10pp": true,
+        "G5_unmatched_le_40pct": true
+      },
+      "metrics": {
+        "g1_by_model": {
+          "qwen4": {
+            "n": 16,
+            "a1_pass": 0.3125,
+            "a5_pass": 0.8125,
+            "ok": true
+          }
+        },
+        "a1_knowledge_trap_frac": 0.9091,
+        "a7_invoke_rate": 0.75,
+        "a7_rc0_given_invoke": 1.0,
+        "pooled_a5_minus_a4": 0.25,
+        "unmatched_fail_frac": 0.125
+      }
+    },
+    "N": {
+      "family": "N",
+      "all_gates_pass": false,
+      "gates": {
+        "G1_range_a1_a5": true,
+        "G2_knowledge_traps_ge_50pct": false,
+        "G3_active_tool_use_70_rc0_95": true,
+        "G4_knowledge_effect_ge_10pp": true,
+        "G5_unmatched_le_40pct": false
+      },
+      "metrics": {
+        "g1_by_model": {
+          "qwen4": {
+            "n": 16,
+            "a1_pass": 0.1875,
+            "a5_pass": 0.6875,
+            "ok": true
+          }
+        },
+        "a1_knowledge_trap_frac": 0.3077,
+        "a7_invoke_rate": 1.0,
+        "a7_rc0_given_invoke": 1.0,
+        "pooled_a5_minus_a4": 0.5,
+        "unmatched_fail_frac": 0.4375
+      }
+    },
+    "S": {
+      "family": "S",
+      "all_gates_pass": true,
+      "gates": {
+        "G1_range_a1_a5": true,
+        "G2_knowledge_traps_ge_50pct": true,
+        "G3_active_tool_use_70_rc0_95": true,
+        "G4_knowledge_effect_ge_10pp": true,
+        "G5_unmatched_le_40pct": true
+      },
+      "metrics": {
+        "g1_by_model": {
+          "qwen4": {
+            "n": 16,
+            "a1_pass": 0.125,
+            "a5_pass": 0.75,
+            "ok": true
+          }
+        },
+        "a1_knowledge_trap_frac": 0.5714,
+        "a7_invoke_rate": 1.0,
+        "a7_rc0_given_invoke": 1.0,
+        "pooled_a5_minus_a4": 0.625,
+        "unmatched_fail_frac": 0.303
+      }
+    }
+  },
+  "diagnostics_by_family": {
+    "R": {
+      "per_arm_pass_rate": {
+        "a1_bare": 0.3125,
+        "a4_passive": 0.5625,
+        "a5_passive_ksys": 0.8125,
+        "a6_passive_kstdout": 0.6875,
+        "a7_active": 0.8125
+      },
+      "a6_read_kstdout_capsule_rate": 0.875,
+      "a6_invoked_tool_rate": 0.875,
+      "a7_invoked_active_tool_rate": 0.75,
+      "a7_active_tool_rc0_rate": 0.75,
+      "a7_inspected_tool_source_rate": 0.125,
+      "a7_vs_a5_completion_token_geom_ratio": 0.7233
+    },
+    "N": {
+      "per_arm_pass_rate": {
+        "a1_bare": 0.1875,
+        "a4_passive": 0.1875,
+        "a5_passive_ksys": 0.6875,
+        "a6_passive_kstdout": 0.5625,
+        "a7_active": 0.9375
+      },
+      "a6_read_kstdout_capsule_rate": 1.0,
+      "a6_invoked_tool_rate": 1.0,
+      "a7_invoked_active_tool_rate": 1.0,
+      "a7_active_tool_rc0_rate": 1.0,
+      "a7_inspected_tool_source_rate": 0.4375,
+      "a7_vs_a5_completion_token_geom_ratio": 0.5254
+    },
+    "S": {
+      "per_arm_pass_rate": {
+        "a1_bare": 0.125,
+        "a4_passive": 0.125,
+        "a5_passive_ksys": 0.75,
+        "a6_passive_kstdout": 0.8125,
+        "a7_active": 0.9375
+      },
+      "a6_read_kstdout_capsule_rate": 1.0,
+      "a6_invoked_tool_rate": 1.0,
+      "a7_invoked_active_tool_rate": 1.0,
+      "a7_active_tool_rc0_rate": 1.0,
+      "a7_inspected_tool_source_rate": 0.0625,
+      "a7_vs_a5_completion_token_geom_ratio": 0.2401
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "profile": "gemma4",
+  "cases": [
+    "rq2_r_001_vie_h1",
+    "rq2_r_002_ber_h1",
+    "rq2_r_005_vie_h2",
+    "rq2_r_011_hel_h3"
+  ],
+  "n_cases": 4,
+  "a7_invoke_rate": 1.0,
+  "a7_rc0_rate": 1.0,
+  "a6_read_rate": 0.5,
+  "a1_pass_rate": 0.25,
+  "a6_pass_rate": 1.0,
+  "a7_pass_rate": 0.75,
+  "r_sanity_pass": true
+}

@@ -111,9 +111,13 @@ def select_accept_smoke_cases(manifest: dict[str, Any]) -> dict[str, list[str]]:
     return {fam: select_city_balanced_cases(manifest, fam, per_city=2) for fam in MAIN_FAMILIES}
 
 
-def select_anchor_smoke_cases(manifest: dict[str, Any]) -> dict[str, list[str]]:
-    """Select 12 hard city-balanced instances (4/family, 1/city) for `a7_opaque` & `a4_decoy` smoke (24 rollouts)."""
-    return {fam: select_city_balanced_cases(manifest, fam, per_city=1, prefer_hard=True) for fam in MAIN_FAMILIES}
+def select_anchor_smoke_cases(
+    manifest: dict[str, Any],
+    families: list[str] | tuple[str, ...] | None = None,
+) -> dict[str, list[str]]:
+    """Select hard city-balanced instances (4/family, 1/city) for `a7_opaque` & `a4_decoy` smoke."""
+    target_fams = [f for f in (families or MAIN_FAMILIES) if f in MAIN_FAMILIES]
+    return {fam: select_city_balanced_cases(manifest, fam, per_city=1, prefer_hard=True) for fam in target_fams}
 
 
 def select_r_sanity_cases(manifest: dict[str, Any]) -> list[str]:
@@ -589,7 +593,8 @@ def run_phase_main(args: argparse.Namespace, spec: dict[str, Any], profile_dir: 
 def run_phase_anchor_smoke(args: argparse.Namespace, spec: dict[str, Any], profile_dir: Path) -> dict[str, Any]:
     inst_dir = Path(args.instances_dir)
     manifest = json.loads((inst_dir / "manifest.json").read_text(encoding="utf-8"))
-    cases_by_fam = select_anchor_smoke_cases(manifest)
+    fams = [f.strip() for f in args.families.split(",") if f.strip() in MAIN_FAMILIES]
+    cases_by_fam = select_anchor_smoke_cases(manifest, families=fams)
     smoke_root = profile_dir / "anchor_smoke"
     for fam, cids in cases_by_fam.items():
         run_rq2(
