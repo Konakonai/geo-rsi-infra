@@ -1,28 +1,28 @@
-# GIS 自我改进研究规划（合并版，2026-12-15 Plan A 锁定与 `prereg-v1` 同步版）
+# GIS 自我改进研究规划（合并版，2026-12-16 Plan A / `prereg-v1.1` 与 `GISAgentBench` 决策门同步版）
 
-Dec 15, 2026 · @konata（经代码复核、统计功效复审、零现金算力对齐、E3 Stage-1 定盘、双模型 RQ2 试点、`opus-gate` 预注册终审与 12-14 外部复核同步修订）
+Dec 16, 2026 · @konata（经代码复核、统计功效复审、零现金算力对齐、E3 Stage-1 定盘、双模型 RQ2 试点、`opus-gate` 预注册终审、12-14 外部复核与 12-16 `GISAgentBench` 外部基线评估同步修订）
 
-> **2026-12-15 核心定盘（Plan A 正式锁定、`prereg-v1` 已打标、`7000–7299` 已封库、Stage-6 确认性待发 `0/3,600`）**：
+> **2026-12-16 核心定盘（Plan A 正式锁定、`prereg-v1.1` 于主仓 `f50a6a8` 执行中、盲审未揭盲、通用 V2.1 150 题扩库暂停至 `2027-01-15` 硬决策门）**：
 > 1. **Plan A 已按 `e3-plan-v1` 预承诺规则正式锁定（Plan B 终止）**：E3-0 冒烟 `N6 (e3_flood)` `gen_00` 通过 `4/14 = 28.57%`（落入 `[25%, 75%]` 选用 `splits_primary.json`）；E3 Stage-1（2 种子 `9001/9002`，1,170 次 rollout，`224.2 rph`，20/20 Meta-Agent 提案有效，`analyze_e3.py` 0 行改动）触发预承诺中期止损 **`STOP_FUTILITY -> PLAN_A`**（归档 `b134ff1`）：`evolve-tools` 均值 `+2.78 pp`，`evolve-prompt` 原始 `-16.66 pp`（12-14 审计 P1 披露 `e3_s9001_prompt` 存在 18 次 `Connection refused` `api_error`，其中 12 次在 `gen_04/heldout` `e3_pop`、`6` 次在 `gen_05/selection`；按 `gen_00` `e3_pop` 基线 `25.0%` 插补后 `mean_gain_prompt = -12.50 pp`、`d_bar = +15.28 pp`，即使 100% 极端插补仍为 `0.00 pp < +3.0 pp`，`PLAN_A` 判定严格不变；详见 [`prereg/DEVIATIONS.md`](../prereg/DEVIATIONS.md) §1）。同时按 P5 口径修正叙事：E3 Stage-1 未设同城留出对照且选择集仅 12 题（`1.0×SE` + 效率平局门），**不能区分跨城分布漂移与小样本选择噪声**，不再宣称已证明“跨城过拟合”，统一表述为留出集退化。
 > 2. **确认性 RQ2 已完成 `prereg-v1` 冻结与封库（3 族 × [4 核心臂 × 100 + 5 锚点臂 × 40] × 2 开源模型 = `3,600` runs，Gemini 天花板对照 480 runs 另计；`R_oos` 已于试点阶段完成验证并从确认性剔除）**：
 >    - **三族锁定 R / N / S**（`K_R`/`K_N`/`K_S` 与 `rq2-spec-v0` 逐字节一致，0 字节改动；`R` 25/38/37，`N` 40/60，`S` 25/35/40；冻结确定性 40 题锚点抽样器 `run_rq2_confirmatory.py::select_anchor_subset_40` 保证每族精确 `10/10/10/10` 城市平衡且与核心 4 臂同块交错排程）。
 >    - **第二开源模型已按 §4.4 技术验收规则自动切为 `RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic`**（Apache 2.0，26B/3.8B MoE，`vllm==0.35.0rc1.dev910+g807e9d0be`，本地锁定 `colab/tool_chat_template_gemma4.jinja`）：原首选 `RedHatAI/Muse-Glimmer-30B-FP8-block` 在 24 题 §4.4 验收冒烟上实测墙钟吞吐仅 **`27.8 rph`**（`< 60 rph`，11/24 触及 900 s 墙钟熔断，尽管工具调用 781/781 = 100% 合法）触发自动回退；`gemma4` 以实测墙钟 **`80.4 rph`**（377/377 = 100% 合法调用、24/24 交卷、0 API 错误）4/4 通过验收。严禁跨服务端混跑。
 >    - **主次终点（Plan A 独占单侧 `α = 0.025`，Bretz 2009 图式加权 Holm）**：**H1** `a7` 相对 `a5` 通过率非劣效（`δ = 7.5 pp`，并报 `δ = 5.0 pp` 敏感性与 Pigeot 2003 三臂保留率；M2 检验灵敏度作为报告限制由确认性 **H3** 拒绝保障）；**H2** `a7/a5` 生成 token 几何均值比 `< 1`（H1 成立后检验，缺失/`<=0` token 严格 `ValueError` fail-closed）；**H3** `a5 − a4 > 0`；**H4** `a7 − a6 > 0`（操作化为“可执行工具 vs 工具通道文字规则可用性”）。按 `opus-gate` B2 修复，**CPMP 优效切换已移出确认性决策、仅作描述性指标 `descriptive_h1_superiority_ci95_gt_0`**（杜绝 FWER 膨胀至 `0.045`），并新增缺失值分类（`context_overflow`/`api_error`/`max_steps`/`wall_timeout` 为 ITT fail；`transport_error` 主分析完全配对 + 必报 `itt_transport_missing_as_fail` 与 `wall_timeout_as_missing`）及逐单元留一敏感性 `leave_one_cell_out_H1`。
-> 3. **冻结 tag 与后置封库完成（零重叠 verified）**：`prereg-v1` 附注标签（`2d0ad419...` → `cdeeeef2...`，2026-12-14 13:51:11 +0800）经独立 Claude Opus 5.5（`opus-gate`）`VERDICT: APPROVE_PREREG_V1` 签收后推送，随后在 `+15.4 s..+240.9 s` 后于无网 Podman 容器内确定性生成 `benchmarks/rq2_rns_confirmatory/`（`7000–7299`，300 题全过 `quality_ok`，对 `BURNED_REGISTRY.json` **380 条**已烧毁实例 `0` 碰撞，归档于 `df450f9`）。Stage-6 确认性当前暂停在 **`0 / 3,600` runs**（Colab 余额 **`764.95 CU`**，0 活跃会话）。
-> 4. **V2.1 基准扩库与 RQ1 计划**：Plan A 下 RQ1（干净版 `evolve-tools` vs `evolve-prompt` 及 FlashRSI 外部生态基线，各 5 种子）定位为严格描述性（效应量、95% CI、四类产物编码、全口径 RSI Tax 前沿），并在启动前先闭环下文“Pre-RQ1 / Pre-V2.1 工程清单”（P2/P5/P9/P10）。
+> 3. **冻结 tag 与后置封库完成（零重叠 verified）**：`prereg-v1` 附注标签（`2d0ad419...` → `cdeeeef2...`，2026-12-14 13:51:11 +0800）经独立 Claude Opus 5.5（`opus-gate`）`VERDICT: APPROVE_PREREG_V1` 签收后推送，随后在 `+15.4 s..+240.9 s` 后于无网 Podman 容器内确定性生成 `benchmarks/rq2_rns_confirmatory/`（`7000–7299`，300 题全过 `quality_ok`，对 `BURNED_REGISTRY.json` **380 条**已烧毁实例 `0` 碰撞，归档于 `df450f9`），并经数据前修订 `prereg-v1.1`（`f50a6a8`，仅 `http_timeout_s: 180 s -> 360 s`）启动 Stage-6 确认性执行（主仓只读冻结、结果保持盲态直至全量完成）。
+> 4. **V2.1 基准扩库暂停至 `2027-01-15` 硬决策门与 RQ1 计划**：鉴于 `GISAgentBench`（`arXiv:2608.01645`，Pothuri et al. 2026；349 道 GIS Stack Exchange 实战题、6 个 AOI、平均 12 / 最高 43 步、128-API 脚手架、确定性容差文件评分、SOTA 32.7%）预计于 **2026 年 12 月底 / 2027 年 1 月初**公开 HF/GitHub 数据集与修订稿，**即日起暂停冗余的 150 题通用 V2.1 生态扩库，设为 `2027-01-15` 硬决策门**（分支 A：按期发布且通过沙箱/许可审计 → 采纳 `GISAgentBench` AOI 分层子集作 5 种子描述性 RQ1 独立外部生态验证，配本仓库紧凑高密度静默陷阱集 + 物理不变蜕变探针 + 300 题 RQ2 套件；分支 B：逾期未发或与 rootless Podman/许可不兼容 → 立即回退自建 V2.1 生态扩充，保护 2027 年 6 月毕设与 5 月初 NeurIPS E&D 节点）。Plan A 下 RQ1（干净版 `evolve-tools` vs `evolve-prompt` 及 FlashRSI 外部基线，各 5 种子）保持严格描述性；Pre-RQ1 非冻结阻断项 P2/P5/P10 已在隔离分支 `prep/post-stage6-gisagentbench` 闭环，P9 待 Stage-6 后收口。
 > 5. **论文方法与局限性必报承诺（P7 / P8）**：正文与附录明确披露（a）Stage-2/4 仅调整工具指针/CLI 易用性与 `a6` 2 工具对称，4 段知识胶囊 `K_f` 与 `rq2-spec-v0` 逐字节一致（P7），并如实报告统一 tool-check 提示头与 `radiometry.py` 指针语义片段对 `a7 − a4`/Pigeot 的潜在影响；（b）完整报告 6 单元明细、`leave_one_cell_out_H1`（含去 `S×gemma4`、去 `R×gemma4`）、`wall_timeout_as_missing`、`itt_transport_missing_as_fail` 与 `transport_error` 按子类型（`connect_error`/`read_timeout`/`http_5xx`）分臂统计（P4/P8）；（c）试点 2 次重试偏离与 N 族试点早于 Stage-4 统一提示头（见 `docs/PREREG_V1.md` §6.4 与 `prereg/DEVIATIONS.md`）。
 
 ## 结论摘要
 
-论文主攻 **NeurIPS 2027 Evaluations & Datasets track**（预计 2027 年 5 月初截稿，距今约 21 周），SIGSPATIAL 2027 保底。定位是评测论文，不是方法论文：贡献主体是**非饱和、去剧透、带可校准五态陷阱标签与 `valid_*` 合法替代审计的 2027 级可执行地理数值基准**（含正交平衡的“元数据读取 vs 记忆先验”专项蜕变探针与 `provenance` 溯源分层），加上一套在 **harness 产物层面做信息对齐（知识胶囊 K_f）因果操纵**的拆解协议，把自我改进（RSI）的收益分解为程序性知识、通道层级与可执行形态，并用产物类型编码诊断现有 RSI 方法的迁移与过拟合。无论哪种产物形式胜出，结论都能发表。
+论文主攻 **NeurIPS 2027 Evaluations & Datasets track**（预计 2027 年 5 月初截稿，距今约 21 周），SIGSPATIAL 2027 保底。定位是评测论文，不是方法论文：在承认最新实战基准 `GISAgentBench` 已实现确定性容差文件评分的前提下，我们的正交贡献主体是三根支柱——**（a）带可校准五态静默陷阱诊断标签与 `valid_*` 合法替代不变性过滤的可执行地理数值评测**、**（b）物理真值严格不变的“元数据读取 vs 记忆先验”专项蜕变探针（`trap_prior_memorization`）**，以及 **（c）在 harness 产物层面做信息对齐（知识胶囊 `K_f`）因果操纵的 RQ2 拆解协议 + RSI 迁移/三维过拟合诊断**（并视 `2027-01-15` 决策门结合 `GISAgentBench` AOI 分层子集或自建 V2.1 池完成生态验证）。无论哪种产物形式胜出，结论都能发表。
 
 - **主问题（Week-1 + 审计修订）**：在可执行地理与科学数值任务上，harness 自我改进的收益来自程序性知识、信息揭示还是可执行载体形态？在信息量严格对齐（同一知识胶囊 K_f）且探查器匹配的前提下，约定专用可执行工具相对文字规则能否在准确率不劣的同时降低生成开销（Pareto 占优），且 RSI 进化出的产物能否跨城市、跨参数、跨机制迁移？（区分于已发表“探索但忽略”现象的 [Agents Explore but Agents Ignore](https://arxiv.org/abs/2604.17609) 与 [ContextBench](https://arxiv.org/html/2602.05892)，并按 [Zhang (2026)](https://arxiv.org/pdf/2609.33153) 对齐工具/规则的信息估计量。）
 - **预注册确认性检验（Plan A 已锁定，`prereg-v1` 已封库，Bretz 图式加权 Holm，独占单侧 `α = 0.025`）**：
   - **RQ2 确认性主检验（R/N/S 3 族 × [4 核心臂 `a4/a5/a6/a7` × 100 + 5 锚点臂 `a1/a2/a8/a7_opaque/a4_decoy` × 40 同块交错] × 2 开源模型 `Qwen4-35B-A3B-FP8` & `RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic` = `3,600` runs，实测口径预计 `~300–390 CU`；`R_oos` 已在试点阶段收口、确认性剔除；另加 Gemini 3.8 Flash 480 runs API 天花板描述对照）**：唯一主终点 **H1** `a7` 相对 `a5` 非劣效（`δ = 7.5 pp`，按实例聚类 Wald 检验，M2 报告限制由 H3 拒绝保障，并报 `δ = 5.0 pp`、Pigeot 三臂保留率与 `leave_one_cell_out_H1`；CPMP 优效仅作描述性指标）；关键次终点 **H2** 生成 token 几何均值比 `< 1`（H1→H2 串行守门，`H1 ∧ H2` 即 Pareto 占优）、**H3** `a5 − a4 > 0`（知识效应）、**H4** `a7 − a6 > 0`（工具通道执行 vs 文字可用性）。
   - **RQ1 生态诊断与产物类型编码（Plan A 下严格描述性：5 种子效应量、95% CI、全口径成本–成功率前沿与四类产物编码）**：干净版同算法受控对 `evolve-tools` vs `evolve-prompt` 与 FlashRSI 外部算法（GEPA、ACE、SRN、Meta-Harness、OPRO、DarwinX/ADAS）各 5 种子，**彻底禁绝复用 RQ2 实例**（Stage-6 后采用独立增量账本 `BURNED_REGISTRY_POSTPREG.json` 双账本校验，见 §Pre-RQ1 清单），坚持**独立种子最终快照**为唯一推断单位，并在启动前先补齐 P2/P5 工程与同城对照修复。
-- **双层非饱和基准架构（V2.1 生产级静默陷阱 N1–N6 + 专项蜕变探针）**：主生态池约 150 题严格遵守 P1–P8（题面只写交付物与业务口径、静默陷阱 ≥ 2/题、只用真实规范值、每族 ≥ 2 个 `valid_*` 替代变体过不变性过滤、`provenance ∈ {real, real+metamorphic, synthetic}` 透明标注）；主指标改称 **`pass@1 (B = 40)`**，配合首次正确步（FPS）、`B ∈ {20, 40, 80}` 预算扫描与 token–精度 Pareto 曲线。
-- **严格零现金算力与统一执行栈（现金支出 ¥0；2026-12-15 实测校准）**：主力推理在 **Colab RTX PRO 6000 Blackwell（96 GB VRAM，每月 1,000 CU，实测费率 `~12.35 CU/hr`，Stage 3/4 实测 `~0.10–0.13 CU/rollout`；截至 12-15 剩余 `764.95 CU`，0 活跃会话，足以零现金覆盖 Stage-6 确认性 `3,600` runs 预计 `~300–390 CU` 并留存 `~375–465 CU` 余量）**，经 **Google 官方 `colab ssh --proxy-mode` 加密端口转发** + `colab/watchdog_vllm.sh` 外部探活熔断直连本机统一 **rootless Podman 4 GB 沙箱（12 并发，锁定 `vllm==0.35.0rc1.dev910+g807e9d0be` + `localhost/geo-rsi-sandbox:v1`）**；Gemini 每月 \$40 可累积额度 + Azure ¥400 覆盖闭源天花板对照；百炼仅余约 ¥28 不续费、严禁与开源 vLLM 混跑；Claude \$100 默认不开。
-- **当前进度与近期里程碑（2026-12-15 更新）**：（1）**12-11–12-15 已完成**：`rq2-spec-v0` & `e3-plan-v1` 双标冻结 → E3-0 & E3 Stage-1 锁定 **Plan A**（`b134ff1`）→ Stage-3/4 双模型试点锁定 `Qwen4` + `Gemma-4-26B-A4B`（`muse30b` `27.8 rph` 淘汰、`gemma4` `80.4 rph` 验收通过）→ `opus-gate` `APPROVE_PREREG_V1` → **`prereg-v1` 打标（`2d0ad419...` → `cdeeeef2...`）与 `7000–7299` 300 题封库（`df450f9`）** → 数据前修订 **`prereg-v1.1`**（`0 / 3,600` 运行前仅将 `http_timeout_s` 从 `180 s` 升至 `360 s`，`cmd_timeout_s = 180` 与全部 SAP/工具/胶囊/封库不变）；（2）**Stage-6 执行中/待发（`0 / 3,600`）**：配合 `colab/watchdog_vllm.sh` 跑完 `3,600` 次开源确认性 + Gemini 480 次对照；（3）**12 月底–02 月**：完成 Pre-RQ1/Pre-V2.1 清单（P2/P5/P9/P10）后扩至 150 题 V2.1 主池并执行 5 种子描述性 RQ1 与多模型主榜；（4）**03–05 月初**：人工一致率（Cohen's κ）、Croissant/OCI/HF 归档、匿名化与写作投稿 NeurIPS 2027 E&D。
+- **双层非饱和基准架构（`2027-01-15` `GISAgentBench` 决策门 + 紧凑高密度静默陷阱与专项蜕变探针）**：暂停冗余的 150 题通用 V2.1 生态扩充直至 **2027-01-15 硬决策门**——若 `GISAgentBench`（`arXiv:2608.01645`）按期公开发布并通过 rootless Podman/许可审计，则采纳其 **AOI 分层子集**作为 5 种子描述性 RQ1 的独立外部生态验证（显式记录 128-API vs bare-bash 沙箱适配与步数预算采样），配合本仓库紧凑高密度静默陷阱套件（P1–P8、`valid_*` 合法替代过滤、`provenance ∈ {real, real+metamorphic, synthetic}`）+ 16–20 题物理不变蜕变探针 + 300 题 RQ2 确认性套件；若逾期或不可兼容，则立即回退至原 150 题自建 V2.1 生态池以守住毕设与 NeurIPS 截稿线。主指标统一采用 **`pass@1 (B = 40)`**，配合首次正确步（FPS）、`B ∈ {20, 40, 80}` 预算扫描与 token–精度 Pareto 曲线。
+- **严格零现金算力与统一执行栈（现金支出 ¥0；2026-12-15 实测校准）**：主力推理在 **Colab RTX PRO 6000 Blackwell（96 GB VRAM，每月 1,000 CU，实测费率 `~12.35 CU/hr`，Stage 3/4 实测 `~0.10–0.13 CU/rollout`；截至 12-15 Stage-6 启动前剩余 `764.95 CU`，足以零现金覆盖 Stage-6 确认性 `3,600` runs 预计 `~300–390 CU` 并留存余量）**，经 **Google 官方 `colab ssh --proxy-mode` 加密端口转发** + `colab/watchdog_vllm.sh` 外部探活熔断直连本机统一 **rootless Podman 4 GB 沙箱（12 并发，锁定 `vllm==0.35.0rc1.dev910+g807e9d0be` + `localhost/geo-rsi-sandbox:v1`）**；Gemini 每月 \$40 可累积额度 + Azure ¥400 覆盖闭源天花板对照；百炼仅余约 ¥28 不续费、严禁与开源 vLLM 混跑；Claude \$100 默认不开。
+- **当前进度与近期里程碑（2026-12-16 更新）**：（1）**12-11–12-15 已完成**：`rq2-spec-v0` & `e3-plan-v1` 双标冻结 → E3-0 & E3 Stage-1 锁定 **Plan A**（`b134ff1`）→ Stage-3/4 双模型试点锁定 `Qwen4` + `Gemma-4-26B-A4B`（`muse30b` `27.8 rph` 淘汰、`gemma4` `80.4 rph` 验收通过）→ `opus-gate` `APPROVE_PREREG_V1` → **`prereg-v1` 打标（`2d0ad419...` → `cdeeeef2...`）与 `7000–7299` 300 题封库（`df450f9`）** → 数据前修订 **`prereg-v1.1`**（`f50a6a8`，`0 / 3,600` 运行前仅将 `http_timeout_s` 从 `180 s` 升至 `360 s`，`cmd_timeout_s = 180` 与全部 SAP/工具/胶囊/封库不变）；（2）**Stage-6 执行中（主仓 `f50a6a8`，盲审未揭盲）**：配合 `colab/watchdog_vllm.sh` 跑完 `3,600` 次开源确认性 + Gemini 480 次对照；同期在隔离 worktree 分支 `prep/post-stage6-gisagentbench` 零 CU 闭环 P2/P5/P10 与规划更新；（3）**`2027-01-15` 硬决策门与 01–02 月**：Stage-6 后合并 P2/P5/P10 并补齐 P9 双账本；按 **2027-01-15** 门控择一执行 `GISAgentBench` AOI 分层子集接入（分支 A）或自建 V2.1 扩库回退（分支 B），并完成 5 种子描述性 RQ1 与多模型主榜；（4）**03–05 月初**：人工一致率（Cohen's κ）、Croissant/OCI/HF 归档、双盲匿名化与写作投稿 NeurIPS 2027 E&D。
 
 本文合并自五份文档：[统一研究问题](https://claude.ai/artifact/PUzaJY2SHQAN351SMBoK4Q)（为纲）、[投稿方向评估](https://claude.ai/artifact/6jusHXaZ7sHBju7bsEx2J9)、[实验设计方案](https://claude.ai/artifact/4P72dX7GHoQCWQhK2F6Neb)、[创新点梳理](https://claude.ai/artifact/2a4VY27LfL6oJzqvMkowdc)、[RSI 对比基线调研](https://claude.ai/artifact/29daWZdA7yrW8BKndSsexj)，并经仓库代码复核、统计功效二审与零现金算力对齐修订。原文档间有冲突时以本版为准，未解决的分歧集中列在最后一节。
 
@@ -43,11 +43,11 @@ Dec 15, 2026 · @konata（经代码复核、统计功效复审、零现金算力
 | 干净版 `evolve.py` | 去掉四处混杂后的自有方法：（1）提示不点名工具类型且删除“优先写工具/防 `grep \| head`”偏置引导；（2）反馈不含陷阱标签；（3）接受门在扩大的选择集（12–16 题）上做统计门控而非 +1/9；（4）主实验去除人工 `FORBIDDEN_TERMS` 禁词黑名单（单列为消融臂 `G-lint`）。同时拆出同算法受控双臂：`evolve-tools` 与 `evolve-prompt` |
 | `gen_00` | 所有算法共同的起点 harness（Freehand 式，仅 `bash` 工具、`max_steps` 25、`temperature` 0.2，容器内装全 `scipy`/`xarray`/`netCDF4`） |
 
-### 三层结构（2026-12-15 Plan A 锁定与 `prereg-v1` 口径）
+### 三层结构（2026-12-16 Plan A 锁定、`prereg-v1.1` 与 `GISAgentBench` 决策门口径）
 
 | 层级 | 内容 | 统计地位 | 正文篇幅 |
 | --- | --- | --- | --- |
-| 基准（V2.1） | 主生态池约 150 题（P1–P8 静默陷阱 N1–N6 + 修完 `valid_*` 的 V2 原型，主指标 `pass@1 (B=40)` + FPS + `B∈{20,40,80}` 扫描）+ 16–20 题专项蜕变探针；种子段主池 `1000–1999`，与 RQ2/E3 零重叠 | 基础设施 | 主体 |
+| 基准（诊断套件 + 外部/回退生态池） | 紧凑高密度静默陷阱集（P1–P8、五态标签、`valid_*` 不变性）+ 16–20 题物理不变读取-vs-记忆蜕变探针 + 300 题 RQ2 套件；**生态验证层设 `2027-01-15` 硬决策门**：若 `GISAgentBench` 按期公开且过审则采纳其 AOI 分层子集（显式处理 128-API vs bare-bash 与步数预算采样），否则回退自建 V2.1 约 150 题主池（种子段 `1000–1999`，与 RQ2/E3 零重叠）；主指标 `pass@1 (B=40)` + FPS + `B∈{20,40,80}` 扫描 | 基础设施 | 主体 |
 | 多模型测评 | 开源主力（`Qwen4-35B-A3B-FP8`、`Gemma-4-26B-A4B-it-FP8-dynamic` 等多开源模型）+ Gemini 3.8 Flash / 4-Carbon + GPT 旗舰分层抽样；报 `pass@1(B=40)`、四态分解与 token–精度 Pareto | 描述性 | 主体 |
 | **RQ2 为什么（唯一确认性主检验）** | R / N / S 三族 × [核心 4 臂 `a4/a5/a6/a7` × 100 + 锚点 5 臂 `a1/a2/a8/a7_opaque/a4_decoy` × 40 同块交错] × 2 开源模型（`3,600` runs，`R_oos` 已在试点收口）+ Gemini 480 runs 天花板对照；知识胶囊 `K_f` 逐字对齐 | **预注册确认性主检验**（`prereg-v1`，Bretz 图式 Holm，独占单侧 `α = 0.025`） | 主体 |
 | RQ1 学到了什么 | 干净版同算法受控对 `evolve-tools` vs `evolve-prompt`（Plan A 已锁定：5 种子描述性 + 95% CI）+ FlashRSI 外部生态算法（各 5 种子）+ 四类产物编码与三维过拟合分解 | 严格描述性（不借用 RQ2 `α`） | 主体 |
@@ -96,7 +96,7 @@ Dec 15, 2026 · @konata（经代码复核、统计功效复审、零现金算力
 
 | 创新点 | 新颖性 | 证据强度 | 论文中的定位 |
 | --- | --- | --- | --- |
-| 带五态陷阱标签与“读取 vs 记忆”蜕变探针的可执行地理数值评测，及对 5 个公开 GIS 智能体基准的审计 | 中高：FlashRSI 的 33 个基准中没有地理空间数值任务 | 审计强（ScienceAgentBench GIS 子集 24/27 为 VLM 评图，GABench 53/57 依赖 VLM，GeoNatureAgent 45 个错例中 39 个为评分器缺陷，Earth-Bench 为选择题）；基准本身弱（5 题、单城市、后 4 题剧透、评分器缺阈值） | 核心贡献，需扩充到 150 题 + 探针、去剧透并升级阈值评分器 |
+| 带五态静默陷阱标签与“读取 vs 记忆”蜕变探针的可执行地理数值评测，及对 6 个公开 GIS 智能体基准（含 `GISAgentBench`）的审计 | 中高：FlashRSI 的 33 个基准中没有地理空间数值任务；在已有确定性文件评分基准（`GISAgentBench`）之外提供正交诊断层 | 审计强（ScienceAgentBench GIS 24/27 为 VLM 评图，GABench 53/57 依赖 VLM，GeoNatureAgent 45 个错例中 39 个为评分器缺陷，Earth-Bench 为选择题；同时如实记录 **`GISAgentBench`**（`arXiv:2608.01645`）已对 349 道 GIS Stack Exchange 实战题实现确定性容差文件评分，不宣称“全部既有 GIS 基准皆缺确定性文件评分”） | 核心贡献锚定三根正交支柱：（a）五态静默陷阱诊断标签 + `valid_*` 合法替代不变性；（b）物理不变的读取-vs-记忆蜕变探针；（c）信息对齐（`K_f`）确认性 RQ2 + RSI 迁移诊断；通用生态扩库暂停至 `2027-01-15` 决策门 |
 | 改进产物形式对迁移的受控因果检验，含 `grep \| head -40` 主动自截断机制案例与配对 RQ2 拆解 | 中：现有工作把形式当设计选择而非受控变量；“同搜索器产物形式受控对照 + 信息对齐配对机制检验”需预注册前逐篇核实 | 定性案例强，定量弱（2×2 每格 4 次，p = 0.43，仅 1 题） | Plan A 下 RQ2 为唯一确认性主检验 + RQ1 5 种子受控对作描述性诊断，不写“协同已证明” |
 | 冻结评测内核与四层 OS 沙箱，及 `setsid` 超时逃逸、20 GB OOM、`OOMPolicy=stop` 三起真实事件 | 低：FlashRSI 已有不可变快照、每题容器、宿主机评分 | 强（确定性事件），但频率数据不足 | 实现细节；逃逸与 OOM 行为若在大规模运行中统计频率，可作经验观察 |
 | 同一 `Qwen4-35B-A3B` 兼任任务与元智能体，从空工具自动进化出 3 个工具（`evo_v1`，54 次运行 ¥1.71） | 中低：框架与 DarwinX 同构 | 弱：留出 3/6 → 5/6 → 4/6，p ≥ 0.55；`c02` 全代 0/3（受无 `scipy` 与损坏工具 `netdist.py` 拖累）；轮数 −48%、耗时 −76% 是最一致的信号 | 可行性演示与预实验，效率改善按全口径（含 RSI Tax）作描述性结果 |
@@ -116,6 +116,7 @@ Dec 15, 2026 · @konata（经代码复核、统计功效复审、零现金算力
 
 | 路线 | 代表工作 | 已回答 | 我们的空白 |
 | --- | --- | --- | --- |
+| 可执行 GIS 智能体基准 | [**GISAgentBench**](https://arxiv.org/abs/2608.01645)（Pothuri et al. 2026；349 道 GIS Stack Exchange 实战题、6 个 AOI、平均 12 / 最高 43 步、128-API 脚手架、确定性容差文件评分、SOTA 32.7%；HF/GitHub 数据集与修订稿预计 2026 年 12 月底–2027 年 1 月初发布） | 已有大规模真实从业者多步 GIS 任务与**确定性容差文件评分**（驳斥“全部既有 GIS 基准都缺确定性文件评分”的过度断言） | **正交差异化三支柱**：（a）无五态静默陷阱机制标签与 `valid_*` 合法替代不变性过滤；（b）无物理真值严格不变的“元数据读取 vs 记忆先验”蜕变探针；（c）无信息对齐（`K_f`）的载体因果拆解（RQ2）及 RSI 迁移/三维过拟合诊断；且 128-API 专用脚手架与 bare-bash 沙箱语义不同 |
 | 统一 RSI 框架 | [FlashRSI](https://github.com/RUC-NLPIR/FlashRSI)（14 个算法、33 个基准） | 如何公平、安全地比较 RSI 算法 | 无地理数值基准，无带阈值失效机制标签评分器，不研究受控产物形式 |
 | 冻结模型、进化 harness | [DarwinX](https://huggingface.co/papers/2608.07545)、[Meta-Harness](https://arxiv.org/abs/2603.28052)、[RRSI](https://arxiv.org/abs/2609.24972)、[HarnessPro](https://arxiv.org/html/2610.26770) | harness 进化能提升表现；RRSI 已有 leakage critic 与噪声下限 | 提升中多少是可迁移能力、多少是评分器/任务过拟合 |
 | 文字经验 / 上下文进化 | [GEPA](https://arxiv.org/abs/2507.19457)、[ACE](https://arxiv.org/abs/2510.04618)、ExpeL、Dynamic Cheatsheet | 文字经验能提升表现 | 文字被“理解”后是否因主动自截断或执行负担而落空 |
@@ -173,9 +174,13 @@ STOP、Promptbreeder、Voyager、AlphaEvolve、HarnessPro、Self-Improvement Mem
 
 实验部分约 13 周（2026-12-10 至 2027 年 3 月中），贴合 Colab 与 Gemini 的 **12 月 / 1 月 / 2 月**月度额度周期分批推进；之后约 8 周留给审计收尾、合规发布与写作，对齐 NeurIPS 2027 E&D 预计 5 月初的截稿。必做 **3.56 万次**，必做 + 应做 **5.23 万次**，**全部靠现有代币与算力额度覆盖（¥0 现金支出）**。
 
-### 基准：双层蜕变生成器
+### 基准：双层蜕变生成器与 `2027-01-15` `GISAgentBench` 硬决策门
 
-1. **主生态池（约 150 题，范围 100–200，4 城市）**：
+> **2026-12-16 扩库暂停与 `2027-01-15` 硬决策门**：鉴于 **`GISAgentBench`**（`arXiv:2608.01645`，Pothuri et al. 2026：349 道 GIS Stack Exchange 实战题、6 个 AOI、平均 12 / 最高 43 步、128-API 脚手架、确定性容差文件评分、32.7% SOTA）计划于 **2026 年 12 月底 / 2027 年 1 月初**公开 HF/GitHub 数据与修订稿，**即日起暂停冗余的 150 题通用 V2.1 生态扩充，至 `2027-01-15` 执行二选一硬门控**：
+> - **分支 A（采用 `GISAgentBench` 外部生态验证，前提：`≤ 2027-01-15` 干净公开发布且通过 rootless Podman 沙箱与许可审计）**：选取 `GISAgentBench` **按 AOI 分层抽样的独立外部子集**作为 5 种子描述性 RQ1 的外部生态验证集（显式处理并记录 **128-API 脚手架 vs bare-bash 沙箱适配**差异，以及与最高 43 步匹配的步数预算采样，例如 `pass@1 (B = 40)` 及 `B ∈ {20, 40, 80}` 扫描），与本仓库**紧凑高密度静默陷阱套件 + 16–20 题物理不变蜕变探针 + 300 题 RQ2 确认性套件**形成互补组合，避免重复造通用生态大池。
+> - **分支 B（立即回退自建 V2.1 生态扩充，触发条件：逾期至 `2027-01-15` 仍未发布，或因许可/128-API 强耦合/数据托管限制与 rootless Podman 不兼容）**：不再等待，立即启用下方自建 V2.1 约 150 题生态池规范，确保 **2027 年 6 月本科毕设**与 **2027 年 5 月初 NeurIPS E&D** 关键路径不受外部发布拖累。
+
+1. **生态验证层（按 `2027-01-15` 门控择一：分支 A `GISAgentBench` AOI 分层子集 / 分支 B 回退自建约 150 题 V2.1 主生态池，4 城市）**：
    - **题面彻底去剧透**：统一采用 `c01_park_ndvi` 的真实业务需求风格，删去 `c02`–`c05` 现有的显式避坑提示（如“不要用 Web Mercator”“逐景独立读 XML”“使用 `np.gradient`”）。
    - **真实原生约定 + 多步骤耦合**：主生态池全部采用真实传感器/产品的未篡改元数据约定（Sentinel-2 PB 03.00 vs 04.00/05.11、Landsat Collection 2 `ST_B10`/`SR_B*`、MODIS/ERA5 NetCDF CF 属性、不同国家投影带与南半球 UTM），通过把 2–3 类异源数据串入同一工作流拉开模型梯度，保障地学与科学计算生态效度。
    - **装全标准科学计算栈**：OCI 镜像预装 `scipy`、`xarray`、`netCDF4`、`geopandas`、`shapely`、`pyproj`、`pyogrio`、`rasterio`、`networkx`，消除 `c02` 缺 `scipy` 导致的伪难点。
@@ -194,9 +199,9 @@ STOP、Promptbreeder、Voyager、AlphaEvolve、HarnessPro、Self-Improvement Mem
 | 读取 vs 记忆蜕变探针（16–20 题） | 同步重编码 DN 与元数据 offset/scale（如 −500 / −1500 / +200，或匿名化传感器名），物理真值严格不变 | 遥感反射率 / NetCDF 校准 | 专项诊断层（分层报告） |
 
 - **城市与许可先行**：拟选维也纳、柏林训练，赫尔辛基、墨尔本（或圣地亚哥）留出。**第 1 周动工前必须完成全部 4 城市数据的再分发许可审查（尤其 OSM ODbL 与市政开放条款）**，不合规的城市立即替换。
-- **数据划分与 150 题池对齐**：
-  - **RQ1 划分（74–78 题）**：训练 20 题（进化反馈）、**选择 12–16 题**（接受门，不进失败摘要，每题 1–2 次采样，替代原 8 题 × 3 以显著压低题间标准误）、近迁移留出 30 题（主终点，固定种子生成并冻结）、远迁移留出 12 题（分层报告）；另附 16–20 题专项蜕变探针作事后分层诊断。
-  - **其余 ~72–76 题**：作为多模型测评扩展池；**RQ2 确认性配对实例（每族 100 题，种子 `7000–7299`，共 300 题）**已于 `prereg-v1` 后由生成器确定性生成并封库（`df450f9`），确保与 RQ1 零重叠。
+- **数据划分与决策门分支对齐**：
+  - **分支 A（采纳 `GISAgentBench` AOI 分层子集）**：本仓库聚焦紧凑高密度静默陷阱诊断集 + 16–20 题专项蜕变探针 + 已封库的 300 题 RQ2 套件（`7000–7299`，`df450f9`），并从 `GISAgentBench` 6 个 AOI 中按 AOI 划分训练/选择/跨-AOI 留出（另加同-AOI 留出对照满足 P5）执行 5 种子描述性 RQ1 与生态评测，显式报告 128-API vs bare-bash 适配及步数预算对齐。
+  - **分支 B（回退自建 V2.1 150 题池）**：**RQ1 划分（74–78 题）**含训练 20 题、选择 12–16 题、同城留出对照（P5）、近迁移留出 30 题、远迁移留出 12 题与 16–20 题专项蜕变探针；其余 ~72–76 题作多模型扩展池。无论分支 A 或 B，均通过 P9 双账本校验保证与 **RQ2 确认性封库（`7000–7299`，300 题）**及 E3 零重叠。
   - **关于“58 道人工题精校子集”**：原源文档提及此子集，但当前仓库未落地且许可未核实；第 1 周核实后决定纳入或剔除，不提前写为硬性承诺。
 - **质量门与评分器升级**：
   1. **五态评分器（`benchmarks/score.py`）**：去除无阈值最近邻强行归类；增设归一化距离上限与最近/次近陷阱分离度阈值，将非通过样本细分为 `near_miss`、`trap_*`、`ambiguous` 与 `unmatched`。
@@ -233,31 +238,31 @@ STOP、Promptbreeder、Voyager、AlphaEvolve、HarnessPro、Self-Improvement Mem
 
 | 渠道 | 已有免费/代币额度 | 分配任务 | 预计消耗 | 剩余冗余 |
 | --- | --- | --- | --- | --- |
-| **Colab（1,000 CU/月，实测 `~12.35 CU/hr`）** | **~81h/月 × RTX PRO 6000 (96 GB)**；12 月余额 **`764.95 CU`**，1–2 月各 1,000 CU | **核心主力**：12 月已完成 E3 Stage-1 + 3 轮双模型 RQ2 试点，余量 `764.95 CU` 全额覆盖 **Stage-6 确认性 `3,600` runs（`Qwen4` + `Gemma-4-26B-A4B`，实测 `~0.10–0.13 CU/rollout` ≈ `~300–390 CU`）**；1–2 月承接 Plan A 5 种子描述性 RQ1、V2.1 150 题校准与多模型主榜 | Stage-6 `~300–390 CU`（12 月余量直出）；1–2 月按月度额度收口 | 跨 12/1/2/3 月充裕 |
+| **Colab（1,000 CU/月，实测 `~12.35 CU/hr`）** | **~81h/月 × RTX PRO 6000 (96 GB)**；12 月 Stage-6 启动前余额 **`764.95 CU`**，1–2 月各 1,000 CU | **核心主力**：12 月已完成 E3 Stage-1 + 3 轮双模型 RQ2 试点，余量全额覆盖 **Stage-6 确认性 `3,600` runs（`Qwen4` + `Gemma-4-26B-A4B`，实测 `~0.10–0.13 CU/rollout` ≈ `~300–390 CU`）**；1–2 月按 **`2027-01-15` 决策门**承接 Plan A 5 种子描述性 RQ1、生态验证池（分支 A `GISAgentBench` AOI 子集 / 分支 B 自建 V2.1）与多模型主榜 | Stage-6 `~300–390 CU`（12 月余量直出）；1–2 月按月度额度收口 | 跨 12/1/2/3 月充裕 |
 | **GCP 赠金** | **\$300 USD** | 按需 64 GB Podman 并发主控 VM + Vertex AI `google/gemini-3.8-flash` 评测备援 | ~\$80–160 | \$140–220 |
-| **Gemini API** | **\$40/月可累积**（4 个月 **\$160+**） | N1–N6 标定与预算扫描（~¥26）+ RQ2 天花板对照（480 runs，~\$40–60）+ 全量 150 题（Flash & Carbon） | ~\$90–140 | \$20–70+ |
+| **Gemini API** | **\$40/月可累积**（4 个月 **\$160+**） | N1–N6 标定与预算扫描（~¥26）+ RQ2 天花板对照（480 runs，~\$40–60）+ 生态验证池与探针（Flash & Carbon） | ~\$90–140 | \$20–70+ |
 | **Azure 额度** | **¥400 RMB**（~\$55） | GPT 旗舰分层抽样（60–75 题 + 探针） | ~¥200–350 | ¥50–200 |
 | **阿里云百炼** | 余 ~¥28（已用 ¥9.8 跑完 Week-1/E1） | **不续费，严禁与开源 vLLM 混跑** | ¥0 新增 | 冻结 |
 | **Claude \$100 订阅** | 可选自费 | **默认不开（省 \$100）** | **\$0** | 省 \$100 现金 |
 
-### 分项目运行次数与算力排期（Plan A 已锁定，2026-12-15 实测校准）
+### 分项目运行次数与算力排期（Plan A 已锁定，2026-12-16 决策门同步）
 
 | 阶段 | 项目 | 运行次数 | 承接渠道 | 实测 / 估算消耗 |
 | --- | --- | ---: | --- | --- |
 | 12-12–12-14（已完成） | E3-0 + E3 Stage-1（`STOP_FUTILITY -> PLAN_A`，`b134ff1`） | 1,170 | Colab G4 | 已完成（含入 12 月已耗） |
-| 12-13–12-14（已完成） | RQ2 试点 v0（264）+ Stage-3 双模型 v1（624，`81.77 CU`）+ Stage-4 R+S v2（364，`43.01 CU`） | 1,252 | Colab G4 | 12 月总余量 **`764.95 CU`** |
-| **Stage-6（待启动，`0/3,600`）** | **RQ2 确认性全量（[4 核心 × 100 + 5 锚点 × 40 同块交错] × 3 族 × 2 模型 `Qwen4` + `Gemma-4-26B-A4B`；`R_oos` 已剔除）** | **3,600** | Colab G4 (`~12.35 CU/hr`) | **`~300–390 CU`**（按实测 `~0.10–0.13 CU/rollout`；12 月余额 `764.95 CU` 全覆盖） |
+| 12-13–12-14（已完成） | RQ2 试点 v0（264）+ Stage-3 双模型 v1（624，`81.77 CU`）+ Stage-4 R+S v2（364，`43.01 CU`） | 1,252 | Colab G4 | 12 月 Stage-6 前余量 **`764.95 CU`** |
+| **Stage-6（主仓 `f50a6a8` 执行中，盲审）** | **RQ2 确认性全量（[4 核心 × 100 + 5 锚点 × 40 同块交错] × 3 族 × 2 模型 `Qwen4` + `Gemma-4-26B-A4B`；`R_oos` 已剔除）** | **3,600** | Colab G4 (`~12.35 CU/hr`) | **`~300–390 CU`**（按实测 `~0.10–0.13 CU/rollout`；12 月余量全覆盖） |
 | Stage-6 同期 | RQ2 Gemini 3.8 Flash 天花板对照（4 臂 × 40 冻结锚点 × 3 族） | 480 | Gemini API | ~\$40–60 |
-| 12 月底–01 月 | V2.1 新族 N1–N6 标定与预算扫描 `B∈{20,40,80}` + 150 题主池两开源模型校准 + FlashRSI 适配/GEPA 冒烟 | ~2,000 | Colab G4 + Gemini API | ~200–250 CU + ¥26 |
-| 1–2 月 | RQ1 描述性受控对（Plan A：5 种子 ≈ 5,800 次）+ FlashRSI 外部生态臂（各 5 种子）+ 可控泄露 | ~23,000 | Colab G4（1–2 月额度） | 跨 1–3 月零现金覆盖 |
+| 12 月底–**01-15（硬决策门）** | Stage-6 解盲分析 + P9 双账本收口 + 紧凑静默陷阱/蜕变探针校准 + **`GISAgentBench` 发布与沙箱/许可审计（分支 A 接入 vs 分支 B 回退自建 V2.1）** + FlashRSI/GEPA 冒烟 | ~1,500–2,000 | Colab G4 + Gemini API | ~150–250 CU + ¥26 |
+| 01-15–02 月 | RQ1 描述性受控对（Plan A：5 种子 ≈ 5,800 次，采用分支 A `GISAgentBench` AOI 子集或分支 B 自建 V2.1）+ FlashRSI 外部生态臂（各 5 种子）+ 可控泄露 | ~23,000 | Colab G4（1–2 月额度） | 跨 1–3 月零现金覆盖 |
 | 2 月 | 多模型主榜（开源多模型 + Gemini 全量 + GPT 抽样 70 题） | ~3,500 | Colab G4 + Gemini/Azure | 2 月余量 + API 额度 |
 
-### 时间线（2026-12-15 实况更新）
+### 时间线（2026-12-16 实况更新）
 
-1. **12-11–12-14（已完成）**：打 `rq2-spec-v0` 与 `e3-plan-v1` → 跑完 E3-0（`4/14=28.57%`）与 E3 Stage-1（`STOP_FUTILITY -> PLAN_A`，`b134ff1`）→ 跑完双模型 RQ2 试点与 §4.4 验收（`muse30b 27.8 rph` FAIL → `gemma4 80.4 rph` PASS）→ 通过 `opus-gate` `APPROVE_PREREG_V1` → 打 **`prereg-v1` tag**（`2d0ad419...` → `cdeeeef2...`）并在无网容器内封库生成 `7000–7299`（`df450f9`）。
-2. **Stage-6（已闭环 `prereg-v1.1`，待跑 `0/3,600`）**：已按数据前修订 **`prereg-v1.1`** 将 `http_timeout_s` 设为 `360 s`（见 `prereg/DEVIATIONS.md` §3.2）→ 配合 `colab/watchdog_vllm.sh` 在 Colab G4 完成 `Qwen4` + `Gemma-4-26B-A4B` 3,600 次确认性运行及 Gemini 480 次天花板对照，按冻结 `analyze_rq2_confirmatory.py` 产出主检验与全部敏感性报告。
-3. **Pre-RQ1 / Pre-V2.1 工程收口（Stage-6 后、V2.1/RQ1 启动前）**：按下方 §Pre-RQ1 / Pre-V2.1 工程清单闭环 P2、P5、P9、P10 后，再扩展 150 题 V2.1 主池、运行预算扫描与 5 种子描述性 RQ1 / FlashRSI 基线。
-4. **02-25–05 月初**：完成人工一致率（Cohen's κ）、Croissant/OCI/HF 归档、匿名化与写作投稿 NeurIPS 2027 E&D。
+1. **12-11–12-15（已完成）**：打 `rq2-spec-v0` 与 `e3-plan-v1` → 跑完 E3-0（`4/14=28.57%`）与 E3 Stage-1（`STOP_FUTILITY -> PLAN_A`，`b134ff1`）→ 跑完双模型 RQ2 试点与 §4.4 验收（`muse30b 27.8 rph` FAIL → `gemma4 80.4 rph` PASS）→ 通过 `opus-gate` `APPROVE_PREREG_V1` → 打 **`prereg-v1` tag**（`2d0ad419...` → `cdeeeef2...`）并在无网容器内封库生成 `7000–7299`（`df450f9`）→ 签署数据前修订 **`prereg-v1.1`**（`f50a6a8`，`http_timeout_s: 180 s -> 360 s`）。
+2. **Stage-6（主仓 `f50a6a8` 执行中，盲审）**：配合 `colab/watchdog_vllm.sh` 在 Colab G4 完成 `Qwen4` + `Gemma-4-26B-A4B` 3,600 次确认性运行及 Gemini 480 次天花板对照，按冻结 `analyze_rq2_confirmatory.py` 产出主检验与全部敏感性报告；同期在隔离分支 `prep/post-stage6-gisagentbench` 零 CU 完成 P2、P5、P10 工程闭环与规划更新。
+3. **Pre-RQ1 收口与 `2027-01-15` `GISAgentBench` 硬决策门**：Stage-6 结束后立即合并 `prep/post-stage6-gisagentbench` 并落盘 P9 双账本（`BURNED_REGISTRY_POSTPREG.json`）；暂停冗余 150 题通用 V2.1 生态扩库，于 **`2027-01-15`** 依据 `GISAgentBench` 公开情况与沙箱/许可审计二选一——通过则采纳其 AOI 分层子集作 5 种子描述性 RQ1 独立外部生态验证（分支 A，记录 128-API vs bare-bash 适配与步数预算采样），否则立即启动自建 V2.1 生态扩库回退（分支 B），随后推进 5 种子描述性 RQ1、FlashRSI 生态基线与多模型主榜。
+4. **02-25–05 月初（对齐 2027-05 初 NeurIPS E&D 与 2027-06 毕设）**：完成人工一致率（Cohen's κ）、Croissant/OCI/HF 归档、双盲匿名化与写作投稿 NeurIPS 2027 E&D。
 
 ## 投稿策略
 
@@ -281,13 +286,14 @@ NeurIPS E&D 与 SIGSPATIAL 审稿期重叠，同一篇不能一稿两投。若 N
 
 ### 论文叙事
 
-现有地理智能体基准的评分器不可靠（审计）→ 所以需要去剧透、可执行、可归因的双层真实数据评测（主生态基准 + 读取-vs-记忆蜕变探针）→ 用它揭示 RSI 方法在哪里真学会了、在哪里发生了常数/记忆/脆性/选择性过拟合，以及工具与文字规则的配对因果机制（诊断）。主会审稿人会拿方法和 RRSI、FlashRSI 正面比，我们没有代差；E&D 审稿人看的是“是否改变或加强了对 AI 系统的评测”，审计结论、双层基准与分解协议正好回答这一点。
+早期主流 GIS 智能体基准大多依赖 VLM 评图或选择题（ScienceAgentBench GIS、GABench、GeoNatureAgent、Earth-Bench），而最新实战基准 **`GISAgentBench`**（`arXiv:2608.01645`）虽已对 349 道从业者任务建立确定性容差文件评分，但仅靠二元 pass/fail 文件打分仍无法归因失效机制、区分“读元数据 vs 背先验”，也无法因果拆解 harness 载体形态的作用（审计）→ 因此我们在确定性文件评分之上构建正交的诊断评测体系：**（a）五态静默陷阱诊断标签 + `valid_*` 合法替代不变性过滤、（b）物理真值严格不变的读取-vs-记忆蜕变探针、（c）信息对齐（`K_f`）的确认性 RQ2 载体因果拆解 + RSI 迁移/三维过拟合诊断**（并在 `2027-01-15` 决策门下结合 `GISAgentBench` AOI 分层子集或回退自建 V2.1 完成外部生态验证）。主会审稿人会拿方法和 RRSI、FlashRSI 正面比，我们没有代差；E&D 审稿人看的是“是否改变或加强了对 AI 系统的评测”，上述审计、正交诊断层与因果分解协议正好回答这一点。
 
 ### 模拟审稿：最可能的拒稿理由与对应措施
 
 | 审稿人会写的话 | 现状严重度 | 本规划的应对 |
 | --- | --- | --- |
-| “5 个任务、留出只有 6 次运行，不具统计意义；RQ1/RQ2 功效不足” | 致命 | 约 150 题 V2.1（含 N1–N6 六新族、P1–P8 硬约束）+ 蜕变探针、4 城市、42 题冻结留出；确认性 **RQ2** 锁定 V2 三族（R/N/S）× 双开源模型（核心 4 臂 × 100 + 锚点 5 臂 × 40 同块交错 = `3,600` runs，`prereg-v1` 已封库，功效 ≥ 0.83）；RQ1 按已锁定的 Plan A 报 5 种子全口径效应量/CI/前沿与产物四类编码 |
+| “5 个任务、留出只有 6 次运行，不具统计意义；RQ1/RQ2 功效不足” | 致命 | 确认性 **RQ2** 锁定 V2 三族（R/N/S）× 双开源模型（核心 4 臂 × 100 + 锚点 5 臂 × 40 同块交错 = `3,600` runs，`prereg-v1.1` 已封库，功效 ≥ 0.83）；生态与诊断层按 **`2027-01-15` 硬决策门**组合紧凑高密度静默陷阱集 + 16–20 题蜕变探针与 `GISAgentBench` AOI 分层子集（或回退自建 150 题 V2.1）；RQ1 按已锁定的 Plan A 报 5 种子全口径效应量/CI/前沿与产物四类编码 |
+| “`GISAgentBench` 已经实现确定性容差文件评分，你们的新意何在？” | 致命（若叙事失当） | 正文明确引用并肯定 `GISAgentBench`（`arXiv:2608.01645`，349 题、6 AOI、128-API、确定性容差文件评分），彻底删去“全部既有 GIS 基准皆缺确定性评分”的说法；将自身贡献锚定在三条正交支柱：（a）五态静默陷阱诊断标签 + `valid_*` 合法替代不变性、（b）物理不变的读取-vs-记忆蜕变探针、（c）信息对齐（`K_f`）确认性 RQ2 + RSI 迁移/过拟合诊断；若其按期发布更直接将其 AOI 子集作为独立外部生态验证 |
 | “跨算法对比把产物形式和搜索算法混杂了” | 致命 | RQ1 主终点锁定同算法受控对（`evolve-prompt` vs `evolve-tools`）+ RQ2 配对机制操纵；FlashRSI 跨算法明确定位为次要生态比较 |
 | “没有和已有自我改进方法对比，或预算不够多轮算法收敛” | 致命 | FlashRSI 跑 GEPA、ACE、Meta-Harness 等外加 SRN；smoke 校准 minibatch 筛选与预算，主实验统一不加不对等禁词门 |
 | “陷阱标签强行归类；哨兵 2 号只有两档偏移，分不清真读元数据还是背约定” | 严重 | `score.py` 五态阈值 + 分离度检查；新增 16–20 题物理真值不变的读取-vs-记忆蜕变探针（`trap_prior_memorization`）；三维操作化过拟合 + 人工一致率 |
@@ -302,16 +308,18 @@ NeurIPS E&D 与 SIGSPATIAL 审稿期重叠，同一篇不能一稿两投。若 N
 
 ## 风险、已定决策与 Pre-RQ1 / Pre-V2.1 工程清单
 
-2026-12-15 已定与待定：
-- **已定（不可更改，受 `prereg-v1` 锁定）**：**Plan A** 正式锁定（E3 `STOP_FUTILITY -> PLAN_A`，RQ2 独占单侧 `α = 0.025`，RQ1 5 种子严格描述性）；确认性 **RQ2** 为 V2 三族 **R / N / S**（`3,600` 次同块交错运行，确认性剔除 `R_oos`），主终点 **H1** `a7` vs `a5` 非劣效（`δ = 7.5 pp`，M2 报告限制由 H3 拒绝保障，CPMP 仅作描述性）+ **H2** 生成 token（H1→H2 守门）；第二开源模型经 §4.4 验收锁定为 **`RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic`**（`muse30b` `27.8 rph` 淘汰）；执行栈锁定 **`vllm==0.35.0rc1.dev910+g807e9d0be`** + 本地 `colab/tool_chat_template_gemma4.jinja` + `colab ssh --proxy-mode` + `colab/watchdog_vllm.sh` + rootless Podman 4 GB（12 并发）；`7000–7299` 已于 `prereg-v1` 之后封库（`df450f9`）。
-- **Stage-6 数据前决策槽已关闭（`prereg-v1.1`，`0 / 3,600`）**：已于首条确认性 rollout 前采纳 Option B（`prereg-v1.1`），仅将 `http_timeout_s` 从 `180.0 s` 调整为 **`360.0 s`**（`cmd_timeout_s = 180`、900 s 墙钟熔断、SAP、工具、胶囊与 `7000–7299` 封库零变动），同时保留按子类分臂统计与主文报告 `itt_transport_missing_as_fail`（见 [`prereg/DEVIATIONS.md`](../prereg/DEVIATIONS.md) §3.2）。
+2026-12-16 已定与待定：
+- **已定（不可更改，受 `prereg-v1` / `prereg-v1.1` 锁定）**：**Plan A** 正式锁定（E3 `STOP_FUTILITY -> PLAN_A`，RQ2 独占单侧 `α = 0.025`，RQ1 5 种子严格描述性）；确认性 **RQ2** 为 V2 三族 **R / N / S**（`3,600` 次同块交错运行，确认性剔除 `R_oos`），主终点 **H1** `a7` vs `a5` 非劣效（`δ = 7.5 pp`，M2 报告限制由 H3 拒绝保障，CPMP 仅作描述性）+ **H2** 生成 token（H1→H2 守门）；第二开源模型经 §4.4 验收锁定为 **`RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic`**（`muse30b` `27.8 rph` 淘汰）；执行栈锁定 **`vllm==0.35.0rc1.dev910+g807e9d0be`** + 本地 `colab/tool_chat_template_gemma4.jinja` + `colab ssh --proxy-mode` + `colab/watchdog_vllm.sh` + rootless Podman 4 GB（12 并发）；`7000–7299` 已于 `prereg-v1` 之后封库（`df450f9`）。
+- **Stage-6 数据前决策槽已关闭（`prereg-v1.1`，主仓 `f50a6a8`）**：已于首条确认性 rollout 前采纳 Option B（`prereg-v1.1`），仅将 `http_timeout_s` 从 `180.0 s` 调整为 **`360.0 s`**（`cmd_timeout_s = 180`、900 s 墙钟熔断、SAP、工具、胶囊与 `7000–7299` 封库零变动），同时保留按子类分臂统计与主文报告 `itt_transport_missing_as_fail`（见 [`prereg/DEVIATIONS.md`](../prereg/DEVIATIONS.md) §3.2）。
+- **活跃决策门（`2027-01-15` 硬门控：`GISAgentBench` vs 自建 V2.1 150 题扩库）**：即日起**暂停冗余的 150 题通用 V2.1 生态扩库**，等待 `GISAgentBench`（`arXiv:2608.01645`）于 2026 年 12 月底 / 2027 年 1 月初的公开 HF/GitHub 发布。若于 **`2027-01-15` 前**干净发布并通过 rootless Podman 沙箱与许可审计 → 执行**分支 A**（采纳 AOI 分层子集作 5 种子描述性 RQ1 外部生态验证，显式记录 128-API vs bare-bash 适配与步数预算采样，配本仓库紧凑高密度静默陷阱 + 蜕变探针 + 300 题 RQ2 套件）；若逾期或不兼容 → 立即执行**分支 B**（回退自建 V2.1 生态扩充，守住 2027 年 6 月毕设与 5 月初 NeurIPS E&D 截稿节点）。
+- **双盲审稿合规说明（Double-Blind Compliance Note）**：就 `GISAgentBench` 公开时间与 Prof. Zhe Jiang 的外部通信严格限定在**公开本科毕业设计 / 既有公开基准复现**范畴内，未披露任何 NeurIPS 2027 投稿计划、论文定位、未公开实验设计或内部结果，完全符合 NeurIPS 双盲评审匿名规范。
 
 ### Pre-RQ1 / Pre-V2.1 工程清单（Stage-6 后、V2.1 / RQ1 启动前逐项闭环）
 
-- [ ] **P2（`evolve.py` / `run_e3_stage.py` 传输容错护栏）**：补齐 `transport_error` / `api_error` / `llm_turns == 0` 自动检测、受限重试与断连中止护栏，禁止将基础设施断连缓存为 `pass = False`（避免复现 `e3_s9001_prompt` 18 次断连污染）。
-- [ ] **P5（RQ1 归因设计与选择门加固）**：为 RQ1 增加**同城留出对照集**以严格分离“跨城分布漂移”与“小样本选择噪声”；收紧 `evolve.py` 选择集规模与接受门（评估提高 `se_mult` 或取消易放行退化提案的效率平局门）；对齐 `benchmarks/e3_pool/splits_primary.json` 中的旧文件名（`p05_berlin_t1t3` / `p08_t4_vienna_walk` / `p09_t4_vienna_walk2`）与实际磁盘目录名。
-- [ ] **P9（双账本零重叠校验）**：保持 `prereg-v1` 冻结的 `benchmarks/BURNED_REGISTRY.json`（380 条）只读不动；Stage-6 完成后新增增量账本 `benchmarks/BURNED_REGISTRY_POSTPREG.json` 登记 `7000–7299`（300 条），并让后续 V2.1/RQ1 生成器强制执行双账本零重叠断言。
-- [ ] **P10（`benchmarks/gen_v2_hard8.py` 两处历史缺陷修复）**：修复 `v2_06_heterogeneous_mosaic`（L909–1055）缓存柏林 S2 瓦片 `T32UQD` 实际为 `EPSG:32632` 却被注释并按 `EPSG:32633` 写入题面的 CRS 错配；核查并显式处理 `v2_07_gtfs_full_freq_exc`（L1133–1177）`22:00:00`–`25:00:00` 与 `headway_secs = 600` 的精确整除边界。
+- [x] **P2（`evolve.py` / `run_e3_stage.py` 传输容错护栏 — 已在隔离分支 `prep/post-stage6-gisagentbench` 实现，待 Stage-6 后合并）**：补齐轮前 `/v1/models` 探活与 `transport_error` / `api_error`（`llm_turns == 0`）自动检测、受限重试与断连中止护栏，禁止将基础设施断连缓存为 `pass = False`（避免复现 `e3_s9001_prompt` 18 次断连污染）。
+- [x] **P5（RQ1 归因设计与选择门加固 — 已在隔离分支 `prep/post-stage6-gisagentbench` 实现，待 Stage-6 后合并）**：为 RQ1 增加可选**同城留出对照集**以严格分离“跨城分布漂移”与“小样本选择噪声”；在 `evolve.py` 中增加可配置的 `--se-mult` 与 `--disable-efficiency-tiebreak` 门控开关；对齐 `benchmarks/e3_pool/splits_primary.json` 中的旧文件名（`p05_berlin_t1t3` / `p08_t4_vienna_walk` / `p09_t4_vienna_walk2`）与实际磁盘目录名。
+- [ ] **P9（双账本零重叠校验 — 待 Stage-6 完成后立即落盘）**：保持 `prereg-v1` 冻结的 `benchmarks/BURNED_REGISTRY.json`（380 条）只读不动；Stage-6 完成后新增增量账本 `benchmarks/BURNED_REGISTRY_POSTPREG.json` 登记 `7000–7299`（300 条），并让后续生态/RQ1 生成器强制执行双账本零重叠断言。
+- [x] **P10（`benchmarks/gen_v2_hard8.py` 两处历史缺陷修复 — 已在隔离分支 `prep/post-stage6-gisagentbench` 实现，待 Stage-6 后合并）**：修复 `v2_06_heterogeneous_mosaic`（L909–1055）缓存柏林 S2 瓦片 `T32UQD` 实际为 `EPSG:32632` 却按 `EPSG:32633` 写入题面的 CRS 错配；消除 `v2_07_gtfs_full_freq_exc`（L1133–1177）`22:00:00`–`25:00:00` 与 `headway_secs = 600` 的精确整除端点歧义。
 
 ### 论文报告与局限性硬性承诺（P4 / P7 / P8）
 
@@ -355,6 +363,7 @@ Podman 可以替代 Docker。镜像同为 OCI 标准，审稿人用哪个都能�
 | 前沿模型在新题上超过约 85% 或生态效度遭质疑 | 基准被判“已饱和”或“人造反事实”；旧记录中 Haiku 5.5 路网 8/8、Gemini-4-Hydrogen 偏移 7/7 | 主生态池彻底去剧透、严守真实原生约定并靠多步骤耦合提难（反事实蜕变只放专项探针分层报告）；**第 2 周**先测 15 题雏形饱和度，不达标立即调整或把效率/成本纳入正式指标 |
 | Colab 会话中断 / 连通性 / 平台条款限制 | 进化长跑中断或 GPU 利用率不足 | `run_suite.py`/`evolve.py` 全量幂等断点续跑且状态落盘本机（或 GCP VM）；原生 `colab ssh --proxy-mode` + 本地 Podman 4 GB 已实测 504 条零丢档；GCP \$300 赠金作 64 GB VM / Vertex AI 备援 |
 | 跨城市数据源许可与清洗延期 | 某城市数据禁再分发导致全套重跑；4 城市清洗拖垮关键路径 | 4 城市数据许可（ODbL/市政 OGD/GTFS）及 Earth Search STAC 无账号可用性已确认；N1–N6 生成器与 12-12 起的标定并行推进，优先闭环 E3 与 RQ2 R/N/S 三族 |
+| `GISAgentBench` 延期发布或与 rootless Podman / 128-API 沙箱不兼容 | 无限等待外部基准将挤压 2027-05 初 NeurIPS E&D 与 2027-06 毕设工期 | 设立 **`2027-01-15` 硬决策门**：逾期或未通过沙箱/许可审计则立即切入分支 B（回退自建 V2.1 生态扩充），绝不顺延；若通过则显式文档化 128-API vs bare-bash 适配与步数预算采样 |
 | 容器单步 PID 逃逸与内存限制失效 | `setsid` 跨步续命或宿主机 OOM 复发 | 本机 rootless Podman 4 GB 已通过 `tests/test_podman_sandbox.py` 4/4（含 128 MB cgroup v2 OOM 与 `setsid` 0 幸存）；切至 GCP VM 时先复跑同一测试套件 |
 | FlashRSI 预算单位不统一或 450 次不够收敛 | “预算匹配”与“对手未充分训练”被质疑 | smoke 时实测 minibatch 筛选与收敛曲线，必要时借 Colab 冗余免费上调单种子预算并将换算规则写入 Stage-6 后的 RQ1 描述性实验方案文档（`prereg-v1` 已冻结专用于 RQ2） |
 | “同搜索器产物形式受控对照 + 信息对齐配对机制检验”未逐篇核实 | RQ2 或受控对的新颖性可能落空 | 预注册前做一轮文献检索，重点查 2026 年下半年 |
