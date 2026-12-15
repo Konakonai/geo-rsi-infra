@@ -512,7 +512,7 @@ def evaluate_attempt(
     max_tokens: int = 12288,
     cmd_timeout_s: int = 180,
     max_attempt_seconds: float = 900.0,
-    http_timeout_s: float = 180.0,
+    http_timeout_s: float = 360.0,
     max_transport_retries: int = 2,
     memory_max: str = "4G",
     temperature: float = 0.2,

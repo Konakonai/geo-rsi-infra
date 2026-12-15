@@ -712,6 +712,20 @@ def test_b5_confirmatory_anchor_selector_and_interleaved_schedule():
         assert set(block_arms) == exp_arms and len(block_arms) == len(exp_arms)
 
     # Verify code-integrity provenance helper, all 18 frozen file SHAs, dirty-tree refusal, and --emit-anchor-subset CLI
+    import inspect
+    import eval_kernel as ek
+    import rq2_runner as rr
+
+    assert rqc.PINNED_HTTP_TIMEOUT_S == 360.0, f"Expected PINNED_HTTP_TIMEOUT_S=360.0, got {rqc.PINNED_HTTP_TIMEOUT_S}"
+    assert rqc.PINNED_CMD_TIMEOUT_S == 180, f"Expected PINNED_CMD_TIMEOUT_S=180, got {rqc.PINNED_CMD_TIMEOUT_S}"
+    assert rqc.PINNED_MAX_ATTEMPT_SECONDS == 900.0
+    assert rqc.PINNED_MAX_STEPS == 40
+    assert rqc.PINNED_MAX_TRANSPORT_RETRIES == 2
+    assert inspect.signature(ek.evaluate_attempt).parameters["http_timeout_s"].default == 360.0
+    assert inspect.signature(ek.evaluate_attempt).parameters["cmd_timeout_s"].default == 180
+    assert inspect.signature(rr.run_rq2).parameters["http_timeout_s"].default == 360.0
+    assert inspect.signature(rr.run_rq2).parameters["cmd_timeout_s"].default == 180
+
     prov = rqc.collect_code_integrity_provenance(REPO_ROOT)
     assert isinstance(prov["git_head"], str) and len(prov["git_head"]) == 40
     assert isinstance(prov["git_dirty"], bool)

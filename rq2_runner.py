@@ -1147,7 +1147,7 @@ def run_rq2(
     ni_margin: float = 0.075,
     cmd_timeout_s: int = 180,
     max_attempt_seconds: float = 900.0,
-    http_timeout_s: float = 180.0,
+    http_timeout_s: float = 360.0,
 ) -> dict[str, Any]:
     manifest = json.loads((instances_dir / "manifest.json").read_text(encoding="utf-8"))
     inst_list = manifest["instances"]

@@ -74,9 +74,8 @@ All protocols below are declared **strictly before** executing Confirmatory RQ2 
 - **Mandatory Reporting Commitments**:
   1. Tabulate `transport_error` counts **per arm and per cell** broken down into three disjoint subtypes: `connect_error`, `read_timeout`, and `http_5xx`.
   2. Report `sensitivity.itt_transport_missing_as_fail` (and `sensitivity.wall_timeout_as_missing`) prominently in the main paper alongside primary complete-case confirmatory estimates so any differential `ReadTimeout` censoring between `a7_active` and `a5_passive_ksys` is fully transparent.
-- **Pre-First-Rollout Decision Slot (Status: `OPEN — DECIDE BEFORE ROLLOUT #1`)**:
-  - **Option A (Default — Zero Frozen-Code Change)**: Keep `http_timeout_s = 180.0 s` exactly as frozen in `prereg-v1` and rely on subtype accounting + main-text `itt_transport_missing_as_fail` reporting.
-  - **Option B (Pre-Data `prereg-v1.1` Amendment)**: Prior to launching Confirmatory Rollout #1 (`0 / 3,600`), raise `http_timeout_s` from `180.0 s` to `360.0 s` in `eval_kernel.py` / `run_rq2_confirmatory.py`, refresh SHAs, and tag `prereg-v1.1` so long `qwen4 × S` `<think>` traces complete instead of censoring into `transport_error`.
+- **Pre-First-Rollout Decision Slot (Status: `CLOSED — OPTION B ADOPTED VIA PRE-DATA AMENDMENT prereg-v1.1 AT 0 / 3,600 ROLLOUTS`)**:
+  - **Adopted (Option B — `prereg-v1.1`, 2026-12-15, `0 / 3,600` executed)**: Raised solely `http_timeout_s` / `PINNED_HTTP_TIMEOUT_S` from `180.0 s` to **`360.0 s`** in `eval_kernel.py` (`b1e59971...`), `run_rq2_confirmatory.py` (`d684715c...`), and `rq2_runner.py` (`46435671...`), keeping `cmd_timeout_s = 180`, `max_attempt_seconds = 900.0`, `max_steps = 40`, `max_transport_retries = 2`, SAP, tools, capsules, scorer, and the sealed `7000–7299` pool (`df450f9`) 100% unchanged (all `7/7` regression suites PASS). Immutable predecessor tag `prereg-v1` (`2d0ad41` → `cdeeeef`) remains intact. Both mandatory reporting commitments above (per-arm `transport_error` subtype accounting and main-text `itt_transport_missing_as_fail`) remain strictly active.
 
 ### 3.3 Fail-Closed Zero-Token Non-Transport Record Protocol (`#98` Item 4)
 

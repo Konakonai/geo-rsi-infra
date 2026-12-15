@@ -1,11 +1,10 @@
 # Pre-Registration v1 (`prereg-v1`): Confirmatory RQ2 Mechanism Experiment (Plan A)
 
-- **Document Status**: `FROZEN — APPROVED BY OPUS-GATE (CLAUDE OPUS 5.5, #98) FOR prereg-v1 TAG`
+- **Document Status**: `FROZEN — AMENDED PRE-DATA VIA prereg-v1.1 (2026-12-15, 0 / 3,600 CONFIRMATORY ROLLOUTS EXECUTED; PREDECESSOR prereg-v1 IMMUTABLE)`
 - **Repository**: `geo-rsi-infra` (NeurIPS 2027 Evaluations & Datasets Track)
-- **Prepared / Synced Date**: 2026-12-14 (UTC)
-- **Base Repository Commit**: `22c592c6f79eebc45aacbc07f73feaeccf5b1830` (`main`, plus the B1–B7 pre-tag freeze edits whose exact SHA-256 digests are locked in §2.1 and committed atomically prior to tagging `prereg-v1`)
-- **Predecessor Freeze Tags**: `rq2-spec-v0` (pre-E3 capsule & tool contract freeze), `e3-plan-v1` (pre-E3 Plan A/B fork rules)
-- **Target Freeze Tag**: `prereg-v1` (tagged **only after** final `opus-gate` diff re-review signs off on B1–B7 — **strictly before** generating the `7000–7299` confirmatory benchmark pool)
+- **Prepared / Synced Date**: 2026-12-15 (UTC)
+- **Predecessor Freeze Tags**: `rq2-spec-v0` (pre-E3 capsule & tool contract freeze), `e3-plan-v1` (pre-E3 Plan A/B fork rules), `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → commit `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`, `opus-gate` `APPROVE_PREREG_V1`)
+- **Pre-Data Amendment `prereg-v1.1` (2026-12-15, `0 / 3,600` confirmatory rollouts run)**: Sole change relative to immutable tag `prereg-v1` is raising the per-LLM-HTTP-call read timeout **`http_timeout_s: 180.0 s → 360.0 s`** (`eval_kernel.py`, `run_rq2_confirmatory.py`, `rq2_runner.py`) to prevent spurious `ReadTimeout` on legitimate `10k–12.3k` reasoning turns within the unchanged `900.0 s` wall fuse. Zero changes to `cmd_timeout_s = 180`, `max_attempt_seconds = 900.0`, `max_steps = 40`, `max_transport_retries = 2`, SAP/Bretz Holm/missingness logic, tools, capsules, scorer, or the sealed `7000–7299` confirmatory pool (`df450f9`).
 - **Extended Anti-Leakage Attestation**: Zero evolved prompts or evolved tool code inside `evolution/e3_s900*/` were ever read, inspected, or referenced prior to `rq2-spec-v0`, during Stage-2 calibration (`e5db0c5`), during post-E3 Stage-4 calibration (explicitly including commit `5d6c874` touching `tools_rq2/{capsules,radiometry,gtfs_service}.py`), or during B1–B7 pre-tag finalization. All four knowledge capsules (`K_R`, `K_N`, `K_S`, `K_N4`) retain their exact pre-E3 `rq2-spec-v0` UTF-8 bytes and SHA-256 digests unchanged.
 
 ---
@@ -52,13 +51,13 @@ Computed directly from the pre-tag frozen working tree (these exact hashes are a
 | `tools_rq2/deaccumulate.py` | Backup Family N4 active non-oracle tool (unchanged; not used in confirmatory) | `7ae7afcaed5cd809fb4cb2d5850a7f2ac0ed2828046c7e2d8e53f4eb8010be72` |
 | `tools_rq2/decoy_stats.py` | `a4_decoy` orthogonal 2nd-tool placebo anchor (unchanged) | `d05358de6db84f65481a79af55696cecaeb45f609c7f175f8cd4441667e50754` |
 | `tools_rq2/opaque_pack.py` | `a7_opaque` unreadable-source packer anchor (unchanged) | `5f040dedd04c3f421c4908e34df6d3d6f6fa7e46ec6e163f94ca1584b30c0b2d` |
-| `rq2_runner.py` | 9-arm policy factory, single-file `inspect_geo.py`, comment-safe `annotate_trajectory_v2` | `095bdc3a89347899b963db09b1711df76192668f8629d12f06a6507c666ddb97` |
+| `rq2_runner.py` | 9-arm policy factory, single-file `inspect_geo.py`, comment-safe `annotate_trajectory_v2` (`prereg-v1.1`: `http_timeout_s=360.0`) | `46435671ccf4f127754250e9b8592b2f2968ba8ddb39c77bcb9cadd033c6d888` |
 | `analyze_rq2_confirmatory.py` | Frozen clustered Wald, Bretz Holm, exact arm keys, missingness/LOCO/descriptive CPMP | `ebf4d63e57e21f2fc90082a5e5aab21e01b1c858cad21fcedf5bc907fe0b2335` |
-| `run_rq2_confirmatory.py` | Frozen 40-instance anchor selector, interleaved orchestrator & code-integrity provenance guard | `65ae5409383c998f3554df992d5bf2ba4ebb2d3eae578e3db6694c5ef4527e2c` |
+| `run_rq2_confirmatory.py` | Frozen 40-instance anchor selector, interleaved orchestrator & code-integrity provenance guard (`prereg-v1.1`: `PINNED_HTTP_TIMEOUT_S=360.0`) | `d684715cbc493d24a25ae882fc3d4b2eb32ddb1fc09e553612613916a9cf8b17` |
 | `benchmarks/gen_rq2_rns.py` | Parameterized R/N/S generator (`prereg-v1` tag + 9-path clean-tree/SHA guard; `oos_seeds=[]`) | `34c4bb33bc3618dc2ff4c62d6552094db994955ca10db379479d2d7168f4eb08` |
 | `benchmarks/registry.py` | Seed-band guard & `assert_zero_overlap` enforcer | `97b0bf273f45ac66111ed4e8479859c9da4b8120e6f2fae41a1e3c009506345b` |
 | `benchmarks/score.py` | Five-state scorer (`pass`, `near_miss`, `trap_*`, `ambiguous`, `unmatched`) | `ef1d95591613b967497c2b2e4241bbdba5ff2ed2d29e15970be60a8c7bb642da` |
-| `eval_kernel.py` | Immutable attempt kernel (`context_overflow` vs `transport_error`, timing pins) | `5e7e60ba8d3e0d0b60a8e8d63455667540df5e1e8125aa3c30c285db542508c6` |
+| `eval_kernel.py` | Immutable attempt kernel (`context_overflow` vs `transport_error`, timing pins; `prereg-v1.1`: `http_timeout_s=360.0`) | `b1e59971280fafa1790c42e6578740f7270aea2c0e27527b10c98af4364eef42` |
 | `policy.py` | `BASE_SYSTEM_PROMPT` & `truncate_head_tail(3500, 3500)` | `45b5af845f11f549bcafb62addaea158ade23f9a365eac0be463089db3da897c` |
 | `sandbox_podman.py` | Rootless OCI container sandbox, UTF-8 replace decoding, per-step PID>1 reaper | `e7f638bb9c0418ace74eff6ab5f9b311ce8e4d5fe11a06946878cb4df26bab78` |
 | `colab/serve_model_local.sh` | Pinned `vllm==0.35.0rc1.dev910+g807e9d0be` server + local template SHA check | `dbc77729fb942b19d1191907f7fe467f8fb43a333c6bce8643fa6dd9b187c270` |
@@ -203,7 +202,7 @@ Every attempt executes inside an isolated per-attempt rootless Podman container 
   - `max_steps = 40`
   - `max_attempt_seconds = 900.0` (15-minute wall-clock attempt fuse; wall time spent in per-call HTTP retries counts toward this 900 s fuse, and any resulting timeout impact is bounded by the pre-specified `wall_timeout_as_missing` sensitivity analysis in §4.4)
   - `cmd_timeout_s = 180` (per-bash-call timeout)
-  - `http_timeout_s = 180.0` (per-LLM-HTTP-call timeout; `connect = 30.0 s`)
+  - `http_timeout_s = 360.0` (per-LLM-HTTP-call read timeout, amended pre-data in `prereg-v1.1` from `180.0 s`; `connect = 30.0 s`)
   - **Two-Level Transport Retries**: (1) up to `2` per-LLM-call HTTP retries inside `eval_kernel.py::call_llm_httpx` on transient transport errors (timeouts, connection resets, HTTP 5xx), PLUS (2) up to `2` per-attempt retries (`max_transport_retries = 2`) in `run_rq2_confirmatory.py` strictly on residual `transport_error` or sandbox launch failure
   - `workers = 12` (parallel sandbox threads; `vllm` `max_num_seqs = 32` for `qwen4`, `24` for `gemma4`)
   - `obs_head = 3500`, `obs_tail = 3500` chars (full stdout archived to `.obs/step_XX_Y.txt`)
@@ -283,7 +282,7 @@ Implemented verbatim in `eval_kernel.py`, `run_rq2_confirmatory.py`, and `analyz
 | Step budget exhaustion (40 steps) | `max_steps` | 0 | **ITT Fail** (`pass = False`) |
 | Wall-clock attempt fuse (900 s; includes per-call HTTP retry time) | `wall_timeout` | 0 | **ITT Fail** in primary; excluded in mandatory **`sensitivity.wall_timeout_as_missing`** |
 | Missing/invalid `answer.json` or agent container OOM | `final` (`no_valid_answer`) / OOM | 0 | **ITT Fail** (`pass = False`) |
-| Transport / infra failure (180 s HTTP timeout, disconnect, 5xx, container start fail) | `transport_error` | $\le 2$ per call + $\le 2$ per attempt | Residual `transport_error` excluded in **primary complete-case**; coded as fail in mandatory **`sensitivity.itt_transport_missing_as_fail`** |
+| Transport / infra failure (360 s HTTP timeout under `prereg-v1.1`, disconnect, 5xx, container start fail) | `transport_error` | $\le 2$ per call + $\le 2$ per attempt | Residual `transport_error` excluded in **primary complete-case**; coded as fail in mandatory **`sensitivity.itt_transport_missing_as_fail`** |
 
 - **Fail-Closed Rule for Zero/Missing `completion_tokens` on Non-Transport Records**: If any non-transport record included in H2 has missing or `<= 0` `completion_tokens` (e.g., an immediate HTTP 4xx on the first turn before any tokens are generated), `analyze_rq2_confirmatory.py` intentionally raises `ValueError` to halt analysis. Operational rule: treat the affected record as a protocol deviation, re-run that single attempt under identical pinned configuration, and log the original and re-run artifacts in `prereg/DEVIATIONS.md`.
 - **Missingness Reporting**: Per-arm `transport_error` and `wall_timeout` rates are reported verbatim; any arm with `> 3%` transport missingness is flagged and documented in `prereg/DEVIATIONS.md`.

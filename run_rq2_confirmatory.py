@@ -19,7 +19,7 @@ Implements the pre-registered confirmatory RQ2 execution contract (`docs/PREREG_
          interleaved within the SAME randomized instance block (zero temporal confound).
        - Pinned confirmatory parameters: `seed=None`, `schedule_seed=20261211`,
          `max_steps=40`, `max_attempt_seconds=900.0`, `cmd_timeout_s=180`,
-         `http_timeout_s=180.0`, `max_transport_retries=2`.
+         `http_timeout_s=360.0`, `max_transport_retries=2`.
   3. Attempt-level infrastructure retry (`<= 2` retries strictly on `transport_error` or
      sandbox launch exception) and final 6-cell confirmatory graphical Holm invocation
      (`expected_n_per_cell=100`).
@@ -94,7 +94,7 @@ DEFAULT_ANCHOR_SEED = 20261211
 PINNED_MAX_STEPS = 40
 PINNED_MAX_ATTEMPT_SECONDS = 900.0
 PINNED_CMD_TIMEOUT_S = 180
-PINNED_HTTP_TIMEOUT_S = 180.0
+PINNED_HTTP_TIMEOUT_S = 360.0
 PINNED_MAX_TRANSPORT_RETRIES = 2
 
 FROZEN_PROVENANCE_FILES: tuple[str, ...] = (
