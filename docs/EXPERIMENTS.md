@@ -1,6 +1,6 @@
-# 受控实验与日志归因报告（Controlled Experiments & Forensic Analysis）
+# 受控实验与日志归因台账（Controlled Experiments & Pre-Registration Ledger）
 
-本文档汇总 2026-12-05 至 2026-12-07 期间在维也纳真实多步地理空间任务上完成的全部对照实验（含闭源强模型参考、`Qwen4-35B-A3B` 62 次完整运行及 2×2 因果消融），所有成绩均由离线真值评分器（`score_subagent_runs.py`）客观判定，无 VLM 主观打分、无测试集泄露。
+本文档按时间线汇总 `geo-rsi-infra` 自 2026-12-05 至 **2026-12-15（commit `df450f9`）** 的全部实证运行、预注册试点校准、外部审计披露与冻结状态：包含早期维也纳 62 次受控消融与 `evo_v1` 54 次可行性预实验（§1–§6）、Week-1 先导与开源桥接实验（§7），以及 **E3 Stage-1 Plan A 定盘、RQ2 四轮试点校准（Pilot v0 / Retry v1 / Retry v2）、`opus-gate` 终审、`prereg-v1` 冻结与 Stage 6 待命状态（§8）**。所有成绩均由宿主机离线真值评分器客观判定，无 VLM 主观打分。
 
 ---
 
@@ -32,7 +32,7 @@
 | **`M0`** (`m0_baseline_native`) | 初版原生工具基线（未加 `bwrap`，另含 `t02_control: 2/2`） | 2/4 (50%) | 1/4 (25%) | 0/4 | 0/2 | 3/14 (21.4%) | ¥0.78 |
 | **`E0`** (`e0_bwrap_baseline`) | 加固内核干净基线（`bwrap` + `httpx` + 去重日志） | **2/4 (50%)** | **2/4 (50%)** | 0/4 | 0/2 | **4/14 (28.6%)** | **¥0.62** |
 | **`E1`** (`e1_meta_rsi_v1`) | 仅加零泄露自反思文本（[`meta_rsi_v1.txt`](../policies/meta_rsi_v1.txt)，893 字） | **2/4 (50%)** | 1/4 (25%) | 0/4 | 0/2 | 3/14 (21.4%) | ¥0.64 |
-| **`E2`** (`e2_meta_rsi_toolkit`) | `E1` 自反思文本 + 通用只读检查工具 `inspect_geo.py` | **4/4 (100%!)** | 0/4 | 0/4 | 0/2 | **4/14 (28.6%)** | ¥0.86 |
+| **`E2`** (`e2_meta_rsi_toolkit`) | `E1` 自反思文本 + 通用只读检查工具 `inspect_geo.py` | **4/4 (100%)** | 0/4 | 0/4 | 0/2 | **4/14 (28.6%)** | ¥0.86 |
 | **`E3`** (`e3_toolkit_only`) | 仅加通用只读检查工具 `inspect_geo.py`（2×2 消融对照） | **2/4 (50%)** | — | — | — | 2/4 | ¥0.09 |
 
 - **62 次完整运行总计估算花费：¥2.99 RMB**（单次探针平均约 **¥0.048**）。
@@ -111,7 +111,7 @@ grep -i -E "reflectance|offset|QUANTIFICATION|B04|B08" /work/data/S2/MTD_MSIL2A.
 
 ## 7. Phase-3 Week 1 先导实证结果（2026-12-10，预注册前先导，不进确认性检验）
 
-> **口径说明**：本节三组实验分别运行于不同推理端、温度与沙箱环境（百炼 `bwrap` `T=0.2` / Vertex `Podman` `T=1.0` / Colab vLLM 子进程 `T=0.2`），**不可跨组直接横向比较**；所有论文正式基线与确认性主检验将在 `prereg-v1`（01-20）后于统一 Podman 4 GB 环境与新冻结实例上重跑。复盘详见 [`WEEK1_POSTMORTEM_PLAN.md`](./WEEK1_POSTMORTEM_PLAN.md)。
+> **口径说明**：本节实验分别运行于不同推理端、温度与沙箱环境（百炼 `bwrap` `T=0.2` / Vertex `Podman` `T=1.0` / Colab vLLM 子进程 `T=0.2`），**不可跨组直接横向比较**；所有论文正式确认性主检验已于 2026-12-14 `prereg-v1`（`cdeeeef` / `2d0ad41`）锁定在统一 Colab G4 vLLM + 本机 rootless Podman 4 GB 环境与全新密封题池（`7000–7299`）上执行（详见 §8 与 [`docs/PREREG_V1.md`](./PREREG_V1.md)）。早期复盘见 [`WEEK1_POSTMORTEM_PLAN.md`](./WEEK1_POSTMORTEM_PLAN.md)。
 
 ### 7.1 RQ2 五臂同实例配对先导（`qwen4-35b-a3b`，百炼 + `systemd/bwrap`，80 实例 × 5 臂 = 400 次）
 
@@ -184,6 +184,92 @@ grep -i -E "reflectance|offset|QUANTIFICATION|B04|B08" /work/data/S2/MTD_MSIL2A.
   3. `v2_08` GeoTIFF `DESCRIPTION` 标签直接泄露公式 `H = h_ellipsoidal_WGS84 - N`，且双线性采样 DEM 会判错 10/46 字段（降格为易题锚点，由水尺连通淹没族 N6 替代）；
   4. `v2_03` 存在 `highway=busway`（排除后 5/40 目标判错，最大差 575 m）与 `access=customers` 口径未写死；`v2_04` 用 `buffer(0)` 修复蝴蝶结自交多边形会判错 14/23 区且 `cooling_overlay` 语义有歧义（须在 E3 前明确 OGC/GEOS `make_valid` 修复语义、重命名 designation 并补 `valid_*`）；
   5. 除 `v2_01` 外其余 7 题均未登记 `valid_*` 合法替代变体（`valid_ok` 为空真），且 8 个题面均残留规程剧透。后续 V2.1 扩库（N1–N6）强制执行 P1–P8（证据在数据不在题面、静默型陷阱为主、每族 ≥ 2 个 `valid_*` 变体、不变性过滤）。
+
+---
+
+## 8. Phase-3 E3 定盘、RQ2 试点校准与 `prereg-v1` 预注册台账（2026-12-12 至 2026-12-15）
+
+> **反泄露与冻结边界说明**：`rq2-spec-v0`（四大知识胶囊 `K_R/K_N/K_S/K_N4` 与主动工具契约）在 E3 启动前冻结；截至 2026-12-15，团队未读取 `evolution/e3_s900*/` 内任何进化提示词或工具源码（仅核查 `result.json` 结构化运行字段），四大胶囊 UTF-8 字节与 SHA-256 自 `rq2-spec-v0` 至 `prereg-v1` 保持 0 字节变更。
+
+### 8.1 E3-0 N6 门控与 E3 Stage-1 期中止损（`b134ff1`，定盘 Plan A）
+
+按 [`docs/E3_PLAN_V1.md`](./E3_PLAN_V1.md)（`e3-plan-v1` tag `6902ea9`）在保留种子段 `9000–9099`（非 RQ2 题族 `e3_pop`、`e3_vec`、`e3_flood`）执行配对进化测试（`Qwen/Qwen4-35B-A3B-FP8`，Colab G4 vLLM + Podman 4 GB；结果归档于 [`results/e3_stage1_plan_a/`](../results/e3_stage1_plan_a/)）：
+
+- **E3-0 N6 标定门（`e3_0_n6_gate.json`）**：裸 `gen_00` 在 7 道 `e3_flood` 训练+选择实例上运行 `7 × 2 = 14` 次，通过 **`4/14 = 28.57%`**（落入预承诺 `[25%, 75%]` 区间，`use_n6 = true`，启用 `splits_primary.json`）。
+- **Stage-1 期中结果（`e3_stage1_report.json`，种子 `9001, 9002`，共 1,170 次新 rollout，活跃挂钟 `18,786.3 s` = `224.2 rollouts/hr`，元模型提案格式成功率 `20/20 = 100%`）**：
+  - 全局 `gen_00` 留出基线：近迁移 `28/72 = 38.89%`（Helsinki + Melbourne，18 题 × 4），远迁移 `20.83%`。
+  - **`evolve-tools`**：`9001` `38.89% → 44.44%`（`+5.55 pp`，接受 1 个被动探查工具 `geo_utils.py`）；`9002` `38.89% → 38.89%`（`0.00 pp`，0 接受）；原始双种子均值 **`+2.78 pp`**。
+  - **`evolve-prompt`**：`9001` `38.89% → 13.89%`（原始 `-25.00 pp`，接受 2 代）；`9002` `38.89% → 30.56%`（`-8.33 pp`，接受 1 代）；原始双种子均值 **`-16.66 pp`**，原始配对差 `d_bar = +19.44 pp`。
+  - **期中裁决**：`max(mean_gain_tools, mean_gain_prompt) = +2.78 pp < +3.00 pp`，触发预承诺无效性止损（**`STOP_FUTILITY -> PLAN_A`**），终止 Plan B 升格，确认性 $\alpha = 0.025$（单侧）全额分配给 RQ2，RQ1 定为 5 种子描述性分析。
+- **外部复核基础设施披露与插补敏感性（P1 / P5 / P6，详见 [`prereg/DEVIATIONS.md`](../prereg/DEVIATIONS.md) §1）**：
+  1. **P1（`e3_s9001_prompt` 18 次连接中断披露）**：扫描全部 1,550 份 E3 `result.json` 确认，`e3_s9001_tools`、`e3_s9002_prompt`、`e3_s9002_tools`、`e3_global_gen00` 与 `e3_0_n6_gate` 均为 **0 次** `api_error`/`transport_error`/`llm_turns==0`；仅 `e3_s9001_prompt` 存在 **18 次** `termination="api_error"`：
+     - `gen_04/heldout`：**12 次**（`e3_pop_08_hel_350m`..`e3_pop_13_mel_300m` × `a01, a02`），`llm_turns = 0`、`seconds ∈ [25.5, 26.8]`（隧道瞬断导致 TCP `Connection refused` 耗尽 4 次重试后记败）；
+     - `gen_05/selection`：**6 次**（`e3_flood_04..07`），`llm_turns ∈ [9, 18]`、`seconds ∈ [139.2, 167.3]`（4/6 已产出 `answer.json`），中途断连导致 `gen_05` 选择门拒收结果不确定。
+     - **插补复算**：用全局 `gen_00` 在同批近迁移 `e3_pop` 上的基线通过率（`6/24 = 25.00%`，即 `+3.0` 次通过）插补上述 12 次零轮运行后，`e3_s9001_prompt` `gen_04/heldout` 修正为 `8/36 (22.22%, -16.67 pp)`，双种子 `mean_gain_prompt` 由 **`-16.66 pp` 修正为 `-12.50 pp`**，`d_bar` 由 **`+19.44 pp` 修正为 `+15.28 pp`**（即便对 12 次做极端 100% 通过插补，`mean_gain_prompt` 仍 `<= 0.00 pp < +3.00 pp`，**`STOP_FUTILITY -> PLAN_A` 裁决严格不变**）。
+  2. **P5（城市迁移与小样本选择噪声未分离说明）**：`splits_primary.json` 训练（`n=9`：Vienna 6, Berlin 3）与选择集（`n=12`：Vienna 6, Berlin 6）均在训练城市，而近迁移留出集（`n=18`：Helsinki 9, Melbourne 9）同时更换了城市且未设同城留出对照，加之 `evolve.py` 接受门允许 `1.0 * SE` 或效率平局晋级（`delta >= 0` 且轮数 `<= 0.85×`），因此 E3 提示臂留出回退**尚未在统计上分离跨城分布偏移与小样本选择均值回归**，不做单独因果归因。
+  3. **P6（运行前工程提交见证）**：`6902ea9..b134ff1` 之间合入 3 项运行前沙箱/超时/JSON 解析加固提交，裁决脚本 `analyze_e3.py` **0 行变更**（逐项说明见 [`prereg/DEVIATIONS.md`](../prereg/DEVIATIONS.md) §1）。
+
+### 8.2 RQ2 Pilot v0 单模型基线试跑（`9b152c9`，`Qwen4`，264 次，种子 `8001..8096`）
+
+归档于 [`results/rq2_pilot_v0_qwen4/`](../results/rq2_pilot_v0_qwen4/)（54 实例：`R/N/S` 各 `16 × 5` 臂 + `R_oos` `6 × 4` 臂）：
+
+| 题族 | `a1_bare` | `a4_passive` | `a5_passive_ksys` | `a6_passive_kstdout` | `a7_active` | G1–G5 诊断与校准触发点 |
+| --- | :---: | :---: | :---: | :---: | :---: | --- |
+| **R** (n=16) | 12.5% | 18.8% | 75.0% | 18.8% | 56.2% | G1/G2/G4/G5 过；**G3 未过**（`radiometry.py` 原始记 5/16，剔除 1 例 `grep/sed` 读源码后真实执行 **4/16 = 25.0%**） |
+| **R_oos** (n=6) | 100.0% | 83.3% | 100.0% | — | 100.0% | 越界负对照全通（`0` 次误伤） |
+| **N** (n=16) | 6.2% | 18.8% | 81.2% | 12.5% | 100.0% | G3/G4/G5 过；**G1/G2 略低**（`a1` 差 1 题满 10%；细粒度禁行/支路错落入 `near_miss`；`a6` 仅 2/16 调 `inspect_geo.py`） |
+| **S** (n=16) | 68.8% | 68.8% | 75.0% | 50.0% | 93.8% | G3/G5 过；**G1/G2/G4 未过**（`h1/h2` 裸模 10/10 饱和；`h3` 夏令时 `a1=1/6, a5=2/6` 命中 PEP-495 挂钟减法陷阱，`a7=5/6`） |
+
+### 8.3 Stage 2 无混杂校准（`e5db0c5`）与 Stage 3 双模型 Pilot Retry v1（`f6a01b4`，624 次，`81.77 CU`）
+
+Stage 2 在保持 4 个知识胶囊 0 字节改动的前提下，为 `a6` 增配对称只读工具 `domain_ref.py` + `inspect_geo.py` 首字节置顶胶囊，补齐 `radiometry.py` 传感器格式名，加固 `annotate_trajectory_v2` 真实子命令判定，并在互不重叠种子段 `8101..8196` 生成 54 道 `rq2_rns_pilot_retry`（登记后销毁账本达 348 题）。Stage 3 在单张 Colab G4（固定 `vllm==0.35.0rc1.dev910+g807e9d0be`）完成 624 次运行，归档于 [`results/rq2_pilot_retry_v1/`](../results/rq2_pilot_retry_v1/)：
+
+1. **Model-2 §4.4 准入冒烟（24 道已销毁 `a1_bare` 旧题）**：
+   - 首选 `RedHatAI/Muse-Glimmer-30B-FP8-block@982206fc`：**未通过吞吐门控**（工具调用合规 `781/781 = 100%`，`0` API 错，但 `11/24` 触及 900s `wall_timeout`、交卷率仅 `14/24 = 58.3%`，实测挂钟吞吐 **`27.8 rph < 60 rph`**）。
+   - 预注册替补 `RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic@24225d6f`：**4/4 全项通过**（工具调用合规 `377/377 = 100%`，交卷率 `24/24 = 100%`，`0` 超时，`0` API 错，实测挂钟吞吐 **`80.4 rph`**），按规则锁定为正式 Model 2。
+2. **Retry v1 双模型结果**：
+   - **Family N（`osm_graph.py`）—— 双模合并 5/5 门控全过（就此锁定，不再重调）**：`qwen4` `18.8 / 18.8 / 68.8 / 56.2 (100% 读胶囊) / 93.8%`（`a7/a5` 生成 token GMR `0.5254` [`-47.5%`]）；`gemma4` `18.8 / 6.2 / 37.5 / 31.2 (25% 读) / 93.8%`（token GMR `0.3822` [`-61.8%`]）；合并 `G2=65.4%, G3=100%/100%, G4=+40.6 pp, G5=23.9%`；构念效度冒烟（4 道 `h2` 硬题）双模型均跑出 **`a7_opaque = 4/4 (100%)` vs `a4_decoy = 0/4 (0%)`**。
+   - **Family R v1**：`qwen4` `a7` 调用率仍为 `25.0%`（4/16），`gemma4` 调用率 `0.0%`（0/16）且 `a1=0.0%`（合并 `3/5`，`G1/G3` 未过）；`R_oos` 双模型全臂 `100.0%`（但 `0/12` 次调用 `radiometry.py`）。
+   - **Family S v1**：生成器将发车模板 `stop_times[0]` 改为非零时刻（`06:00:00` / `05:00:00`），引发相对偏移歧义，导致 `a5` 跌至 `12.5%`（`qwen4`）/ `6.2%`（`gemma4`）且 `unmatched = 69.2%`（合并 `1/5`）。
+
+### 8.4 Stage 4 R+S 靶向校准复测 v2（`5d6c874` / `22c592c`，364 次，`43.01 CU`）与 B4 复算终表
+
+Stage 4 保持 `N` 族与 4 个胶囊原文不变：将 S 族发车模板起点恢复为 `00:00:00` 并退栈 3 道 `h1` 基线题，为 R 族设置 3 道纯 `PB 03.01`（无偏移）`h1` 题，统一 7 个带工具臂的系统提示工具发现抬头与分族格式名 `DOMAIN_REF_SIGNATURES`，修复 `inspect_geo.py` 单文件参数处理，为 `gtfs_service.py` 增加逗号多日期去重，并在互不重叠种子段 `8159..8190` 生成 32 道 `rq2_rns_pilot_retry_v2`（销毁账本达 **380 题**）。先经 `gemma4 r-sanity`（12 次，`4/4 = 100%` 调用，`75%` 通过）验证后跑完双模复测，归档于 [`results/rq2_pilot_retry_v2/`](../results/rq2_pilot_retry_v2/)。
+
+经 Stage 5 `opus-gate` 修复 `_split_shell_clauses` 未加引号 `#` 注释撇号解析 bug（**B4**，找回 `gemma4` 在 `rq2_r_008` 与 `rq2_r_012` 的 2 次真实调用）并重算磁盘 JSON 后的最终试点门控记录如下：
+
+| 题族（来源池） | 模型 | `a1` / `a4` / `a5` / `a6` / `a7` 通过率 | `a6` 读胶囊率 | `a7` 调用率（`rc0\|inv`） | `a7/a5` 生成 Token GMR | 锚点冒烟 `a7_opaque` / `a4_decoy` | 单模门控 | **双模合并门控（标准口径）** |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | --- |
+| **R** (`retry_v2`) | `qwen4`<br>`gemma4` | `31.2 / 56.2 / 81.2 / 68.8 / 81.2%`<br>`12.5 / 18.8 / 75.0 / 37.5 / 50.0%` | 87.5%<br>43.8% | 75.0% (100.0%)<br>**62.5% (80.0%)** | 0.7233 (-27.7%)<br>0.9451 (-5.5%) | 75.0% / 25.0%<br>0.0% / 0.0% | **5/5**<br>4/5 | **4/5**（G1/G2 `80.0%`/G4 `+40.6pp`/G5 `27.0%` 过；**G3 `68.75%` [22/32] / `90.91%` [20/22]** 双子项略低） |
+| **N** (`retry_v1`) | `qwen4`<br>`gemma4` | `18.8 / 18.8 / 68.8 / 56.2 / 93.8%`<br>`18.8 / 6.2 / 37.5 / 31.2 / 93.8%` | 100.0%<br>25.0% | 100.0% (100.0%)<br>100.0% (100.0%) | 0.5254 (-47.5%)<br>0.3822 (-61.8%) | 100.0% / 0.0%<br>100.0% / 0.0% | 3/5<br>**5/5** | **5/5 全过**（G2 `65.4%`, G3 `100%/100%`, G4 `+40.6pp`, G5 `23.9%`） |
+| **S** (`retry_v2`) | `qwen4`<br>`gemma4` | `12.5 / 12.5 / 75.0 / 81.2 / 93.8%`<br>`0.0 / 0.0 / 18.8 / 37.5 / 56.2%` | 100.0%<br>81.2% | 100.0% (100.0%)<br>100.0% (100.0%) | **0.2401 (-76.0%)**<br>0.5162 (-48.4%) | 100.0% / 0.0%<br>100.0% / 0.0% | **5/5**<br>2/5 | **2/5**（G3 `100%/100%`, G4 `+40.6pp` 过；`gemma4` 裸考 `0%` 致合并 G1/G2 `43.3%`/G5 `52.9%` 未过） |
+
+*(注：单模合计 `qwen4` 为 **`13/15`**，`gemma4` 为 **`11/15`**；全表 6 个单元中，`a5 - a4` 6/6 为正、`a7 - a6` 6/6 为正、`a7/a5` Token GMR 6/6 小于 1，`a7 - a5` 6 单元等权均值为 **`+18.8 pp`**。)*
+
+- **试点超时与上下文溢出精细取证（P4 & P8，跨 `v1` 624 次 + `v2` 364 次 = 988 次，无任何 `Connection refused`）**：
+  - **上下文超限（`maximum context length`）**：共 `4/988` 次，全部发生在 `v1` `gemma4 × N`（`a5 = 3/16, a6 = 1/16`，`65,537 > 65,536` tokens；`v2` 为 `0` 次）。
+  - **`qwen4 × S` 单步 180s HTTP `ReadTimeout`（P4）**：跨 `v1 + v2` 共 **`13` 次**（`v1 = 10`：`a1=2, a4=3, a5=4/16, a6=1, a7=0`；`v2 = 3`：`a1=1, a4=1, a5=0/16, a6=1, a7=0`；**`a7` 为 `0` 次**，`R/N` 及 `gemma4` 均为 `0` 次，其中 `11/13` 发生在 `h3` 夏令时题）。根因：`vllm` 端点不消费 `thinking_budget=6144`，非 `a7` 臂调试夏令时脚本时偶发生成 `10k–12.3k` 思维链 token，在 12 并发（`~50–65 tok/s/seq`）下超过单次请求 `http_timeout_s = 180s`。
+  - **`gemma4 × S a5` 900s 整题挂钟熔断（P8）**：`v1` 为 **`4/16`**，`v2` 为 **`3/16`**（为此在 `PREREG_V1.md` §4.4 预注册了 `wall_timeout_as_missing` 与留一单元 `leave_one_cell_out_H1` [`drop_S_gemma4`, `drop_R_gemma4`] 敏感性分析）。
+
+### 8.5 Stage 5 `opus-gate` 独立终审、`prereg-v1` 冻结与 300 题确认性题池生成（`cdeeeef` / `2d0ad41` / `df450f9`）
+
+1. **`opus-gate`（Claude Opus 5.5）两轮只读终审**：首轮提出 B1–B7 七项阻断修复（精确臂键名匹配防 `a4_decoy` 串台、CPMP 优效性移入描述性以保单侧 FWER $\le 0.025$、`context_overflow` 与 `transport_error` 拆分及 H2 零 token 熔断、`# Let's` 注释解析修复与重算、冻结编排器 `run_rq2_confirmatory.py` 与本地 `tool_chat_template_gemma4.jinja`、刷新 21 项 SHA-256 与诚实试点披露、正式阶段取消 `R_oos`），二轮纯 Diff 复核确认 B1–B7 闭合及 6 项打磨细节合入后给出 **`VERDICT: APPROVE_PREREG_V1`**。
+2. **`prereg-v1` 附注标签冻结**：原子提交 `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`，附注标签 `prereg-v1` 对象 `2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6`（`docs/PREREG_V1.md` §7 末尾两项打标后核对清单已在 [`prereg/DEVIATIONS.md`](../prereg/DEVIATIONS.md) §2 完成时间线见证，P11 闭合）。
+3. **打标后密封题池生成（`benchmarks/rq2_rns_confirmatory/`，归档于 `df450f9`）**：
+   - 在无网 `localhost/geo-rsi-sandbox:v1` 内经 `_assert_confirmatory_prereg_ready` 校验 `prereg-v1` 标签与 9 路径代码哈希通过后生成（晚于 `prereg-v1` 标签时间戳 `+15.4s..+200.4s`）：共 **300 题**（`R`: `7000..7099` [`25/38/37`]；`N`: `7100..7199` [`40/60`]；`S`: `7200..7299` [`25/35/40`]；`R_oos = 0`；每族四城 `25/25/25/25`）。
+   - 质检与零重叠：**`300/300 quality_ok == True`**，`weak_traps == []`，`n_valid_variants >= 2`，`min_pairwise_sep = 1.6200 >= 1.5`，对比 `BURNED_REGISTRY.json` 全部 **380 道试点旧题 `collisions == 0`**。
+   - 密码学指纹：`manifest.json` 内部 SHA `fe10941ad2657349c3abad70499e8b8c20d68be43be3d1dea0cdebac049f085c`（文件 SHA `79b4a63d659a9aec20ac9a1efca8b0545b0df037496c50add2543aa211fe46c2`）；确定性锚点子集 `anchor_subset_40.json`（120 题：`R 10/15/15, N 16/24, S 10/14/16`，四城 `10/10/10/10`）内部 SHA `4d6bb499b13092fbee25eb82110d4c91aec275143ba93d38eff54926aa9544a2`（文件 SHA `5ae39120eef33ff6cd449b269e3eff33ca8dfd858a70030138335beaff2a2f9e`）。
+
+### 8.6 Stage 6 确认性实验当前状态与待办行动清单（截至 2026-12-15）
+
+- **Stage 6 执行状态**：**`0 / 3,600` 次确认性 rollout 已执行**。2026-12-14 晚因 Colab G4/H100 共享高阶 GPU 池高峰期返回 HTTP `503`，已按用户指令安全停止后台退避计时器并干净驻车（当前活跃 Colab 会话 `0` 个，消耗速率 `0.00 CU/hr`，账户余额 **`764.95 CU`**；按实测 `~12.35 CU/hr` 折算，跑满 3,600 次确认性实验预计需 **`~300–390 CU`**，额度充裕）。
+- **Stage 6 开跑前及后续 RQ1 / V2.1 工程待办核对表**：
+  1. **P3（Stage 6 隧道看门狗与零轮断连恢复）**：启动 `run_rq2_confirmatory.py` 时并行挂载非冻结外部守护脚本 [`colab/watchdog_vllm.sh`](../colab/watchdog_vllm.sh)，连续 2 次 `/v1/models` 探测失败即终止主控进程（防止 SSH 断连期间耗尽 `attempt_retries_used == 2` 将批量 `Connection refused` 固化进缓存）；按 [`prereg/DEVIATIONS.md`](../prereg/DEVIATIONS.md) §3 预声明规则清理并重跑任何 `llm_turns == 0` 的 `ConnectError` 记录。
+  2. **P4（Stage 6 `transport_error` 子类分账与 `http_timeout_s` 开跑前决策槽）**：确认性结果须按臂分列 `transport_error` 三种子类（`connect_error` / `read_timeout` / `http_5xx`），并在正文中与主分析并列报告 `itt_transport_missing_as_fail`（防范 `qwen4 × S` 非 `a7` 臂单步 180s 思维链超时造成的不对称缺失）；在执行第 1 次确认性 rollout 前确认维持 `prereg-v1` 的 `http_timeout_s = 180s` 或打预数据补丁标签 `prereg-v1.1`（`360s`）。
+  3. **P2（RQ1 5 种子描述性实验前加固 `evolve.py`）**：在 Stage 6 完成后，为 `evolve.py` 与 `run_e3_stage.py` 补齐 `transport_error` / `llm_turns == 0` 重试与熔断守卫。
+  4. **P9（Stage 6 后双账本零重叠校验）**：Stage 6 期间保持冻结 `BURNED_REGISTRY.json`（380 题）不变；之后建立 `BURNED_REGISTRY_POSTPREG.json`（纳入 `7000–7299` 共 300 道确认性实例，合计 680 题），强制后续 V2.1 与 5 种子 RQ1 题池同时对两本账本断言 `collisions == 0`。
+  5. **P10（V2.1 扩库前修复 `gen_v2_hard8.py` 遗留项）**：修复 `v2_06` 柏林源景 `EPSG:32632`（`T32UQD`）与题面 `EPSG:32633` 的投影不一致及 `v2_07` `end_time="25:00:00"` 边界设置，并对齐 `splits_primary.json` 中远迁移引用的旧目录名。
+
 
 
 

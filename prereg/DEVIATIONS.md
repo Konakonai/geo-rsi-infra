@@ -1,0 +1,91 @@
+# Pre-Registration Deviation & Operational Protocol Ledger (`prereg/DEVIATIONS.md`)
+
+- **Repository**: `geo-rsi-infra`
+- **Maintained From**: 2026-12-15 (UTC), at **`0 / 3,600` confirmatory RQ2 rollouts executed**
+- **Frozen Pre-Registration Tags Covered**: `e3-plan-v1` (`6902ea9`), `rq2-spec-v0`, `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`)
+- **Policy**: Frozen artifacts listed in `docs/PREREG_V1.md` §2.1 are never silently modified. Every pre-run engineering adjustment, infrastructure incident, sensitivity imputation, and pre-rollout operational safeguard is logged transparently in this ledger.
+
+---
+
+## 1. E3 Stage-1 Deviations & Infrastructure Disclosure (`e3-plan-v1` `6902ea9` → `b134ff1`)
+
+### 1.1 Pre-Run Engineering Commits After `e3-plan-v1` (P6)
+
+Between tag `e3-plan-v1` (`6902ea9`, 2026-12-11) and the Stage-1 archive commit (`b134ff1`, 2026-12-13), five commits landed on `main` (`2dba4de`, `f96705a`, `bf66ff5`, `1183ad3`, `b134ff1`). Three contained pre-run execution/harness engineering fixes for E3:
+
+| Commit | Date (`+0800`) | Engineering Change | Rationale | Impact on Decision Rule |
+| --- | --- | --- | --- | --- |
+| `f96705a` | 2026-12-12 22:54:52 | Run Gate-2 `smoke_test_tools` inside Podman OCI sandbox; add native SSH `serve_model_local.sh` | Align Gate-2 environment with task execution container and replace rate-limited tunnel | None |
+| `bf66ff5` | 2026-12-13 00:47:56 | Guard `*.py` copy against subdirectories; notify on reaped background jobs; add 15-min wall-clock fuse & `run_e3_stage.py` | Prevent hung rollouts from blocking Colab sessions and automate resumable E3 orchestration | None |
+| `1183ad3` | 2026-12-13 01:46:46 | Robust `raw_decode` JSON extraction; disable unbounded vLLM thinking on Meta-Agent; non-crashing round failure handling | Prevent Meta-Agent JSON parse failures / unbounded CoT loops from crashing evolution seeds | None |
+
+**Decision-Rule Integrity Witness**: `git diff 6902ea9..b134ff1 -- analyze_e3.py` is **0 lines**. The pre-committed `e3-plan-v1` interim futility and Plan A/B decision logic was never altered.
+
+### 1.2 Infrastructure Incident Disclosure in `e3_s9001_prompt` (P1)
+
+A complete read-only scan of all **1,550** structured `result.json` files across all six E3 directories (`e3_s9001_prompt`: 372, `e3_s9001_tools`: 372, `e3_s9002_prompt`: 372, `e3_s9002_tools`: 324, `e3_global_gen00`: 96, `e3_0_n6_gate`: 14; zero evolved prompt/code text accessed) confirmed:
+
+- **Zero** `api_error`, `transport_error`, or `llm_turns == 0` failures occurred in `e3_s9001_tools`, `e3_s9002_prompt`, `e3_s9002_tools`, `e3_global_gen00`, or `e3_0_n6_gate`.
+- **Exactly 18 `api_error` runs** occurred in **`e3_s9001_prompt` ONLY** due to a transient vLLM/tunnel disconnect:
+  1. **`gen_04/heldout` (12 runs)**: `e3_pop_08_hel_350m` through `e3_pop_13_mel_300m` (`a01`, `a02`). Every run recorded `termination = "api_error"`, `llm_turns = 0`, `prompt_tokens = 0`, `completion_tokens = 0`, `has_answer = False`, and `seconds ∈ [25.5, 26.8]` (matching the exact pre-B3 retry backoff sum `2.5 × (1+2+3+4) = 25.0 s` on immediate TCP `Connection refused`).
+  2. **`gen_05/selection` (6 runs)**: `e3_flood_04_vie` (`a01`, `a02`), `e3_flood_05_vie` (`a01`), `e3_flood_06_ber` (`a02`), and `e3_flood_07_ber` (`a01`, `a02`), with `llm_turns ∈ {9, 10, 12, 12, 15, 18}` and `seconds ∈ [139.2, 167.3]` (`4/6` already had `has_answer = True`), reflecting a mid-trajectory drop. Because `gen_05` selection had partial disconnects, whether `gen_05` would otherwise have been accepted is indeterminate.
+
+**Sensitivity Imputation for the 12 `gen_04/heldout` `e3_pop` Runs (`STOP_FUTILITY -> PLAN_A` Invariance)**:
+
+- Baseline `gen_00` near-heldout pass rate on `e3_pop` is **`6 / 24 = 25.00%`** (`gen00_near_heldout_summary.json`).
+- **Baseline imputation (`25.00%`, `+3.0` passes)**: `e3_s9001_prompt` `gen_04/heldout` shifts from `5/36 (13.89%, gain −25.00 pp)` to `8/36 (22.22%, gain −16.67 pp)`; 2-seed `mean_gain_prompt` shifts from **`−16.66 pp` → `−12.50 pp`**; `d_bar` (`tools − prompt`) shifts from **`+19.44 pp` → `+15.28 pp`**.
+- **Worst-case upper bound (`100.0%` pass on all 12 runs, `+12.0` passes)**: `e3_s9001_prompt` reaches `17/36 (47.22%, gain +8.33 pp)`; 2-seed `mean_gain_prompt` reaches `(+8.33 − 8.33) / 2 = 0.00 pp`.
+- **Decision Invariance**: Under both realistic (`−12.50 pp`) and extreme 100% (`0.00 pp`) imputation, `max(mean_gain_tools = +2.78 pp, mean_gain_prompt) < +3.0 pp`, so the pre-committed **`STOP_FUTILITY -> PLAN_A`** verdict is strictly invariant.
+
+### 1.3 E3 Attribution Scope Disclosure (P5)
+
+In `benchmarks/e3_pool/splits_primary.json`, `train` (`vienna: 6, berlin: 3`) and `selection` (`vienna: 6, berlin: 6`) share cities while `near_heldout` uses held-out cities (`helsinki: 9, melbourne: 9`), and `evolve.py` evaluated proposals with a `1.0 × SE` gate plus an efficiency tie-breaker on `n = 12` selection cases. Because E3 Stage 1 did not include a same-city held-out control arm, held-out degradation in `evolve-prompt` **does not separate cross-city shift from small-sample selection noise** and must be reported strictly as held-out degradation rather than proven cross-city overfitting.
+
+---
+
+## 2. `prereg-v1` Freeze & Post-Tag Temporal Witness (P11 Closure)
+
+Because `docs/PREREG_V1.md` is frozen inside tag `prereg-v1`, its final two checklist items (`docs/PREREG_V1.md` §7, lines 408–409) remained unchecked at commit time. This section formally records their completion and the cryptographic temporal ordering between tag creation and confirmatory benchmark generation:
+
+| Verification Milestone | Identifier / Digest | Verified Timestamp / Delta |
+| --- | --- | --- |
+| Annotated tag `prereg-v1` object SHA | `2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` | `2026-12-14 13:51:11 +0800` (Unix `1797227471`) |
+| Tagged freeze commit SHA (`origin/main`) | `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3` | `2026-12-14 13:51:08 +0800` |
+| First generated `7000–7299` case (`meta.json`) | `benchmarks/rq2_rns_confirmatory/rq2_*` | **`+15.4 s`** after `prereg-v1` tag |
+| `benchmarks/rq2_rns_confirmatory/manifest.json` | File SHA `79b4a63d659a9aec20ac9a1efca8b0545b0df037496c50add2543aa211fe46c2`<br>Internal `manifest_sha256`: `fe10941ad2657349c3abad70499e8b8c20d68be43be3d1dea0cdebac049f085c` | **`+200.4 s`** after `prereg-v1` tag; `300/300 quality_ok`, `0/380` burned collisions |
+| `benchmarks/rq2_rns_confirmatory/anchor_subset_40.json` | File SHA `5ae39120eef33ff6cd449b269e3eff33ca8dfd858a70030138335beaff2a2f9e`<br>Internal `anchor_subset_sha256`: `4d6bb499b13092fbee25eb82110d4c91aec275143ba93d38eff54926aa9544a2` | **`+240.9 s`** after `prereg-v1` tag; `120` anchor instances (`40/fam`, exact `10/10/10/10` city balance) |
+| Post-tag archive commit (`origin/main`) | `df450f943cc77a616960101e6cfa8de76e6ec846` | `2026-12-14 14:02:36 +0800` (`0 / 3,600` rollouts executed) |
+
+---
+
+## 3. Pre-Stage-6 Confirmatory Operational Protocols (Declared at `0 / 3,600` Rollouts)
+
+All protocols below are declared **strictly before** executing Confirmatory RQ2 rollout #1, without modifying any of the 21 frozen files listed in `docs/PREREG_V1.md` §2.1:
+
+### 3.1 External vLLM Watchdog & Instant-Disconnect Re-Run Rule (P3)
+
+- **Context**: In frozen `run_rq2_confirmatory.py::_run_one`, an immediate TCP `Connection refused` (e.g., dropped SSH tunnel) performs `3` inner HTTP attempts (`7.5 s` sleep) × `3` outer attempts (`15.0 s` sleep) = `~41–44 s` wall time per job (`~16–17 jobs/min` at `workers = 12`) before writing `termination = "transport_error"` with `attempt_retries_used = 2`, which subsequent restarts treat as `CACHED`.
+- **Non-Frozen Safeguard**: Every live Stage-6 `run_rq2_confirmatory.py` process is accompanied by the external watchdog `colab/watchdog_vllm.sh`, polling `/v1/models` every `15 s` and sending `SIGTERM` (then `SIGKILL` after `10 s`) to the runner PID after `2` consecutive failed probes (exit code `10`).
+- **Deterministic Outcome-Blind Recovery Rule**: If any job terminates with `termination == "transport_error"`, `llm_turns == 0`, AND a transport error matching `ConnectError` / `Connection refused` during a tunnel/server outage, its attempt directory (`result.json`) is deterministically deleted and re-run once connectivity recovers (no inspection of partial answers or arm identities; every batch recovery event is logged in §4 below).
+
+### 3.2 Differential `ReadTimeout` Subtype Accounting & Pre-First-Rollout `http_timeout_s` Decision Slot (P4)
+
+- **Pilot Diagnostic Fact**: Across Pilot v1 and v2 (`988` runs), `13` `ReadTimeout` (`180 s`) failures occurred strictly in `qwen4 × S` non-`a7` arms (`a1=3, a4=4, a5=4, a6=2, a7=0`; `v1=10 [a5=4/16]`, `v2=3 [a5=0/16]`), driven by unconstrained `<think>` chains (up to `max_tokens = 12288`) on `vllm` where `thinking_budget = 6144` is not passed. Under frozen `prereg-v1`, `ReadTimeout` maps to `transport_error`, which is excluded from complete-case primary analysis and coded as failure in `sensitivity.itt_transport_missing_as_fail`.
+- **Mandatory Reporting Commitments**:
+  1. Tabulate `transport_error` counts **per arm and per cell** broken down into three disjoint subtypes: `connect_error`, `read_timeout`, and `http_5xx`.
+  2. Report `sensitivity.itt_transport_missing_as_fail` (and `sensitivity.wall_timeout_as_missing`) prominently in the main paper alongside primary complete-case confirmatory estimates so any differential `ReadTimeout` censoring between `a7_active` and `a5_passive_ksys` is fully transparent.
+- **Pre-First-Rollout Decision Slot (Status: `OPEN — DECIDE BEFORE ROLLOUT #1`)**:
+  - **Option A (Default — Zero Frozen-Code Change)**: Keep `http_timeout_s = 180.0 s` exactly as frozen in `prereg-v1` and rely on subtype accounting + main-text `itt_transport_missing_as_fail` reporting.
+  - **Option B (Pre-Data `prereg-v1.1` Amendment)**: Prior to launching Confirmatory Rollout #1 (`0 / 3,600`), raise `http_timeout_s` from `180.0 s` to `360.0 s` in `eval_kernel.py` / `run_rq2_confirmatory.py`, refresh SHAs, and tag `prereg-v1.1` so long `qwen4 × S` `<think>` traces complete instead of censoring into `transport_error`.
+
+### 3.3 Fail-Closed Zero-Token Non-Transport Record Protocol (`#98` Item 4)
+
+If any non-transport record included in H2 (`a5_passive_ksys` or `a7_active`) records missing or `<= 0` `completion_tokens` (e.g., an immediate HTTP 4xx on turn 1), `analyze_rq2_confirmatory.py` intentionally raises `ValueError` and halts. Operational recovery: record the incident in §4 as a protocol deviation, archive the original attempt directory under `deviations_archive/`, re-run that single `(model, family, arm, case)` under identical pinned settings, and report both raw and recovered counts.
+
+---
+
+## 4. Live Confirmatory Execution Deviation Log (`0 / 3,600` Executed)
+
+| Entry ID | Date (UTC) | Cell / Scope | Trigger Category | Affected Attempts | Action Taken | Impact on Primary Analysis |
+| --- | --- | --- | --- | ---: | --- | --- |
+| *(none)* | — | — | — | 0 | Confirmatory execution paused at `0 / 3,600` rollouts | — |
