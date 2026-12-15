@@ -66,15 +66,15 @@
     },
     {
       "suite": "week2_proto15",
-      "case": "p05_berlin_t1t3"
+      "case": "p05_t2t3_ber_ndvi_buf"
     },
     {
       "suite": "week2_proto15",
-      "case": "p08_t4_vienna_walk"
+      "case": "p08_t4_walk15_vienna"
     },
     {
       "suite": "week2_proto15",
-      "case": "p09_t4_vienna_walk2"
+      "case": "p09_t4_walk10_vienna"
     }
   ]
 }

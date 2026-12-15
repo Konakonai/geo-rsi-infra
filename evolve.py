@@ -44,6 +44,7 @@ from benchmarks.score import score_run_dir
 from eval_kernel import (
     API_BASE_URL,
     API_STYLE,
+    TransportAPIError,
     _resolve_api_style,
     call_llm_httpx,
     estimate_cost_rmb,
@@ -378,6 +379,81 @@ def smoke_test_tools(tools: dict[str, str]) -> list[str]:
     return issues
 
 
+class EndpointHealthError(RuntimeError):
+    """Raised when the pre-round `/v1/models` health check fails."""
+
+
+class TransportDropoutError(RuntimeError):
+    """Raised when one or more evaluation attempts suffer an unrecovered infra dropout."""
+
+    def __init__(self, message: str, *, dropouts: list[tuple[str, str, dict[str, Any]]] | None = None) -> None:
+        super().__init__(message)
+        self.dropouts = dropouts or []
+
+
+def derive_models_url(api_base_url: str) -> str:
+    """Derive the OpenAI-compatible `/v1/models` endpoint from a chat-completions URL."""
+    url = api_base_url.strip().rstrip("/")
+    for suffix in ("/chat/completions", "/completions"):
+        if url.endswith(suffix):
+            url = url[: -len(suffix)]
+            break
+    if url.endswith("/models"):
+        return url
+    if url.endswith("/v1") or "/v1/" in url:
+        return f"{url}/models"
+    return f"{url}/v1/models"
+
+
+def check_llm_endpoint_health(
+    api_base_url: str = API_BASE_URL,
+    *,
+    api_key: str | None = None,
+    model: str | None = None,
+    timeout_s: float = 10.0,
+) -> dict[str, Any]:
+    """Verify the LLM inference endpoint responds HTTP 200 on `/v1/models` with Bearer auth."""
+    models_url = derive_models_url(api_base_url)
+    key = api_key if api_key is not None else load_api_key(api_base_url)
+    headers: dict[str, str] = {}
+    if key and key != "__GCLOUD_ADC__":
+        headers["Authorization"] = f"Bearer {key}"
+    try:
+        with httpx.Client(timeout=httpx.Timeout(timeout_s, connect=min(timeout_s, 10.0))) as client:
+            resp = client.get(models_url, headers=headers)
+    except httpx.HTTPError as e:
+        raise EndpointHealthError(f"Health check failed for {models_url}: {type(e).__name__}: {e}") from e
+    if resp.status_code != 200:
+        raise EndpointHealthError(
+            f"Health check failed for {models_url}: HTTP {resp.status_code} ({resp.text[:200]})"
+        )
+    try:
+        payload = resp.json()
+    except ValueError as e:
+        raise EndpointHealthError(f"Health check failed for {models_url}: non-JSON response ({e})") from e
+    available: list[str] = []
+    if isinstance(payload, dict) and isinstance(payload.get("data"), list):
+        available = [str(item.get("id")) for item in payload["data"] if isinstance(item, dict) and item.get("id")]
+    return {
+        "ok": True,
+        "models_url": models_url,
+        "status_code": resp.status_code,
+        "available_models": available,
+        "model_present": (model in available) if (model and available) else None,
+    }
+
+
+def is_infra_dropout_result(res: dict[str, Any]) -> bool:
+    """Return True if an attempt result represents an infrastructure/transport dropout."""
+    term = str(res.get("termination") or "")
+    turns = int(res.get("llm_turns") or 0)
+    if term == "transport_error":
+        return True
+    if term == "api_error" and turns == 0:
+        return True
+    return False
+
+
 def evaluate_genome_on_cases(
     genome: HarnessGenome,
     cases: list[str],
@@ -398,7 +474,13 @@ def evaluate_genome_on_cases(
     api_base_url: str = API_BASE_URL,
     api_style: str = API_STYLE,
     task_registry: dict[str, Any] | None = None,
+    pre_check_health: bool = False,
+    max_infra_retries: int = 2,
+    infra_retry_backoff_s: float = 5.0,
+    abort_on_infra_dropout: bool = True,
 ) -> dict[str, Any]:
+    if pre_check_health:
+        check_llm_endpoint_health(api_base_url, model=model)
     reg = task_registry if task_registry is not None else TASKS
     eval_dir.mkdir(parents=True, exist_ok=True)
     pol = genome.to_policy(system_suffix=system_suffix)
@@ -417,39 +499,70 @@ def evaluate_genome_on_cases(
     total_prompt_tok = 0
     total_cached_tok = 0
     total_comp_tok = 0
+    dropouts: list[tuple[str, str, dict[str, Any]]] = []
 
     def _worker(job: tuple[str, str, Path]):
         cname, att, adir = job
         rf = adir / "result.json"
         if rf.exists():
-            return cname, att, json.loads(rf.read_text(encoding="utf-8"))
+            cached = json.loads(rf.read_text(encoding="utf-8"))
+            if not is_infra_dropout_result(cached):
+                return cname, att, cached, False
+            print(
+                f"  [{genome.gen_id}] {cname}/{att}: purging stale infra-dropout cache "
+                f"(term={cached.get('termination')}, turns={cached.get('llm_turns')})",
+                flush=True,
+            )
+            rf.unlink(missing_ok=True)
+            (adir / "answer.json").unlink(missing_ok=True)
+
         spec = reg[cname]
         prompt = spec.prompt_path.read_text(encoding="utf-8")
         att_seed = (seed * 100 + int(att[1:])) if seed is not None else None
-        res = evaluate_attempt(
-            policy=pol,
-            task_prompt=prompt,
-            input_data_dir=spec.input_data_dir,
-            attempt_dir=adir,
-            work_root=WORK_ROOT,
-            model=model,
-            max_steps=max_steps,
-            thinking_budget=thinking_budget,
-            max_tokens=max_tokens,
-            temperature=temperature,
-            top_p=top_p,
-            top_k=top_k,
-            seed=att_seed,
-            memory_max=memory_max,
-            api_base_url=api_base_url,
-            api_style=api_style,
-        )
-        return cname, att, res
+        max_tries = max(0, int(max_infra_retries)) + 1
+        last_res: dict[str, Any] = {}
+        for infra_try in range(max_tries):
+            res = evaluate_attempt(
+                policy=pol,
+                task_prompt=prompt,
+                input_data_dir=spec.input_data_dir,
+                attempt_dir=adir,
+                work_root=WORK_ROOT,
+                model=model,
+                max_steps=max_steps,
+                thinking_budget=thinking_budget,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                top_p=top_p,
+                top_k=top_k,
+                seed=att_seed,
+                memory_max=memory_max,
+                api_base_url=api_base_url,
+                api_style=api_style,
+            )
+            last_res = res
+            if not is_infra_dropout_result(res):
+                return cname, att, res, False
+            # Never leave an infra-dropout result cached on disk as a completed pass=False attempt
+            rf.unlink(missing_ok=True)
+            (adir / "answer.json").unlink(missing_ok=True)
+            if infra_try < max_tries - 1:
+                print(
+                    f"  [{genome.gen_id}] {cname}/{att}: infra dropout "
+                    f"(term={res.get('termination')}, turns={res.get('llm_turns')}); "
+                    f"retrying ({infra_try + 1}/{max_tries - 1})...",
+                    flush=True,
+                )
+                if infra_retry_backoff_s > 0:
+                    time.sleep(infra_retry_backoff_s * (infra_try + 1))
+        return cname, att, last_res, True
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
         futs = [ex.submit(_worker, j) for j in jobs]
         for fut in concurrent.futures.as_completed(futs):
-            cname, att, res = fut.result()
+            cname, att, res, is_dropout = fut.result()
+            if is_dropout:
+                dropouts.append((cname, att, res))
             usage_by_case[cname][att] = {
                 "llm_turns": res["llm_turns"],
                 "tool_uses": res["tool_uses"],
@@ -458,6 +571,7 @@ def evaluate_genome_on_cases(
                 "est_cost_rmb": res["est_cost_rmb"],
                 "termination": res["termination"],
                 "has_answer": res["has_answer"],
+                "infra_dropout": is_dropout,
             }
             total_cost += res["est_cost_rmb"]
             total_turns += res["llm_turns"]
@@ -467,9 +581,20 @@ def evaluate_genome_on_cases(
             total_comp_tok += res.get("completion_tokens", 0)
             print(
                 f"  [{genome.gen_id}] {cname}/{att}: term={res['termination']} "
-                f"turns={res['llm_turns']} sec={res['seconds']} ¥{res['est_cost_rmb']:.4f} ans={res['has_answer']}",
+                f"turns={res['llm_turns']} sec={res['seconds']} ¥{res['est_cost_rmb']:.4f} "
+                f"ans={res['has_answer']}" + (" [INFRA_DROPOUT]" if is_dropout else ""),
                 flush=True,
             )
+
+    if dropouts and abort_on_infra_dropout:
+        sample = ", ".join(
+            f"{c}/{a}:{r.get('termination')}(turns={r.get('llm_turns')})" for c, a, r in dropouts[:6]
+        )
+        raise TransportDropoutError(
+            f"Aborted {genome.gen_id} evaluation without scoring: {len(dropouts)}/{len(jobs)} "
+            f"attempts hit unrecovered infrastructure dropout ({sample})",
+            dropouts=dropouts,
+        )
 
     case_summaries = {}
     total_passed = 0
@@ -498,6 +623,7 @@ def evaluate_genome_on_cases(
         "total_cost_rmb": round(total_cost, 4),
         "avg_cost_rmb": round(total_cost / max(total_attempts, 1), 4),
         "wall_seconds": round(time.time() - t0, 1),
+        "infra_dropouts": len(dropouts),
         "per_case": case_summaries,
     }
     (eval_dir / "summary.json").write_text(
@@ -891,16 +1017,19 @@ def check_acceptance_se(
     cand_sel_sum: dict[str, Any],
     *,
     se_mult: float = 1.0,
+    allow_efficiency_tiebreak: bool = True,
 ) -> tuple[bool, str, dict[str, float]]:
     """Gate 3 (Phase-3): Paired selection-split acceptance gate requiring delta >= se_mult * SE.
 
     Computes per-case paired pass-rate differences across the selection split.
     Uses empirical SE across cases floored by the paired binomial SE when case variance is 0.
     """
+    if se_mult < 0.0:
+        raise ValueError(f"se_mult must be >= 0.0, got {se_mult}")
     common_cases = sorted(set(best_sel_sum["per_case"]) & set(cand_sel_sum["per_case"]))
     m = len(common_cases)
     if m == 0:
-        return False, "REJECTED (empty selection split)", {"delta": 0.0, "se": 1.0}
+        return False, "REJECTED (empty selection split)", {"delta": 0.0, "se": 1.0, "se_mult": float(se_mult)}
 
     diffs: list[float] = []
     collapses: list[str] = []
@@ -926,7 +1055,12 @@ def check_acceptance_se(
     binom_se = math.sqrt(max(2.0 * p_pool * (1.0 - p_pool), 0.04) / n_att)
     se = max(emp_se, binom_se)
 
-    stats = {"delta": round(delta, 4), "se": round(se, 4), "z": round(delta / max(se, 1e-6), 3)}
+    stats = {
+        "delta": round(delta, 4),
+        "se": round(se, 4),
+        "z": round(delta / max(se, 1e-6), 3),
+        "se_mult": round(float(se_mult), 4),
+    }
 
     if collapses and delta < se_mult * se:
         return False, f"REJECTED (collapse on {', '.join(collapses)}; delta={delta:+.3f}, SE={se:.3f})", stats
@@ -937,18 +1071,18 @@ def check_acceptance_se(
     c_turns = cand_sel_sum["avg_turns"]
 
     if c_cost > 2.2 * b_cost and delta < se_mult * se:
-        return False, f"REJECTED (cost bloat ¥{b_cost:.4f}->¥{c_cost:.4f} without >= {se_mult} SE gain)", stats
+        return False, f"REJECTED (cost bloat ¥{b_cost:.4f}->¥{c_cost:.4f} without >= {se_mult:g} SE gain)", stats
 
     if delta >= se_mult * se:
         return (
             True,
-            f"ACCEPTED (selection delta={delta:+.1%} >= {se_mult:.1f}*SE={se_mult * se:.1%}, "
+            f"ACCEPTED (selection delta={delta:+.1%} >= {se_mult:g}*SE={se_mult * se:.1%}, "
             f"{best_sel_sum['pass_rate']:.1%}->{cand_sel_sum['pass_rate']:.1%})",
             stats,
         )
 
-    # Efficiency tie-breaker: non-negative pass delta AND >= 15% fewer turns AND lower/equal cost
-    if delta >= -1e-9 and c_turns <= 0.85 * b_turns and c_cost <= b_cost and not collapses:
+    # Optional efficiency tie-breaker: non-negative pass delta AND >= 15% fewer turns AND lower/equal cost
+    if allow_efficiency_tiebreak and delta >= -1e-9 and c_turns <= 0.85 * b_turns and c_cost <= b_cost and not collapses:
         return (
             True,
             f"ACCEPTED (efficiency win: delta={delta:+.1%}, turns {b_turns:.1f}->{c_turns:.1f})",
@@ -957,7 +1091,7 @@ def check_acceptance_se(
 
     return (
         False,
-        f"REJECTED (below {se_mult:.1f}*SE gate: delta={delta:+.1%}, SE={se:.1%}, "
+        f"REJECTED (below {se_mult:g}*SE gate: delta={delta:+.1%}, SE={se:.1%}, "
         f"{best_sel_sum['pass_rate']:.1%}->{cand_sel_sum['pass_rate']:.1%})",
         stats,
     )
@@ -1006,10 +1140,12 @@ def run_evolution(
     train_cases: list[str] | None = None,
     selection_cases: list[str] | None = None,
     heldout_cases: list[str] | None = None,
+    same_city_heldout_cases: list[str] | None = None,
     train_attempts: int = 2,
     selection_attempts: int = 2,
     heldout_attempts: int = 3,
     se_mult: float = 1.0,
+    disable_efficiency_tiebreak: bool = False,
     workers: int = 2,
     model: str = "qwen4-35b-a3b",
     max_steps: int = 40,
@@ -1026,11 +1162,14 @@ def run_evolution(
     legacy_mode: bool = False,
     api_base_url: str = API_BASE_URL,
     api_style: str = API_STYLE,
+    health_check: bool = True,
+    max_infra_retries: int = 2,
 ) -> None:
     reg = load_registry_from_dir(cases_dir) if cases_dir is not None else TASKS
     tr_cases = train_cases or list(TRAIN_CASES)
     sel_cases = selection_cases or list(tr_cases)
     ho_cases = heldout_cases if heldout_cases is not None else list(HELDOUT_CASES)
+    sc_ho_cases = list(same_city_heldout_cases) if same_city_heldout_cases else []
     separate_selection = set(sel_cases) != set(tr_cases)
 
     exp_dir = EVOLVE_ROOT / exp_name
@@ -1055,10 +1194,14 @@ def run_evolution(
         "train_cases": tr_cases,
         "selection_cases": sel_cases,
         "heldout_cases": ho_cases,
+        "same_city_heldout_cases": sc_ho_cases,
         "train_attempts": train_attempts,
         "selection_attempts": selection_attempts,
         "heldout_attempts": heldout_attempts,
         "se_mult": se_mult,
+        "disable_efficiency_tiebreak": disable_efficiency_tiebreak,
+        "health_check": health_check,
+        "max_infra_retries": max_infra_retries,
         "leak_labels": leak_labels,
         "with_linter": with_linter,
         "legacy_mode": legacy_mode,
@@ -1070,12 +1213,15 @@ def run_evolution(
     gen0_dir = exp_dir / "gen_00"
     gen0.save(gen0_dir)
     if gen00_from is not None and gen00_from.exists():
-        for sub in ("train", "selection", "heldout"):
+        for sub in ("train", "selection", "heldout", "same_city_heldout"):
             src_sub = gen00_from / sub
             dst_sub = gen0_dir / sub
             if src_sub.exists() and not dst_sub.exists():
                 shutil.copytree(src_sub, dst_sub)
                 print(f"  Copied shared gen_00/{sub} from {src_sub}", flush=True)
+    if health_check:
+        h = check_llm_endpoint_health(api_base_url, model=model)
+        print(f"  [health] {h['models_url']} HTTP {h['status_code']} (model_present={h['model_present']})", flush=True)
     print(f"\n==================== EVALUATING gen_00 (mode={mode}, max_steps={max_steps}, seed={seed}) ====================", flush=True)
     best = gen0
     best_train_dir = gen0_dir / "train"
@@ -1084,6 +1230,7 @@ def run_evolution(
         model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
         temperature=temperature, top_p=top_p, top_k=top_k, seed=seed, system_suffix=system_suffix,
         api_base_url=api_base_url, api_style=api_style, task_registry=reg,
+        max_infra_retries=max_infra_retries,
     )
     if separate_selection:
         best_sel_sum = evaluate_genome_on_cases(
@@ -1091,6 +1238,7 @@ def run_evolution(
             model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
             temperature=temperature, top_p=top_p, top_k=top_k, seed=seed, system_suffix=system_suffix,
             api_base_url=api_base_url, api_style=api_style, task_registry=reg,
+            max_infra_retries=max_infra_retries,
         )
     else:
         best_sel_sum = best_train_sum
@@ -1111,6 +1259,7 @@ def run_evolution(
             "train_summary": best_train_sum,
             "selection_summary": best_sel_sum if separate_selection else None,
             "heldout_summary": None,
+            "same_city_heldout_summary": None,
         }
     ]
     history_notes = [
@@ -1122,6 +1271,9 @@ def run_evolution(
     for r in range(1, rounds + 1):
         gid = f"gen_{r:02d}"
         gdir = exp_dir / gid
+        if health_check:
+            h = check_llm_endpoint_health(api_base_url, model=model)
+            print(f"  [health pre-round {r}] {h['models_url']} HTTP {h['status_code']}", flush=True)
         print(f"\n==================== ROUND {r}/{rounds}: PROPOSING {gid} ({mode}) ====================", flush=True)
         meta_usage: dict[str, Any] | None = None
         if (gdir / "genome.json").exists():
@@ -1163,6 +1315,8 @@ def run_evolution(
                     api_base_url=api_base_url,
                     api_style=api_style,
                 )
+            except (EndpointHealthError, TransportDropoutError, TransportAPIError):
+                raise
             except RuntimeError as e:
                 print(f"  >>> META-AGENT FAILED for {gid}: {e}", flush=True)
                 lineage.append(
@@ -1183,6 +1337,7 @@ def run_evolution(
                         "train_summary": None,
                         "selection_summary": None,
                         "heldout_summary": None,
+                        "same_city_heldout_summary": None,
                     }
                 )
                 history_notes.append(f"{gid} (META_FAILED): {e}")
@@ -1208,6 +1363,7 @@ def run_evolution(
             temperature=temperature, top_p=top_p, top_k=top_k, seed=(seed * 10 + r if seed is not None else None),
             system_suffix=system_suffix,
             api_base_url=api_base_url, api_style=api_style, task_registry=reg,
+            max_infra_retries=max_infra_retries,
         )
         if separate_selection:
             print(f"==================== EVALUATING {gid} (SELECTION) ====================", flush=True)
@@ -1217,11 +1373,17 @@ def run_evolution(
                 temperature=temperature, top_p=top_p, top_k=top_k, seed=(seed * 10 + r if seed is not None else None),
                 system_suffix=system_suffix,
                 api_base_url=api_base_url, api_style=api_style, task_registry=reg,
+                max_infra_retries=max_infra_retries,
             )
         else:
             cand_sel_sum = cand_train_sum
 
-        accepted, reason, gate_stats = check_acceptance_se(best_sel_sum, cand_sel_sum, se_mult=se_mult)
+        accepted, reason, gate_stats = check_acceptance_se(
+            best_sel_sum,
+            cand_sel_sum,
+            se_mult=se_mult,
+            allow_efficiency_tiebreak=(not disable_efficiency_tiebreak),
+        )
         accept_kind = (
             "efficiency" if (accepted and "efficiency win" in reason.lower()) else ("precision" if accepted else "rejected")
         )
@@ -1244,6 +1406,7 @@ def run_evolution(
             "train_summary": cand_train_sum,
             "selection_summary": cand_sel_sum if separate_selection else None,
             "heldout_summary": None,
+            "same_city_heldout_summary": None,
         }
         lineage.append(entry)
         history_notes.append(
@@ -1260,7 +1423,10 @@ def run_evolution(
 
         lineage_path.write_text(json.dumps(lineage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    if ho_cases:
+    if ho_cases or sc_ho_cases:
+        if health_check:
+            h = check_llm_endpoint_health(api_base_url, model=model)
+            print(f"  [health pre-heldout] {h['models_url']} HTTP {h['status_code']}", flush=True)
         print("\n==================== POST-HOC BLIND HELD-OUT EVALUATION ====================", flush=True)
         entry_by_id = {e["gen_id"]: e for e in lineage}
         # Evaluate Gen 0 and the FINAL selected snapshot (frozen held-out evaluated ONCE per final snapshot)
@@ -1268,14 +1434,26 @@ def run_evolution(
         if len(accepted_genomes) > 1:
             to_eval.append(accepted_genomes[-1])
         for genome, gdir in to_eval:
-            print(f"--- Evaluating {genome.gen_id} on HELD-OUT {ho_cases} ---", flush=True)
-            ho_sum = evaluate_genome_on_cases(
-                genome, ho_cases, gdir / "heldout", attempts_per_case=heldout_attempts, workers=workers,
-                model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
-                temperature=temperature, top_p=top_p, top_k=top_k, seed=seed, system_suffix=system_suffix,
-                api_base_url=api_base_url, api_style=api_style, task_registry=reg,
-            )
-            entry_by_id[genome.gen_id]["heldout_summary"] = ho_sum
+            if ho_cases:
+                print(f"--- Evaluating {genome.gen_id} on HELD-OUT {ho_cases} ---", flush=True)
+                ho_sum = evaluate_genome_on_cases(
+                    genome, ho_cases, gdir / "heldout", attempts_per_case=heldout_attempts, workers=workers,
+                    model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+                    temperature=temperature, top_p=top_p, top_k=top_k, seed=seed, system_suffix=system_suffix,
+                    api_base_url=api_base_url, api_style=api_style, task_registry=reg,
+                    max_infra_retries=max_infra_retries,
+                )
+                entry_by_id[genome.gen_id]["heldout_summary"] = ho_sum
+            if sc_ho_cases:
+                print(f"--- Evaluating {genome.gen_id} on SAME-CITY HELD-OUT {sc_ho_cases} ---", flush=True)
+                sc_ho_sum = evaluate_genome_on_cases(
+                    genome, sc_ho_cases, gdir / "same_city_heldout", attempts_per_case=heldout_attempts, workers=workers,
+                    model=model, max_steps=max_steps, thinking_budget=thinking_budget, max_tokens=max_tokens,
+                    temperature=temperature, top_p=top_p, top_k=top_k, seed=seed, system_suffix=system_suffix,
+                    api_base_url=api_base_url, api_style=api_style, task_registry=reg,
+                    max_infra_retries=max_infra_retries,
+                )
+                entry_by_id[genome.gen_id]["same_city_heldout_summary"] = sc_ho_sum
             lineage_path.write_text(json.dumps(lineage, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # Compute total RSI Tax summary (target + meta-agent + rejected candidates)
@@ -1283,6 +1461,7 @@ def run_evolution(
         (e["train_summary"]["total_cost_rmb"] if e["train_summary"] else 0.0)
         + (e["selection_summary"]["total_cost_rmb"] if e["selection_summary"] else 0.0)
         + (e["heldout_summary"]["total_cost_rmb"] if e["heldout_summary"] else 0.0)
+        + (e["same_city_heldout_summary"]["total_cost_rmb"] if e.get("same_city_heldout_summary") else 0.0)
         for e in lineage
     )
     total_meta_rmb = sum((e["meta_agent_usage"] or {}).get("est_cost_rmb", 0.0) for e in lineage)
@@ -1311,10 +1490,20 @@ if __name__ == "__main__":
     ap.add_argument("--train-cases", default=None, help="Comma-separated train case IDs")
     ap.add_argument("--selection-cases", default=None, help="Comma-separated selection case IDs")
     ap.add_argument("--heldout-cases", default=None, help="Comma-separated held-out case IDs")
+    ap.add_argument(
+        "--same-city-heldout-cases",
+        default=None,
+        help="Optional comma-separated same-city blind held-out case IDs (separates city shift from selection noise)",
+    )
     ap.add_argument("--train-attempts", type=int, default=2)
     ap.add_argument("--selection-attempts", type=int, default=2)
     ap.add_argument("--heldout-attempts", type=int, default=3)
-    ap.add_argument("--se-mult", type=float, default=1.0)
+    ap.add_argument("--se-mult", type=float, default=1.0, help="Selection acceptance gate multiplier (e.g., 1.0, 1.645, 1.96)")
+    ap.add_argument(
+        "--disable-efficiency-tiebreak",
+        action="store_true",
+        help="Disable the >=15% turn-reduction efficiency tie-breaker in Gate 3 acceptance",
+    )
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--model", default="qwen4-35b-a3b")
     ap.add_argument("--max-steps", type=int, default=40)
@@ -1328,6 +1517,8 @@ if __name__ == "__main__":
     ap.add_argument("--gen00-from", default=None, help="Optional existing gen_00 directory to copy for paired arms")
     ap.add_argument("--api-base-url", default=API_BASE_URL)
     ap.add_argument("--api-style", default=API_STYLE)
+    ap.add_argument("--no-health-check", action="store_true", help="Skip pre-round /v1/models health checks")
+    ap.add_argument("--max-infra-retries", type=int, default=2, help="Per-attempt retries on transport_error / zero-turn api_error")
     ap.add_argument("--leak-labels", action="store_true", help="Include trap labels in failure digest (L-code/L-prompt)")
     ap.add_argument("--with-linter", action="store_true", help="Enable static FORBIDDEN_TERMS blacklist (G-lint)")
     ap.add_argument("--legacy-mode", action="store_true", help="Restore v1 meta-prompt with tool hints & prose bias")
@@ -1340,10 +1531,16 @@ if __name__ == "__main__":
         train_cases=args.train_cases.split(",") if args.train_cases else None,
         selection_cases=args.selection_cases.split(",") if args.selection_cases else None,
         heldout_cases=args.heldout_cases.split(",") if args.heldout_cases else None,
+        same_city_heldout_cases=(
+            [c.strip() for c in args.same_city_heldout_cases.split(",") if c.strip()]
+            if args.same_city_heldout_cases
+            else None
+        ),
         train_attempts=args.train_attempts,
         selection_attempts=args.selection_attempts,
         heldout_attempts=args.heldout_attempts,
         se_mult=args.se_mult,
+        disable_efficiency_tiebreak=args.disable_efficiency_tiebreak,
         workers=args.workers,
         model=args.model,
         max_steps=args.max_steps,
@@ -1360,4 +1557,6 @@ if __name__ == "__main__":
         legacy_mode=args.legacy_mode,
         api_base_url=args.api_base_url,
         api_style=args.api_style,
+        health_check=(not args.no_health_check),
+        max_infra_retries=args.max_infra_retries,
     )

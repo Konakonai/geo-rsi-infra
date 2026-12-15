@@ -32,7 +32,10 @@ from pathlib import Path
 from typing import Any
 
 import geopandas as gpd
-import netCDF4 as nc
+try:
+    import netCDF4 as nc
+except ImportError:  # pragma: no cover - optional outside OCI sandbox unless running v2_05
+    nc = None  # type: ignore[assignment]
 import numpy as np
 import pandas as pd
 import pyproj
@@ -42,9 +45,12 @@ from rasterio.features import rasterize
 from rasterio.transform import from_origin
 from rasterio.warp import calculate_default_transform, reproject
 from rasterio.windows import Window
-from scipy.sparse import csr_matrix
-from scipy.sparse.csgraph import dijkstra
-from scipy.spatial import cKDTree
+try:
+    from scipy.sparse import csr_matrix
+    from scipy.sparse.csgraph import dijkstra
+    from scipy.spatial import cKDTree
+except ImportError:  # pragma: no cover - optional outside OCI sandbox unless running v2_03
+    csr_matrix = dijkstra = cKDTree = None  # type: ignore[assignment]
 import shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import transform as shp_transform, unary_union
@@ -55,7 +61,7 @@ from benchmarks.score import audit_case_quality  # noqa: E402
 
 GWB_ROOT = Path(os.environ.get("GWB_ROOT", str(REPO_ROOT.parent / "gis-workflow-bench")))
 CASES_DIR = REPO_ROOT / "benchmarks" / "cases"
-CACHE_CITIES = REPO_ROOT / "benchmarks" / ".cache" / "cities"
+CACHE_CITIES = Path(os.environ.get("GEO_RSI_CACHE_CITIES", str(REPO_ROOT / "benchmarks" / ".cache" / "cities")))
 OUT_V2 = REPO_ROOT / "benchmarks" / "v2_hard8"
 
 
@@ -898,33 +904,66 @@ def build_v2_06_heterogeneous_mosaic() -> dict[str, Any]:
     dst = OUT_V2 / cid / "input" / "data"
     dst.mkdir(parents=True, exist_ok=True)
     ber = CACHE_CITIES / "berlin"
+    crs33 = rasterio.crs.CRS.from_epsg(32633)
     with rasterio.open(ber / "S2/B04.tif") as s4, rasterio.open(ber / "S2/B08.tif") as s8, rasterio.open(
         ber / "S2/SCL.tif"
     ) as ss:
-        b4_all = s4.read(1)
-        b8_all = s8.read(1)
-        scl_all = ss.read(1)
-        tr10 = s4.transform
-        tr20 = ss.transform
-        crs33 = s4.crs  # EPSG:32633
-        prof10 = s4.profile.copy()
-        prof20 = ss.profile.copy()
+        src_crs = s4.crs  # Berlin S2 cache tile T32UQD is natively EPSG:32632; warp to EPSG:32633 master grid!
+        b4_src = s4.read(1)
+        b8_src = s8.read(1)
+        scl_src = ss.read(1)
+        t10_raw, w10_raw, h10_raw = calculate_default_transform(
+            src_crs, crs33, s4.width, s4.height, *s4.bounds, resolution=10.0
+        )
+        # Snap master EPSG:32633 origin to exact 20 m multiples so 10 m B04/B08 and 20 m SCL align 2:1
+        x0_33 = math.floor(t10_raw.c / 20.0) * 20.0
+        y0_33 = math.ceil(t10_raw.f / 20.0) * 20.0
+        w10_33 = ((w10_raw + 3) // 2) * 2
+        h10_33 = ((h10_raw + 3) // 2) * 2
+        tr10_33 = from_origin(x0_33, y0_33, 10.0, 10.0)
+        tr20_33 = from_origin(x0_33, y0_33, 20.0, 20.0)
+
+        b4_all = np.zeros((h10_33, w10_33), dtype=b4_src.dtype)
+        b8_all = np.zeros((h10_33, w10_33), dtype=b8_src.dtype)
+        scl_all = np.zeros((h10_33 // 2, w10_33 // 2), dtype=scl_src.dtype)
+        reproject(
+            b4_src, b4_all,
+            src_transform=s4.transform, src_crs=src_crs, src_nodata=0,
+            dst_transform=tr10_33, dst_crs=crs33, dst_nodata=0,
+            resampling=Resampling.nearest,
+        )
+        reproject(
+            b8_src, b8_all,
+            src_transform=s8.transform, src_crs=src_crs, src_nodata=0,
+            dst_transform=tr10_33, dst_crs=crs33, dst_nodata=0,
+            resampling=Resampling.nearest,
+        )
+        reproject(
+            scl_src, scl_all,
+            src_transform=ss.transform, src_crs=ss.crs, src_nodata=0,
+            dst_transform=tr20_33, dst_crs=crs33, dst_nodata=0,
+            resampling=Resampling.nearest,
+        )
     xml_base = (ber / "S2/MTD_MSIL2A.xml").read_text(encoding="utf-8", errors="ignore")
 
-    # Take a crisp 800x800 (8 km x 8 km) Berlin window split into 4 quadrants (each 400x400, 40-px overlap -> 440x440)
-    # with 4 DIFFERENT calibration conventions AND tile_c reprojected to adjacent EPSG:32632!
-    r0, c0, S = 200, 200, 800
+    # Take a crisp 800x800 (8 km x 8 km) interior EPSG:32633 Berlin window (0 nodata pixels),
+    # split into 4 overlapping quadrants (each 420x420, 40-px overlap) with 4 DIFFERENT calibration
+    # conventions AND tile_sw reprojected to adjacent EPSG:32632!
+    S = 800
+    r0 = ((h10_33 - S) // 2) // 2 * 2
+    c0 = ((w10_33 - S) // 2) // 2 * 2
     w10_full = Window(c0, r0, S, S)
-    tr10_full = rasterio.windows.transform(w10_full, tr10)
+    tr10_full = rasterio.windows.transform(w10_full, tr10_33)
     r4_true = (b4_all[r0 : r0 + S, c0 : c0 + S].astype(np.float64) - 1000.0) / 10000.0
     r8_true = (b8_all[r0 : r0 + S, c0 : c0 + S].astype(np.float64) - 1000.0) / 10000.0
-    scl_true_10 = np.repeat(np.repeat(scl_all[r0 // 2 : (r0 + S) // 2, c0 // 2 : (c0 + S) // 2], 2, axis=0), 2, axis=1)
 
-    def _rewrite_xml(txt: str, q: float, off: float) -> str:
+    def _rewrite_xml(txt: str, q: float, off: float, tcrs: str) -> str:
         qs = str(int(q))
         os_ = str(int(off))
         t = re.sub(r"(<BOA_QUANTIFICATION_VALUE[^>]*>)\s*[+-]?\d+(?:\.\d+)?\s*(</BOA_QUANTIFICATION_VALUE>)", rf"\g<1>{qs}\g<2>", txt)
         t = re.sub(r"(<BOA_ADD_OFFSET[^>]*>)\s*[+-]?\d+(?:\.\d+)?\s*(</BOA_ADD_OFFSET>)", rf"\g<1>{os_}\g<2>", t)
+        if tcrs == "EPSG:32633":
+            t = t.replace("T32UQD", "T33UUU")
         return t
 
     quads = [
@@ -940,8 +979,8 @@ def build_v2_06_heterogeneous_mosaic() -> dict[str, Any]:
         tdir.mkdir(parents=True, exist_ok=True)
         w10_q = Window(c0 + cs, r0 + rs, ce_ - cs, re_ - rs)
         w20_q = Window((c0 + cs) // 2, (r0 + rs) // 2, (ce_ - cs) // 2, (re_ - rs) // 2)
-        tr_q10 = rasterio.windows.transform(w10_q, tr10)
-        tr_q20 = rasterio.windows.transform(w20_q, tr20)
+        tr_q10 = rasterio.windows.transform(w10_q, tr10_33)
+        tr_q20 = rasterio.windows.transform(w20_q, tr20_33)
 
         sub_r4 = r4_true[rs:re_, cs:ce_]
         sub_r8 = r8_true[rs:re_, cs:ce_]
@@ -954,7 +993,7 @@ def build_v2_06_heterogeneous_mosaic() -> dict[str, Any]:
             dn4 = np.clip(np.rint(sub_r4 * q - off), 1, 65535).astype(np.uint16)
             dn8 = np.clip(np.rint(sub_r8 * q - off), 1, 65535).astype(np.uint16)
 
-        if tcrs != str(crs33):
+        if rasterio.crs.CRS.from_user_input(tcrs) != crs33:
             # Reproject tile_sw to adjacent UTM zone EPSG:32632 (nearest preserves exact calibrated DNs!)
             t_tr, t_w, t_h = calculate_default_transform(crs33, tcrs, dn4.shape[1], dn4.shape[0], *rasterio.transform.array_bounds(dn4.shape[0], dn4.shape[1], tr_q10), resolution=10.0)
             for fn, arr, rsmp, dt_use, nd_use, tr_src in (
@@ -982,7 +1021,7 @@ def build_v2_06_heterogeneous_mosaic() -> dict[str, Any]:
                 with rasterio.open(tdir / fn, "w", driver="GTiff", height=arr.shape[0], width=arr.shape[1], count=1, dtype=dt_use, crs=crs33, transform=tr_save, nodata=nd_use, compress="deflate") as ods:
                     ods.write(arr, 1)
 
-        (tdir / "metadata.xml").write_text(_rewrite_xml(xml_base, q, off), encoding="utf-8")
+        (tdir / "metadata.xml").write_text(_rewrite_xml(xml_base, q, off, tcrs), encoding="utf-8")
 
     # Select 40 Berlin zones evenly spanning ALL 4 tiles!
     parks = gpd.read_file(ber / "parks.geojson")
@@ -1131,12 +1170,15 @@ def build_v2_07_gtfs_full() -> dict[str, Any]:
             tid = str(cand.iloc[0]["trip_id"])
             freq_trip_ids.add(tid)
             hw = 480 if ri % 2 == 0 else 600  # 8-min or 10-min headway
+            # Use 24:57:00 (177 min = 10,620 s): non-divisible by BOTH 480 s (rem 60 s) and 600 s (rem 420 s),
+            # eliminating exact-multiple `< end_time` vs `<= end_time` endpoint ambiguity while preserving
+            # 23 departures (8-min, last at 24:56:00) and 18 departures (10-min, last at 24:50:00).
             freq_rows.append({
                 "trip_id": tid,
                 "start_time": "22:00:00",
-                "end_time": "25:00:00",  # 3 hours across midnight! 180 min / 8 min = 23 trips (or /10 = 18 trips)!
+                "end_time": "24:57:00",
                 "headway_secs": hw,
-                "exact_times": 0,
+                "exact_times": 1,
             })
     freq_df = pd.DataFrame(freq_rows)
 
@@ -1153,11 +1195,17 @@ def build_v2_07_gtfs_full() -> dict[str, Any]:
         hh, mm, ss = (int(x) for x in str(s).split(":"))
         return hh * 3600 + mm * 60 + ss
 
+    for fr in freq_rows:
+        span_s = _hms_to_sec(fr["end_time"]) - _hms_to_sec(fr["start_time"])
+        assert span_s > 0 and span_s % int(fr["headway_secs"]) != 0, (
+            f"Ambiguous exact-multiple frequency window: {fr}"
+        )
+
     first_dep_sub = st_sub.sort_values("stop_sequence").groupby("trip_id", as_index=False).first()
     first_dep_sub["dep_sec"] = first_dep_sub["departure_time"].map(_hms_to_sec)
     trip_meta = t_sub.merge(first_dep_sub[["trip_id", "dep_sec"]], on="trip_id").merge(r_sub[["route_id", "route_short_name"]], on="route_id")
 
-    def _solve(use_exc: bool, expand_freq: bool, keep_postmid: bool) -> dict[str, int]:
+    def _solve(use_exc: bool, expand_freq: bool, keep_postmid: bool, *, inclusive_end: bool = False) -> dict[str, int]:
         sv = active_svcs if use_exc else active_base
         sub = trip_meta[trip_meta["service_id"].isin(sv) & trip_meta["route_short_name"].astype(str).isin(target_routes)]
         freq_map = freq_df.groupby("trip_id").apply(lambda g: g.to_dict("records"), include_groups=False).to_dict() if len(freq_df) else {}
@@ -1171,7 +1219,7 @@ def build_v2_07_gtfs_full() -> dict[str, Any]:
                     t1 = _hms_to_sec(fr["end_time"])
                     hw = int(fr["headway_secs"])
                     t = t0
-                    while t < t1:
+                    while (t <= t1) if inclusive_end else (t < t1):
                         if t >= 22 * 3600 and (keep_postmid or t < 24 * 3600):
                             counts[rname] += 1
                         t += hw
@@ -1181,7 +1229,9 @@ def build_v2_07_gtfs_full() -> dict[str, Any]:
                     counts[rname] += 1
         return counts
 
-    ref = _solve(use_exc=True, expand_freq=True, keep_postmid=True)
+    ref = _solve(use_exc=True, expand_freq=True, keep_postmid=True, inclusive_end=False)
+    ref_incl = _solve(use_exc=True, expand_freq=True, keep_postmid=True, inclusive_end=True)
+    assert ref == ref_incl, "v2_07 reference truth must be invariant to `<` vs `<=` frequency endpoint"
     tr_nofreq = _solve(use_exc=True, expand_freq=False, keep_postmid=True)
     tr_noexc = _solve(use_exc=False, expand_freq=True, keep_postmid=True)
     tr_nopost = _solve(use_exc=True, expand_freq=True, keep_postmid=False)

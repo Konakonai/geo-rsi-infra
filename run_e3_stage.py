@@ -34,6 +34,7 @@ from evolve import (  # noqa: E402
     EVOLVE_ROOT,
     HarnessGenome,
     TaskSpec,
+    check_llm_endpoint_health,
     evaluate_genome_on_cases,
     load_registry_from_dir,
     run_evolution,
@@ -112,12 +113,23 @@ def main() -> None:
     ap.add_argument("--model", default="qwen4-35b-a3b")
     ap.add_argument("--api-base-url", default="http://127.0.0.1:18000/v1/chat/completions")
     ap.add_argument("--api-style", default="vllm")
+    ap.add_argument("--se-mult", type=float, default=1.0, help="Selection acceptance gate multiplier (e.g., 1.0, 1.645, 1.96)")
+    ap.add_argument("--disable-efficiency-tiebreak", action="store_true", help="Disable Gate 3 efficiency tie-breaker")
+    ap.add_argument("--same-city-heldout-cases", default=None, help="Optional comma-separated same-city blind held-out cases")
+    ap.add_argument("--no-health-check", action="store_true", help="Skip pre-round /v1/models health checks")
+    ap.add_argument("--max-infra-retries", type=int, default=2, help="Per-attempt retries on transport_error / zero-turn api_error")
     args = ap.parse_args()
 
     splits = json.loads(Path(args.splits).read_text(encoding="utf-8"))
     train_cases: list[str] = list(splits["train"])
     sel_cases: list[str] = list(splits["selection"])
     near_ho_cases: list[str] = list(splits["near_heldout"])
+    same_city_ho_cases: list[str] | None = (
+        [c.strip() for c in args.same_city_heldout_cases.split(",") if c.strip()]
+        if args.same_city_heldout_cases
+        else (list(splits["same_city_heldout"]) if splits.get("same_city_heldout") else None)
+    )
+    do_health_check = not args.no_health_check
     cases_dir = REPO_ROOT / "benchmarks" / "e3_pool"
     e3_reg = load_registry_from_dir(cases_dir)
     far_reg, far_cases = load_far_heldout_registry()
@@ -128,6 +140,9 @@ def main() -> None:
         stage_seeds = [9001, 9002] if args.stage == 1 else [9003, 9004]
 
     print(f"=== E3 STAGE {args.stage} | pool={splits['pool_mode']} | seeds={stage_seeds} | workers={args.workers} ===", flush=True)
+    if do_health_check:
+        h = check_llm_endpoint_health(args.api_base_url, model=args.model)
+        print(f"  [health pre-stage] {h['models_url']} HTTP {h['status_code']} (model_present={h['model_present']})", flush=True)
 
     # Track exact uncached rollouts and active GPU wall time for honest Condition C throughput
     new_rollouts_total = 0
@@ -162,6 +177,8 @@ def main() -> None:
             api_base_url=args.api_base_url,
             api_style=args.api_style,
             task_registry=reg_use,
+            pre_check_health=do_health_check,
+            max_infra_retries=args.max_infra_retries,
         )
         dt = time.time() - t0
         after = count_result_files(eval_d)
@@ -202,10 +219,12 @@ def main() -> None:
                 train_cases=train_cases,
                 selection_cases=sel_cases,
                 heldout_cases=near_ho_cases,
+                same_city_heldout_cases=same_city_ho_cases,
                 train_attempts=2,
                 selection_attempts=2,
                 heldout_attempts=2,
-                se_mult=1.0,
+                se_mult=args.se_mult,
+                disable_efficiency_tiebreak=args.disable_efficiency_tiebreak,
                 workers=args.workers,
                 model=args.model,
                 max_steps=40,
@@ -215,6 +234,8 @@ def main() -> None:
                 seed=seed,
                 api_base_url=args.api_base_url,
                 api_style=args.api_style,
+                health_check=do_health_check,
+                max_infra_retries=args.max_infra_retries,
             )
             dt = time.time() - t0
             after = count_result_files(t_dir)
@@ -236,10 +257,12 @@ def main() -> None:
                 train_cases=train_cases,
                 selection_cases=sel_cases,
                 heldout_cases=near_ho_cases,
+                same_city_heldout_cases=same_city_ho_cases,
                 train_attempts=2,
                 selection_attempts=2,
                 heldout_attempts=2,
-                se_mult=1.0,
+                se_mult=args.se_mult,
+                disable_efficiency_tiebreak=args.disable_efficiency_tiebreak,
                 workers=args.workers,
                 model=args.model,
                 max_steps=40,
@@ -250,6 +273,8 @@ def main() -> None:
                 gen00_from=t_dir / "gen_00",
                 api_base_url=args.api_base_url,
                 api_style=args.api_style,
+                health_check=do_health_check,
+                max_infra_retries=args.max_infra_retries,
             )
             dt = time.time() - t0
             after = count_result_files(p_dir)
@@ -288,6 +313,8 @@ def main() -> None:
                 api_base_url=args.api_base_url,
                 api_style=args.api_style,
                 task_registry=far_reg,
+                pre_check_health=do_health_check,
+                max_infra_retries=args.max_infra_retries,
             )
             dt = time.time() - t0
             after = count_result_files(f_dir)

@@ -89,9 +89,9 @@ FAR_HELDOUT_SPECS = [
     {"suite": "v2_hard8", "case": "v2_02_multisensor_ls_s2"},
     {"suite": "v2_hard8", "case": "v2_03_directed_drive_oneway"},
     {"suite": "v2_hard8", "case": "v2_07_gtfs_full_freq_exc"},
-    {"suite": "week2_proto15", "case": "p05_berlin_t1t3"},
-    {"suite": "week2_proto15", "case": "p08_t4_vienna_walk"},
-    {"suite": "week2_proto15", "case": "p09_t4_vienna_walk2"},
+    {"suite": "week2_proto15", "case": "p05_t2t3_ber_ndvi_buf"},
+    {"suite": "week2_proto15", "case": "p08_t4_walk15_vienna"},
+    {"suite": "week2_proto15", "case": "p09_t4_walk10_vienna"},
 ]
 
 
