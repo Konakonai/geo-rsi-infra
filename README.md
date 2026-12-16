@@ -3,56 +3,50 @@
 **Immutable OCI-sandboxed evaluation kernel, pre-registered causal mechanism harness, and executable geospatial benchmark infrastructure (NeurIPS 2027 Evaluations & Datasets Track).**
 
 > Continuation of [Konakonai/meta-rsi](https://github.com/Konakonai/meta-rsi). `geo-rsi-infra` separates an **immutable, OS/OCI-sandboxed evaluation kernel** from a **mutable agent policy and domain-tool layer** to test two questions on code-verifiable geospatial workflows:
-> 1. **Confirmatory RQ2 (Primary under Plan A, frozen at `prereg-v1`)**: Under strict byte-level procedural knowledge alignment ($K_f$), does encapsulating domain conventions in non-oracle executable tools (`a7_active`) achieve non-inferior accuracy and lower token cost relative to system-prompt prose (`a5_passive_ksys`) and tool-stdout prose (`a6_passive_kstdout`) across heterogeneous open-weight models?
-> 2. **Descriptive V2.1 Benchmark & RQ1 Evolution Diagnostics**: How do open-weight and frontier models perform on non-spoiler geospatial tasks with five-state calibrated trap attribution (`pass`, `near_miss`, `trap_*`, `ambiguous`, `unmatched`), and how do prompt-only vs. tool-building RSI loops behave under cross-city and selection gates?
+> 1. **Confirmatory RQ2 (Primary under Plan A, frozen at `prereg-v1.1` & completed at `3,600 / 3,600` rollouts)**: Under strict byte-level procedural knowledge alignment ($K_f$), does encapsulating domain conventions in non-oracle executable tools (`a7_active`) achieve non-inferior accuracy and lower token cost relative to system-prompt prose (`a5_passive_ksys`) and tool-stdout prose (`a6_passive_kstdout`) across heterogeneous open-weight models?
+> 2. **Descriptive V2.1 / `GISAgentBench` Benchmark & RQ1 Evolution Diagnostics**: How do open-weight and frontier models perform on non-spoiler geospatial tasks with five-state calibrated trap attribution (`pass`, `near_miss`, `trap_*`, `ambiguous`, `unmatched`), and how do prompt-only vs. tool-building RSI loops behave under cross-city and same-city selection controls?
 
 ---
 
-## Current Project Snapshot (`2026-12-15`)
+## Current Project Snapshot (`2026-12-16`)
 
 | Milestone | Status | Verified Artifact / Commit / Tag |
 | --- | --- | --- |
 | **E3 Stage-1 Fork Pilot** | **Locked Plan A** (`STOP_FUTILITY -> PLAN_A`, 1,170 rollouts; `evolve-tools +2.78 pp`, `evolve-prompt -16.66 pp` raw / `-12.50 pp` P1-imputed) | [results/e3_stage1_plan_a/](results/e3_stage1_plan_a/), [prereg/DEVIATIONS.md](prereg/DEVIATIONS.md) §1 (`b134ff1`) |
-| **RQ2 Pre-Registration Pilots** | **Complete** (Pilot v0 `264` + Retry v1 `624` + Retry v2 `364` = `1,252` rollouts; `380` burned instances across 9 suites; Model 2 locked to `gemma-4-26B-A4B` at `80.4 rph` after `Muse-30B` failed §4.4 at `27.8 rph`) | [results/rq2_pilot_v0_qwen4/](results/rq2_pilot_v0_qwen4/), [results/rq2_pilot_retry_v1/](results/rq2_pilot_retry_v1/), [results/rq2_pilot_retry_v2/](results/rq2_pilot_retry_v2/) |
-| **Independent Pre-Tag Audit** | **`APPROVE_PREREG_V1`** (`opus-gate` / Claude Opus 5.5 two-pass audit; B1–B7 and 6 pre-tag polish items closed; 7/7 test suites passing) | [docs/PREREG_V1.md](docs/PREREG_V1.md) (`cdeeeef`) |
-| **`prereg-v1` / `prereg-v1.1` Freeze Tags** | **Tagged & Amended Pre-Data (`0/3,600`)** (21 frozen SHA-256 digests; 4 `rq2-spec-v0` capsules unchanged at 0 bytes; `prereg-v1.1` raises solely `http_timeout_s: 180s -> 360s`) | `prereg-v1` (`2d0ad41` -> `cdeeeef`) + `prereg-v1.1` |
-| **Confirmatory Pool (`7000–7299`)** | **Generated Post-Tag** (`300` instances: `R 25/38/37`, `N 40/60`, `S 25/35/40`; `300/300 quality_ok`, `0/380` burned overlap; `120`-case `anchor_subset_40.json`) | [benchmarks/rq2_rns_confirmatory/manifest.json](benchmarks/rq2_rns_confirmatory/manifest.json) (`df450f9`) |
-| **Stage 6 Confirmatory Runs** | **Ready (`0 / 3,600` rollouts executed)**; parked cleanly with `0` active Colab sessions, **`764.95 CU`** remaining balance (est. `~300–390 CU` needed at `~12.35 CU/hr` on Colab G4) | [run_rq2_confirmatory.py](run_rq2_confirmatory.py), [colab/watchdog_vllm.sh](colab/watchdog_vllm.sh) |
+| **RQ2 Pre-Registration Pilots** | **Complete** (Pilot v0 `264` + Retry v1 `624` + Retry v2 `364` = `1,252` rollouts; `380` burned pilot instances; Model 2 locked to `gemma-4-26B-A4B` at `80.4 rph` after `Muse-30B` failed §4.4 at `27.8 rph`) | [results/rq2_pilot_v0_qwen4/](results/rq2_pilot_v0_qwen4/), [results/rq2_pilot_retry_v1/](results/rq2_pilot_retry_v1/), [results/rq2_pilot_retry_v2/](results/rq2_pilot_retry_v2/) |
+| **Pre-Tag Audit & Freeze** | **`APPROVE_PREREG_V1`** (`opus-gate` / Claude Opus 5.5); `prereg-v1` tagged prior to generating 300 sealed `7000–7299` instances (`df450f9`); pre-data `prereg-v1.1` (`f50a6a8`) raised solely `http_timeout_s: 180s -> 360s` at `0/3,600` | [docs/PREREG_V1.md](docs/PREREG_V1.md) (`prereg-v1` `2d0ad41`, `prereg-v1.1` `f50a6a8`) |
+| **Stage 6 Confirmatory RQ2** | **COMPLETE (`3,600 / 3,600` rollouts, `0` `transport_error`s, `319.22 CU` spent, `445.73 CU` remaining)**: **All 4 confirmatory hypotheses rejected at $p < 10^{-16}$** (`H1 +17.67 pp`, `H2 -52.18%` completion tokens = Pareto dominance, `H3 +41.50 pp`, `H4 +23.83 pp`) | [results/rq2_confirmatory/confirmatory_report.json](results/rq2_confirmatory/confirmatory_report.json) (`sha256:8fa9ae8e...`) |
+| **Post-Stage-6 Prep & Dual Ledger** | **Complete** (P2/P5/P10 `evolve.py` health guard & `gen_v2_hard8.py` fixes landed at `3eb5429`; P9 post-prereg burned ledger indexes all `300` confirmatory cases -> `680` total protected instances; `2027-01-15` `GISAgentBench` dual-track gate active) | [benchmarks/BURNED_REGISTRY_POSTPREG.json](benchmarks/BURNED_REGISTRY_POSTPREG.json), [tests/test_post_stage6_prep.py](tests/test_post_stage6_prep.py) |
 
 ---
 
-## Confirmatory RQ2 Experimental Design (`prereg-v1`)
+## Confirmatory RQ2 Headline Results (`3,600 / 3,600` Rollouts, Unblinded `2026-12-16`)
 
-Full statistical analysis plan, SHA-256 integrity table, and serving pins are frozen in [docs/PREREG_V1.md](docs/PREREG_V1.md):
+Evaluated across **6 equal-weight cells** (`3` families `R, N, S` × `100` sealed instances `7000–7299` × `2` self-hosted open-weight models `Qwen/Qwen4-35B-A3B-FP8` & `RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic` on Colab G4 + local rootless Podman `4 GB` OCI sandbox) under Bretz et al. (2009) graphical weighted Holm (one-sided $\alpha = 0.025$):
 
-- **6 Equal-Weight Cells (`300` sealed instances × `2` models = `3,600` open-weight rollouts)**:
-  - **Families (`100` instances each, 4 cities: Vienna, Berlin, Helsinki, Melbourne)**:
-    - **R (`7000–7099`)**: Multi-sensor surface-reflectance radiometry & bitwise QA masks (`Sentinel-2` PB03/PB05/Collection-1 + `Landsat C2 L2`) -> `tools_rq2/radiometry.py`.
-    - **N (`7100–7199`)**: Directed legal OSM motor-vehicle routing (`oneway`, roundabouts, `access`/`highway` filters, shared-node topology, node-`via` turn restrictions) -> `tools_rq2/osm_graph.py`.
-    - **S (`7200–7299`)**: Multi-feed GTFS Schedule service-day semantics (`calendar_dates`, `>=24:00:00` previous-day rollover, exact-multiple `frequencies.txt` `[start, end)`, multi-timezone feeds, IANA DST `noon - 12h`) -> `tools_rq2/gtfs_service.py`.
-  - **Models (self-hosted on Colab G4 `RTX PRO 6000 96 GB` via pinned `vllm==0.35.0rc1.dev910+g807e9d0be` + local rootless Podman `4 GB` OCI sandbox)**:
-    - **Model 1 (`qwen4`)**: `Qwen/Qwen4-35B-A3B-FP8` (`96ea0a85...`, MoE 35B/3B active, `T = 0.2`).
-    - **Model 2 (`gemma4`)**: `RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic` (`24225d6f...`, MoE 26B/3.8B active, `T = 1.0, top_p = 0.95, top_k = 64`, pinned local `colab/tool_chat_template_gemma4.jinja`).
-- **9 Interleaved Arms (`600` rollouts per cell)**:
-  - **4 Core Arms (`100` instances/cell)**: `a4_passive` (`inspect_geo.py` only), `a5_passive_ksys` (`inspect_geo.py` + verbatim $K_f$ in system prompt), `a6_passive_kstdout` (`inspect_geo.py` + `domain_ref.py` emitting verbatim $K_f$ on stdout), `a7_active` (`inspect_geo.py` + O1–O6 non-oracle active tool).
-  - **5 Anchor Arms (`40` stratified city-balanced instances/cell, interleaved in the same instance blocks via `schedule_seed = 20261211`)**: `a1_bare`, `a2_ksys_only`, `a8_active_ksys`, `a7_opaque` (packed unreadable tool source), and `a4_decoy` (placebo 2nd tool `decoy_stats.py`).
-- **Hypothesis Graph (Bretz et al. 2009 Graphical Weighted Holm, one-sided $\alpha = 0.025$)**:
-  - **H1 (`w = 0.5`, primary)**: Non-inferiority of `a7_active` vs. `a5_passive_ksys` pass rate within margin $\delta = 7.5\text{ pp}$ (`5.0 pp` sensitivity; M2 reporting guard gated on `H3` rejection; descriptive superiority & Pigeot retention reported outside FWER).
-  - **H2 (`w = 0.0`, gated by `H1 -> H2 = 1.0`)**: Completion-token geometric mean ratio `a7 / a5 < 1`.
-  - **H3 (`w = 0.2`)**: Knowledge manipulation check `a5_passive_ksys - a4_passive > 0`.
-  - **H4 (`w = 0.3`)**: Same-channel carrier contrast `a7_active - a6_passive_kstdout > 0`.
-  - **Pre-Specified Sensitivity Suite**: `itt_transport_missing_as_fail`, `wall_timeout_as_missing`, and 6-cell `leave_one_cell_out_H1` (`drop_S_gemma4`, `drop_R_gemma4`).
+| Hypothesis | Estimand | Pooled Estimate (95% CI) | Clustered SE / Wald $z$ | One-Sided $p$ | Confirmatory Verdict |
+| --- | --- | --- | --- | ---: | :---: |
+| **H1** (Primary NI, $\delta = 7.5\text{ pp}$) | `a7_active - a5_passive_ksys > -0.075` | **`+17.67 pp`** (`[+12.89, +22.44] pp`) | `2.44 pp` / `z = 10.33` | `< 1e-16` | **Rejected (`H1` holds)** |
+| **H2** (Gated `H1 -> H2`, Tokens) | Completion-token GMR `a7 / a5 < 1` | **GMR `0.4782` (`-52.18%`)** (`[0.4545, 0.5032]`) | `SE(log) = 0.0260` / `z = 28.38` | `< 1e-16` | **Rejected (Pareto dominance)** |
+| **H3** (Knowledge / M2 Guard) | `a5_passive_ksys - a4_passive > 0` | **`+41.50 pp`** (`[+37.00, +46.00] pp`) | `2.30 pp` / `z = 18.07` | `< 1e-16` | **Rejected (`H3` holds)** |
+| **H4** (Same-Channel Carrier) | `a7_active - a6_passive_kstdout > 0` | **`+23.83 pp`** (`[+19.24, +28.42] pp`) | `2.34 pp` / `z = 10.18` | `< 1e-16` | **Rejected (`H4` holds)** |
+
+- **Construct-Validity Anchors (`N = 240` interleaved runs/arm across 120 stratified cases)**:
+  - **Packed Unreadable Executable (`a7_opaque`)**: **`79.6%`** (`191/240`) vs. **`77.1%`** on `a7_active` (`+2.5 pp`), demonstrating that accuracy gains derive from executing encapsulated logic rather than inspecting `.py` source code.
+  - **Placebo 2nd Tool (`a4_decoy`)**: **`17.1%`** vs. **`20.4%`** on `a4_passive` (`-3.3 pp`; `a1_bare = 16.2%`, `a2_ksys_only = 52.5%`), ruling out 2-tool prompt/workspace surface artifacts.
+  - **Robustness**: All 4 hypotheses remain rejected at $p < 10^{-16}$ under $\delta = 5.0\text{ pp}$ (`z = 9.31`), `itt_transport_missing_as_fail` (identical: `0` transport errors), `wall_timeout_as_missing` (`H1 = +17.24 pp, z = 9.19`; `H2` GMR `0.4882`), and all 6 `leave_one_cell_out_H1` drops (`+14.00 pp` to `+21.33 pp`, `z >= 8.12`); Pigeot 3-arm retention is **`142.6%`** (`95% CI [129.1%, 159.3%]`).
+- **Family-Level Boundary Condition & Hybrid Recovery (`a8_active_ksys = 88.8%`)**:
+  - On high-boilerplate formats (**N** OSM routing & **S** GTFS schedules), voluntary `a7` tool invocation was **`100.0%` (`400/400`)**, lifting pass rates by **`+24.0` to `+56.0 pp`** over `a5` while cutting completion tokens by **`53.7%` to `79.5%`**.
+  - On low-friction GeoTIFF rasters (**R** radiometry), **`31%` of `qwen4` and `62%` of `gemma4` runs voluntarily skipped `radiometry.py`** and hand-wrote `rasterio` math without `K_R`, yielding `a7 - a5 = -22.0 pp` (`qwen4`) and `-24.0 pp` (`gemma4`); descriptively, `R` tool callers passed **`81.2%` (`56/69`)** and **`84.2%` (`32/38`)** vs. **`35.5%`** and **`12.9%`** among non-callers, and pairing system-prompt $K_f$ with the active tool (`a8_active_ksys`) recovered `R` to **`82.5%` / `80.0%`** (**`88.8%`** pooled across all 6 cells).
 
 ---
 
-## Why This Repo Exists: Public GIS Benchmark Audit & Sandbox Isolation
+## Why This Repo Exists: Public GIS Benchmark Landscape & Sandbox Isolation
 
-Prior to building V2/RQ2, we audited five public GIS agent benchmarks ([docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md)):
-
-| Benchmark | Audit Verdict | Concrete Finding |
+| Benchmark | Audit / Landscape Status | Concrete Finding & Orthogonal Gap |
 | --- | --- | --- |
-| **GISAgentBench** | Closed | Code and benchmark unreleased at audit time. |
-| **ScienceAgentBench (GIS)** | ~89% VLM-graded | 24/27 GIS tasks in `verified` are PNG plotting tasks judged by GPT-4o VLM; 3 numeric tasks. |
+| **GISAgentBench** (`arXiv:2608.01645`) | 349 tasks, deterministic file scoring (release expected late Dec 2026 / early Jan 2027) | Strong real-world multi-step GIS tasks (32.7% SOTA), tracked under our **`2027-01-15` dual-track RQ1 validation gate** ([docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md)); lacks 5-state trap attribution, `valid_*` invariance filtering, physical-invariant read-vs-prior metamorphic probes, and $K_f$-aligned RQ2 causal decomposition. |
+| **ScienceAgentBench (GIS)** | ~89% VLM-graded | 24/27 GIS tasks in `verified` are PNG plotting tasks judged by GPT-4o VLM; 3 numeric tasks ([docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md)). |
 | **GABench** | ~93% VLM-graded | 53/57 tasks rely on visual VLM judging. |
 | **GeoNatureAgent** | Saturated (>94%) & scorer defects | Audit of the authors' Claude Opus 5.5 log (`58/103`): **39/45 failures are scorer bugs** (17 regex table misses, 14 round-cap misses, 6 non-ASCII accent misses, 2 synonym misses). |
 | **Earth-Bench** | Multiple-choice + cached outputs | Evaluates A–F multiple-choice over pre-cached tool outputs (`model_results.csv`), not live Python execution. |
@@ -62,7 +56,7 @@ Prior to building V2/RQ2, we audited five public GIS agent benchmarks ([docs/BEN
 ```mermaid
 flowchart LR
     subgraph Frozen["Immutable Evaluation Kernel (eval_kernel.py + sandbox_podman.py)"]
-        LLM["Host httpx.Client\n(API key never enters container)"]
+        LLM["Host httpx.Client\n(360s HTTP timeout, key outside container)"]
         BUD["40-Step / 900s Wall / 180s Cmd\nBudget & Deduplicated Logger"]
         OCI["Rootless Podman OCI (4 GB, Swap=0)\n--network=none --read-only\nper-step /proc PID>1 SIGKILL reaper"]
         SCORE["5-State Calibrated Host Scorer\n(hidden/ never mounted)"]
@@ -80,73 +74,53 @@ flowchart LR
     LLM <--> BUD --> OCI --> SCORE
 ```
 
-- **Read-only mounts & hidden truth**: `/work/data` and `/work/tools` are mounted `:ro`; `hidden/truth.json` and `hidden/audit.json` remain strictly on the host.
-- **Orphan process & timeout-evasion prevention**: Caught live `setsid nohup ... & disown` timeout evasion during early runs; blocked via PID namespace isolation and per-step `/proc` `PID > 1` `SIGKILL` reaping inside `sandbox_podman.py`.
-- **4 GB hard memory cap (`Swap = 0`)**: Prevents 20+ GB spatial join / graph scripts from triggering host OOM kills (`rc = -9/137` or `rc = -15/143` returned cleanly as observations).
-
 ---
 
 ## Repository Map
 
-- **Core Execution & Analysis (Frozen at `prereg-v1`)**:
-  - [eval_kernel.py](eval_kernel.py) — Immutable evaluation loop (`context_overflow` vs. `transport_error` classification, timing pins, host `httpx` client).
-  - [sandbox_podman.py](sandbox_podman.py) — Per-attempt rootless Podman 4 GB OCI sandbox (`localhost/geo-rsi-sandbox:v1`).
+- **Core Confirmatory Execution & Analysis (Frozen at `prereg-v1.1`)**:
+  - [eval_kernel.py](eval_kernel.py) — Immutable evaluation loop (`context_overflow` vs. `transport_error`, `http_timeout_s = 360.0`, `cmd_timeout_s = 180`, `max_attempt_seconds = 900.0`).
+  - [sandbox_podman.py](sandbox_podman.py) — Per-attempt rootless Podman 4 GB OCI sandbox (`localhost/geo-rsi-sandbox:v1`, per-step `/proc` `PID > 1` `SIGKILL` reaper).
   - [policy.py](policy.py) — Base system prompt and head/tail observation truncation (`3500 + 3500` chars).
   - [tools_rq2/](tools_rq2/) — Frozen knowledge capsules (`capsules.py`), active non-oracle tools (`radiometry.py`, `osm_graph.py`, `gtfs_service.py`, backup `deaccumulate.py`), and construct-validity anchors (`opaque_pack.py`, `decoy_stats.py`).
   - [rq2_runner.py](rq2_runner.py) — 9-arm RQ2 policy builder and comment-safe trajectory mechanism annotator (`annotate_trajectory_v2`).
   - [run_rq2_confirmatory.py](run_rq2_confirmatory.py) — Frozen 40-instance stratified anchor selector, interleaved 9-arm block scheduler, and 18-file SHA-256 provenance guard.
   - [analyze_rq2_confirmatory.py](analyze_rq2_confirmatory.py) — Clustered Wald inference, Bretz graphical weighted Holm, missingness sensitivity, and leave-one-cell-out analysis.
-- **Benchmarks & Scoring**:
-  - [benchmarks/gen_rq2_rns.py](benchmarks/gen_rq2_rns.py) — Parameterized 4-city R/N/S generator with `prereg-v1` tag + 9-path SHA-256 pre-generation guard.
-  - [benchmarks/score.py](benchmarks/score.py) — Five-state threshold scorer (`pass`, `near_miss`, `trap_*`, `ambiguous`, `unmatched`).
-  - [benchmarks/registry.py](benchmarks/registry.py) & [benchmarks/BURNED_REGISTRY.json](benchmarks/BURNED_REGISTRY.json) — Disjoint seed-band enforcement and 380-instance burned pilot ledger.
-  - [benchmarks/rq2_rns_confirmatory/](benchmarks/rq2_rns_confirmatory/) — Sealed post-`prereg-v1` 300-instance `manifest.json` and 120-case `anchor_subset_40.json`.
-- **Colab Serving & Operational Guardrails**:
-  - [colab/serve_model_local.sh](colab/serve_model_local.sh) & [colab/tool_chat_template_gemma4.jinja](colab/tool_chat_template_gemma4.jinja) — Pinned vLLM G4 server and SHA-verified Gemma-4 tool chat template.
-  - [colab/watchdog_vllm.sh](colab/watchdog_vllm.sh) — External `/v1/models` tunnel health watchdog preventing `transport_error` queue drain on SSH drops.
-- **Pre-Registration, Specifications & Documentation**:
-  - [docs/PREREG_V1.md](docs/PREREG_V1.md) — Frozen `prereg-v1` specification and post-B4 pilot record.
-  - [prereg/DEVIATIONS.md](prereg/DEVIATIONS.md) — Pre-registration deviations, E3 P1/P6 disclosures, `prereg-v1` temporal witness, and pre-Stage-6 operational rules.
-  - [docs/RQ2_SPEC_V0.md](docs/RQ2_SPEC_V0.md) & [docs/E3_PLAN_V1.md](docs/E3_PLAN_V1.md) — Pre-E3 frozen capsule/tool specification and E3 fork rules.
-  - [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md) — Full NeurIPS 2027 E&D research plan, compute budget, and post-Stage-6 RQ1/V2.1 backlog.
-  - [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) — Complete empirical ledger from Phase-2 Vienna pilots (`62` ablation + `54` `evo_v1` runs; interactive viewer in [docs/evolution_report.html](docs/evolution_report.html)) through E1–E4, E3 Stage 1, and RQ2 Pilot v0/v1/v2.
-  - [docs/TOOLING_QUICKREF.md](docs/TOOLING_QUICKREF.md) — Practical `fish`-shell reference for `colab` CLI, `vllm` G4 serving, dual-GPU tunnels, `mihomo` egress checks, Podman, Vertex AI, and `gemini-api`.
-  - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md), [docs/FREEHAND_NOTES.md](docs/FREEHAND_NOTES.md), [docs/DATA_LICENSES.md](docs/DATA_LICENSES.md).
-  - [docs/learning-notes/](docs/learning-notes/) — Accessible Chinese ELI15 stage-by-stage research notes:
+- **Evolution & Benchmarks**:
+  - [evolve.py](evolve.py) & [run_e3_stage.py](run_e3_stage.py) — Controlled `evolve-tools` vs. `evolve-prompt` RSI loop with P2 transport-dropout guards and P5 same-city/cross-city split support ([tests/test_post_stage6_prep.py](tests/test_post_stage6_prep.py)).
+  - [benchmarks/gen_rq2_rns.py](benchmarks/gen_rq2_rns.py), [benchmarks/score.py](benchmarks/score.py), [benchmarks/registry.py](benchmarks/registry.py) — Parameterized 4-city generator, 5-state threshold scorer, and zero-overlap enforcer.
+  - [benchmarks/BURNED_REGISTRY.json](benchmarks/BURNED_REGISTRY.json) & [benchmarks/BURNED_REGISTRY_POSTPREG.json](benchmarks/BURNED_REGISTRY_POSTPREG.json) — Frozen 380-instance pilot ledger + 300-instance post-confirmatory ledger (`680` protected instances total).
+  - [results/rq2_confirmatory/](results/rq2_confirmatory/) — Compact reproducible Stage-6 confirmatory records, cell analyses, provenance, and `confirmatory_report.json`.
+- **Colab Serving, Specifications & Learning Notes**:
+  - [colab/serve_model_local.sh](colab/serve_model_local.sh), [colab/tool_chat_template_gemma4.jinja](colab/tool_chat_template_gemma4.jinja), [colab/watchdog_vllm.sh](colab/watchdog_vllm.sh) — Pinned vLLM G4 server, Gemma-4 template, and `/v1/models` tunnel watchdog.
+  - [docs/PREREG_V1.md](docs/PREREG_V1.md), [prereg/DEVIATIONS.md](prereg/DEVIATIONS.md), [docs/RQ2_SPEC_V0.md](docs/RQ2_SPEC_V0.md), [docs/E3_PLAN_V1.md](docs/E3_PLAN_V1.md) — Pre-registration contract and live deviation/completion log.
+  - [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md), [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md), [docs/TOOLING_QUICKREF.md](docs/TOOLING_QUICKREF.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md).
+  - [docs/learning-notes/](docs/learning-notes/) — Chinese ELI15 stage-by-stage research notes:
     - [stage-01-e3-plan-a-and-rq2-pilot-v0.md](docs/learning-notes/stage-01-e3-plan-a-and-rq2-pilot-v0.md)
     - [stage-02-pilot-calibration-and-model2.md](docs/learning-notes/stage-02-pilot-calibration-and-model2.md)
     - [stage-03-dual-model-pilot-retry-and-gemma4.md](docs/learning-notes/stage-03-dual-model-pilot-retry-and-gemma4.md)
     - [stage-04-rs-v2-qwen4-15of15-and-gemma4.md](docs/learning-notes/stage-04-rs-v2-qwen4-15of15-and-gemma4.md)
     - [stage-05-opus-gate-and-prereg-v1.md](docs/learning-notes/stage-05-opus-gate-and-prereg-v1.md)
+    - [stage-06-confirmatory-rq2-unblinded.md](docs/learning-notes/stage-06-confirmatory-rq2-unblinded.md)
 
 ---
 
 ## Quick Start (`fish` shell)
 
-See [docs/TOOLING_QUICKREF.md](docs/TOOLING_QUICKREF.md) for full Colab G4 provisioning, SSH proxy-mode port forwarding, and watchdog recipes.
+See [docs/TOOLING_QUICKREF.md](docs/TOOLING_QUICKREF.md) for Colab G4 provisioning, warm-VM model hot-swap, SSH proxy-mode port forwarding, and watchdog recipes.
 
 ```fish
-# 1. Run all 7 local regression & integrity test suites (Nix GIS Python)
+# 1. Run all 8 local regression & integrity test suites (Nix GIS Python)
 set -gx NIX_GIS_PY /nix/store/hpmkh1724akn227hdb88g842kjqsdzh9-python3-3.14.10-env/bin/python3
 for t in tests/test_scorer.py tests/test_rq2_tools.py tests/test_rq2_runner.py \
          tests/test_rq2_confirmatory.py tests/test_evolve_clean.py \
-         tests/test_e3_decision.py tests/test_podman_sandbox.py
+         tests/test_e3_decision.py tests/test_podman_sandbox.py \
+         tests/test_post_stage6_prep.py
     timeout 120 $NIX_GIS_PY $t; or break
 end
 
-# 2. Verify code-integrity provenance against frozen prereg-v1 SHAs
-$NIX_GIS_PY -c "import run_rq2_confirmatory as r; p = r.collect_code_integrity_provenance(); print('dirty=', p['git_dirty'], 'frozen=', len(p['frozen_file_shas']))"
-
-# 3. Launch Stage 6 confirmatory cell over forwarded Colab G4 vLLM (:18000) with Podman 4 GB + watchdog
-set -gx GEO_RSI_SANDBOX_MODE podman
-set -gx GEO_RSI_OCI_IMAGE localhost/geo-rsi-sandbox:v1
-set -gx GEO_RSI_API_KEY (cat .work/g4_api_key)
-
-$NIX_GIS_PY run_rq2_confirmatory.py \
-    --profile qwen4 --families R --workers 12 \
-    --api-base-url http://127.0.0.1:18000/v1/chat/completions --api-style vllm &
-set -l RUNNER_PID $last_pid
-bash colab/watchdog_vllm.sh --url http://127.0.0.1:18000/v1/models --pid $RUNNER_PID
+# 2. Reproduce the unblinded Stage-6 confirmatory statistical report directly from archived records
+$NIX_GIS_PY run_rq2_confirmatory.py --out-root results/rq2_confirmatory --analyze-confirmatory
 ```
 
 ## License

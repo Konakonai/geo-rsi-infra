@@ -20,16 +20,16 @@ colab --auth=adc sessions
 gcloud auth application-default login \
     --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/colaboratory
 
-# 1. 创建命名 G4（RTX PRO 6000 Blackwell 96 GB）会话（务必显式传 -s 命名！）
-timeout 75 colab start -s g4_rq2_conf_qwen4 --gpu G4
+# 1. 创建命名 G4（RTX PRO 6000 Blackwell 96 GB）会话（务必显式传 -s 命名，无头调用加 </dev/null 防 OAuth 阻塞！）
+timeout 75 colab new -s g4_rq2_conf_qwen4 --gpu G4 </dev/null
 
 # 2. 上传参数化服务脚本（gemma4 需同时上传锁定聊天模板）并在远端校验 GPU
-colab upload -s g4_rq2_conf_qwen4 colab/serve_model_local.sh /content/serve_model_local.sh
-colab ssh -s g4_rq2_conf_qwen4 -- 'chmod +x /content/serve_model_local.sh && nvidia-smi --query-gpu=name,memory.total --format=csv'
+colab upload -s g4_rq2_conf_qwen4 colab/serve_model_local.sh /content/serve_model_local.sh </dev/null
+colab ssh -s g4_rq2_conf_qwen4 -- 'chmod +x /content/serve_model_local.sh && nvidia-smi --query-gpu=name,memory.total --format=csv' </dev/null
 
-# 3. 跑完任务后立刻停止会话并核验余额与实时费率（~12.35 CU/hr，零空烧）
-timeout 45 colab stop -s g4_rq2_conf_qwen4
-timeout 20 colab sessions; and timeout 20 colab usage
+# 3. 跑完任务后先停隧道再停会话（防止自动重连循环触发 colab ssh 自动创建孤儿 CPU 会话），并核验零空烧
+timeout 45 colab stop -s g4_rq2_conf_qwen4 </dev/null
+timeout 20 colab sessions </dev/null; and timeout 20 colab usage </dev/null
 ```
 
 ### 1.2 原生加密端口转发隧道（`colab ssh --proxy-mode`）
@@ -58,22 +58,27 @@ timeout 15 curl -sf -H "Authorization: Bearer $GEO_RSI_API_KEY" http://127.0.0.1
 - **Model 2（确认性异构 MoE）：`RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic`**（`24225d6fc3613bb4367d1b48953d2c35722c9135`，`max_model_len=65536`，`max_num_seqs=24`，客户端 `temperature=1.0, top_p=0.95, top_k=64`）。**必须上传本地锁定模板 `colab/tool_chat_template_gemma4.jinja`** 到 `/content/tool_chat_template_gemma4.jinja`（脚本强制校验 SHA-256 `afdbb2abe3667ccde95cc2f86919f05370339399bab5f750950a4390523b8927`；切勿在 `--limit-mm-per-prompt` 中传 `"audio": 0`）。
 - **已淘汰候选：`RedHatAI/Muse-Glimmer-30B-FP8-block`**（Stage 3 实测吞吐仅 `27.8 rph`，未通过 `>= 60 rph` 门控，由 `gemma4` 80.4 rph 替代；如复现历史实验，Blackwell `sm_120` 仍需 `VLLM_USE_DEEP_GEMM=0 VLLM_MOE_USE_DEEP_GEMM=0`）。
 
-### 1.4 Colab G4 实测费率、容量诊断与安全重试策略
+### 1.4 Colab G4 实测费率、Stage 6 实证基准与安全重试策略
 
-- **实测 CU 费率与预算**：Stage 3/4 账单实测 Colab G4 费率为 **`~12.35 CU/hr`**（单次 rollout 约 `0.10–0.13 CU`）。全量确认性实验（`3,600` rollouts = `2` 模型 × `3` 家族 × `600`）预计总消耗 **`~300–390 CU`**（含冷启动安装/加载开销，按 `764.95 CU` 余额可留约 50% 余量）。
+- **Stage 6 确认性实测 CU 与吞吐基准（`3,600/3,600` 全量完成，`0` `transport_error`，`12.35 CU/hr`）**：
+  - **`qwen4`（`R/N/S` 共 `1,800` rollouts + 冷启动）**：实耗 **`91.16 CU`**（**`0.051 CU/rollout`**），实测吞吐 **`163–330 rph`**（`R: 323.6`, `N: 330.0`, `S: 162.9 rph`）。
+  - **`gemma4`（`R/N/S` 共 `1,800` rollouts + 原地热切 + 24h 回收重配冷启动）**：实耗 **`228.06 CU`**（**`0.127 CU/rollout`**），实测吞吐 **`87–129 rph`**（`R: 115.8`, `N: 129.1`, `S: ~87 rph`）。
+  - **两模型合计**：**`319.22 CU / 3,600 = 0.089 CU/rollout`**（账号余额 `764.95 -> 445.73 CU`，净余 `445.73 CU`）。
+- **单账号 1 台 G4 并发硬上限（`HTTP 412 Precondition Failed`）**：Stage 6 实测在已有 1 台活跃 G4 时尝试分配第 2 台 G4 会立刻返回 `HTTP 412 Precondition Failed`（非 503 容量不足）。因此多模型长跑应优先采用 **§1.6 温机原地热切（Warm-VM Hot-Swap）**，切勿先停机再重新抢 G4。
+- **24 小时 Colab Pro+ VM 整点硬回收机制**：Stage 6 实测单台 G4 VM（`g4_rq2_conf_qwen4`，`2026-12-15 12:01:31Z` 创建）在满 **24 小时整点**（`2026-12-16 12:01:42Z`）被远端强制回收断开。挂载 `colab/watchdog_vllm.sh` 后于 **15 秒内**干净中止 runner（`WD_RC=10, RUNNER_RC=143`），**写入 `0` 条 `transport_error`**（`0` 次人工清洗）。**注意**：VM 停机或被回收时必须立即 `kill` 本地自动重连 SSH 隧道循环，否则 `colab ssh --proxy-mode -s <sess>` 在找不到旧会话时会自动创建一个默认 CPU 标准会话。
 - **G4 / H100 共享 GPU 容量池**：实测当 Colab 后端对 `POST /tun/m/assign?variant=GPU&accelerator=G4` 返回 30.5s HTML `HTTP 503 Service Unavailable` 时，`--gpu H100` 同样 503（两者共享上游 GPU 配额池，切 H100 无法绕过 G4 容量紧张且单价更高，确认性阶段一律只用 `--gpu G4`）。
 - **0-CU 账号/通道健康诊断**：区分"上游 GPU 池饱和"与"账号/OAuth/Tunnel 异常"时，先运行 `colab test-public-api` 并做一次 0-CU CPU 探针，测完立刻停止：
   ```fish
-  timeout 20 colab test-public-api
-  timeout 20 colab usage
+  timeout 20 colab test-public-api </dev/null
+  timeout 20 colab usage </dev/null
   # 0-CU CPU 连通性探针（确认 200 OK 后立即释放）
-  timeout 45 colab start -s diag_cpu --cpu; and timeout 30 colab stop -s diag_cpu
-  timeout 20 colab sessions
+  timeout 45 colab new -s diag_cpu </dev/null; and timeout 30 colab stop -s diag_cpu </dev/null
+  timeout 20 colab sessions </dev/null
   ```
 - **安全重试节奏（防触发 `outcome=5` 限流）**：
   - 短窗口试探（< 1 小时）：**`120–180s` 随机抖动**。
   - 跨小时 / 过夜等待：**`180–300s` 随机抖动**（严禁紧密循环高频请求，避免触发 Colab `outcome=5` 账号级冷却）。
-  - 每次 `colab start` 失败或超时后，必须立刻执行 `timeout 20 colab sessions` 确认未产生孤儿会话。
+  - 每次 `colab new` 失败或超时后，必须立刻执行 `timeout 20 colab sessions </dev/null` 确认未产生孤儿会话。
 
 ### 1.5 `mihomo` 运行时临时切线（仅内存读取密钥，绝不落盘）
 
@@ -112,7 +117,7 @@ assert "delay" in d, f"JP-Azure unhealthy: {st} {d}"
 req("PUT", "/proxies/Google", {"name": "JP-Azure"})
 rc = 1
 try:
-    rc = subprocess.run(["timeout", "75", "colab", "start", "-s", "g4_rq2_conf_qwen4", "--gpu", "G4"]).returncode
+    rc = subprocess.run(["timeout", "75", "colab", "new", "-s", "g4_rq2_conf_qwen4", "--gpu", "G4"], stdin=subprocess.DEVNULL).returncode
 finally:
     if rc != 0:
         req("PUT", "/proxies/Google", {"name": "US Fixed IP"})
@@ -120,39 +125,50 @@ finally:
 '
 ```
 
-### 1.6 双 G4 并发确认性运行模板（`:18000` + `:18001`）
+### 1.6 温机原地热切（Warm-VM In-Place Hot-Swap：`qwen4 -> gemma4`）与双 G4 备注
 
-当本机资源充裕（建议 `>= 16` CPU 核心、`>= 14 GiB` 可用内存以支撑 `2 × 12` 个 Podman 4 GB 沙箱峰谷复用）且 Colab 允许双 G4 并发时，可同时跑 `qwen4` 与 `gemma4`（将总墙钟时间减半，总 CU 消耗不变）：
+由于 Colab 账号实测受 **`HTTP 412 Precondition Failed` 单 G4 并发上限**制约，顺序切换模型时**绝不销毁已抢到的活体 G4 VM**，直接原地热切（Stage 6 实测 `qwen4 -> gemma4` 仅耗时 **`3m 36s`**，零 503 重分配风险，复用已安装的锁定 `venv_vllm`）：
 
 ```fish
-# 0. 宿主机资源与仓库洁净预检（确认性运行严禁 --allow-dirty）
-nproc; free -h; git status --porcelain
+# 0. 宿主机仓库洁净预检（确认性运行严禁 --allow-dirty）
+git status --porcelain --untracked-files=no
 
-# 1. 启动两个独立命名会话并建立互不冲突的本地端口隧道
-#    Session A (qwen4):  -s g4_rq2_conf_qwen4  -> 127.0.0.1:18000
-#    Session B (gemma4): -s g4_rq2_conf_gemma4 -> 127.0.0.1:18001 (需额外上传 colab/tool_chat_template_gemma4.jinja)
-set -gx NIX_GIS_PY /nix/store/hpmkh1724akn227hdb88g842kjqsdzh9-python3-3.14.10-env/bin/python3
-set -gx GEO_RSI_SANDBOX_MODE podman
-set -gx GEO_RSI_OCI_IMAGE localhost/geo-rsi-sandbox:v1
+# 1. 在活体 G4 会话上停止旧 vLLM，确认显存归 0 且 /content 磁盘空间充裕（>= 50 GB）
+set -l SESS g4_rq2_conf_qwen4
+timeout 30 colab ssh -s $SESS -- 'pkill -f "vllm serve" || true; sleep 3; nvidia-smi --query-gpu=memory.used --format=csv,noheader; df -h /content' </dev/null
 
-# 2. 在终端 A 启动 qwen4（先启动，避免 t=0 并发写 anchor_subset_40.json 竞态）
-env GEO_RSI_API_KEY=(cat .work/g4_conf_qwen4_api_key) \
-    $NIX_GIS_PY run_rq2_confirmatory.py \
-        --profile qwen4 --families R --workers 12 \
-        --api-base-url http://127.0.0.1:18000/v1/chat/completions --api-style vllm
+# 2. 上传锁定 Gemma 4 聊天模板并在远端校验 SHA-256（防模板漂移）
+timeout 45 colab upload -s $SESS colab/tool_chat_template_gemma4.jinja /content/tool_chat_template_gemma4.jinja </dev/null
+timeout 30 colab ssh -s $SESS -- 'sha256sum /content/tool_chat_template_gemma4.jinja' </dev/null
+# 期望值：afdbb2abe3667ccde95cc2f86919f05370339399bab5f750950a4390523b8927
 
-# 3. 错峰 >= 10s 后，在终端 B 启动 gemma4（独立端口 :18001 与独立 API Key）
-sleep 15
-env GEO_RSI_API_KEY=(cat .work/g4_conf_gemma4_api_key) \
-    $NIX_GIS_PY run_rq2_confirmatory.py \
-        --profile gemma4 --families R --workers 12 \
-        --api-base-url http://127.0.0.1:18001/v1/chat/completions --api-style vllm
+# 3. 后台原地启动新模型 profile（复用 /content/venv_vllm），等待 SERVE_READY
+timeout 30 colab ssh -s $SESS -- 'nohup bash /content/serve_model_local.sh gemma4 >/content/logs/boot_gemma4.out 2>&1 </dev/null &' </dev/null
+timeout 30 colab ssh -s $SESS -- 'cat /content/logs/status_serve' </dev/null
 
-# 4. 任一会话跑完自身 R/N/S 三家族后，立即停掉其隧道并释放对应 Colab 实例（绝不等另一会话）
-timeout 45 colab stop -s g4_rq2_conf_qwen4
-timeout 45 colab stop -s g4_rq2_conf_gemma4
-timeout 20 colab sessions; and timeout 20 colab usage
+# 4. 拉取 serve_ready.json，提取新 Bearer Key 落盘 chmod 600，并将脱敏溯源写入 runs/
+timeout 45 colab download -s $SESS /content/logs/serve_ready.json .work/serve_ready_tmp.json </dev/null
+python3 -c '
+import json, os, pathlib
+d = json.loads(pathlib.Path(".work/serve_ready_tmp.json").read_text())
+key = d.pop("api_key")
+kp = pathlib.Path(".work/g4_conf_gemma4_api_key")
+kp.write_text(key + "\n"); os.chmod(kp, 0o600)
+pathlib.Path("runs/rq2_confirmatory/serve_provenance_gemma4.json").write_text(json.dumps(d, indent=2) + "\n")
+print("Hot-swap provenance saved; sha256 =", d.get("chat_template_sha256"))
+'
+rm -f .work/serve_ready_tmp.json
+
+# 5. 使用新 Key 验证现有 :18000 隧道已切至 gemma4-26b-a4b-fp8（无需重建 SSH 隧道）
+set -gx GEO_RSI_API_KEY (cat .work/g4_conf_gemma4_api_key)
+printf 'header = "Authorization: Bearer %s"\n' $GEO_RSI_API_KEY | timeout 15 curl -fsS -K - http://127.0.0.1:18000/v1/models
+
+# 6. 跑完所有家族后：先 kill 隧道进程，再立刻释放 Colab VM 并核验零残余
+timeout 45 colab stop -s $SESS </dev/null
+timeout 20 colab sessions </dev/null; and timeout 20 colab usage </dev/null
 ```
+
+> **注（24h 窗口提醒）**：若单台 VM 累计运行接近 24 小时，待 `watchdog_vllm.sh` 捕获回收中止后，按 §1.1 清理孤儿 Podman 容器、停止重连循环、重新 `colab new -s g4_rq2_conf_gemma4 --gpu G4 </dev/null` 并校验新 `serve_ready.json` 与既有 `serve_provenance_gemma4.json` 逐字段一致后直接断点续跑（`CACHED` 自动跳过已完成 rollout）。
 
 ### 1.7 P3 外部 vLLM 看门狗与 P4 `transport_error` 子类排查
 

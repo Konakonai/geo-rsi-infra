@@ -1,0 +1,192 @@
+{
+  "seed": 20261211,
+  "manifest_sha256": "fe10941ad2657349c3abad70499e8b8c20d68be43be3d1dea0cdebac049f085c",
+  "quotas": {
+    "R": {
+      "h1": 10,
+      "h2": 15,
+      "h3": 15
+    },
+    "N": {
+      "h1": 16,
+      "h2": 24
+    },
+    "S": {
+      "h1": 10,
+      "h2": 14,
+      "h3": 16
+    }
+  },
+  "cities_order": [
+    "vienna",
+    "berlin",
+    "helsinki",
+    "melbourne"
+  ],
+  "total_anchor_cases": 120,
+  "anchor_subset_sha256": "4d6bb499b13092fbee25eb82110d4c91aec275143ba93d38eff54926aa9544a2",
+  "city_counts_by_family": {
+    "R": {
+      "vienna": 10,
+      "berlin": 10,
+      "helsinki": 10,
+      "melbourne": 10
+    },
+    "N": {
+      "vienna": 10,
+      "berlin": 10,
+      "helsinki": 10,
+      "melbourne": 10
+    },
+    "S": {
+      "vienna": 10,
+      "berlin": 10,
+      "helsinki": 10,
+      "melbourne": 10
+    }
+  },
+  "stratum_counts_by_family": {
+    "R": {
+      "h1": 10,
+      "h2": 15,
+      "h3": 15
+    },
+    "N": {
+      "h1": 16,
+      "h2": 24
+    },
+    "S": {
+      "h1": 10,
+      "h2": 14,
+      "h3": 16
+    }
+  },
+  "by_family": {
+    "R": [
+      "rq2_r_017_vie_h1",
+      "rq2_r_025_vie_h1",
+      "rq2_r_021_vie_h1",
+      "rq2_r_018_ber_h1",
+      "rq2_r_002_ber_h1",
+      "rq2_r_010_ber_h1",
+      "rq2_r_011_hel_h1",
+      "rq2_r_003_hel_h1",
+      "rq2_r_004_mel_h1",
+      "rq2_r_020_mel_h1",
+      "rq2_r_041_vie_h2",
+      "rq2_r_057_vie_h2",
+      "rq2_r_029_vie_h2",
+      "rq2_r_045_vie_h2",
+      "rq2_r_026_ber_h2",
+      "rq2_r_054_ber_h2",
+      "rq2_r_038_ber_h2",
+      "rq2_r_035_hel_h2",
+      "rq2_r_027_hel_h2",
+      "rq2_r_043_hel_h2",
+      "rq2_r_059_hel_h2",
+      "rq2_r_028_mel_h2",
+      "rq2_r_036_mel_h2",
+      "rq2_r_048_mel_h2",
+      "rq2_r_056_mel_h2",
+      "rq2_r_085_vie_h3",
+      "rq2_r_097_vie_h3",
+      "rq2_r_077_vie_h3",
+      "rq2_r_094_ber_h3",
+      "rq2_r_066_ber_h3",
+      "rq2_r_098_ber_h3",
+      "rq2_r_070_ber_h3",
+      "rq2_r_099_hel_h3",
+      "rq2_r_079_hel_h3",
+      "rq2_r_087_hel_h3",
+      "rq2_r_075_hel_h3",
+      "rq2_r_072_mel_h3",
+      "rq2_r_088_mel_h3",
+      "rq2_r_096_mel_h3",
+      "rq2_r_100_mel_h3"
+    ],
+    "N": [
+      "rq2_n_037_vie_h1",
+      "rq2_n_021_vie_h1",
+      "rq2_n_001_vie_h1",
+      "rq2_n_017_vie_h1",
+      "rq2_n_002_ber_h1",
+      "rq2_n_018_ber_h1",
+      "rq2_n_034_ber_h1",
+      "rq2_n_038_ber_h1",
+      "rq2_n_015_hel_h1",
+      "rq2_n_031_hel_h1",
+      "rq2_n_035_hel_h1",
+      "rq2_n_003_hel_h1",
+      "rq2_n_004_mel_h1",
+      "rq2_n_032_mel_h1",
+      "rq2_n_016_mel_h1",
+      "rq2_n_028_mel_h1",
+      "rq2_n_077_vie_h2",
+      "rq2_n_057_vie_h2",
+      "rq2_n_045_vie_h2",
+      "rq2_n_089_vie_h2",
+      "rq2_n_041_vie_h2",
+      "rq2_n_049_vie_h2",
+      "rq2_n_098_ber_h2",
+      "rq2_n_094_ber_h2",
+      "rq2_n_066_ber_h2",
+      "rq2_n_082_ber_h2",
+      "rq2_n_042_ber_h2",
+      "rq2_n_074_ber_h2",
+      "rq2_n_083_hel_h2",
+      "rq2_n_095_hel_h2",
+      "rq2_n_051_hel_h2",
+      "rq2_n_043_hel_h2",
+      "rq2_n_075_hel_h2",
+      "rq2_n_047_hel_h2",
+      "rq2_n_076_mel_h2",
+      "rq2_n_056_mel_h2",
+      "rq2_n_044_mel_h2",
+      "rq2_n_052_mel_h2",
+      "rq2_n_092_mel_h2",
+      "rq2_n_068_mel_h2"
+    ],
+    "S": [
+      "rq2_s_017_vie_h1",
+      "rq2_s_025_vie_h1",
+      "rq2_s_021_vie_h1",
+      "rq2_s_018_ber_h1",
+      "rq2_s_002_ber_h1",
+      "rq2_s_010_ber_h1",
+      "rq2_s_011_hel_h1",
+      "rq2_s_003_hel_h1",
+      "rq2_s_004_mel_h1",
+      "rq2_s_020_mel_h1",
+      "rq2_s_045_vie_h2",
+      "rq2_s_041_vie_h2",
+      "rq2_s_033_vie_h2",
+      "rq2_s_038_ber_h2",
+      "rq2_s_054_ber_h2",
+      "rq2_s_058_ber_h2",
+      "rq2_s_027_hel_h2",
+      "rq2_s_043_hel_h2",
+      "rq2_s_031_hel_h2",
+      "rq2_s_051_hel_h2",
+      "rq2_s_052_mel_h2",
+      "rq2_s_044_mel_h2",
+      "rq2_s_032_mel_h2",
+      "rq2_s_048_mel_h2",
+      "rq2_s_097_vie_h3",
+      "rq2_s_077_vie_h3",
+      "rq2_s_065_vie_h3",
+      "rq2_s_093_vie_h3",
+      "rq2_s_078_ber_h3",
+      "rq2_s_098_ber_h3",
+      "rq2_s_066_ber_h3",
+      "rq2_s_082_ber_h3",
+      "rq2_s_075_hel_h3",
+      "rq2_s_083_hel_h3",
+      "rq2_s_095_hel_h3",
+      "rq2_s_067_hel_h3",
+      "rq2_s_092_mel_h3",
+      "rq2_s_088_mel_h3",
+      "rq2_s_064_mel_h3",
+      "rq2_s_072_mel_h3"
+    ]
+  }
+}

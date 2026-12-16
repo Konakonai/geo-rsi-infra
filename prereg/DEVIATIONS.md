@@ -1,8 +1,8 @@
 # Pre-Registration Deviation & Operational Protocol Ledger (`prereg/DEVIATIONS.md`)
 
 - **Repository**: `geo-rsi-infra`
-- **Maintained From**: 2026-12-15 (UTC), at **`0 / 3,600` confirmatory RQ2 rollouts executed**
-- **Frozen Pre-Registration Tags Covered**: `e3-plan-v1` (`6902ea9`), `rq2-spec-v0`, `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`)
+- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` rollouts) through **2026-12-17 (Stage 6 COMPLETE: `3,600 / 3,600` confirmatory RQ2 rollouts executed & unblinded)**
+- **Frozen Pre-Registration Tags Covered**: `e3-plan-v1` (`6902ea9`), `rq2-spec-v0`, `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`), `prereg-v1.1` (`f50a6a8bbb6783889b8ef0e74d30126e5f7d68b7`)
 - **Policy**: Frozen artifacts listed in `docs/PREREG_V1.md` §2.1 are never silently modified. Every pre-run engineering adjustment, infrastructure incident, sensitivity imputation, and pre-rollout operational safeguard is logged transparently in this ledger.
 
 ---
@@ -83,8 +83,16 @@ If any non-transport record included in H2 (`a5_passive_ksys` or `a7_active`) re
 
 ---
 
-## 4. Live Confirmatory Execution Deviation Log (`0 / 3,600` Executed)
+## 4. Live Confirmatory Execution Deviation & Operational Log (`3,600 / 3,600` Executed — COMPLETE)
+
+- **Campaign Provenance & Integrity Summary**: All **`3,600 / 3,600`** confirmatory RQ2 rollouts (`6` cells × `600`: exact `100` each on 4 core arms + `40` each on 5 anchor arms across sealed instances `7000–7299`) executed cleanly under `git_head == f50a6a8bbb6783889b8ef0e74d30126e5f7d68b7` (`prereg-v1.1`, `git_dirty == False`, `18/18` frozen config SHAs and `21/21` `docs/PREREG_V1.md` §2.1 SHAs intact, `http_timeout_s == 360.0`, `leaked == 0`, `0` raw-score discrepancies vs `hidden/truth.json`).
+- **Zero-Deviation Operational Outcome**: **`0` manual purges** (§3.1 never needed), **`0` `transport_error`** across all P4 subtypes (`connect_error = 0`, `read_timeout = 0`, `http_5xx = 0`, `other = 0`), **`0` `api_error`**, **`0` `completion_tokens <= 0`** (§3.3 never triggered), and **`13` automatic built-in `.transport_retry_0` recoveries** within the pre-registered `max_transport_retries = 2` retry budget (`1` `qwen4/R`, `12` `gemma4/S`).
+- **Compute Spend & Unblinding Witness**: Total campaign spend **`319.22 CU`** (`764.95 -> 445.73 CU`; `qwen4` `91.16 CU`, `gemma4` `228.06 CU`; `445.73 CU` remaining, `0` active Colab sessions at `0.00 CU/hr`); frozen `run_rq2_confirmatory.py --analyze-confirmatory` executed once post-audit, producing `confirmatory_report.json` SHA-256 **`8fa9ae8e8690c5a773553071c21bc93a9cbcd87c6e84ab7d2ec5e1610c1307a5`** (all 4 primary/secondary confirmatory hypotheses `H1, H2, H3, H4` rejected at `p < 1e-16`).
 
 | Entry ID | Date (UTC) | Cell / Scope | Trigger Category | Affected Attempts | Action Taken | Impact on Primary Analysis |
 | --- | --- | --- | --- | ---: | --- | --- |
-| *(none)* | — | — | — | 0 | Confirmatory execution paused at `0 / 3,600` rollouts | — |
+| `DEV-S6-00` | 2026-12-15 | All 6 cells (pre-data, `0/3,600`) | Pre-data `prereg-v1.1` amendment (§3.2 Option B) | 0 | Raised `http_timeout_s` `180.0 s -> 360.0 s` (`f50a6a8`) before rollout #1; all SAP, tools, capsules, scorer, and `7000–7299` sealed instances untouched | None (eliminated Family S `ReadTimeout`s: `0/3,600` across all cells & arms) |
+| `OPS-S6-01` | 2026-12-15 | `qwen4 / R` | Built-in automatic retry (`.transport_retry_0`) | 1 | Pre-registered automatic transport retry recovered on next attempt (`max_transport_retries = 2`); `0` manual purges | None (`0` final `transport_error`, `0` missing pairs) |
+| `OPS-S6-02` | 2026-12-15–16 | `gemma4 / R–S` | External P3 watchdog catches (`1` proxy TLS EOF, `3` evening-peak SSH tunnel stalls on `use5a1`) | 0 | `colab/watchdog_vllm.sh` aborted runner cleanly before any zero-turn failure committed; resumed idempotently with `0` manual purges | None (`0` `transport_error` written; identical provenance) |
+| `OPS-S6-03` | 2026-12-16 | `gemma4 / S` (`536/600 -> 600/600`) | Exact-24h Colab Pro+ G4 VM recycle + `12` built-in `.transport_retry_0` recoveries | 12 (auto-recovered) | P3 watchdog aborted cleanly in 15s (`0` corrupt records); acquired fresh G4 VM `g4_rq2_conf_gemma4` matching `serve_provenance_gemma4.json` bit-for-bit (`vllm==0.35.0rc1.dev910+g807e9d0be`, RTX PRO 6000, template SHA `afdbb2ab...`); all `12` `.transport_retry_0` attempts recovered automatically; `0` manual purges | None (`0` final `transport_error`, `0` missing pairs, bit-for-bit server parity verified) |
+| `OPS-S6-04` | 2026-12-16 | All 6 cells (`3,600 / 3,600` complete) | Campaign closure, independent operational audit & unblinding | 0 | Stopped Colab immediately (`445.73 CU` left, `0.00 CU/hr`); `@auditor` verified `3,600/3,600` completeness, `0` raw-score discrepancies, `0` `transport_error` (all P4 subtypes `0`), `0` `completion_tokens <= 0`, `21/21` frozen SHAs; unblinded via frozen `--analyze-confirmatory` (`confirmatory_report.json` SHA `8fa9ae8e...`) | None (`itt_transport_missing_as_fail` identical to primary; all sensitivity checks pass) |

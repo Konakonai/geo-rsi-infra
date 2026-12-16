@@ -1,0 +1,12 @@
+{
+  "profile": "gemma4",
+  "model": "gemma4-26b-a4b-fp8",
+  "repo": "RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic",
+  "hf_revision": "24225d6fc3613bb4367d1b48953d2c35722c9135",
+  "vllm_version": "0.35.0rc1.dev910+g807e9d0be",
+  "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "max_model_len": 65536,
+  "max_num_seqs": 24,
+  "chat_template_sha256": "afdbb2abe3667ccde95cc2f86919f05370339399bab5f750950a4390523b8927",
+  "remote_url": "http://127.0.0.1:8000/v1/chat/completions"
+}
