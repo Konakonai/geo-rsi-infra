@@ -23,6 +23,10 @@ Modes & Reserved Seed Bands (enforced via `benchmarks/registry.py`):
   - `--mode confirmatory` : 300 confirmatory instances (100 R, 100 N, 100 S; R_oos completed in pilot)
                             in `7000..7299` (STRICTLY gated by `--allow-confirmatory-post-prereg`, verified
                             `prereg-v1` git tag, and clean frozen code tree!)
+  - `--mode p2a-confirmatory`: 80 Family R instances (`7300..7379`: 20 h1 / 30 h2 / 30 h3, balanced across
+                            4 cities) + 10 `R_oos` negative controls (`7380..7389`) in `p2a_conf` (`7300..7399`)
+                            -> `benchmarks/rq2_p2a_confirmatory/` (STRICTLY gated by `--allow-p2a-post-prereg`,
+                            verified `prereg-v2a` git tag, and clean frozen P2a code tree!)
 
 Every instance passes:
   1. `audit_case_quality(..., min_active_traps >= 2)` with `>= 2 valid_*` variants (including O3
@@ -61,7 +65,13 @@ from shapely.geometry import Point, box
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from benchmarks.registry import DEFAULT_REGISTRY_PATH, assert_seed_band, assert_zero_overlap  # noqa: E402
+from benchmarks.registry import (  # noqa: E402
+    DEFAULT_REGISTRY_PATH,
+    assert_seed_band,
+    assert_zero_overlap,
+    discover_registry_paths,
+    load_registry,
+)
 from benchmarks.score import audit_case_quality  # noqa: E402
 from tools_rq2.gtfs_service import expand_departures, format_gtfs_hms, parse_gtfs_hms, service_day_anchor_utc  # noqa: E402
 from tools_rq2.osm_graph import build_graph as build_osm_graph_tool  # noqa: E402
@@ -1829,13 +1839,15 @@ Write `answer.json` mapping each `hub_id` (string) to its integer departure coun
     )
 
 
-def _load_burned_windows() -> tuple[set[tuple[str, int, int, int]], set[tuple[Any, ...]]]:
-    """Load already-burned R and N structural windows so new seeds never collide on sub-windows."""
+def _load_burned_windows(
+    registry_path: Path | list[Path] | tuple[Path, ...] | None = None,
+) -> tuple[set[tuple[str, int, int, int]], set[tuple[Any, ...]]]:
+    """Load already-burned R and N structural windows across ALL BURNED_REGISTRY*.json ledgers."""
     r_win: set[tuple[str, int, int, int]] = set()
     n_win: set[tuple[Any, ...]] = set()
-    if not DEFAULT_REGISTRY_PATH.exists():
+    if registry_path is None and not discover_registry_paths():
         return r_win, n_win
-    reg = json.loads(DEFAULT_REGISTRY_PATH.read_text(encoding="utf-8"))
+    reg = load_registry(registry_path)
     for e in reg.get("entries", []):
         w = e.get("window")
         c = str(e.get("city") or "")
@@ -1858,91 +1870,143 @@ _CONFIRMATORY_FROZEN_PATHS = (
     "run_rq2_confirmatory.py",
 )
 
+_P2A_FROZEN_PATHS = (
+    "tools_rq2",
+    "rq2_runner.py",
+    "analyze_rq2_confirmatory.py",
+    "analyze_rq2_p2a.py",
+    "benchmarks/gen_rq2_rns.py",
+    "benchmarks/registry.py",
+    "benchmarks/score.py",
+    "eval_kernel.py",
+    "policy.py",
+    "sandbox_podman.py",
+    "run_rq2_p2a.py",
+)
 
-def _has_prereg_tag_pure_python() -> bool:
-    git_dir = REPO_ROOT / ".git"
-    if (git_dir / "refs" / "tags" / "prereg-v1").is_file():
+
+def _resolve_git_common_dir(repo_root: Path = REPO_ROOT) -> Path:
+    git_entry = repo_root / ".git"
+    if git_entry.is_file():
+        txt = git_entry.read_text(encoding="utf-8", errors="ignore").strip()
+        if txt.startswith("gitdir:"):
+            gd = Path(txt.split(":", 1)[1].strip())
+            if not gd.is_absolute():
+                gd = (repo_root / gd).resolve()
+            commondir = gd / "commondir"
+            if commondir.is_file():
+                rel = commondir.read_text(encoding="utf-8", errors="ignore").strip()
+                return (gd / rel).resolve()
+            return gd
+    return git_entry
+
+
+def _has_prereg_tag_pure_python(tag_name: str = "prereg-v1", *, repo_root: Path = REPO_ROOT) -> bool:
+    git_dir = _resolve_git_common_dir(repo_root)
+    if (git_dir / "refs" / "tags" / tag_name).is_file():
         return True
     packed = git_dir / "packed-refs"
     if packed.is_file():
+        target = f"refs/tags/{tag_name}"
         for line in packed.read_text(encoding="utf-8", errors="ignore").splitlines():
             parts = line.strip().split()
-            if len(parts) >= 2 and parts[1] == "refs/tags/prereg-v1":
+            if len(parts) >= 2 and parts[1] == target:
                 return True
     return False
 
 
-def _verify_frozen_shas_against_prereg_doc() -> None:
-    """Fallback clean-tree verification inside git-less OCI containers using docs/PREREG_V1.md SHA-256 table."""
+def _verify_frozen_shas_against_prereg_doc(
+    prereg_doc: Path | None = None,
+    *,
+    frozen_paths: tuple[str, ...] | None = None,
+    repo_root: Path = REPO_ROOT,
+) -> None:
+    """Fallback clean-tree verification inside git-less OCI containers using a prereg doc SHA-256 table."""
     import re
 
-    prereg = REPO_ROOT / "docs" / "PREREG_V1.md"
+    prereg = prereg_doc if prereg_doc is not None else (repo_root / "docs" / "PREREG_V1.md")
     if not prereg.is_file():
-        raise SystemExit("REFUSED: `git` unavailable and `docs/PREREG_V1.md` missing; cannot verify frozen code integrity.")
+        raise SystemExit(
+            f"REFUSED: `git` unavailable and `{prereg.name}` missing ({prereg}); cannot verify frozen code integrity."
+        )
     expected: dict[str, str] = {}
     for line in prereg.read_text(encoding="utf-8").splitlines():
         m = re.match(r"^\|\s*`([A-Za-z0-9_./-]+\.py)`\s*\|.*\|\s*`([0-9a-f]{64})`\s*\|$", line.strip())
         if m:
             expected[m.group(1)] = m.group(2)
 
+    if frozen_paths is None:
+        frozen_paths = _P2A_FROZEN_PATHS if prereg.name == "PREREG_V2A.md" else _CONFIRMATORY_FROZEN_PATHS
+
     check_files: list[str] = []
-    for rel in _CONFIRMATORY_FROZEN_PATHS:
-        p = REPO_ROOT / rel
+    for rel in frozen_paths:
+        p = repo_root / rel
         if p.is_dir():
-            check_files.extend(sorted(f.relative_to(REPO_ROOT).as_posix() for f in p.glob("*.py") if f.name != "__init__.py"))
+            check_files.extend(
+                sorted(f.relative_to(repo_root).as_posix() for f in p.glob("*.py") if f.name != "__init__.py")
+            )
         else:
+            check_files.append(rel)
+    for rel in sorted(expected):
+        if rel not in check_files:
             check_files.append(rel)
 
     mismatches: list[str] = []
     for rel in check_files:
-        fp = REPO_ROOT / rel
+        fp = repo_root / rel
         if not fp.is_file():
             mismatches.append(f"missing file: {rel}")
             continue
         exp = expected.get(rel)
         if not exp:
-            mismatches.append(f"missing SHA-256 in docs/PREREG_V1.md: {rel}")
+            mismatches.append(f"missing SHA-256 in {prereg.name}: {rel}")
             continue
         got = hashlib.sha256(fp.read_bytes()).hexdigest()
         if got != exp:
             mismatches.append(f"SHA mismatch on {rel}: live={got[:12]} != prereg={exp[:12]}")
     if mismatches:
         raise SystemExit(
-            "REFUSED: Frozen confirmatory code does not match docs/PREREG_V1.md digests:\n"
+            f"REFUSED: Frozen confirmatory code does not match {prereg.name} digests:\n"
             + "\n".join(mismatches)
         )
 
 
-def _assert_confirmatory_prereg_ready(allow_flag: bool) -> None:
-    """Enforce post-prereg safety: CLI flag + existing `prereg-v1` git tag + clean frozen code paths."""
+def _assert_tag_and_clean_tree(
+    *,
+    allow_flag: bool,
+    flag_name: str,
+    tag_name: str,
+    pool_label: str,
+    frozen_paths: tuple[str, ...],
+    prereg_doc: Path,
+) -> None:
     if not allow_flag:
         raise SystemExit(
-            "REFUSED: Confirmatory pool (7000..7299) may ONLY be generated after prereg-v1 tag "
-            "with --allow-confirmatory-post-prereg!"
+            f"REFUSED: {pool_label} may ONLY be generated after `{tag_name}` tag with {flag_name}!"
         )
     if shutil.which("git") is None:
-        if not _has_prereg_tag_pure_python():
+        if not _has_prereg_tag_pure_python(tag_name):
             raise SystemExit(
-                "REFUSED: Git tag `prereg-v1` does not exist in repository! "
-                "Tag `prereg-v1` before generating confirmatory instances (7000..7299)."
+                f"REFUSED: Git tag `{tag_name}` does not exist in repository! "
+                f"Tag `{tag_name}` before generating {pool_label}."
             )
-        _verify_frozen_shas_against_prereg_doc()
+        _verify_frozen_shas_against_prereg_doc(prereg_doc=prereg_doc, frozen_paths=frozen_paths)
         return
 
     git_base = ["git", "-c", "safe.directory=*", "-C", str(REPO_ROOT)]
     tag_proc = subprocess.run(
-        [*git_base, "rev-parse", "-q", "--verify", "refs/tags/prereg-v1"],
+        [*git_base, "rev-parse", "-q", "--verify", f"refs/tags/{tag_name}"],
         capture_output=True,
         text=True,
         check=False,
     )
     if tag_proc.returncode != 0 or not tag_proc.stdout.strip():
         raise SystemExit(
-            "REFUSED: Git tag `prereg-v1` does not exist in repository! "
-            "Tag `prereg-v1` before generating confirmatory instances (7000..7299)."
+            f"REFUSED: Git tag `{tag_name}` does not exist in repository! "
+            f"Tag `{tag_name}` before generating {pool_label}."
         )
     st_proc = subprocess.run(
-        [*git_base, "status", "--porcelain", "--", *_CONFIRMATORY_FROZEN_PATHS],
+        [*git_base, "status", "--porcelain", "--", *frozen_paths],
         capture_output=True,
         text=True,
         check=False,
@@ -1951,19 +2015,60 @@ def _assert_confirmatory_prereg_ready(allow_flag: bool) -> None:
         raise SystemExit(f"REFUSED: Could not verify git cleanliness of frozen code: {st_proc.stderr.strip()}")
     if st_proc.stdout.strip():
         raise SystemExit(
-            "REFUSED: Uncommitted modifications detected in frozen confirmatory code paths:\n"
+            f"REFUSED: Uncommitted modifications detected in frozen {tag_name} code paths:\n"
             + st_proc.stdout.strip()
         )
 
 
+def _assert_confirmatory_prereg_ready(allow_flag: bool) -> None:
+    """Enforce post-prereg safety: CLI flag + existing `prereg-v1` git tag + clean frozen code paths."""
+    _assert_tag_and_clean_tree(
+        allow_flag=allow_flag,
+        flag_name="--allow-confirmatory-post-prereg",
+        tag_name="prereg-v1",
+        pool_label="Confirmatory pool (7000..7299)",
+        frozen_paths=_CONFIRMATORY_FROZEN_PATHS,
+        prereg_doc=REPO_ROOT / "docs" / "PREREG_V1.md",
+    )
+
+
+def _assert_p2a_prereg_ready(allow_flag: bool) -> None:
+    """Enforce P2a post-prereg safety: CLI flag + existing `prereg-v2a` git tag + clean frozen P2a code paths."""
+    _assert_tag_and_clean_tree(
+        allow_flag=allow_flag,
+        flag_name="--allow-p2a-post-prereg",
+        tag_name="prereg-v2a",
+        pool_label="P2a confirmatory pool (7300..7389)",
+        frozen_paths=_P2A_FROZEN_PATHS,
+        prereg_doc=REPO_ROOT / "docs" / "PREREG_V2A.md",
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Generate RQ2 R / N / S benchmark pools (pilot or post-prereg confirmatory)")
-    ap.add_argument("--mode", choices=["pilot", "retry", "retry-rs", "confirmatory"], default="pilot")
+    ap.add_argument(
+        "--mode",
+        choices=["pilot", "retry", "retry-rs", "confirmatory", "p2a-confirmatory"],
+        default="pilot",
+    )
     ap.add_argument("--out-dir", default=None)
     ap.add_argument("--allow-confirmatory-post-prereg", action="store_true", help="Required safety flag for 7000..7299 confirmatory pool")
+    ap.add_argument("--allow-p2a-post-prereg", action="store_true", help="Required safety flag for 7300..7389 P2a confirmatory pool")
     args = ap.parse_args()
 
-    if args.mode == "confirmatory":
+    if args.mode == "p2a-confirmatory":
+        _assert_p2a_prereg_ready(args.allow_p2a_post_prereg)
+        seed_band = "p2a_conf"
+        out_root = Path(args.out_dir or (REPO_ROOT / "benchmarks" / "rq2_p2a_confirmatory"))
+        r_seeds = list(range(7300, 7380))
+        n_seeds = []
+        s_seeds = []
+        r_hs = [1] * 20 + [2] * 30 + [3] * 30
+        n_hs = []
+        s_hs = []
+        oos_seeds = list(range(7380, 7390))
+        allow_suites = ("rq2_p2a_confirmatory",)
+    elif args.mode == "confirmatory":
         _assert_confirmatory_prereg_ready(args.allow_confirmatory_post_prereg)
         seed_band = "rq2_confirmatory"
         out_root = Path(args.out_dir or (REPO_ROOT / "benchmarks" / "rq2_rns_confirmatory"))
@@ -2023,8 +2128,8 @@ def main() -> None:
     for i, (s, h) in enumerate(zip(r_seeds, r_hs), 1):
         pure_pb03 = False
         if h == 1:
-            if args.mode in ("retry-rs", "confirmatory"):
-                pure_pb03 = (r_h1_occ < 3) if total_r_h1 <= 4 else (r_h1_occ < 12)
+            if args.mode in ("retry-rs", "confirmatory", "p2a-confirmatory"):
+                pure_pb03 = (r_h1_occ < 3) if total_r_h1 <= 4 else (r_h1_occ < total_r_h1 // 2)
             r_h1_occ += 1
         m_r.append(_build_r_single(out_root, i, s, seed_band, CITIES[(i - 1) % 4], h, avoid_windows=avoid_r, pure_pb03_h1=pure_pb03))
 

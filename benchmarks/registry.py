@@ -28,11 +28,15 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 BENCH_ROOT = REPO_ROOT / "benchmarks"
 DEFAULT_REGISTRY_PATH = BENCH_ROOT / "BURNED_REGISTRY.json"
 
-# Canonical non-overlapping seed bands (aligned across Benchmark, RQ2, and E3 threads)
+# Canonical non-overlapping seed bands (aligned across Benchmark, RQ2, P2a/P2b, P3, and E3 threads)
 SEED_BANDS: dict[str, tuple[int, int]] = {
     "main_pool": (1000, 1999),          # Ecological benchmark pool (1000-1099 calibration pilot)
-    "rq2_confirmatory": (7000, 7299),   # Post-prereg confirmatory RQ2 (R:7000-7099, N:7100-7199, S:7200-7299)
+    "rq2_confirmatory": (7000, 7299),   # Stage-6 confirmatory RQ2 (R:7000-7099, N:7100-7199, S:7200-7299)
+    "p2a_conf": (7300, 7399),           # P2a confirmatory R tool-first cue (7300-7379 R + 7380-7389 R_oos)
+    "p2b_conf": (7400, 7599),           # P2b confirmatory balanced 2v2 new-family replication
+    "p3_eval": (7700, 7819),            # P3 Author/Self-Compilation Ladder evaluation pool
     "rq2_pilot": (8000, 8199),          # Pre-prereg RQ2 pilot/gates (8000-8099 v0, 8100-8199 retry)
+    "p2_pilot": (8200, 8399),           # P2a/P2b pilot & calibration band
     "e3": (9000, 9099),                 # E3 Plan A vs B fork pilot
 }
 
@@ -195,17 +199,70 @@ def build_registry(
     return reg
 
 
+def discover_registry_paths(bench_root: Path = BENCH_ROOT) -> list[Path]:
+    """Return all burned-instance registry ledgers (`BURNED_REGISTRY*.json`) in deterministic order."""
+    if not bench_root.exists():
+        return []
+    return sorted(p for p in bench_root.glob("BURNED_REGISTRY*.json") if p.is_file())
+
+
+def load_registry(
+    registry_path: Path | str | list[Path] | tuple[Path, ...] | None = None,
+    *,
+    bench_root: Path = BENCH_ROOT,
+) -> dict[str, Any]:
+    """Load burned-instance registry entries.
+
+    By default (`registry_path=None`), merges ALL `benchmarks/BURNED_REGISTRY*.json` ledgers
+    (e.g., pre-prereg `BURNED_REGISTRY.json` + post-prereg `BURNED_REGISTRY_POSTPREG.json` +
+    any future `BURNED_REGISTRY_*.json`) so no downstream pool can collide with any previously
+    burned suite. Passing an explicit single path loads ONLY that ledger.
+    """
+    if registry_path is None:
+        paths = discover_registry_paths(bench_root)
+        if not paths:
+            raise FileNotFoundError(f"No BURNED_REGISTRY*.json ledgers found in: {bench_root}")
+    elif isinstance(registry_path, (list, tuple)):
+        paths = [Path(p) for p in registry_path]
+        if not paths:
+            raise FileNotFoundError("Empty registry_path sequence provided.")
+    else:
+        paths = [Path(registry_path)]
+
+    merged: dict[tuple[str, str], dict[str, Any]] = {}
+    for p in paths:
+        if not p.exists():
+            raise FileNotFoundError(f"Burned registry not found: {p}")
+        data = json.loads(p.read_text(encoding="utf-8"))
+        for e in data.get("entries", []):
+            key = (str(e["suite"]), str(e["case"]))
+            merged[key] = e
+
+    entries = [merged[k] for k in sorted(merged)]
+    return {
+        "schema_version": 2,
+        "seed_bands": {k: list(v) for k, v in SEED_BANDS.items()},
+        "registry_paths": [str(p) for p in paths],
+        "n_burned": len(entries),
+        "suites": sorted({e["suite"] for e in entries}),
+        "entries": entries,
+    }
+
+
 def assert_zero_overlap(
     candidate_dir: Path,
     *,
-    registry_path: Path = DEFAULT_REGISTRY_PATH,
+    registry_path: Path | str | list[Path] | tuple[Path, ...] | None = None,
     allow_suites: tuple[str, ...] = (),
     require_source_meta: bool = True,
+    bench_root: Path = BENCH_ROOT,
 ) -> dict[str, Any]:
-    """Assert that NO instance in `candidate_dir` collides with any burned entry or internally."""
-    if not registry_path.exists():
-        raise FileNotFoundError(f"Burned registry not found: {registry_path}")
-    reg = json.loads(registry_path.read_text(encoding="utf-8"))
+    """Assert that NO instance in `candidate_dir` collides with any burned entry or internally.
+
+    When `registry_path` is omitted (`None`), checks against ALL `BURNED_REGISTRY*.json`
+    ledgers in `bench_root`. Pass an explicit `registry_path` to check a single ledger.
+    """
+    reg = load_registry(registry_path, bench_root=bench_root)
     allowed = set(allow_suites)
     burned_sha: dict[str, dict[str, Any]] = {}
     burned_struct: dict[str, dict[str, Any]] = {}
@@ -233,30 +290,41 @@ def assert_zero_overlap(
             f"Zero-overlap violation ({len(collisions)} collisions) in {candidate_dir}:\n"
             + "\n".join(collisions[:20])
         )
-    return {"checked": len(cands), "burned_compared": len(burned_sha), "collisions": 0}
+    return {
+        "checked": len(cands),
+        "burned_compared": len(burned_sha),
+        "ledgers_checked": len(reg.get("registry_paths", [])),
+        "collisions": 0,
+    }
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build or check benchmarks/BURNED_REGISTRY.json")
+    ap = argparse.ArgumentParser(description="Build or check benchmarks/BURNED_REGISTRY*.json ledgers")
     ap.add_argument("--rebuild", action="store_true", help="Scan all default burned suites and write registry")
     ap.add_argument("--register", nargs=2, metavar=("DIR", "LABEL"), action="append", default=[])
     ap.add_argument("--check", default=None, help="Verify zero overlap of a candidate benchmark directory")
     ap.add_argument("--allow-legacy-meta", action="store_true", help="Allow missing source_id/window during --check (legacy suites only)")
     ap.add_argument("--require-source-meta", action="store_true", help="Require source_id/window during --register")
-    ap.add_argument("--registry", default=str(DEFAULT_REGISTRY_PATH))
+    ap.add_argument(
+        "--registry",
+        default=None,
+        help="Optional explicit registry path (for --check, defaults to merging ALL benchmarks/BURNED_REGISTRY*.json; "
+             "for --rebuild/--register, defaults to benchmarks/BURNED_REGISTRY.json)",
+    )
     args = ap.parse_args()
 
-    reg_path = Path(args.registry)
     if args.rebuild or args.register:
+        write_path = Path(args.registry) if args.registry else DEFAULT_REGISTRY_PATH
         suites = [(BENCH_ROOT / rel, lbl) for rel, lbl in DEFAULT_BURNED_SUITES] if args.rebuild else []
         for d, lbl in args.register:
             suites.append((Path(d), lbl))
-        reg = build_registry(suites, reg_path, require_source_meta=(args.require_source_meta and not args.rebuild))
-        print(f"Wrote {reg_path}: {reg['n_burned']} burned instances across {reg['suites']}")
+        reg = build_registry(suites, write_path, require_source_meta=(args.require_source_meta and not args.rebuild))
+        print(f"Wrote {write_path}: {reg['n_burned']} burned instances across {reg['suites']}")
     if args.check:
+        check_path = Path(args.registry) if args.registry else None
         res = assert_zero_overlap(
             Path(args.check),
-            registry_path=reg_path,
+            registry_path=check_path,
             require_source_meta=(not args.allow_legacy_meta),
         )
         print(f"ZERO OVERLAP VERIFIED: {res}")

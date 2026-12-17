@@ -22,6 +22,7 @@ import json
 import math
 import random
 import re
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -282,7 +283,14 @@ ALL_ARMS = ARMS + ["a6_tool_with_rule", "a7_active_calib_tool", "a8_active_rules
 
 V2_CORE_ARMS = ["a4_passive", "a5_passive_ksys", "a6_passive_kstdout", "a7_active"]
 V2_ANCHOR_ARMS = ["a1_bare", "a2_ksys_only", "a8_active_ksys", "a7_opaque", "a4_decoy"]
-V2_ALL_ARMS = V2_CORE_ARMS + V2_ANCHOR_ARMS
+P2A_ARMS = ["a5_passive_ksys", "a7_active", "a7_tf"]
+P2A_OOS_ARMS = ["a7_active", "a7_tf"]
+V2_ALL_ARMS = V2_CORE_ARMS + V2_ANCHOR_ARMS + ["a7_tf"]
+
+TOOL_FIRST_CUE = (
+    "When a workspace tool supports a processing step you need, "
+    "run it and build on its outputs instead of reimplementing that step."
+)
 
 V2_FAMILY_TOOL = {
     "R": "radiometry.py",
@@ -364,6 +372,22 @@ def make_rq2_v2_policy(arm: str, family: str, *, system_suffix: str = "") -> Age
         return AgentPolicy(
             name=arm,
             system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py", act_name]) + suffix,
+            workspace_tools={
+                "inspect_geo.py": RQ2_INSPECT_GEO_PY,
+                act_name: act_path.read_text(encoding="utf-8"),
+            },
+        )
+    if arm == "a7_tf":
+        return AgentPolicy(
+            name=arm,
+            system_prompt=(
+                BASE_SYSTEM_PROMPT
+                + format_tool_pointer(["inspect_geo.py", act_name])
+                + "\n"
+                + TOOL_FIRST_CUE
+                + "\n"
+                + suffix
+            ),
             workspace_tools={
                 "inspect_geo.py": RQ2_INSPECT_GEO_PY,
                 act_name: act_path.read_text(encoding="utf-8"),
@@ -540,6 +564,9 @@ def annotate_trajectory(attempt_dir: Path, meta: dict[str, Any]) -> dict[str, An
         "invoked_active_calib": invoked_active_calib,
         "invoked_active_tool": invoked_active_calib,
         "active_tool_rc0": invoked_active_calib,
+        "used_tool_output": used_calibrated_dir,
+        "read_raw_after_tool": False,
+        "used_tool_output_strict": used_calibrated_dir,
         "inspected_tool_source": False,
         "read_kstdout_capsule": False,
         "key_fact_in_obs": key_fact_in_obs,
@@ -706,6 +733,315 @@ def _is_tool_source_inspection(text_or_cmd: str, tool_name: str, *, is_shell_cmd
     return False
 
 
+def _norm_workspace_path(p: str) -> str:
+    p = p.strip().strip("'\"")
+    p = re.sub(r"^/work/", "", p)
+    p = re.sub(r"^\./", "", p)
+    return p.rstrip("/")
+
+
+def _parse_active_tool_call(clause: str, tool_name: str, norm_fam: str) -> dict[str, Any] | None:
+    """Parse an active tool invocation clause into `{subcmd, in_path, out_paths}`."""
+    c = _clean_shell_clause(clause)
+    m = re.match(
+        rf"^(?:\S*/)?python(?:3(?:\.\d+)?)?\b"
+        rf"(?:\s+-[uBEsSO]+)*\s+"
+        rf"['\"]?(?:\S*/)?{re.escape(tool_name)}['\"]?(?=\s|$)(.*)$",
+        c,
+        re.I,
+    )
+    if not m:
+        return None
+    rest = m.group(1) or ""
+    redir_m = re.search(r"(?:^|\s)>{1,2}\s*(['\"]?\S+['\"]?)", rest)
+    redir_target = _norm_workspace_path(redir_m.group(1)) if redir_m else None
+    rest_clean = re.sub(r"(?:\d*>&\d+|\d*>>?\s*\S+)", " ", rest).strip()
+    try:
+        tokens = shlex.split(rest_clean)
+    except ValueError:
+        tokens = rest_clean.split()
+    if not tokens:
+        return None
+    if any(t in ("-h", "--help", "--selftest") or t.startswith(("--help=", "--selftest=")) for t in tokens):
+        return None
+
+    req = _V2_ACTIVE_SUBCMDS.get(norm_fam)
+    subcmd = tokens[0].lower() if req is not None else ""
+    if req is not None and subcmd not in req:
+        return None
+
+    start_i = 1 if req is not None else 0
+    pos: list[str] = []
+    out_paths: list[str] = []
+    i = start_i
+    while i < len(tokens):
+        tk = tokens[i]
+        if tk in ("--out", "-o", "--output", "--stop-events") and i + 1 < len(tokens):
+            out_paths.append(_norm_workspace_path(tokens[i + 1]))
+            i += 2
+            continue
+        if tk.startswith(("--out=", "--output=", "--stop-events=")):
+            out_paths.append(_norm_workspace_path(tk.split("=", 1)[1]))
+            i += 1
+            continue
+        if tk in ("--product", "--profile", "--layer", "--restrictions", "--tz", "--date") and i + 1 < len(tokens):
+            i += 2
+            continue
+        if tk.startswith("-"):
+            i += 1
+            continue
+        pos.append(_norm_workspace_path(tk))
+        i += 1
+
+    in_path = pos[0] if pos else ""
+    if not out_paths:
+        if subcmd in ("calibrate", "qa-bits", "build") and len(pos) >= 2:
+            out_paths.append(pos[1])
+        elif norm_fam == "N4" and len(pos) >= 2:
+            out_paths.append(pos[1])
+        elif redir_target:
+            out_paths.append(redir_target)
+
+    clean_outs = [p for p in out_paths if p and p not in (".", "/work", "/dev/null")]
+    return {"subcmd": subcmd, "in_path": in_path, "out_paths": clean_outs}
+
+
+def _strip_py_comments(src: str) -> str:
+    return "\n".join(ln for ln in src.splitlines() if not ln.lstrip().startswith("#"))
+
+
+def _text_matches_out_paths(text: str, out_paths: set[str]) -> bool:
+    for op in out_paths:
+        cands = {op}
+        bn = Path(op).name
+        if bn and len(bn) >= 3 and bn not in ("work", "data", "tmp", "out", "output"):
+            cands.add(bn)
+        if any(re.search(rf"(?<![A-Za-z0-9_]){re.escape(c)}(?![A-Za-z0-9_])", text) for c in cands):
+            return True
+    return False
+
+
+def _script_reads_raw_spectral_after_calibrate(src: str, cal_outs: set[str]) -> bool:
+    """Return True iff solver code opens raw input spectral bands after `radiometry.py calibrate` rc=0."""
+    s = _strip_py_comments(src)
+    # Track variables assigned calibrated output paths (or subprocess calibrate target vars)
+    subproc_cal_vars = set(
+        re.findall(r"radiometry\.py['\"]?\s*,\s*['\"]calibrate['\"]\s*,\s*[^,\]]+,\s*([A-Za-z_]\w*)", s)
+    )
+    eff_outs = set(cal_outs) | subproc_cal_vars
+    lines = s.splitlines()
+    cal_vars: set[str] = set(subproc_cal_vars)
+    for ln in lines:
+        m_eq = re.match(r"^\s*([A-Za-z_]\w*)\s*=\s*(.+)$", ln)
+        if m_eq and _text_matches_out_paths(m_eq.group(2), eff_outs):
+            cal_vars.add(m_eq.group(1))
+    eff_outs_and_vars = eff_outs | cal_vars
+
+    # 1. Direct literal path to a raw spectral band under data/
+    if re.search(r"(?:/work/)?data/[^\n'\"`]*?(?:B0?[23458]|B8A|B1[12]|SR_B[1-7])\.tiff?", s, re.I):
+        return True
+
+    # 2. References a raw scene directory under data/ AND opens spectral bands
+    has_raw_dir = bool(
+        re.search(r"['\"](?:/work/)?data/(?:products|sentinel\w*|landsat\w*|scenes?)(?:/|\*|['\"])", s, re.I)
+    )
+    if not has_raw_dir:
+        return False
+    opens_band = bool(
+        re.search(r"rasterio\.open\([^\n]*(?:B0?[23458]|B8A|SR_B[1-7]|b0?[48]|red|nir)", s, re.I)
+    )
+    if not opens_band:
+        return False
+    if not _text_matches_out_paths(s, eff_outs_and_vars):
+        return True
+
+    # 3. Fixed-point taint tracking for variables derived from raw scene directories
+    #    (catches multi-hop patterns such as `for d in glob('/work/data/products/*/')` ->
+    #    `groups.setdefault(k, []).append(d)` -> `d0 = dirs[0]` -> `rasterio.open(join(d0, 'B04.tif'))`).
+    raw_vars: set[str] = set()
+    for ln in lines:
+        if (
+            re.search(r"['\"](?:/work/)?data/(?:products|sentinel\w*|landsat\w*|scenes?)", ln, re.I)
+            and not _text_matches_out_paths(ln, eff_outs_and_vars)
+            and not re.search(r"(?:\.xml|\.txt|SCL\.tif|QA_PIXEL|zones\.geojson|target_grid)", ln, re.I)
+        ):
+            for m in re.finditer(r"\bfor\s+([A-Za-z_]\w*)\b", ln):
+                raw_vars.add(m.group(1))
+            m_eq = re.match(r"^\s*([A-Za-z_]\w*)\s*=", ln)
+            if m_eq:
+                raw_vars.add(m_eq.group(1))
+    for _ in range(3):
+        changed = False
+        for ln in lines:
+            if _text_matches_out_paths(ln, eff_outs_and_vars):
+                continue
+            if not any(re.search(rf"\b{re.escape(rv)}\b", ln) for rv in raw_vars):
+                continue
+            if re.search(r"os\.path\.basename|\.name\b", ln):
+                continue
+            m_eq = re.match(r"^\s*([A-Za-z_]\w*)\s*=", ln)
+            if m_eq and m_eq.group(1) not in raw_vars:
+                raw_vars.add(m_eq.group(1))
+                changed = True
+            for m in re.finditer(r"\b([A-Za-z_]\w*)(?:\[[^\]]+\]|\.setdefault\([^)]*\))\.append\(", ln):
+                if m.group(1) not in raw_vars:
+                    raw_vars.add(m.group(1))
+                    changed = True
+            m_for = re.match(r"^\s*for\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s+in\s+([^\n:]+):", ln)
+            if m_for:
+                rhs = m_for.group(2)
+                if any(re.search(rf"\b{re.escape(rv)}\b", rhs) for rv in raw_vars):
+                    for v in [x.strip() for x in m_for.group(1).split(",")]:
+                        if v and v not in raw_vars and v not in ("_", "k", "key", "i", "idx"):
+                            raw_vars.add(v)
+                            changed = True
+        if not changed:
+            break
+
+    for ln in lines:
+        if "rasterio.open" in ln and re.search(r"(?:B0?[23458]|B8A|SR_B[1-7])", ln, re.I):
+            if _text_matches_out_paths(ln, eff_outs_and_vars):
+                continue
+            if any(re.search(rf"\b{re.escape(rv)}\b", ln) for rv in raw_vars):
+                return True
+    return False
+
+
+def _annotate_tool_output_usage(
+    attempt_dir: Path,
+    events: list[dict[str, Any]],
+    *,
+    norm_fam: str,
+    act_tool: str,
+    req_subcmds: set[str] | None,
+    req_min_args: int,
+) -> dict[str, bool]:
+    """Deterministic post-tool output consumption & raw-input overwrite telemetry.
+
+    Returns `{used_tool_output, read_raw_after_tool, used_tool_output_strict}`:
+      - `used_tool_output`: after an active-tool `rc=0` call (or internal subprocess call),
+        solver code references the tool's output path or consumes its stdout directly.
+      - `read_raw_after_tool`: after an `rc=0` active-tool call, solver code still opens
+        the raw unprocessed input directly (e.g., raw `B04`/`B08`/`SR_B4`/`SR_B5` after
+        `radiometry.py calibrate`, raw `QA_PIXEL` after `radiometry.py qa-bits`, raw `.osm`
+        after `osm_graph.py build`, or raw `calendar*.txt`/`frequencies.txt` after
+        `gtfs_service.py departures`).
+      - `used_tool_output_strict`: `used_tool_output and not read_raw_after_tool`.
+    """
+    if not act_tool:
+        return {"used_tool_output": False, "read_raw_after_tool": False, "used_tool_output_strict": False}
+
+    rc0_calls: list[tuple[int, dict[str, Any]]] = []
+    inline_stdout_consumed = False
+    for idx, ev in enumerate(events):
+        cmd = ev.get("command") or ""
+        out = ev.get("output") or ""
+        rc = ev.get("exit_code")
+        low_out = out.lower()
+        tool_err = bool(
+            re.search(r"(?:^|\n)error:\s", low_out)
+            or re.search(rf"\b{re.escape(act_tool.lower())}(?:\s+[\w-]+)?:\s*error:", low_out)
+            or "traceback (most recent call last):" in low_out
+        )
+        if rc != 0 or tool_err:
+            continue
+        clauses = _split_shell_clauses(cmd)
+        for ci, cl in enumerate(clauses):
+            if _is_python_tool_exec(cl, act_tool, required_subcmds=req_subcmds, require_min_args=req_min_args):
+                parsed = _parse_active_tool_call(cl, act_tool, norm_fam)
+                if parsed is not None:
+                    rc0_calls.append((idx, parsed))
+                    # Inline stdout pipe consumption (excluding mere head/tail/tee/wc)
+                    if "|" in cmd and ci + 1 < len(clauses):
+                        nxt = _clean_shell_clause(clauses[ci + 1]).split()
+                        if nxt and Path(nxt[0]).name.lower() in ("python", "python3", "awk", "jq"):
+                            inline_stdout_consumed = True
+
+    py_map = {p.name: p.read_text(encoding="utf-8", errors="ignore") for p in sorted(attempt_dir.glob("*.py"))}
+
+    # Also detect active-tool execution via Python subprocess inside solver scripts (e.g., solve.py calling radiometry.py)
+    subproc_tool_used = False
+    for ptxt in py_map.values():
+        if act_tool in ptxt and re.search(r"subprocess\.(?:run|check_call|check_output|Popen)\s*\(", ptxt):
+            subproc_tool_used = True
+            break
+
+    if not rc0_calls and not subproc_tool_used:
+        return {"used_tool_output": False, "read_raw_after_tool": False, "used_tool_output_strict": False}
+
+    first_rc0_idx = rc0_calls[0][0] if rc0_calls else -1
+    out_paths = {p for _, c in rc0_calls for p in c["out_paths"]}
+    post_events = events[first_rc0_idx + 1:] if first_rc0_idx >= 0 else events
+
+    # Collect post-tool solver scripts (prioritizing answer.json-producing scripts over ad-hoc inspection one-liners)
+    post_py_names: set[str] = set()
+    post_inline_answer_cmds: list[str] = []
+    post_inline_all_cmds: list[str] = []
+    for ev in post_events:
+        cmd = ev.get("command") or ""
+        for pname in py_map:
+            if pname in cmd:
+                post_py_names.add(pname)
+        if re.search(r"\bpython3?\s+(?:-c|-)", cmd) and act_tool.lower() not in cmd.lower():
+            post_inline_all_cmds.append(cmd)
+            if "answer.json" in cmd and any(k in cmd for k in ("open(", "write_text", "json.dump", "Path(")):
+                post_inline_answer_cmds.append(cmd)
+
+    answer_py_blobs = [py_map[p] for p in sorted(post_py_names) if "answer.json" in py_map[p]]
+    solver_blobs = answer_py_blobs + post_inline_answer_cmds
+    if not solver_blobs:
+        solver_blobs = [py_map[p] for p in sorted(post_py_names)] + post_inline_all_cmds
+    if not solver_blobs and py_map:
+        ans_any = [ptxt for ptxt in py_map.values() if "answer.json" in ptxt]
+        solver_blobs = ans_any if ans_any else list(py_map.values())
+
+    solver_text = "\n".join(solver_blobs)
+    used_tool_output = inline_stdout_consumed or _text_matches_out_paths(solver_text, out_paths)
+    if not used_tool_output and subproc_tool_used:
+        # Check whether solver script invokes active tool via subprocess and reads from its target var
+        for blob in solver_blobs:
+            if act_tool in blob and re.search(r"subprocess\.(?:run|check_call|check_output|Popen)\s*\(", blob):
+                used_tool_output = True
+                break
+
+    read_raw_after_tool = False
+    if norm_fam == "R":
+        cal_calls = [(i, c) for i, c in rc0_calls if c["subcmd"] == "calibrate"]
+        qa_calls = [(i, c) for i, c in rc0_calls if c["subcmd"] == "qa-bits"]
+        if cal_calls or subproc_tool_used:
+            cal_outs = {p for _, c in cal_calls for p in c["out_paths"]}
+            if any(_script_reads_raw_spectral_after_calibrate(blob, cal_outs) for blob in solver_blobs):
+                read_raw_after_tool = True
+        if not read_raw_after_tool and qa_calls:
+            for blob in solver_blobs:
+                if re.search(r"QA_PIXEL\.tif", _strip_py_comments(blob), re.I):
+                    read_raw_after_tool = True
+                    break
+    elif norm_fam == "N":
+        build_calls = [(i, c) for i, c in rc0_calls if c["subcmd"] == "build"]
+        if build_calls:
+            for blob in solver_blobs:
+                s = _strip_py_comments(blob)
+                if re.search(r"(?:ET\.iterparse|ET\.parse|xml\.etree|osmium|pyrosm)[^\n]*\.osm|\.osm['\"]", s, re.I):
+                    if not re.search(r"(?:edges\.csv|turn_graph\.csv|nodes\.csv)", s, re.I):
+                        read_raw_after_tool = True
+                        break
+    elif norm_fam == "S":
+        dep_calls = [(i, c) for i, c in rc0_calls if c["subcmd"] == "departures"]
+        if dep_calls:
+            for blob in solver_blobs:
+                s = _strip_py_comments(blob)
+                if re.search(r"(?:calendar\.txt|calendar_dates\.txt|frequencies\.txt)", s, re.I) and not _text_matches_out_paths(s, out_paths):
+                    read_raw_after_tool = True
+                    break
+
+    return {
+        "used_tool_output": used_tool_output,
+        "read_raw_after_tool": read_raw_after_tool,
+        "used_tool_output_strict": used_tool_output and not read_raw_after_tool,
+    }
+
+
 def annotate_trajectory_v2(attempt_dir: Path, meta: dict[str, Any], family: str) -> dict[str, Any]:
     """Family-specific mechanism annotator for V2 RQ2 families R (incl. R_oos), N, S, N4."""
     if family == "T1":
@@ -728,6 +1064,7 @@ def annotate_trajectory_v2(attempt_dir: Path, meta: dict[str, Any], family: str)
     read_kstdout_capsule = False
     key_fact_in_obs = False
     all_cmds: list[str] = []
+    tool_events: list[dict[str, Any]] = []
 
     if log_path.exists():
         for raw in log_path.read_text(encoding="utf-8", errors="ignore").splitlines():
@@ -737,6 +1074,7 @@ def annotate_trajectory_v2(attempt_dir: Path, meta: dict[str, Any], family: str)
                 continue
             if rec.get("event") != "tool_exec":
                 continue
+            tool_events.append(rec)
             cmd = rec.get("command") or ""
             out = rec.get("output") or ""
             rc = rec.get("exit_code")
@@ -822,6 +1160,15 @@ def annotate_trajectory_v2(attempt_dir: Path, meta: dict[str, Any], family: str)
     else:
         used_fact = False
 
+    output_usage = _annotate_tool_output_usage(
+        attempt_dir,
+        tool_events,
+        norm_fam=norm_fam,
+        act_tool=act_tool,
+        req_subcmds=req_subcmds,
+        req_min_args=req_min_args,
+    )
+
     return {
         "attempted_meta_read": attempted_meta_read,
         "used_self_truncation": used_self_truncation,
@@ -829,6 +1176,9 @@ def annotate_trajectory_v2(attempt_dir: Path, meta: dict[str, Any], family: str)
         "invoked_active_calib": invoked_active_tool and active_tool_rc0,
         "invoked_active_tool": invoked_active_tool,
         "active_tool_rc0": active_tool_rc0,
+        "used_tool_output": output_usage["used_tool_output"],
+        "read_raw_after_tool": output_usage["read_raw_after_tool"],
+        "used_tool_output_strict": output_usage["used_tool_output_strict"],
         "inspected_tool_source": inspected_tool_source,
         "read_kstdout_capsule": read_kstdout_capsule,
         "key_fact_in_obs": key_fact_in_obs,
@@ -1005,6 +1355,9 @@ def analyze_rq2(
                     "invoked_active_calib_rate": round(sum(r.get("invoked_active_calib", False) for r in rs) / max(n, 1), 4),
                     "invoked_active_tool_rate": round(sum(r.get("invoked_active_tool", False) for r in rs) / max(n, 1), 4),
                     "active_tool_rc0_rate": round(sum(r.get("active_tool_rc0", False) for r in rs) / max(n, 1), 4),
+                    "used_tool_output_rate": round(sum(r.get("used_tool_output", False) for r in rs) / max(n, 1), 4),
+                    "read_raw_after_tool_rate": round(sum(r.get("read_raw_after_tool", False) for r in rs) / max(n, 1), 4),
+                    "used_tool_output_strict_rate": round(sum(r.get("used_tool_output_strict", False) for r in rs) / max(n, 1), 4),
                     "inspected_tool_source_rate": round(sum(r.get("inspected_tool_source", False) for r in rs) / max(n, 1), 4),
                     "read_kstdout_capsule_rate": round(sum(r.get("read_kstdout_capsule", False) for r in rs) / max(n, 1), 4),
                     "key_fact_in_obs_rate": round(n_obs / max(n, 1), 4),
@@ -1043,6 +1396,8 @@ def analyze_rq2(
             ("v2_a8_vs_a7", "a8_active_ksys", "a7_active"),
             ("v2_opaque_vs_a7", "a7_opaque", "a7_active"),
             ("v2_decoy_vs_a4", "a4_decoy", "a4_passive"),
+            ("p2a_h5_a7tf_vs_a7", "a7_tf", "a7_active"),
+            ("p2a_h5b_a7tf_vs_a5", "a7_tf", "a5_passive_ksys"),
         ]
         for name, a, b in pair_specs:
             if a in records and b in records:
