@@ -1,8 +1,8 @@
 # Pre-Registration Deviation & Operational Protocol Ledger (`prereg/DEVIATIONS.md`)
 
 - **Repository**: `geo-rsi-infra`
-- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` rollouts) through **2026-12-17 (Stage 6 COMPLETE: `3,600 / 3,600` confirmatory RQ2 rollouts executed & unblinded)**
-- **Frozen Pre-Registration Tags Covered**: `e3-plan-v1` (`6902ea9`), `rq2-spec-v0`, `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`), `prereg-v1.1` (`f50a6a8bbb6783889b8ef0e74d30126e5f7d68b7`)
+- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts)**
+- **Frozen Pre-Registration Tags Covered**: `e3-plan-v1` (`6902ea9`), `rq2-spec-v0`, `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`), `prereg-v1.1` (`f50a6a8bbb6783889b8ef0e74d30126e5f7d68b7`), `prereg-v2a` (`9a35025f4cf1f79c53c92b2e243b37dc6a6fb203`), `prereg-v2a.1` (pre-data analytical supplement)
 - **Policy**: Frozen artifacts listed in `docs/PREREG_V1.md` §2.1 are never silently modified. Every pre-run engineering adjustment, infrastructure incident, sensitivity imputation, and pre-rollout operational safeguard is logged transparently in this ledger.
 
 ---
@@ -97,6 +97,7 @@ If any non-transport record included in H2 (`a5_passive_ksys` or `a7_active`) re
 | `OPS-S6-03` | 2026-12-16 | `gemma4 / S` (`536/600 -> 600/600`) | Exact-24h Colab Pro+ G4 VM recycle + `12` built-in `.transport_retry_0` recoveries | 12 (auto-recovered) | P3 watchdog aborted cleanly in 15s (`0` corrupt records); acquired fresh G4 VM `g4_rq2_conf_gemma4` matching `serve_provenance_gemma4.json` bit-for-bit (`vllm==0.35.0rc1.dev910+g807e9d0be`, RTX PRO 6000, template SHA `afdbb2ab...`); all `12` `.transport_retry_0` attempts recovered automatically; `0` manual purges | None (`0` final `transport_error`, `0` missing pairs, bit-for-bit server parity verified) |
 | `OPS-S6-04` | 2026-12-16 | All 6 cells (`3,600 / 3,600` complete) | Campaign closure, independent operational audit & unblinding | 0 | Stopped Colab immediately (`445.73 CU` left, `0.00 CU/hr`); `@auditor` verified `3,600/3,600` completeness, `0` raw-score discrepancies, `0` `transport_error` (all P4 subtypes `0`), `0` `completion_tokens <= 0`, `21/21` frozen SHAs; unblinded via frozen `--analyze-confirmatory` (`confirmatory_report.json` SHA `8fa9ae8e...`) | None (`itt_transport_missing_as_fail` identical to primary; all sensitivity checks pass) |
 | `DEV-S7-01` | 2026-12-17 | Descriptive ceiling control (`480` → `pilot12 + bare36`) | Pre-specified descriptive ceiling substitution (`N6`) | 45 unique (`12` + `33` new) | Substituted `gemini-4-neon` (AI Studio Interactions v1 `service_tier="flex"`, `thinking_level="medium"`) `pilot12` (`$2.1980`, projecting `$88–$120` for 480 runs) + stratified single-arm `bare36` (`a1_bare`, 12/family, `$10.0072`; **`$11.4242` cumulative**) for the originally planned 480-run `Gemini 3.8 Flash` 4-arm descriptive sweep; archived at `results/rq2_gemini_ceiling/` | None on `prereg-v1.1` confirmatory hypotheses (strictly descriptive arm, never pooled with open-weight models) |
+| `DEV-P2A-01` | 2026-12-18 | Study 2 `P2a` (pre-data, `0 / 520` executed) | Pre-data analytical supplement `prereg-v2a.1` (closing `B1`, `Q1-3/5/7`, `Q2-1/2/4/5`) | 0 | Added standalone `analyze_rq2_p2a_telemetry.py` + `tests/test_p2a_telemetry.py` and logged §6 specification before P2a rollout #1; **22/22 frozen `PREREG_V2A.md` §2.1 SHA-256 digests unchanged** (`0` bytes altered in runner, prompts, tools, pool, or confirmatory SAP) | None on `H5`/`H5b` confirmatory math; removes all post-unblinding researcher degrees of freedom in §4.4 telemetry & `R_oos` thresholds |
 
 ---
 
@@ -122,3 +123,81 @@ If any non-transport record included in H2 (`a5_passive_ksys` or `a7_active`) re
 
 - **Erratum**: Initial Stage-6 prose summaries (`8c2d4ad`) mis-summed the 6-cell `a7_opaque` 40-anchor pass count as `191/240 (79.6%, +2.5 pp vs a7_active)`. Re-summing directly from archived `results/rq2_confirmatory/*/rq2_anchors_analysis.json` (`29 + 18 + 39 + 39 + 38 + 32`) gives the exact total **`195 / 240 = 81.25%` (`81.2%`)**, which is **`+4.17 pp` (`+4.2 pp`)** above `a7_active` (`185 / 240 = 77.08%`). All underlying JSON artifacts (`results/rq2_confirmatory/`) were always exact; only prose summaries required correction.
 - **Companion `S × gemma4` Note**: On `S × gemma4`, `a7_opaque` scored `32/40` vs `a7_active` `23/40` (`b = 1` vs `c = 10`, exact two-sided McNemar `p = 0.0117`). Byte-level audit confirmed that system prompts, tool filenames, `--help`, `expand --help`, and live `expand` stdout/stderr are **100% byte-identical** between plaintext and `opaque_pack`-packed `gtfs_service.py` (`inv=40` in both, `peek=1` vs `0`), attributing the gap to `T = 1.0` downstream hub-script sampling variance.
+
+---
+
+## 6. Study 2 (`prereg-v2a` → `prereg-v2a.1`) Pre-Data Analytical Supplement (`DEV-P2A-01`, `0 / 520` Rollouts Executed)
+
+### 6.1 Rationale & Frozen-Hash Invariance (`git_head`: `9a35025` → `prereg-v2a.1`)
+
+Independent pre-execution audit (`REQ-001`, 2026-12-17, strictly at **`0 / 520` P2a rollouts executed**) identified two analytical gaps in `prereg-v2a` (`9a35025`) (`B1`):
+1. Frozen `analyze_rq2_p2a.py` outputs arm-level telemetry means (`read_raw_after_tool_rate` over all runs) rather than the paired 95% CIs (`Δinvoked_active_tool`, `Δused_tool_output_strict`), `rc=0`-caller-conditioned overwrite rate, and programmatic `R_oos` flags required by `docs/PREREG_V2A.md` §4.4.
+2. On Stage-6 `a7_active`, unstratified `read_raw_after_tool` among `rc=0` callers already occurs in **`21/106 (19.8%)`** runs (`20/69 = 29.0%` `qwen4`, `1/37 = 2.7%` `gemma4`) because `h1` (no-offset) and `h2` (`qa-bits` -> raw `QA_PIXEL`) triggers are predominantly benign (`10/11` passed), which would falsely trip the unstratified `>= 10%` overwrite threshold at baseline.
+
+Following the exact pre-data precedent of `prereg-v1.1`, **`prereg-v2a.1`** advances `git_head` from immutable predecessor tag `prereg-v2a` (`9a35025f4cf1f79c53c92b2e243b37dc6a6fb203`) strictly **before P2a rollout #1** by adding only standalone read-only analyzer `analyze_rq2_p2a_telemetry.py`, its unit test suite `tests/test_p2a_telemetry.py`, and this ledger entry (`prereg/DEVIATIONS.md`). **All 22 frozen SHA-256 digests in `docs/PREREG_V2A.md` §2.1 remain 100% byte-identical** (`0` bytes changed in `run_rq2_p2a.py`, `analyze_rq2_p2a.py`, `rq2_runner.py`, tools, capsules, generator, or the sealed `7300–7389` pool).
+
+### 6.2 Locked Standalone Telemetry & Decision-Matrix Specification (`analyze_rq2_p2a_telemetry.py`)
+
+`analyze_rq2_p2a_telemetry.py` imports `clustered_wald_from_cells` read-only from `analyze_rq2_confirmatory.py` and `load_p2a_cells_from_dir` / `analyze_p2a_confirmatory` / `P2A_PRIMARY_ARMS` / `P2A_OOS_ARMS` read-only from `analyze_rq2_p2a.py` (failing closed with `FileNotFoundError`/`ValueError` whenever `include_oos=True` and any model's `R_oos` record file is missing):
+
+1. **Paired Instance-Clustered Wald 95% CIs (`a7_tf − a7_active`, pooled + per-model + `h1/h2/h3` stratified)**:
+   - `invoked_active_tool`: `invoked_rises = (ci95_lo > 0)`; `invoked_flat = (ci95_lo <= 0 <= ci95_hi) and (diff < 0.05)`.
+   - `invoked_any = bool(invoked_active_tool or used_tool_output)` (`Q1-5` subprocess sensitivity, also explicitly reporting the count of `used_tool_output and not invoked_active_tool` runs).
+   - `used_tool_output_strict`: `strict_rises = (ci95_lo > 0)`.
+   - `read_raw_after_tool`: reported over **all runs** AND conditional on **`active_tool_rc0` callers**.
+
+2. **`B1(b)` 3-Subtype Decomposition of `read_raw_after_tool` & Exact Stage-6 `a7_active` Baselines**:
+   Recomputed directly on Stage-6 `runs/rq2_confirmatory/{qwen4,gemma4}/R/a7_active/` via frozen `rq2_runner.annotate_trajectory_v2` (embedded as `STAGE6_R_TELEMETRY_BASELINES`):
+
+| Subtype (`active_tool_rc0 == True` & `read_raw_after_tool == True`) | Stratum & Semantics | Stage-6 `qwen4` (`rc0` / all; pass) | Stage-6 `gemma4` (`rc0` / all; pass) | Stage-6 Pooled (`rc0` / all; pass) |
+| --- | --- | --- | --- | --- |
+| **`harmful_raw_spectral_overwrite`** | `h3` (offset-bearing S2 PB$\ge$04.00 / Landsat C2 after `calibrate rc=0`) | **`9/23 (39.1%)`** / `9/37 (24.3%)`; **`0/9` pass** | `1/23 (4.3%)` / `1/37 (2.7%)`; `1/1` pass | **`10/46 (21.7%)`** / `10/74 (13.5%)`; **`1/10` pass** |
+| **`benign_raw_spectral_h1`** | `h1` (no-offset scenes) | `2/9 (22.2%)` / `2/25 (8.0%)`; `2/2` pass | `0/6 (0.0%)` / `0/25 (0.0%)`; `0/0` | `2/15 (13.3%)` / `2/50 (4.0%)`; **`2/2` pass** |
+| **`raw_qa_after_qabits_h2`** | `h2` (raw `QA_PIXEL` after `qa-bits`) | `9/37 (24.3%)` / `9/38 (23.7%)`; `8/9` pass | `0/8 (0.0%)` / `0/38 (0.0%)`; `0/0` | `9/45 (20.0%)` / `9/76 (11.8%)`; **`8/9` pass** |
+| *Unstratified Total (`h1 + h2 + h3`)* | *Combined (10/11 `h1+h2` triggers passed)* | `20/69 (29.0%)` / `20/100 (20.0%)`; `10/20` pass | `1/37 (2.7%)` / `1/100 (1.0%)`; `1/1` pass | `21/106 (19.8%)` / `21/200 (10.5%)`; `11/21` pass |
+
+   - **Locked `persistent_harmful_overwrite` Flag (Strictly `h3`-Scoped)**: Evaluates to `True` iff on `h3` (`difficulty_h == 3`), `a7_tf`'s `harmful_raw_spectral_overwrite` rate among `active_tool_rc0` callers is **`>= 0.10` (`10.0%`)**, OR the pooled `h3` `Δharmful_raw_spectral_overwrite` 95% CI spans `0` while `a7_tf`'s `h3` `rc=0`-caller rate remains **`>= 0.05` (`5.0%`)**.
+
+3. **`R_oos` Safety Flags, Exact Clopper–Pearson Bounds & Subcommand Clarifications (`Q1-3`)**:
+   - Flags: `oos_pass_drop_flag = (pooled_delta_pass <= -0.10)` (`>= 2/20` net regressions) and `oos_spurious_inv_flag = (pooled_delta_invoked >= +0.15)` (`>= 3/20` net extra spurious calls).
+   - **Exact One-Sided 95% Clopper–Pearson Upper Bound**: Reported for `R_oos` failure/spurious rates ($1 - 0.05^{1/n}$ for $0/n$: **`25.9%`** at $0/10$ per model, **`13.9%`** at $0/20$ pooled; exact Beta quantile for general $k/n$).
+   - **Subcommand Scope Clarification (`Q1-3`)**: `docs/PREREG_V2A.md` L132's *"silent misuse cannot occur"* applies strictly to **`radiometry.py calibrate`** (which fails closed with `rc = 2` on out-of-scope airborne VNIR scenes). By contrast, `radiometry.py qa-bits --product landsat-c2` validates only integer raster dtype and can return `rc = 0` on uint16 `R_oos` bands; any such call is caught explicitly by `analyze_rq2_p2a.py::fail_closed_violations` and reported separately via subcommand breakdown (`calibrate` vs `qa-bits` vs `--help`/other) in `analyze_rq2_p2a_telemetry.py`.
+
+4. **Programmatic §4.4 Decision-Matrix Selector (`select_interpretation_row`)**:
+   Deterministically maps confirmatory (`H5`, `H5b`, `+10.0 pp` SESOI) + telemetry flags (`invoked_rises`, `invoked_flat`, `strict_rises`, `persistent_harmful_overwrite`, `oos_safety_flagged`) to one exact canonical row label:
+   - `ROW_1_H5_H5B_INV_RISES`
+   - `ROW_2_H5_ONLY_INV_RISES`
+   - `ROW_3_H5_INV_FLAT_STRICT_RISES`
+   - `ROW_4_H5_FAIL_NO_10PP_EFFECT`
+   - `ROW_5_H5_FAIL_INCONCLUSIVE`
+   - `ROW_FALLBACK_OUTSIDE_PATTERNS_DESCRIPTIVE_ONLY`
+
+5. **Non-Causal Kitagawa Accounting Decomposition (`Q2-2`) & Stage-6-Weighted Replication (`Q2-5`)**:
+   - Kitagawa identity per `(model, h)`: $\Delta P(\text{pass}) = \underbrace{\Delta P(\text{inv}) \cdot \bar{P}(\text{pass}|\text{inv} \text{ vs } \neg\text{inv})}_{\text{inv\_component}} + \underbrace{\text{cond\_component}}_{\text{conditional pass-rate shift}}$ (`inv_term + cond_term == total_delta` exactly), explicitly labeled non-causal accounting.
+   - Out-of-sample replication of Stage-6 Family-R reversal (`a7_active − a5_passive_ksys` on `7300–7379`), reweighted from P2a's `(20/80, 30/80, 30/80)` strata to Stage-6 Family-R weights **`(0.25, 0.38, 0.37)`**.
+
+### 6.3 Pre-Unblinding Cell-Level Directional Mechanism Predictions (`Q2-2`)
+
+Locked prior to rollout #1 (descriptive mechanism check, outside confirmatory FWER):
+1. **`gemma4 × h2`** (Stage-6 `23.7%` call rate, `15.8%` `a7` pass): expected accuracy lift primarily via the **invocation-rate channel** (`inv_term > cond_term`).
+2. **`qwen4 × h3`** (Stage-6 `62.2%` call rate, `9/23 = 39.1%` harmful raw-spectral overwrite, `0/9` pass): expected accuracy lift primarily via the **strict output-consumption channel** (`used_tool_output_strict` rises / `harmful_raw_spectral_overwrite` drops).
+3. **`qwen4 × h2`** (Stage-6 `97.4%` call rate, `94.7%` `a7` pass): expected **near-zero ceiling effect** (verifying `a7_tf` does not harm an already high-adoption stratum).
+
+### 6.4 Sealed P2a Pool Dual-Hash & City × Stratum Witness (`Q1-7`)
+
+Generated post-`prereg-v2a` (`9a35025`) inside `localhost/geo-rsi-sandbox:v1 --network=none`:
+- **`benchmarks/rq2_p2a_confirmatory/manifest.json` file SHA-256**: `360d395431c20beda425347347afee416da5a66007a2cc4db413ac26203e3886`
+- **Internal metadata-list `manifest_sha256` field**: `a4317199daccfb10ed31d2b82050f48920a913ee0b5e92a1a05aee98fa499fca` *(hashes the instance metadata array rather than raw file bytes or `hidden/` truth)*
+- **Exact Pool & City × Stratum Counts (`90/90 quality_ok`, `0/680` burned collisions)**:
+  - `R` (`7300–7379`, `80` cases; exact `20` each for `ber`, `vie`, `hel`, `mel`):
+    * `h1` (`20`, `10` pure PB03.00): **`ber 5 / vie 5 / hel 5 / mel 5`**
+    * `h2` (`30`): **`ber 8 / vie 8 / hel 7 / mel 7`**
+    * `h3` (`30`): **`ber 7 / vie 7 / hel 8 / mel 8`**
+  - `R_oos` (`7380–7389`, `10` airborne VNIR negative controls).
+- **Post-P2a Ledger Registration Commitment (`B2`)**: Immediately after P2a completes and unblinds (strictly before generating any P3 or P2b instances), register all 90 P2a `content_sha256` records into `benchmarks/BURNED_REGISTRY_P2A.json` (`770` total protected entries across 3 merged ledgers).
+
+### 6.5 Pre-Declared Post-Unblinding Deep-Diagnostic Protocols (`Q2-1`, `Q2-4`)
+
+1. **Bidirectional Perturbation Replay (`Q2-1`)**: Inside `localhost/geo-rsi-sandbox:v1 --network=none`, first enforce a **byte-exact reproduction gate** (re-run each attempt's final solver script on unmodified inputs; report per-arm reproduction rate and run perturbation replay strictly on reproducing trajectories). On each reproducing trajectory, perform two independent perturbations: (i) perturb `calibrated/` outputs only (raw `products/` fixed), and (ii) perturb raw `products/` DN only (`calibrated/` fixed). Classify trajectories into a **4-way functional dependency taxonomy** (`tool_output_only`, `raw_input_only`, `both`, `neither`; scripts invoking `radiometry.py` via `subprocess` classified separately) to empirically audit `used_tool_output_strict`.
+2. **Handoff Diagnostics**: Measure `post_tool_ls` (whether the agent inspects calibrated output paths after `rc=0`) and step-gap between `radiometry.py` execution and final solver write/execution.
+3. **Blinded Unfaithful Self-Report Audit (`Q2-4`)**: Alongside the pre-registered 40-trajectory blinded manual telemetry audit (`PREREG_V2A.md` §4.5), code `final_reply.txt` claims against perturbation-verified functional dependency across `a7_tf` vs `a7_active` to test whether the `"build on its outputs"` cue raises claimed compliance without matching actual output consumption.
