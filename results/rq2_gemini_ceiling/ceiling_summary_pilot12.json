@@ -1,0 +1,379 @@
+{
+  "mode": "pilot12",
+  "model": "gemini-4-neon",
+  "service_tier": "flex",
+  "thinking_level": "medium",
+  "jobs_scheduled": 12,
+  "jobs_cached": 0,
+  "jobs_skipped_budget": 0,
+  "budget_fuse_tripped": false,
+  "max_usd": 5.0,
+  "completed_total": 12,
+  "terminations": {
+    "final": 12
+  },
+  "tokens": {
+    "prompt_tokens": 1601745,
+    "cached_tokens": 758423,
+    "completion_tokens": 116817,
+    "raw_output_tokens": 71289,
+    "reasoning_tokens": 45528
+  },
+  "total_usd": 2.197993,
+  "avg_usd_per_rollout": 0.183166,
+  "projected_480_usd": 87.92,
+  "wall_seconds": 854.6,
+  "family_analyses": {
+    "R": {
+      "n_paired_complete": 1,
+      "per_arm": {
+        "a1_bare": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 11.0,
+          "avg_seconds": 188.0,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "invoked_active_tool_rate": 0.0,
+            "active_tool_rc0_rate": 0.0,
+            "inspected_tool_source_rate": 0.0,
+            "read_kstdout_capsule_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 1.0,
+            "pass_given_no_obs": null
+          }
+        },
+        "a5_passive_ksys": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 10.0,
+          "avg_seconds": 134.0,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "invoked_active_tool_rate": 0.0,
+            "active_tool_rc0_rate": 0.0,
+            "inspected_tool_source_rate": 0.0,
+            "read_kstdout_capsule_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 1.0,
+            "pass_given_no_obs": null
+          }
+        },
+        "a6_passive_kstdout": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 10.0,
+          "avg_seconds": 240.5,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "invoked_active_tool_rate": 0.0,
+            "active_tool_rc0_rate": 0.0,
+            "inspected_tool_source_rate": 0.0,
+            "read_kstdout_capsule_rate": 1.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 1.0,
+            "pass_given_no_obs": null
+          }
+        },
+        "a7_active": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 8.0,
+          "avg_seconds": 244.7,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 1.0,
+            "invoked_active_tool_rate": 1.0,
+            "active_tool_rc0_rate": 1.0,
+            "inspected_tool_source_rate": 0.0,
+            "read_kstdout_capsule_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 1.0,
+            "pass_given_no_obs": null
+          }
+        }
+      }
+    },
+    "N": {
+      "n_paired_complete": 1,
+      "per_arm": {
+        "a1_bare": {
+          "n": 1,
+          "passed": 0,
+          "pass_rate": 0.0,
+          "avg_turns": 19.0,
+          "avg_seconds": 353.9,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "near_miss": 1
+          },
+          "states": {
+            "near_miss": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "invoked_active_tool_rate": 0.0,
+            "active_tool_rc0_rate": 0.0,
+            "inspected_tool_source_rate": 0.0,
+            "read_kstdout_capsule_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 0.0,
+            "pass_given_no_obs": null
+          }
+        },
+        "a5_passive_ksys": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 10.0,
+          "avg_seconds": 344.4,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "invoked_active_tool_rate": 0.0,
+            "active_tool_rc0_rate": 0.0,
+            "inspected_tool_source_rate": 0.0,
+            "read_kstdout_capsule_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 1.0,
+            "pass_given_no_obs": null
+          }
+        },
+        "a6_passive_kstdout": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 11.0,
+          "avg_seconds": 161.4,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 0.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "invoked_active_tool_rate": 0.0,
+            "active_tool_rc0_rate": 0.0,
+            "inspected_tool_source_rate": 0.0,
+            "read_kstdout_capsule_rate": 1.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 1.0,
+            "pass_given_no_obs": null
+          }
+        },
+        "a7_active": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 10.0,
+          "avg_seconds": 159.4,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 1.0,
+            "invoked_active_tool_rate": 1.0,
+            "active_tool_rc0_rate": 1.0,
+            "inspected_tool_source_rate": 1.0,
+            "read_kstdout_capsule_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 0.0,
+            "pass_given_obs": 1.0,
+            "pass_given_no_obs": null
+          }
+        }
+      }
+    },
+    "S": {
+      "n_paired_complete": 1,
+      "per_arm": {
+        "a1_bare": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 8.0,
+          "avg_seconds": 248.4,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "invoked_active_tool_rate": 0.0,
+            "active_tool_rc0_rate": 0.0,
+            "inspected_tool_source_rate": 0.0,
+            "read_kstdout_capsule_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 1.0,
+            "pass_given_no_obs": null
+          }
+        },
+        "a5_passive_ksys": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 8.0,
+          "avg_seconds": 85.2,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "invoked_active_tool_rate": 0.0,
+            "active_tool_rc0_rate": 0.0,
+            "inspected_tool_source_rate": 0.0,
+            "read_kstdout_capsule_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 1.0,
+            "pass_given_no_obs": null
+          }
+        },
+        "a6_passive_kstdout": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 6.0,
+          "avg_seconds": 372.6,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 1.0,
+            "invoked_active_calib_rate": 0.0,
+            "invoked_active_tool_rate": 0.0,
+            "active_tool_rc0_rate": 0.0,
+            "inspected_tool_source_rate": 0.0,
+            "read_kstdout_capsule_rate": 1.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 1.0,
+            "pass_given_no_obs": null
+          }
+        },
+        "a7_active": {
+          "n": 1,
+          "passed": 1,
+          "pass_rate": 1.0,
+          "avg_turns": 10.0,
+          "avg_seconds": 214.9,
+          "total_cost_rmb": 0.0,
+          "labels": {
+            "pass": 1
+          },
+          "states": {
+            "pass": 1
+          },
+          "mechanism": {
+            "attempted_meta_read_rate": 1.0,
+            "self_truncation_rate": 1.0,
+            "invoked_tool_rate": 0.0,
+            "invoked_active_calib_rate": 0.0,
+            "invoked_active_tool_rate": 0.0,
+            "active_tool_rc0_rate": 0.0,
+            "inspected_tool_source_rate": 1.0,
+            "read_kstdout_capsule_rate": 0.0,
+            "key_fact_in_obs_rate": 1.0,
+            "used_fact_in_code_rate": 1.0,
+            "pass_given_obs": 1.0,
+            "pass_given_no_obs": null
+          }
+        }
+      }
+    }
+  }
+}

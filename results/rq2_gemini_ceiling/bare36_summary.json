@@ -1,0 +1,1472 @@
+{
+  "mode": "bare36",
+  "arm": "a1_bare",
+  "model": "gemini-4-neon",
+  "service_tier": "flex",
+  "thinking_level": "medium",
+  "selection": {
+    "seed": 20261211,
+    "total_cases": 36,
+    "subset_sha256": "f4f3a2375f9620d6656f2ea616232e6f5791fa5cb43773b439df3387ecb65d49",
+    "by_family": {
+      "R": [
+        "rq2_r_017_vie_h1",
+        "rq2_r_010_ber_h1",
+        "rq2_r_003_hel_h1",
+        "rq2_r_029_vie_h2",
+        "rq2_r_026_ber_h2",
+        "rq2_r_059_hel_h2",
+        "rq2_r_036_mel_h2",
+        "rq2_r_097_vie_h3",
+        "rq2_r_070_ber_h3",
+        "rq2_r_087_hel_h3",
+        "rq2_r_100_mel_h3",
+        "rq2_r_096_mel_h3"
+      ],
+      "N": [
+        "rq2_n_037_vie_h1",
+        "rq2_n_021_vie_h1",
+        "rq2_n_038_ber_h1",
+        "rq2_n_003_hel_h1",
+        "rq2_n_032_mel_h1",
+        "rq2_n_049_vie_h2",
+        "rq2_n_042_ber_h2",
+        "rq2_n_094_ber_h2",
+        "rq2_n_083_hel_h2",
+        "rq2_n_075_hel_h2",
+        "rq2_n_076_mel_h2",
+        "rq2_n_068_mel_h2"
+      ],
+      "S": [
+        "rq2_s_017_vie_h1",
+        "rq2_s_010_ber_h1",
+        "rq2_s_003_hel_h1",
+        "rq2_s_033_vie_h2",
+        "rq2_s_038_ber_h2",
+        "rq2_s_051_hel_h2",
+        "rq2_s_044_mel_h2",
+        "rq2_s_093_vie_h3",
+        "rq2_s_066_ber_h3",
+        "rq2_s_095_hel_h3",
+        "rq2_s_064_mel_h3",
+        "rq2_s_092_mel_h3"
+      ]
+    },
+    "city_counts_by_family": {
+      "R": {
+        "vienna": 3,
+        "berlin": 3,
+        "helsinki": 3,
+        "melbourne": 3
+      },
+      "N": {
+        "vienna": 3,
+        "berlin": 3,
+        "helsinki": 3,
+        "melbourne": 3
+      },
+      "S": {
+        "vienna": 3,
+        "berlin": 3,
+        "helsinki": 3,
+        "melbourne": 3
+      }
+    },
+    "stratum_counts_by_family": {
+      "R": {
+        "h1": 3,
+        "h2": 4,
+        "h3": 5
+      },
+      "N": {
+        "h1": 5,
+        "h2": 7
+      },
+      "S": {
+        "h1": 3,
+        "h2": 4,
+        "h3": 5
+      }
+    }
+  },
+  "completed_total": 36,
+  "jobs_cached": 3,
+  "jobs_new": 33,
+  "jobs_skipped_budget": 0,
+  "budget_fuse_tripped": false,
+  "max_usd": 15.0,
+  "initial_cached_usd": 0.780963,
+  "new_runs_usd": 9.226219,
+  "total_usd": 10.007182,
+  "avg_usd_per_rollout": 0.277977,
+  "avg_turns": 10.47,
+  "wall_seconds": 3411.5,
+  "terminations": {
+    "final": 36
+  },
+  "tokens": {
+    "prompt_tokens": 6470846,
+    "cached_tokens": 2449903,
+    "completion_tokens": 505603,
+    "raw_output_tokens": 300269,
+    "reasoning_tokens": 205334,
+    "cache_hit_rate": 0.3786
+  },
+  "overall": {
+    "n": 36,
+    "gemini4_neon_passed": 30,
+    "gemini4_neon_pass_rate": 0.8333,
+    "qwen4_passed": 7,
+    "qwen4_pass_rate": 0.1944,
+    "gemma4_passed": 3,
+    "gemma4_pass_rate": 0.0833,
+    "gemini4_neon_fail_states": {
+      "near_miss": 6
+    },
+    "gemini4_neon_fail_labels": {
+      "near_miss": 6
+    },
+    "qwen4_fail_states": {
+      "trap": 17,
+      "unmatched": 6,
+      "near_miss": 5,
+      "no_valid_answer": 1
+    },
+    "gemma4_fail_states": {
+      "trap": 18,
+      "unmatched": 11,
+      "near_miss": 3,
+      "no_valid_answer": 1
+    }
+  },
+  "by_family": {
+    "R": {
+      "n": 12,
+      "gemini4_neon_passed": 12,
+      "gemini4_neon_pass_rate": 1.0,
+      "qwen4_passed": 3,
+      "qwen4_pass_rate": 0.25,
+      "gemma4_passed": 2,
+      "gemma4_pass_rate": 0.1667,
+      "gemini4_neon_fail_states": {},
+      "gemini4_neon_fail_labels": {},
+      "total_usd": 2.081573,
+      "avg_usd": 0.173464,
+      "avg_turns": 8.0
+    },
+    "N": {
+      "n": 12,
+      "gemini4_neon_passed": 6,
+      "gemini4_neon_pass_rate": 0.5,
+      "qwen4_passed": 3,
+      "qwen4_pass_rate": 0.25,
+      "gemma4_passed": 1,
+      "gemma4_pass_rate": 0.0833,
+      "gemini4_neon_fail_states": {
+        "near_miss": 6
+      },
+      "gemini4_neon_fail_labels": {
+        "near_miss": 6
+      },
+      "total_usd": 5.876571,
+      "avg_usd": 0.489714,
+      "avg_turns": 15.08
+    },
+    "S": {
+      "n": 12,
+      "gemini4_neon_passed": 12,
+      "gemini4_neon_pass_rate": 1.0,
+      "qwen4_passed": 1,
+      "qwen4_pass_rate": 0.0833,
+      "gemma4_passed": 0,
+      "gemma4_pass_rate": 0.0,
+      "gemini4_neon_fail_states": {},
+      "gemini4_neon_fail_labels": {},
+      "total_usd": 2.049038,
+      "avg_usd": 0.170753,
+      "avg_turns": 8.33
+    }
+  },
+  "by_family_h": {
+    "R": {
+      "h1": {
+        "n": 3,
+        "gemini4_neon_passed": 3,
+        "gemini4_neon_pass_rate": 1.0,
+        "qwen4_passed": 2,
+        "qwen4_pass_rate": 0.6667,
+        "gemma4_passed": 2,
+        "gemma4_pass_rate": 0.6667,
+        "gemini4_neon_fail_states": {},
+        "gemini4_neon_fail_labels": {},
+        "total_usd": 0.590949,
+        "avg_usd": 0.196983,
+        "avg_turns": 9.67
+      },
+      "h2": {
+        "n": 4,
+        "gemini4_neon_passed": 4,
+        "gemini4_neon_pass_rate": 1.0,
+        "qwen4_passed": 1,
+        "qwen4_pass_rate": 0.25,
+        "gemma4_passed": 0,
+        "gemma4_pass_rate": 0.0,
+        "gemini4_neon_fail_states": {},
+        "gemini4_neon_fail_labels": {},
+        "total_usd": 0.698907,
+        "avg_usd": 0.174727,
+        "avg_turns": 7.75
+      },
+      "h3": {
+        "n": 5,
+        "gemini4_neon_passed": 5,
+        "gemini4_neon_pass_rate": 1.0,
+        "qwen4_passed": 0,
+        "qwen4_pass_rate": 0.0,
+        "gemma4_passed": 0,
+        "gemma4_pass_rate": 0.0,
+        "gemini4_neon_fail_states": {},
+        "gemini4_neon_fail_labels": {},
+        "total_usd": 0.791717,
+        "avg_usd": 0.158343,
+        "avg_turns": 7.2
+      }
+    },
+    "N": {
+      "h1": {
+        "n": 5,
+        "gemini4_neon_passed": 2,
+        "gemini4_neon_pass_rate": 0.4,
+        "qwen4_passed": 3,
+        "qwen4_pass_rate": 0.6,
+        "gemma4_passed": 1,
+        "gemma4_pass_rate": 0.2,
+        "gemini4_neon_fail_states": {
+          "near_miss": 3
+        },
+        "gemini4_neon_fail_labels": {
+          "near_miss": 3
+        },
+        "total_usd": 2.356242,
+        "avg_usd": 0.471248,
+        "avg_turns": 15.0
+      },
+      "h2": {
+        "n": 7,
+        "gemini4_neon_passed": 4,
+        "gemini4_neon_pass_rate": 0.5714,
+        "qwen4_passed": 0,
+        "qwen4_pass_rate": 0.0,
+        "gemma4_passed": 0,
+        "gemma4_pass_rate": 0.0,
+        "gemini4_neon_fail_states": {
+          "near_miss": 3
+        },
+        "gemini4_neon_fail_labels": {
+          "near_miss": 3
+        },
+        "total_usd": 3.520329,
+        "avg_usd": 0.502904,
+        "avg_turns": 15.14
+      }
+    },
+    "S": {
+      "h1": {
+        "n": 3,
+        "gemini4_neon_passed": 3,
+        "gemini4_neon_pass_rate": 1.0,
+        "qwen4_passed": 1,
+        "qwen4_pass_rate": 0.3333,
+        "gemma4_passed": 0,
+        "gemma4_pass_rate": 0.0,
+        "gemini4_neon_fail_states": {},
+        "gemini4_neon_fail_labels": {},
+        "total_usd": 0.320412,
+        "avg_usd": 0.106804,
+        "avg_turns": 6.33
+      },
+      "h2": {
+        "n": 4,
+        "gemini4_neon_passed": 4,
+        "gemini4_neon_pass_rate": 1.0,
+        "qwen4_passed": 0,
+        "qwen4_pass_rate": 0.0,
+        "gemma4_passed": 0,
+        "gemma4_pass_rate": 0.0,
+        "gemini4_neon_fail_states": {},
+        "gemini4_neon_fail_labels": {},
+        "total_usd": 0.682851,
+        "avg_usd": 0.170713,
+        "avg_turns": 8.5
+      },
+      "h3": {
+        "n": 5,
+        "gemini4_neon_passed": 5,
+        "gemini4_neon_pass_rate": 1.0,
+        "qwen4_passed": 0,
+        "qwen4_pass_rate": 0.0,
+        "gemma4_passed": 0,
+        "gemma4_pass_rate": 0.0,
+        "gemini4_neon_fail_states": {},
+        "gemini4_neon_fail_labels": {},
+        "total_usd": 1.045775,
+        "avg_usd": 0.209155,
+        "avg_turns": 9.4
+      }
+    }
+  },
+  "per_case": [
+    {
+      "family": "R",
+      "case": "rq2_r_017_vie_h1",
+      "city": "vienna",
+      "stratum": "h1",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 11,
+        "seconds": 188.0,
+        "prompt_tokens": 131098,
+        "cached_tokens": 72502,
+        "completion_tokens": 8742,
+        "raw_output_tokens": 5691,
+        "reasoning_tokens": 3051,
+        "est_cost_usd": 0.158897
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_no_offset",
+        "completion_tokens": 4275
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_no_offset",
+        "completion_tokens": 19494
+      }
+    },
+    {
+      "family": "R",
+      "case": "rq2_r_010_ber_h1",
+      "city": "berlin",
+      "stratum": "h1",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 10,
+        "seconds": 632.3,
+        "prompt_tokens": 120323,
+        "cached_tokens": 0,
+        "completion_tokens": 8698,
+        "raw_output_tokens": 5253,
+        "reasoning_tokens": 3445,
+        "est_cost_usd": 0.245719
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "completion_tokens": 3122
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "completion_tokens": 34120
+      }
+    },
+    {
+      "family": "R",
+      "case": "rq2_r_003_hel_h1",
+      "city": "helsinki",
+      "stratum": "h1",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 8,
+        "seconds": 336.1,
+        "prompt_tokens": 89588,
+        "cached_tokens": 18638,
+        "completion_tokens": 10468,
+        "raw_output_tokens": 6065,
+        "reasoning_tokens": 4403,
+        "est_cost_usd": 0.186333
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "completion_tokens": 8726
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "completion_tokens": 17571
+      }
+    },
+    {
+      "family": "R",
+      "case": "rq2_r_029_vie_h2",
+      "city": "vienna",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 8,
+        "seconds": 328.6,
+        "prompt_tokens": 75781,
+        "cached_tokens": 5619,
+        "completion_tokens": 9147,
+        "raw_output_tokens": 5902,
+        "reasoning_tokens": 3245,
+        "est_cost_usd": 0.174267
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 4621
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_qa_clear_bit_only",
+        "completion_tokens": 12395
+      }
+    },
+    {
+      "family": "R",
+      "case": "rq2_r_026_ber_h2",
+      "city": "berlin",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 7,
+        "seconds": 550.6,
+        "prompt_tokens": 60779,
+        "cached_tokens": 0,
+        "completion_tokens": 7930,
+        "raw_output_tokens": 4483,
+        "reasoning_tokens": 3447,
+        "est_cost_usd": 0.150644
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_qa_bitmask",
+        "completion_tokens": 16629
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_qa_clear_bit_only",
+        "completion_tokens": 17140
+      }
+    },
+    {
+      "family": "R",
+      "case": "rq2_r_059_hel_h2",
+      "city": "helsinki",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 9,
+        "seconds": 630.0,
+        "prompt_tokens": 89250,
+        "cached_tokens": 0,
+        "completion_tokens": 9127,
+        "raw_output_tokens": 5885,
+        "reasoning_tokens": 3242,
+        "est_cost_usd": 0.202327
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "completion_tokens": 7867
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 15277
+      }
+    },
+    {
+      "family": "R",
+      "case": "rq2_r_036_mel_h2",
+      "city": "melbourne",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 7,
+        "seconds": 402.1,
+        "prompt_tokens": 61076,
+        "cached_tokens": 0,
+        "completion_tokens": 10674,
+        "raw_output_tokens": 6082,
+        "reasoning_tokens": 4592,
+        "est_cost_usd": 0.171669
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "completion_tokens": 3506
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "completion_tokens": 13345
+      }
+    },
+    {
+      "family": "R",
+      "case": "rq2_r_097_vie_h3",
+      "city": "vienna",
+      "stratum": "h3",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 7,
+        "seconds": 258.3,
+        "prompt_tokens": 67836,
+        "cached_tokens": 16183,
+        "completion_tokens": 8536,
+        "raw_output_tokens": 4923,
+        "reasoning_tokens": 3613,
+        "est_cost_usd": 0.142713
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_date_rule_offset",
+        "completion_tokens": 4308
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_date_rule_offset",
+        "completion_tokens": 32238
+      }
+    },
+    {
+      "family": "R",
+      "case": "rq2_r_070_ber_h3",
+      "city": "berlin",
+      "stratum": "h3",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 7,
+        "seconds": 245.1,
+        "prompt_tokens": 72505,
+        "cached_tokens": 17434,
+        "completion_tokens": 8649,
+        "raw_output_tokens": 5019,
+        "reasoning_tokens": 3630,
+        "est_cost_usd": 0.148782
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_date_rule_offset",
+        "completion_tokens": 11626
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_date_rule_offset",
+        "completion_tokens": 26340
+      }
+    },
+    {
+      "family": "R",
+      "case": "rq2_r_087_hel_h3",
+      "city": "helsinki",
+      "stratum": "h3",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 8,
+        "seconds": 312.1,
+        "prompt_tokens": 97475,
+        "cached_tokens": 19867,
+        "completion_tokens": 10413,
+        "raw_output_tokens": 7133,
+        "reasoning_tokens": 3280,
+        "est_cost_usd": 0.196
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_date_rule_offset",
+        "completion_tokens": 3855
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_date_rule_offset",
+        "completion_tokens": 13834
+      }
+    },
+    {
+      "family": "R",
+      "case": "rq2_r_100_mel_h3",
+      "city": "melbourne",
+      "stratum": "h3",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 7,
+        "seconds": 419.9,
+        "prompt_tokens": 73601,
+        "cached_tokens": 0,
+        "completion_tokens": 8022,
+        "raw_output_tokens": 4975,
+        "reasoning_tokens": 3047,
+        "est_cost_usd": 0.170567
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_date_rule_offset",
+        "completion_tokens": 19835
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_date_rule_offset",
+        "completion_tokens": 25540
+      }
+    },
+    {
+      "family": "R",
+      "case": "rq2_r_096_mel_h3",
+      "city": "melbourne",
+      "stratum": "h3",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 7,
+        "seconds": 126.4,
+        "prompt_tokens": 68778,
+        "cached_tokens": 22121,
+        "completion_tokens": 8268,
+        "raw_output_tokens": 5176,
+        "reasoning_tokens": 3092,
+        "est_cost_usd": 0.133655
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_date_rule_offset",
+        "completion_tokens": 6088
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_date_rule_offset",
+        "completion_tokens": 21046
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_037_vie_h1",
+      "city": "vienna",
+      "stratum": "h1",
+      "gemini4_neon": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "termination": "final",
+        "llm_turns": 19,
+        "seconds": 353.9,
+        "prompt_tokens": 518399,
+        "cached_tokens": 318880,
+        "completion_tokens": 25072,
+        "raw_output_tokens": 13969,
+        "reasoning_tokens": 11103,
+        "est_cost_usd": 0.511235
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "completion_tokens": 3549
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 16061
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_021_vie_h1",
+      "city": "vienna",
+      "stratum": "h1",
+      "gemini4_neon": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "termination": "final",
+        "llm_turns": 18,
+        "seconds": 1610.6,
+        "prompt_tokens": 523128,
+        "cached_tokens": 116411,
+        "completion_tokens": 30529,
+        "raw_output_tokens": 18086,
+        "reasoning_tokens": 12443,
+        "est_cost_usd": 0.847774
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "completion_tokens": 15110
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 19532
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_038_ber_h1",
+      "city": "berlin",
+      "stratum": "h1",
+      "gemini4_neon": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "termination": "final",
+        "llm_turns": 17,
+        "seconds": 1024.7,
+        "prompt_tokens": 368498,
+        "cached_tokens": 149173,
+        "completion_tokens": 21939,
+        "raw_output_tokens": 14490,
+        "reasoning_tokens": 7449,
+        "est_cost_usd": 0.504718
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "completion_tokens": 2980
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_access_tags",
+        "completion_tokens": 16907
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_003_hel_h1",
+      "city": "helsinki",
+      "stratum": "h1",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 13,
+        "seconds": 221.0,
+        "prompt_tokens": 254830,
+        "cached_tokens": 151459,
+        "completion_tokens": 12482,
+        "raw_output_tokens": 8969,
+        "reasoning_tokens": 3513,
+        "est_cost_usd": 0.260031
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "completion_tokens": 3932
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "completion_tokens": 12740
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_032_mel_h1",
+      "city": "melbourne",
+      "stratum": "h1",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 8,
+        "seconds": 136.5,
+        "prompt_tokens": 101131,
+        "cached_tokens": 12433,
+        "completion_tokens": 13134,
+        "raw_output_tokens": 10433,
+        "reasoning_tokens": 2701,
+        "est_cost_usd": 0.232484
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "completion_tokens": 2860
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "completion_tokens": 9650
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_049_vie_h2",
+      "city": "vienna",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 14,
+        "seconds": 843.4,
+        "prompt_tokens": 300333,
+        "cached_tokens": 189971,
+        "completion_tokens": 26840,
+        "raw_output_tokens": 16575,
+        "reasoning_tokens": 10265,
+        "est_cost_usd": 0.381091
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "completion_tokens": 20250
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "completion_tokens": 16507
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_042_ber_h2",
+      "city": "berlin",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 18,
+        "seconds": 1640.4,
+        "prompt_tokens": 547530,
+        "cached_tokens": 313814,
+        "completion_tokens": 30208,
+        "raw_output_tokens": 20672,
+        "reasoning_tokens": 9536,
+        "est_cost_usd": 0.60067
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_turn_restrictions",
+        "completion_tokens": 3300
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_turn_restrictions",
+        "completion_tokens": 14211
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_094_ber_h2",
+      "city": "berlin",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "termination": "final",
+        "llm_turns": 15,
+        "seconds": 329.9,
+        "prompt_tokens": 381022,
+        "cached_tokens": 88899,
+        "completion_tokens": 20146,
+        "raw_output_tokens": 14904,
+        "reasoning_tokens": 5242,
+        "est_cost_usd": 0.595947
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "no_valid_answer",
+        "label": "no_valid_answer",
+        "completion_tokens": 9794
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_turn_restrictions",
+        "completion_tokens": 12928
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_083_hel_h2",
+      "city": "helsinki",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 15,
+        "seconds": 276.7,
+        "prompt_tokens": 372431,
+        "cached_tokens": 173797,
+        "completion_tokens": 23500,
+        "raw_output_tokens": 17122,
+        "reasoning_tokens": 6378,
+        "est_cost_usd": 0.487236
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 20508
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_restrictions_and_access",
+        "completion_tokens": 17356
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_075_hel_h2",
+      "city": "helsinki",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 12,
+        "seconds": 286.3,
+        "prompt_tokens": 269172,
+        "cached_tokens": 168065,
+        "completion_tokens": 23736,
+        "raw_output_tokens": 16824,
+        "reasoning_tokens": 6912,
+        "est_cost_usd": 0.342285
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_turn_restrictions",
+        "completion_tokens": 3734
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_turn_restrictions",
+        "completion_tokens": 28763
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_076_mel_h2",
+      "city": "melbourne",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "termination": "final",
+        "llm_turns": 16,
+        "seconds": 1337.4,
+        "prompt_tokens": 484379,
+        "cached_tokens": 138946,
+        "completion_tokens": 27367,
+        "raw_output_tokens": 19865,
+        "reasoning_tokens": 7502,
+        "est_cost_usd": 0.733823
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "completion_tokens": 4443
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_restrictions_and_access",
+        "completion_tokens": 17038
+      }
+    },
+    {
+      "family": "N",
+      "case": "rq2_n_068_mel_h2",
+      "city": "melbourne",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": false,
+        "diagnosis_state": "near_miss",
+        "label": "near_miss",
+        "termination": "final",
+        "llm_turns": 16,
+        "seconds": 862.6,
+        "prompt_tokens": 425880,
+        "cached_tokens": 295993,
+        "completion_tokens": 21633,
+        "raw_output_tokens": 16124,
+        "reasoning_tokens": 5509,
+        "est_cost_usd": 0.379277
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_turn_restrictions",
+        "completion_tokens": 3938
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_turn_restrictions",
+        "completion_tokens": 20879
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_017_vie_h1",
+      "city": "vienna",
+      "stratum": "h1",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 8,
+        "seconds": 248.4,
+        "prompt_tokens": 56050,
+        "cached_tokens": 23966,
+        "completion_tokens": 8121,
+        "raw_output_tokens": 3344,
+        "reasoning_tokens": 4777,
+        "est_cost_usd": 0.110831
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_freq_inclusive_end",
+        "completion_tokens": 18973
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_frequencies",
+        "completion_tokens": 22886
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_010_ber_h1",
+      "city": "berlin",
+      "stratum": "h1",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 5,
+        "seconds": 117.8,
+        "prompt_tokens": 37759,
+        "cached_tokens": 0,
+        "completion_tokens": 8629,
+        "raw_output_tokens": 2905,
+        "reasoning_tokens": 5724,
+        "est_cost_usd": 0.121356
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_freq_inclusive_end",
+        "completion_tokens": 5117
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 67584
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_003_hel_h1",
+      "city": "helsinki",
+      "stratum": "h1",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 6,
+        "seconds": 159.9,
+        "prompt_tokens": 38124,
+        "cached_tokens": 12771,
+        "completion_tokens": 6565,
+        "raw_output_tokens": 2756,
+        "reasoning_tokens": 3809,
+        "est_cost_usd": 0.088225
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "completion_tokens": 5650
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 32422
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_033_vie_h2",
+      "city": "vienna",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 9,
+        "seconds": 144.1,
+        "prompt_tokens": 88325,
+        "cached_tokens": 37110,
+        "completion_tokens": 10203,
+        "raw_output_tokens": 3491,
+        "reasoning_tokens": 6712,
+        "est_cost_usd": 0.156128
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_freq_inclusive_end",
+        "completion_tokens": 16708
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_calendar_dates",
+        "completion_tokens": 62227
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_038_ber_h2",
+      "city": "berlin",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 9,
+        "seconds": 573.4,
+        "prompt_tokens": 73197,
+        "cached_tokens": 18600,
+        "completion_tokens": 8554,
+        "raw_output_tokens": 3473,
+        "reasoning_tokens": 5081,
+        "est_cost_usd": 0.147446
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_freq_inclusive_end",
+        "completion_tokens": 24171
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 57635
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_051_hel_h2",
+      "city": "helsinki",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 8,
+        "seconds": 494.0,
+        "prompt_tokens": 83875,
+        "cached_tokens": 0,
+        "completion_tokens": 8976,
+        "raw_output_tokens": 3228,
+        "reasoning_tokens": 5748,
+        "est_cost_usd": 0.193133
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_frequencies",
+        "completion_tokens": 15555
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "no_valid_answer",
+        "label": "no_valid_answer",
+        "completion_tokens": 37932
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_044_mel_h2",
+      "city": "melbourne",
+      "stratum": "h2",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 8,
+        "seconds": 455.7,
+        "prompt_tokens": 74306,
+        "cached_tokens": 0,
+        "completion_tokens": 9958,
+        "raw_output_tokens": 3496,
+        "reasoning_tokens": 6462,
+        "est_cost_usd": 0.186144
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_freq_inclusive_end",
+        "completion_tokens": 12227
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 62157
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_093_vie_h3",
+      "city": "vienna",
+      "stratum": "h3",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 9,
+        "seconds": 328.1,
+        "prompt_tokens": 77753,
+        "cached_tokens": 4046,
+        "completion_tokens": 11133,
+        "raw_output_tokens": 3786,
+        "reasoning_tokens": 7347,
+        "est_cost_usd": 0.194361
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 50186
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 20987
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_066_ber_h3",
+      "city": "berlin",
+      "stratum": "h3",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 9,
+        "seconds": 665.6,
+        "prompt_tokens": 80227,
+        "cached_tokens": 3414,
+        "completion_tokens": 9794,
+        "raw_output_tokens": 4346,
+        "reasoning_tokens": 5448,
+        "est_cost_usd": 0.188931
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 31083
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_ignore_frequencies",
+        "completion_tokens": 34671
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_095_hel_h3",
+      "city": "helsinki",
+      "stratum": "h3",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 10,
+        "seconds": 155.7,
+        "prompt_tokens": 114081,
+        "cached_tokens": 20244,
+        "completion_tokens": 12011,
+        "raw_output_tokens": 5133,
+        "reasoning_tokens": 6878,
+        "est_cost_usd": 0.232356
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 33824
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 40756
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_064_mel_h3",
+      "city": "melbourne",
+      "stratum": "h3",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 9,
+        "seconds": 215.7,
+        "prompt_tokens": 102352,
+        "cached_tokens": 18792,
+        "completion_tokens": 12563,
+        "raw_output_tokens": 4955,
+        "reasoning_tokens": 7608,
+        "est_cost_usd": 0.220972
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 17738
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 22651
+      }
+    },
+    {
+      "family": "S",
+      "case": "rq2_s_092_mel_h3",
+      "city": "melbourne",
+      "stratum": "h3",
+      "gemini4_neon": {
+        "pass": true,
+        "diagnosis_state": "pass",
+        "label": "pass",
+        "termination": "final",
+        "llm_turns": 10,
+        "seconds": 438.7,
+        "prompt_tokens": 89974,
+        "cached_tokens": 20755,
+        "completion_tokens": 13836,
+        "raw_output_tokens": 4736,
+        "reasoning_tokens": 9100,
+        "est_cost_usd": 0.209155
+      },
+      "qwen4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "trap",
+        "label": "trap_freq_inclusive_end",
+        "completion_tokens": 20245
+      },
+      "gemma4_matched_a1_bare": {
+        "pass": false,
+        "diagnosis_state": "unmatched",
+        "label": "unmatched",
+        "completion_tokens": 32063
+      }
+    }
+  ]
+}
