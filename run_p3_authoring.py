@@ -738,7 +738,7 @@ def author_self_compile_session(
     totals = {"prompt_tokens": 0, "cached_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
     eval_totals = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
     round_history: list[dict[str, Any]] = []
-    best_rank: tuple[int, int, int, int] | None = None
+    best_rank: tuple[int, int, int, int, int] | None = None
     best_code = ""
     best_round = 0
     best_examples_passed = 0
@@ -836,11 +836,13 @@ def author_self_compile_session(
             }
         )
 
-        # Best-round retention (`A6`): rank by (examples_passed, gate2_passed, lint_ok, -rnd)
-        cand_rank = (n_pass, int(gate2_ok), int(lint_runnable["ok"]), -rnd)
-        if best_rank is None or (extracted_code is not None and cand_rank > best_rank):
+        # Best-round retention (`A6` + `B2` empty-code tie-break):
+        # Any non-empty code round ALWAYS outranks a code-less round!
+        has_nonempty_code = int(bool(extracted_code and extracted_code.strip()))
+        cand_rank = (has_nonempty_code, n_pass, int(gate2_ok), int(lint_runnable["ok"]), -rnd)
+        if best_rank is None or cand_rank > best_rank:
             best_rank = cand_rank
-            best_code = extracted_code if extracted_code is not None else best_code
+            best_code = extracted_code if has_nonempty_code else best_code
             best_round = rnd
             best_examples_passed = n_pass
             best_lint = lint_audit
@@ -1397,10 +1399,11 @@ def author_frontier_session(
             generation_sequence.append("text")
 
         # Up to max_rounds verification/repair loop on tool_F (+ synced text_F if updated).
-        # When `verify_tool_fn` is None (standard CLI frontier mode), verification runs ONLY
-        # domain-neutral O2 linting + Gate-2 Podman smoke test (NEVER fabricating synthetic example passes!).
+        # `R1`: Author repair feedback uses ONLY `enforce_constant_check=False` (pure runnability /
+        # format / non-Oracle, matching `tool_SelfCompile`), while full `enforce_constant_check=True`
+        # is recorded strictly as post-hoc `lint_audit` metadata (NEVER sent to Frontier `F`!).
         round_history: list[dict[str, Any]] = []
-        best_rank: tuple[int, int, int, int] | None = None
+        best_rank: tuple[int, int, int, int, int] | None = None
         best_tool_f = ""
         best_text_f = text_f
         best_round = 0
@@ -1437,10 +1440,10 @@ def author_frontier_session(
                     fb_text = None
                     verif_mode = "o2_lint_and_gate2_smoke"
             else:
-                # Domain-neutral repair lint (`enforce_constant_check=True` uses 100% neutral wording;
-                # audit report records full checks).
-                lint_rep = lint_tool_o2_compliance(tool_f, family, enforce_constant_check=True)
-                lint_audit = lint_rep
+                # `R1`: Pure runnability/format/non-Oracle check for Frontier repair prompt;
+                # full constant-check audit report saved ONLY post-hoc in metadata!
+                lint_rep = lint_tool_o2_compliance(tool_f, family, enforce_constant_check=False)
+                lint_audit = lint_tool_o2_compliance(tool_f, family, enforce_constant_check=True)
                 if smoke_fn is not None:
                     smoke_rep = smoke_fn(tool_f, family, examples[0]["data_dir"] if examples else None)
                 else:
@@ -1467,18 +1470,22 @@ def author_frontier_session(
                     "code_extracted": tool_f is not None,
                     "verification_mode": verif_mode,
                     "linter_ok": lint_audit["ok"],
+                    "runnable_lint_ok": lint_rep["ok"],
                     "hard_errors": lint_audit["hard_errors"],
+                    "runnable_errors": lint_rep["hard_errors"],
                     "gate2_passed": gate2_ok,
                     "examples_passed": n_pass,
                     "examples_total": len(examples),
                 }
             )
 
-            # Best-round retention (`A6`)
-            cand_rank = (n_pass if n_pass is not None else 0, int(gate2_ok), int(lint_rep["ok"]), -rnd)
-            if best_rank is None or (tool_f is not None and cand_rank > best_rank):
+            # Best-round retention (`A6` + `B2` empty-code tie-break):
+            # Any non-empty code round ALWAYS outranks a code-less round!
+            has_nonempty_code = int(bool(tool_f and tool_f.strip()))
+            cand_rank = (has_nonempty_code, n_pass if n_pass is not None else 0, int(gate2_ok), int(lint_rep["ok"]), -rnd)
+            if best_rank is None or cand_rank > best_rank:
                 best_rank = cand_rank
-                best_tool_f = tool_f if tool_f is not None else best_tool_f
+                best_tool_f = tool_f if has_nonempty_code else best_tool_f
                 best_text_f = text_f
                 best_round = rnd
                 best_examples_passed = n_pass
@@ -1746,6 +1753,53 @@ def build_artifacts_manifest(
     return manifest
 
 
+def compute_existing_frontier_spent_usd(
+    artifacts_root: Path,
+    existing_manifest: dict[str, Any] | None = None,
+) -> float:
+    """Sum prior Frontier USD spend across manifest entries AND on-disk `frontier/*/*/metadata.json` (`A6`).
+
+    Prevents process restarts from silently resetting the global `$20` USD fuse!
+    """
+    seen: dict[tuple[str, str], float] = {}
+    for fam, art_map in ((existing_manifest or {}).get("frontier") or {}).items():
+        if not isinstance(art_map, dict):
+            continue
+        for art_id, meta in art_map.items():
+            if isinstance(meta, dict):
+                seen[(str(fam), str(art_id))] = max(
+                    seen.get((str(fam), str(art_id)), 0.0), float(meta.get("est_cost_usd") or 0.0)
+                )
+    f_root = artifacts_root / "frontier"
+    if f_root.is_dir():
+        for mp in sorted(f_root.glob("*/*/metadata.json")):
+            try:
+                meta = json.loads(mp.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            fam = str(meta.get("family") or mp.parent.parent.name)
+            art_id = str(meta.get("artifact_id") or mp.parent.name)
+            seen[(fam, art_id)] = max(seen.get((fam, art_id), 0.0), float(meta.get("est_cost_usd") or 0.0))
+    return round(sum(seen.values()), 6)
+
+
+def _load_completed_session_meta(session_dir: Path, *, is_frontier: bool = False) -> dict[str, Any] | None:
+    """Return existing `metadata.json` iff the session completed and its artifact file(s) exist on disk."""
+    mp = session_dir / "metadata.json"
+    if not mp.is_file():
+        return None
+    try:
+        meta = json.loads(mp.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if is_frontier:
+        tp = Path((meta.get("text_F") or {}).get("artifact_path") or "")
+        cp = Path((meta.get("tool_F") or {}).get("artifact_path") or "")
+        return meta if (tp.is_file() and cp.is_file()) else None
+    ap = Path(meta.get("artifact_path") or "")
+    return meta if ap.is_file() else None
+
+
 def build_arg_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="P3 Author & Self-Compilation Ladder Authoring Orchestrator")
     ap.add_argument(
@@ -1763,7 +1817,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--api-base-url", default=DEFAULT_VLLM_URL)
     ap.add_argument("--api-style", default="vllm")
     ap.add_argument("--key-path", default=str(DEFAULT_KEY_PATH))
-    ap.add_argument("--max-usd", type=float, default=20.0, help="Global USD cap across all 9 Frontier sessions")
+    ap.add_argument("--max-usd", type=float, default=20.0, help="Global USD cap across all 9 Frontier sessions (cumulative across restarts)")
+    ap.add_argument(
+        "--no-resume",
+        action="store_true",
+        help="Re-run sessions even if completed `metadata.json` already exists on disk (default: resume/skip completed)",
+    )
     ap.add_argument(
         "--allow-live-aistudio",
         action="store_true",
@@ -1777,6 +1836,7 @@ def main(argv: list[str] | None = None) -> int:
     artifacts_root = Path(args.artifacts_root)
     dev_dir = Path(args.author_dev_dir)
     fams = [f.strip() for f in args.families.split(",") if f.strip()]
+    resume = not args.no_resume
 
     man_path = artifacts_root / "artifacts_manifest.json"
     existing = (
@@ -1795,65 +1855,91 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Wrote clause-to-branch audit template with {tpl['n_pairs']} pairs.")
         return 0
 
-    if args.mode == "frontier":
-        global_fuse = GlobalBudgetFuse(max_usd=args.max_usd)
-        for fam in fams:
-            examples = _load_author_examples(dev_dir, fam)[: max(1, args.max_examples)]
-            frontier_metas.setdefault(fam, {})
-            for idx, art_id in enumerate(P3_ARTIFACT_IDS):
-                meta = author_frontier_session(
-                    family=fam,
-                    artifact_idx=idx,
-                    examples=examples,
-                    out_dir=artifacts_root / "frontier" / fam / art_id,
-                    max_rounds=args.max_rounds,
-                    key_path=Path(args.key_path),
-                    max_usd=args.max_usd,
-                    budget_fuse=global_fuse,
-                    allow_live_aistudio=args.allow_live_aistudio,
-                )
-                frontier_metas[fam][art_id] = meta
-    else:
-        if not args.profile:
-            raise SystemExit("ERROR: --profile is required for local self-authoring modes.")
-        prof = args.profile
-        for fam in fams:
-            examples = _load_author_examples(dev_dir, fam)[: max(1, args.max_examples)]
-            if args.mode in ("self-compile", "self-both"):
-                sc_metas.setdefault(prof, {}).setdefault(fam, {})
-                for idx, art_id in enumerate(P3_ARTIFACT_IDS):
-                    sc_metas[prof][fam][art_id] = author_self_compile_session(
-                        profile=prof,
-                        family=fam,
-                        artifact_idx=idx,
-                        examples=examples,
-                        out_dir=artifacts_root / "tool_SelfCompile" / prof / fam / art_id,
-                        max_rounds=args.max_rounds,
-                        api_base_url=args.api_base_url,
-                        api_style=args.api_style,
-                        model_override=args.model,
-                    )
-            if args.mode in ("self-refine", "self-both"):
-                sr_metas.setdefault(prof, {}).setdefault(fam, {})
-                for idx, art_id in enumerate(P3_ARTIFACT_IDS):
-                    sr_metas[prof][fam][art_id] = author_self_refine_session(
-                        profile=prof,
-                        family=fam,
-                        artifact_idx=idx,
-                        examples=examples,
-                        out_dir=artifacts_root / "text_SelfRefine" / prof / fam / art_id,
-                        max_rounds=args.max_rounds,
-                        api_base_url=args.api_base_url,
-                        api_style=args.api_style,
-                        model_override=args.model,
-                    )
+    def _flush() -> None:
+        build_artifacts_manifest(
+            artifacts_root,
+            frontier_metas=frontier_metas,
+            self_compile_metas=sc_metas,
+            self_refine_metas=sr_metas,
+        )
 
-    build_artifacts_manifest(
-        artifacts_root,
-        frontier_metas=frontier_metas,
-        self_compile_metas=sc_metas,
-        self_refine_metas=sr_metas,
-    )
+    try:
+        if args.mode == "frontier":
+            prior_usd = compute_existing_frontier_spent_usd(artifacts_root, existing)
+            global_fuse = GlobalBudgetFuse(max_usd=args.max_usd, initial_usd=prior_usd)
+            for fam in fams:
+                examples = _load_author_examples(dev_dir, fam)[: max(1, args.max_examples)]
+                frontier_metas.setdefault(fam, {})
+                for idx, art_id in enumerate(P3_ARTIFACT_IDS):
+                    sdir = artifacts_root / "frontier" / fam / art_id
+                    if resume:
+                        prev_meta = _load_completed_session_meta(sdir, is_frontier=True)
+                        if prev_meta is not None:
+                            frontier_metas[fam][art_id] = prev_meta
+                            continue
+                    meta = author_frontier_session(
+                        family=fam,
+                        artifact_idx=idx,
+                        examples=examples,
+                        out_dir=sdir,
+                        max_rounds=args.max_rounds,
+                        key_path=Path(args.key_path),
+                        max_usd=args.max_usd,
+                        budget_fuse=global_fuse,
+                        allow_live_aistudio=args.allow_live_aistudio,
+                    )
+                    frontier_metas[fam][art_id] = meta
+                    _flush()
+        else:
+            if not args.profile:
+                raise SystemExit("ERROR: --profile is required for local self-authoring modes.")
+            prof = args.profile
+            for fam in fams:
+                examples = _load_author_examples(dev_dir, fam)[: max(1, args.max_examples)]
+                if args.mode in ("self-compile", "self-both"):
+                    sc_metas.setdefault(prof, {}).setdefault(fam, {})
+                    for idx, art_id in enumerate(P3_ARTIFACT_IDS):
+                        sdir = artifacts_root / "tool_SelfCompile" / prof / fam / art_id
+                        if resume:
+                            prev_meta = _load_completed_session_meta(sdir, is_frontier=False)
+                            if prev_meta is not None:
+                                sc_metas[prof][fam][art_id] = prev_meta
+                                continue
+                        sc_metas[prof][fam][art_id] = author_self_compile_session(
+                            profile=prof,
+                            family=fam,
+                            artifact_idx=idx,
+                            examples=examples,
+                            out_dir=sdir,
+                            max_rounds=args.max_rounds,
+                            api_base_url=args.api_base_url,
+                            api_style=args.api_style,
+                            model_override=args.model,
+                        )
+                        _flush()
+                if args.mode in ("self-refine", "self-both"):
+                    sr_metas.setdefault(prof, {}).setdefault(fam, {})
+                    for idx, art_id in enumerate(P3_ARTIFACT_IDS):
+                        sdir = artifacts_root / "text_SelfRefine" / prof / fam / art_id
+                        if resume:
+                            prev_meta = _load_completed_session_meta(sdir, is_frontier=False)
+                            if prev_meta is not None:
+                                sr_metas[prof][fam][art_id] = prev_meta
+                                continue
+                        sr_metas[prof][fam][art_id] = author_self_refine_session(
+                            profile=prof,
+                            family=fam,
+                            artifact_idx=idx,
+                            examples=examples,
+                            out_dir=sdir,
+                            max_rounds=args.max_rounds,
+                            api_base_url=args.api_base_url,
+                            api_style=args.api_style,
+                            model_override=args.model,
+                        )
+                        _flush()
+    finally:
+        _flush()
     return 0
 
 

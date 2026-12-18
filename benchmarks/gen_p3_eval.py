@@ -137,22 +137,36 @@ def _verify_p3_shas_against_plan_doc(
     plan_doc: Path,
     *,
     frozen_paths: tuple[str, ...] = P3_PLAN_FROZEN_PATHS,
+    required_ledgers: tuple[str, ...] = (),
     repo_root: Path = REPO_ROOT,
 ) -> None:
-    """Fallback clean-tree SHA check inside git-less OCI containers using docs/P3_PLAN_V1.md."""
+    """Fail-closed clean-tree SHA check inside git-less OCI containers using docs/P3_PLAN_V1.md.
+
+    Requires every non-self frozen `.py` path AND required burned-ledger `.json`
+    (`BURNED_REGISTRY_P2A.json`, `BURNED_REGISTRY_P3DEV.json`) to have a populated
+    64-hex SHA-256 digest in the plan doc's integrity table (`B3`/`N1`).
+    """
     if not plan_doc.is_file():
         raise SystemExit(
             f"REFUSED: `git` unavailable and `{plan_doc.name}` missing ({plan_doc}); cannot verify P3 code integrity."
         )
     expected: dict[str, str] = {}
     for line in plan_doc.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^\|\s*`([A-Za-z0-9_./-]+\.(?:py|md))`\s*\|.*\|\s*`([0-9a-f]{64})`\s*\|$", line.strip())
+        m = re.match(r"^\|\s*`([A-Za-z0-9_./-]+\.(?:py|md|json))`\s*\|.*\|\s*`([0-9a-f]{64})`\s*\|$", line.strip())
         if m:
             expected[m.group(1)] = m.group(2)
 
+    plan_rel = plan_doc.relative_to(repo_root).as_posix() if plan_doc.is_relative_to(repo_root) else "docs/P3_PLAN_V1.md"
+    required = [rel for rel in (*frozen_paths, *required_ledgers) if rel != plan_rel]
+    check_set = list(required)
+    for rel in sorted(expected):
+        if rel not in check_set and rel != plan_rel:
+            check_set.append(rel)
+
     mismatches: list[str] = []
-    for rel in frozen_paths:
+    for rel in check_set:
         if rel not in expected:
+            mismatches.append(f"missing/PENDING SHA row in {plan_doc.name}: {rel}")
             continue
         fp = repo_root / rel
         if not fp.is_file():
@@ -171,45 +185,38 @@ def _verify_p3_shas_against_plan_doc(
         )
 
 
-P3_PROTECTED_SUITE_NAMES: frozenset[str] = frozenset(
-    {
-        "cases",
-        "week2_proto15",
-        "rq2_t1_paired80",
-        "t1_v2_balanced80",
-        "v2_hard8",
-        "e3_pool",
-        "rq2_rns_pilot",
-        "rq2_rns_pilot_retry",
-        "rq2_rns_pilot_retry_v2",
-        "rq2_rns_confirmatory",
-        "rq2_p2a_confirmatory",
-    }
-)
-
-
 def _assert_safe_overwrite_target(out_root: Path, *, repo_root: Path = REPO_ROOT) -> None:
-    """Refuse `--overwrite-out-dir` on repo root, `benchmarks/`, or any protected/burned suite (`A9`)."""
+    """Strict ALLOWLIST guard for `--overwrite-out-dir` (`A9`):
+
+    Permits overwriting ONLY if resolved `out_root` is:
+      1. Strictly OUTSIDE `repo_root` (e.g., `/tmp/...`), OR
+      2. A direct child matching `repo_root / "benchmarks" / "rq2_p3_*"`.
+    Rejects everything else inside `repo_root` (`docs/`, `tools_rq2/`, `prereg/`,
+    `benchmarks/.cache/cities`, registered/protected suites, etc.).
+    """
     resolved = out_root.resolve()
     repo_res = repo_root.resolve()
     bench_res = (repo_res / "benchmarks").resolve()
-    if resolved in (repo_res, bench_res) or resolved in repo_res.parents:
-        raise ValueError(f"REFUSED: unsafe --overwrite-out-dir target {resolved} (repo/benchmarks root)")
-    if resolved.parent == bench_res and resolved.name in P3_PROTECTED_SUITE_NAMES:
-        raise ValueError(
-            f"REFUSED: unsafe --overwrite-out-dir target {resolved} (protected historical/confirmatory suite)"
-        )
-    # Also check registered suite names in any BURNED_REGISTRY*.json ledger under benchmarks/
-    for p in sorted(bench_res.glob("BURNED_REGISTRY*.json")) if bench_res.is_dir() else []:
-        try:
-            reg = json.loads(p.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for sname in reg.get("suites") or []:
-            if resolved.parent == bench_res and resolved.name == str(sname):
-                raise ValueError(
-                    f"REFUSED: unsafe --overwrite-out-dir target {resolved} (registered burned suite in {p.name})"
-                )
+
+    if resolved == repo_res or resolved in repo_res.parents:
+        raise ValueError(f"REFUSED: unsafe --overwrite-out-dir target {resolved} (repo root or ancestor)")
+
+    try:
+        resolved.relative_to(repo_res)
+        inside_repo = True
+    except ValueError:
+        inside_repo = False
+
+    if not inside_repo:
+        return  # Outside REPO_ROOT (e.g. tempdir /tmp/...) -> allowed
+
+    if resolved.parent == bench_res and resolved.name.startswith("rq2_p3_"):
+        return  # Direct child `benchmarks/rq2_p3_*` -> allowed
+
+    raise ValueError(
+        f"REFUSED: unsafe --overwrite-out-dir target {resolved} inside repository. "
+        "Only direct `benchmarks/rq2_p3_*` directories or paths outside the repository may be overwritten."
+    )
 
 
 def assert_p2a_burned_ledger_ready(
@@ -217,7 +224,8 @@ def assert_p2a_burned_ledger_ready(
     repo_root: Path = REPO_ROOT,
     expected_n_entries: int = 90,
 ) -> dict[str, Any]:
-    """Verify `benchmarks/BURNED_REGISTRY_P2A.json` exists, is git-tracked, and contains 90 entries (`B3`)."""
+    """Verify `benchmarks/BURNED_REGISTRY_P2A.json` exists, is git-tracked, has 90 entries
+    covering exact P2a confirmatory seeds `7300..7389` and suite `rq2_p2a_confirmatory` (`B3`)."""
     ledger_rel = "benchmarks/BURNED_REGISTRY_P2A.json"
     ledger_path = repo_root / ledger_rel
     if not ledger_path.is_file():
@@ -233,8 +241,46 @@ def assert_p2a_burned_ledger_ready(
     if len(entries) != expected_n_entries:
         raise SystemExit(
             f"REFUSED: `{ledger_rel}` has {len(entries)} entries, expected {expected_n_entries} "
-            "(80 R + 10 R_oos)."
+            "(80 R + 10 R_oos covering seeds 7300..7389)."
         )
+    suites = {str(e.get("suite") or "") for e in entries}
+    if not all(s.startswith("rq2_p2a_confirmatory") for s in suites):
+        raise SystemExit(
+            f"REFUSED: `{ledger_rel}` contains unexpected suite label(s) {sorted(suites)}; "
+            "expected `rq2_p2a_confirmatory*`."
+        )
+    fam_counts = Counter(str(e.get("family") or "") for e in entries)
+    if fam_counts.get("RQ2_R", 0) != 80 or fam_counts.get("RQ2_R_oos", 0) != 10:
+        raise SystemExit(
+            f"REFUSED: `{ledger_rel}` family counts {dict(fam_counts)} do not match expected "
+            "{'RQ2_R': 80, 'RQ2_R_oos': 10}."
+        )
+    if len({str(e.get("case") or "") for e in entries}) != expected_n_entries:
+        raise SystemExit(f"REFUSED: `{ledger_rel}` contains duplicate case names.")
+
+    # Verify exact P2a confirmatory seeds 7300..7389 (from entry `seed` field if present,
+    # or cross-checked against benchmarks/rq2_p2a_confirmatory/manifest.json if present).
+    expected_seeds = set(range(7300, 7390))
+    entry_seeds = [e.get("seed") for e in entries if e.get("seed") is not None]
+    if entry_seeds:
+        got_seeds = {int(s) for s in entry_seeds}
+        if got_seeds != expected_seeds:
+            raise SystemExit(
+                f"REFUSED: `{ledger_rel}` seeds do not match exact P2a confirmatory range 7300..7389 "
+                f"(missing={sorted(expected_seeds - got_seeds)[:5]}, extra={sorted(got_seeds - expected_seeds)[:5]})."
+            )
+    else:
+        p2a_man = repo_root / "benchmarks" / "rq2_p2a_confirmatory" / "manifest.json"
+        if p2a_man.is_file():
+            m_insts = json.loads(p2a_man.read_text(encoding="utf-8")).get("instances") or []
+            m_seeds = {int(m["seed"]) for m in m_insts if "seed" in m}
+            m_cases = {str(m["case"]) for m in m_insts}
+            l_cases = {str(e["case"]) for e in entries}
+            if m_seeds != expected_seeds or m_cases != l_cases:
+                raise SystemExit(
+                    f"REFUSED: `{ledger_rel}` cases/seeds mismatch `benchmarks/rq2_p2a_confirmatory/manifest.json`."
+                )
+
     if shutil.which("git") is not None:
         git_base = ["git", "-c", "safe.directory=*", "-C", str(repo_root)]
         ls_proc = subprocess.run(
@@ -248,7 +294,85 @@ def assert_p2a_burned_ledger_ready(
                 f"REFUSED: `{ledger_rel}` exists on disk but is NOT git-tracked! "
                 "Commit it before generating 7700..7819."
             )
-    return {"path": str(ledger_path), "n_entries": len(entries)}
+    return {"path": str(ledger_path), "n_entries": len(entries), "suites": sorted(suites)}
+
+
+def export_p3dev_burned_ledger(
+    dev_dir: Path,
+    out_path: Path = REPO_ROOT / "benchmarks" / "BURNED_REGISTRY_P3DEV.json",
+    *,
+    suite_label: str = "rq2_p3_author_dev",
+) -> dict[str, Any]:
+    """Export `benchmarks/BURNED_REGISTRY_P3DEV.json` from a generated `author-dev` pool (`N1`)."""
+    from benchmarks.registry import build_registry  # noqa: E402
+
+    man = json.loads((dev_dir / "manifest.json").read_text(encoding="utf-8"))
+    seed_by_case = {str(m["case"]): int(m["seed"]) for m in man.get("instances", []) if "seed" in m}
+    reg = build_registry([(dev_dir, suite_label)], out_path=out_path, require_source_meta=True)
+    for e in reg.get("entries", []):
+        if e["case"] in seed_by_case:
+            e["seed"] = seed_by_case[e["case"]]
+    out_path.write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return reg
+
+
+def assert_p3dev_burned_ledger_ready(
+    *,
+    repo_root: Path = REPO_ROOT,
+    expected_n_entries: int = 18,
+) -> dict[str, Any]:
+    """Verify `benchmarks/BURNED_REGISTRY_P3DEV.json` exists, is git-tracked, and contains all 18
+    `rq2_p3_author_dev` entries covering seeds `8360..8377` (`N1`)."""
+    ledger_rel = "benchmarks/BURNED_REGISTRY_P3DEV.json"
+    ledger_path = repo_root / ledger_rel
+    if not ledger_path.is_file():
+        raise SystemExit(
+            f"REFUSED: `{ledger_rel}` is missing! Export & commit the 18-entry P3 author-dev burned ledger "
+            "(seeds 8360..8377) before generating the sealed P3 eval pool (7700..7819)."
+        )
+    try:
+        data = json.loads(ledger_path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise SystemExit(f"REFUSED: `{ledger_rel}` is not valid JSON: {exc}") from exc
+    entries = data.get("entries") or []
+    if len(entries) != expected_n_entries:
+        raise SystemExit(
+            f"REFUSED: `{ledger_rel}` has {len(entries)} entries, expected {expected_n_entries} "
+            "(6 R + 6 N + 6 S covering seeds 8360..8377)."
+        )
+    suites = {str(e.get("suite") or "") for e in entries}
+    if not all(s.startswith("rq2_p3_author_dev") for s in suites):
+        raise SystemExit(
+            f"REFUSED: `{ledger_rel}` contains unexpected suite label(s) {sorted(suites)}; "
+            "expected `rq2_p3_author_dev*`."
+        )
+    fam_counts = Counter(str(e.get("family") or "") for e in entries)
+    if any(fam_counts.get(f, 0) != 6 for f in ("RQ2_R", "RQ2_N", "RQ2_S")):
+        raise SystemExit(
+            f"REFUSED: `{ledger_rel}` family counts {dict(fam_counts)} do not match 6/6/6 (RQ2_R/RQ2_N/RQ2_S)."
+        )
+    expected_seeds = set(range(8360, 8378))
+    entry_seeds = [e.get("seed") for e in entries if e.get("seed") is not None]
+    if entry_seeds:
+        got_seeds = {int(s) for s in entry_seeds}
+        if got_seeds != expected_seeds:
+            raise SystemExit(
+                f"REFUSED: `{ledger_rel}` seeds do not match exact P3 author-dev range 8360..8377."
+            )
+    if shutil.which("git") is not None:
+        git_base = ["git", "-c", "safe.directory=*", "-C", str(repo_root)]
+        ls_proc = subprocess.run(
+            [*git_base, "ls-files", "--error-unmatch", ledger_rel],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if ls_proc.returncode != 0:
+            raise SystemExit(
+                f"REFUSED: `{ledger_rel}` exists on disk but is NOT git-tracked! "
+                "Commit it before generating 7700..7819."
+            )
+    return {"path": str(ledger_path), "n_entries": len(entries), "suites": sorted(suites)}
 
 
 def assert_p3_plan_ready(
@@ -258,9 +382,11 @@ def assert_p3_plan_ready(
     repo_root: Path = REPO_ROOT,
     frozen_paths: tuple[str, ...] = P3_PLAN_FROZEN_PATHS,
     skip_p2a_ledger_check: bool = False,
+    skip_p3dev_ledger_check: bool = False,
 ) -> None:
     """Fail-closed guard requiring `--allow-p3-post-plan`, committed `BURNED_REGISTRY_P2A.json` (90),
-    `p3-plan-v1` tag, clean P3 working tree, AND zero post-tag committed drift (`B3`)."""
+    committed `BURNED_REGISTRY_P3DEV.json` (18), `p3-plan-v1` tag, clean P3 working tree,
+    AND zero post-tag committed drift (`B3` + `N1`)."""
     if not allow_flag:
         raise SystemExit(
             f"REFUSED: P3 evaluation pool (7700..7819) may ONLY be generated after `{tag_name}` tag "
@@ -268,6 +394,8 @@ def assert_p3_plan_ready(
         )
     if not skip_p2a_ledger_check:
         assert_p2a_burned_ledger_ready(repo_root=repo_root)
+    if not skip_p3dev_ledger_check:
+        assert_p3dev_burned_ledger_ready(repo_root=repo_root)
 
     plan_doc = repo_root / "docs" / "P3_PLAN_V1.md"
     if shutil.which("git") is None:
@@ -276,7 +404,17 @@ def assert_p3_plan_ready(
                 f"REFUSED: Git tag `{tag_name}` does not exist in repository! "
                 "Commit BURNED_REGISTRY_P2A.json and tag `p3-plan-v1` before generating 7700..7819."
             )
-        _verify_p3_shas_against_plan_doc(plan_doc, frozen_paths=frozen_paths, repo_root=repo_root)
+        req_ledgers: list[str] = []
+        if not skip_p2a_ledger_check:
+            req_ledgers.append("benchmarks/BURNED_REGISTRY_P2A.json")
+        if not skip_p3dev_ledger_check:
+            req_ledgers.append("benchmarks/BURNED_REGISTRY_P3DEV.json")
+        _verify_p3_shas_against_plan_doc(
+            plan_doc,
+            frozen_paths=frozen_paths,
+            required_ledgers=tuple(req_ledgers),
+            repo_root=repo_root,
+        )
         return
 
     git_base = ["git", "-c", "safe.directory=*", "-C", str(repo_root)]
@@ -598,18 +736,29 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional per-family cap (ONLY allowed in --mode author-dev for quick smoke checks)",
     )
+    ap.add_argument(
+        "--write-p3dev-ledger",
+        default=None,
+        help="Optional output path (e.g. benchmarks/BURNED_REGISTRY_P3DEV.json) to register author-dev instances",
+    )
     return ap
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
+    out_dir = Path(args.out_dir) if args.out_dir else None
     generate_p3_pool(
         args.mode,
-        out_dir=Path(args.out_dir) if args.out_dir else None,
+        out_dir=out_dir,
         allow_p3_post_plan=args.allow_p3_post_plan,
         overwrite_out_dir=args.overwrite_out_dir,
         limit_per_family=args.limit_per_family,
     )
+    if args.write_p3dev_ledger:
+        if args.mode != "author-dev":
+            raise SystemExit("ERROR: --write-p3dev-ledger is only valid with --mode author-dev.")
+        eff_dir = out_dir if out_dir is not None else Path(P3_AUTHOR_DEV_SPECS["default_out_dir"])
+        export_p3dev_burned_ledger(eff_dir, Path(args.write_p3dev_ledger))
     return 0
 
 

@@ -520,15 +520,83 @@ def check_rns_calibration(family_reports: dict[str, dict[str, Any]]) -> dict[str
     return {"calibration_ok": all_ok, "checks": checks}
 
 
-def assert_rns_calibration_passed(family_reports: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Fail-closed B6 gate: raise SystemExit(2) if R/N/S calibration did not pass."""
+CURRENT_NPI_SCHEMA_VERSION = "p2b-npi-v2"
+
+
+def compute_report_sha256(report_obj: dict[str, Any]) -> str:
+    """Compute canonical SHA-256 over a report dict excluding `report_sha256`."""
+    body = {k: v for k, v in report_obj.items() if k != "report_sha256"}
+    return sha256_bytes(json.dumps(body, sort_keys=True, ensure_ascii=False).encode("utf-8"))
+
+
+def verify_calibration_report_integrity(
+    family: str,
+    report_obj: dict[str, Any],
+    *,
+    max_loc_le_0: int = DEFAULT_MAX_LOC_LE_0,
+    min_loc_gt_0: int = DEFAULT_MIN_LOC_GT_0,
+    min_case_frac: float = DEFAULT_MIN_CASE_FRAC,
+) -> list[str]:
+    """Verify a calibration report's `report_sha256`, schema version, and threshold constants (B6)."""
+    errors: list[str] = []
+    if not isinstance(report_obj, dict):
+        return [f"{family}: report is not a JSON object"]
+    got_sha = report_obj.get("report_sha256")
+    if not isinstance(got_sha, str) or len(got_sha) != 64:
+        errors.append(f"{family}: missing or malformed report_sha256")
+    else:
+        expected_sha = compute_report_sha256(report_obj)
+        if got_sha != expected_sha:
+            errors.append(f"{family}: report_sha256 mismatch (tampered: stored={got_sha[:12]} != computed={expected_sha[:12]})")
+    schema = report_obj.get("schema_version")
+    if schema != CURRENT_NPI_SCHEMA_VERSION:
+        errors.append(f"{family}: schema_version={schema!r} != {CURRENT_NPI_SCHEMA_VERSION!r}")
+    thr = report_obj.get("thresholds") or {}
+    if int(thr.get("max_loc_le_0", -1)) != int(max_loc_le_0):
+        errors.append(f"{family}: thresholds.max_loc_le_0={thr.get('max_loc_le_0')} != {max_loc_le_0}")
+    if int(thr.get("min_loc_gt_0", -1)) != int(min_loc_gt_0):
+        errors.append(f"{family}: thresholds.min_loc_gt_0={thr.get('min_loc_gt_0')} != {min_loc_gt_0}")
+    if abs(float(thr.get("min_case_frac", -1.0)) - round(min_case_frac, 6)) > 1e-6:
+        errors.append(f"{family}: thresholds.min_case_frac={thr.get('min_case_frac')} != {round(min_case_frac, 6)}")
+    return errors
+
+
+def assert_rns_calibration_passed(
+    family_reports: dict[str, dict[str, Any]],
+    *,
+    max_loc_le_0: int = DEFAULT_MAX_LOC_LE_0,
+    min_loc_gt_0: int = DEFAULT_MIN_LOC_GT_0,
+    min_case_frac: float = DEFAULT_MIN_CASE_FRAC,
+    verify_integrity: bool = True,
+) -> dict[str, Any]:
+    """Fail-closed B6 gate: verify calibration report SHAs/thresholds AND R/N/S classifications."""
+    if verify_integrity:
+        integrity_errors: list[str] = []
+        for fam in EXPECTED_CALIBRATION_CLASSES:
+            if fam not in family_reports:
+                integrity_errors.append(f"{fam}: calibration report missing")
+            else:
+                integrity_errors.extend(
+                    verify_calibration_report_integrity(
+                        fam,
+                        family_reports[fam],
+                        max_loc_le_0=max_loc_le_0,
+                        min_loc_gt_0=min_loc_gt_0,
+                        min_case_frac=min_case_frac,
+                    )
+                )
+        if integrity_errors:
+            raise SystemExit(
+                "REFUSED (B6 fail-closed calibration integrity gate): "
+                + "; ".join(integrity_errors)
+            )
     cal = check_rns_calibration(family_reports)
     if not cal["calibration_ok"]:
         raise SystemExit(
             f"REFUSED (B6 fail-closed calibration gate): R/N/S NPI calibration failed: {cal['checks']}. "
             "H6 directional predictions may NOT be emitted until R=pred_le_0, N=pred_gt_0, S=pred_gt_0."
         )
-    return cal
+    return {**cal, "integrity_verified": bool(verify_integrity)}
 
 
 def score_family_npi(
@@ -540,10 +608,12 @@ def score_family_npi(
     case_names: list[str] | None = None,
     expected_sha_a: str | None = None,
     expected_sha_b: str | None = None,
+    require_verified_shas: bool = False,
     author_mode: str = "unspecified",
     prompt_sha256: str | None = None,
     calibration_reports: dict[str, dict[str, Any]] | None = None,
     require_calibration: bool = False,
+    verify_calibration_integrity: bool = True,
     runner: str = "podman",
     oci_image: str = DEFAULT_OCI_IMAGE,
     timeout_s: int = DEFAULT_TIMEOUT_S,
@@ -553,6 +623,11 @@ def score_family_npi(
     out_json: Path | None = None,
 ) -> dict[str, Any]:
     """Run full NPI rubric for one family across 2 independent naive scripts and emit report."""
+    if require_verified_shas and (not expected_sha_a or not expected_sha_b):
+        raise SystemExit(
+            "REFUSED (B6 fail-closed SHA gate): Both `--expected-sha-a` and `--expected-sha-b` "
+            "are REQUIRED in protocol mode (pass `--allow-unverified-shas` only in dev/unit tests)."
+        )
     cal_status: dict[str, Any] | None = None
     if require_calibration or calibration_reports is not None:
         if calibration_reports is None:
@@ -560,7 +635,13 @@ def score_family_npi(
                 "REFUSED (B6 fail-closed calibration gate): `calibration_reports` (R, N, S) is required "
                 "before emitting H6 predictions."
             )
-        cal_status = assert_rns_calibration_passed(calibration_reports)
+        cal_status = assert_rns_calibration_passed(
+            calibration_reports,
+            max_loc_le_0=max_loc_le_0,
+            min_loc_gt_0=min_loc_gt_0,
+            min_case_frac=min_case_frac,
+            verify_integrity=verify_calibration_integrity,
+        )
 
     case_dirs = discover_dev_cases(cases_dir, case_names=case_names)
     if len(case_dirs) < 3:
@@ -660,12 +741,16 @@ def main() -> None:
     ap.add_argument("--case", action="append", default=None, help="Optional explicit case subdirectory name(s) (repeatable)")
     ap.add_argument("--naive-a", required=True, help="Path to independent naive script A")
     ap.add_argument("--naive-b", required=True, help="Path to independent naive script B")
-    ap.add_argument("--expected-sha-a", default=None, help="Pre-committed SHA-256 digest of naive_a.py (verified before run)")
-    ap.add_argument("--expected-sha-b", default=None, help="Pre-committed SHA-256 digest of naive_b.py (verified before run)")
+    ap.add_argument("--expected-sha-a", default=None, help="Pre-committed SHA-256 digest of naive_a.py (REQUIRED unless --suite-mode dev or --allow-unverified-shas)")
+    ap.add_argument("--expected-sha-b", default=None, help="Pre-committed SHA-256 digest of naive_b.py (REQUIRED unless --suite-mode dev or --allow-unverified-shas)")
+    ap.add_argument("--suite-mode", choices=["protocol", "dev"], default="protocol", help="protocol (default, fail-closed SHA + calibration gates) or dev")
+    ap.add_argument("--allow-unverified-shas", action="store_true", help="Explicit unit-test bypass for mandatory --expected-sha-a/b")
     ap.add_argument("--author-mode", default="unspecified", help="Provenance label (e.g., human_plus_nonstudy_llm)")
     ap.add_argument("--prompt-sha256", default=None, help="SHA-256 of the fixed authoring prompt template used")
     ap.add_argument(
         "--calibration-report",
+        "--rns-calibration-report",
+        dest="calibration_report",
         action="append",
         default=None,
         help="Calibration JSON report path(s) (`R=...`, `N=...`, `S=...` or combined JSON); REQUIRED for non-R/N/S families",
@@ -686,6 +771,7 @@ def main() -> None:
     cal_reports = _load_calibration_reports_arg(args.calibration_report)
     is_cal_fam = args.family in EXPECTED_CALIBRATION_CLASSES
     require_cal = (not is_cal_fam) and (not args.allow_uncalibrated_dev)
+    require_shas = (args.suite_mode != "dev") and (not args.allow_unverified_shas)
 
     rep = score_family_npi(
         family=args.family,
@@ -695,6 +781,7 @@ def main() -> None:
         case_names=args.case,
         expected_sha_a=args.expected_sha_a,
         expected_sha_b=args.expected_sha_b,
+        require_verified_shas=require_shas,
         author_mode=args.author_mode,
         prompt_sha256=args.prompt_sha256,
         calibration_reports=cal_reports,

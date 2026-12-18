@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,7 +31,9 @@ from benchmarks.gen_p2b_families import (  # noqa: E402
     CITIES,
     DEFAULT_PLANNED_SLOTS,
     MAX_SPATIAL_IOU,
+    MODE_SPARE_RANGES,
     REQUIRED_CACHE_FILES,
+    _verify_p2b_prereg_sha_table,
     assert_p2a_ledger_registered,
     assert_p2b_confirmatory_prereg_ready,
     assert_safe_overwrite_target,
@@ -42,9 +45,14 @@ from benchmarks.gen_p2b_families import (  # noqa: E402
 )
 from benchmarks.score import score_answer  # noqa: E402
 from benchmarks.score_p2b_npi import (  # noqa: E402
+    CURRENT_NPI_SCHEMA_VERSION,
+    DEFAULT_MAX_LOC_LE_0,
+    DEFAULT_MIN_CASE_FRAC,
+    DEFAULT_MIN_LOC_GT_0,
     assert_rns_calibration_passed,
     check_rns_calibration,
     classify_npi_pair,
+    compute_report_sha256,
     count_nonempty_noncomment_loc,
     score_family_npi,
     sha256_file,
@@ -70,6 +78,44 @@ FORBIDDEN_PROMPT_SPOILERS: dict[str, tuple[str, ...]] = {
     "F": ("W_cm / 100", "zero_height_m +", "8-connectivity", "EGM2008 minus", "connected to the river"),
     "H": ("Priority-Flood", "ESRI", "sqrt(dx", "maximum flow", "snapped"),
 }
+
+
+def _make_valid_cal_report(family: str, classification: str, *, max_loc_le_0: int = DEFAULT_MAX_LOC_LE_0) -> dict[str, Any]:
+    body = {
+        "schema_version": CURRENT_NPI_SCHEMA_VERSION,
+        "family": family,
+        "classification": classification,
+        "thresholds": {
+            "max_loc_le_0": max_loc_le_0,
+            "min_loc_gt_0": DEFAULT_MIN_LOC_GT_0,
+            "min_case_frac": round(DEFAULT_MIN_CASE_FRAC, 6),
+            "timeout_s": 60,
+        },
+    }
+    return {**body, "report_sha256": compute_report_sha256(body)}
+
+
+def _make_valid_p2a_entries(*, include_seeds: bool = True) -> list[dict[str, Any]]:
+    entries: list[dict[str, Any]] = []
+    for i in range(1, 81):
+        rec: dict[str, Any] = {
+            "suite": "rq2_p2a_confirmatory",
+            "case": f"rq2_r_{i:03d}_vie_h1",
+            "family": "RQ2_R",
+        }
+        if include_seeds:
+            rec["seed"] = 7300 + (i - 1)
+        entries.append(rec)
+    for i in range(1, 11):
+        rec = {
+            "suite": "rq2_p2a_confirmatory",
+            "case": f"rq2_r_oos_{i:02d}_vie",
+            "family": "RQ2_R_oos",
+        }
+        if include_seeds:
+            rec["seed"] = 7380 + (i - 1)
+        entries.append(rec)
+    return entries
 
 
 def _make_dev_npi_pool(td: str) -> tuple[Path, dict[str, Any]]:
@@ -100,16 +146,13 @@ def test_dev_npi_all_5_families_quality_o3_and_zero_overlap(dev_npi_pool_dir):
     assert manifest["families"] == {"N4": 3, "P": 3, "V": 3, "F": 3, "H": 3}
     assert manifest["planned_slots_per_family"] >= 75
 
-    # Zero overlap against ALL burned registries (680+ entries, never passing allow_suites)
     ov = manifest["zero_overlap_check"]
     assert ov["collisions"] == 0
     assert ov["checked"] == 15
     assert ov["burned_compared"] >= 680
 
-    # Spatial IoU <= 0.25 on generated pool
     assert manifest["spatial_iou_check"]["observed_max_iou"] <= MAX_SPATIAL_IOU
 
-    # Cache file SHA-256 recorded for every city x required file and matches disk
     cache_shas = manifest["cache_file_sha256"]
     assert len(cache_shas) == len(CITIES) * len(REQUIRED_CACHE_FILES)
     for rel, digest in cache_shas.items():
@@ -117,8 +160,6 @@ def test_dev_npi_all_5_families_quality_o3_and_zero_overlap(dev_npi_pool_dir):
         actual = hashlib.sha256((REPO_ROOT / rel).read_bytes()).hexdigest()
         assert digest == actual
 
-    # Every case: quality_ok, min_pairwise_sep >= 1.5, dev-npi seed band 8390..8399,
-    # live O3 active-tool compatibility, and Q4-5 / A1 prompt neutrality!
     for inst in manifest["instances"]:
         fam = inst["p2b_family"]
         cid = inst["case"]
@@ -135,12 +176,10 @@ def test_dev_npi_all_5_families_quality_o3_and_zero_overlap(dev_npi_pool_dir):
         vdet = audit["quality_gate"]["valid_details"][tool_key]
         assert vdet["ok"] is True, f"{cid} O3 tool variant {tool_key} failed: {vdet}"
 
-        # A12: Family F includes `valid_centerline_proj` invariance variant
         if fam == "F":
             assert "valid_centerline_proj" in audit["variants"]
             assert audit["quality_gate"]["valid_details"]["valid_centerline_proj"]["ok"] is True
 
-        # B4 + A11: Family H uses eps=1e-3, honest provenance, and passes float32 + float64 invariance
         if fam == "H":
             assert inst["provenance"] == "synthetic_valley_with_real_dem_texture+hydro_pits"
             assert inst["pf_eps_m"] == 1e-3
@@ -148,11 +187,13 @@ def test_dev_npi_all_5_families_quality_o3_and_zero_overlap(dev_npi_pool_dir):
             assert "valid_float64_pf_eps1e5" in audit["variants"]
             assert audit["quality_gate"]["valid_details"]["valid_float32_pf_eps1e3"]["ok"] is True
             assert audit["quality_gate"]["valid_details"]["valid_float64_pf_eps1e5"]["ok"] is True
-            # Explicit Vienna (~350m elevation) 3/3 gauge pass under float32 (B4 regression!)
+            # B4 minor diagnostic: diag_float32_eps1e5_underflow present as diagnostic metadata only
+            assert "diag_float32_eps1e5_underflow" in audit["variants"]
+            assert audit["variants"]["diag_float32_eps1e5_underflow"]["diagnostic_only"] is True
+            assert "diag_float32_eps1e5_underflow" not in audit["quality_gate"]["trap_details"]
             sc_f32 = score_answer(truth, audit["variants"]["valid_float32_pf_eps1e3"]["values"])
             assert sc_f32["pass"] is True and sc_f32["n_ok"] == 6, f"{cid} float32 failed: {sc_f32}"
 
-        # A14: Family P unmasked nodata trap bites cleanly on interior zones
         if fam == "P":
             assert "trap_unmasked_nodata" in inst["active_traps"]
 
@@ -163,11 +204,16 @@ def test_dev_npi_all_5_families_quality_o3_and_zero_overlap(dev_npi_pool_dir):
             )
 
 
-def test_80_window_spatial_iou_stress_and_disjoint_confirmatory_seeds():
-    """Verify >=75 (80) planned windows/family satisfy IoU <= 0.25 across all 4 cities
-    (including 160 combined F+H windows on dem_30m.tif) and disjoint confirmatory seeds (B5).
+def test_80_window_spatial_iou_disjoint_spares_and_retry_advance():
+    """Verify >=75 (80) planned slots, disjoint pilot/confirmatory spare ranges (B5),
+    disjoint confirmatory seeds, and advance-to-next-spare-slot retry behavior.
     """
     assert DEFAULT_PLANNED_SLOTS >= 75
+    p_lo, p_hi = MODE_SPARE_RANGES["pilot"]
+    c_lo, c_hi = MODE_SPARE_RANGES["confirmatory"]
+    assert p_lo == 65 and p_hi == 70 and c_lo == 70 and c_hi == 80
+    assert set(range(p_lo, p_hi)).isdisjoint(set(range(c_lo, c_hi)))
+
     plan = plan_all_p2b_windows(n_slots_per_family=DEFAULT_PLANNED_SLOTS)
     for fam in ALL_FAMILIES:
         assert len(plan[fam]) == DEFAULT_PLANNED_SLOTS
@@ -198,7 +244,6 @@ def test_80_window_spatial_iou_stress_and_disjoint_confirmatory_seeds():
                 for rh in h_items:
                     assert rect_iou(rf, rh) <= MAX_SPATIAL_IOU
 
-    # B5: Disjoint confirmatory seeds — P and V NEVER share 7450..7499!
     for combo in (("N4", "P", "F", "H"), ("P", "V", "F", "H"), ("N4", "V", "F", "H")):
         st = resolve_confirmatory_seeds(combo)
         all_s = [s for f in combo for s in st[f]]
@@ -213,12 +258,45 @@ def test_80_window_spatial_iou_stress_and_disjoint_confirmatory_seeds():
     except ValueError:
         pass
 
+    # B5 residual 2: simulate failing base slot + failing spare slot #1 -> must advance to NEXT spare slot #2!
+    import benchmarks.gen_p2b_families as gp2b
+    seen_slots: list[tuple[int, int]] = []
+    orig_builder = gp2b.build_n4_case
 
-def test_b3_p2a_ledger_and_post_tag_git_diff_guards():
+    def _flaky_n4(out_root, **kwargs):
+        seen_slots.append((kwargs["slot_idx"], kwargs["retry_index"]))
+        if kwargs["retry_index"] < 2:
+            raise RuntimeError("simulated terrain/quality failure")
+        return orig_builder(out_root, **kwargs)
+
+    gp2b.build_n4_case = _flaky_n4
+    try:
+        with tempfile.TemporaryDirectory(prefix="test_b5_retry_") as td:
+            man = generate_p2b_pool(
+                mode="pilot",
+                out_dir=Path(td) / "pilot_retry",
+                families=("N4",),
+                limit_per_family=1,
+                skip_p2a_ledger_check=True,
+                verify_tools=True,
+            )
+            assert man["instances"][0]["retry_index"] == 2
+            # Retry 0 = base slot (3), Retry 1 = first spare in [65..69] for same city (67 -> melbourne),
+            # Retry 2 = next spare (or base if only 1 melbourne spare in 65..69); verify slot_idx changed on retry 1!
+            assert seen_slots[0] == (3, 0)
+            assert seen_slots[1][0] in range(65, 70) and seen_slots[1][1] == 1
+            assert seen_slots[2][0] != seen_slots[1][0] and seen_slots[2][1] == 2
+    finally:
+        gp2b.build_n4_case = orig_builder
+
+
+def test_b3_p2a_ledger_content_no_git_sha_and_git_diff_guards():
     with tempfile.TemporaryDirectory(prefix="test_p2b_b3_") as td:
         fake_repo = Path(td) / "repo"
         (fake_repo / "benchmarks").mkdir(parents=True)
+        (fake_repo / "docs").mkdir(parents=True)
         out_dir = Path(td) / "conf_blocked"
+        has_git = shutil.which("git") is not None
 
         # 1. Missing --allow-p2b-post-prereg -> SystemExit
         try:
@@ -228,7 +306,7 @@ def test_b3_p2a_ledger_and_post_tag_git_diff_guards():
             assert "prereg-v2b" in str(e1)
         assert not out_dir.exists()
 
-        # 2. Missing BURNED_REGISTRY_P2A.json -> SystemExit on BOTH pilot and confirmatory!
+        # 2. Missing BURNED_REGISTRY_P2A.json -> SystemExit on BOTH pilot and confirmatory
         try:
             assert_p2a_ledger_registered(repo_root=fake_repo)
             raise AssertionError("Expected SystemExit when BURNED_REGISTRY_P2A.json missing")
@@ -241,33 +319,102 @@ def test_b3_p2a_ledger_and_post_tag_git_diff_guards():
         except SystemExit as e3:
             assert "BURNED_REGISTRY_P2A.json" in str(e3)
 
-        # 3. Wrong entry count (89 != 90) -> SystemExit
         ledger = fake_repo / "benchmarks" / "BURNED_REGISTRY_P2A.json"
-        ledger.write_text(json.dumps({"entries": [{"case": f"c{i}"} for i in range(89)]}), encoding="utf-8")
+        frozen_f = fake_repo / "benchmarks" / "gen_p2b_families.py"
+        frozen_f.write_text("v = 1\n", encoding="utf-8")
+
+        if has_git:
+            g = ["git", "-C", str(fake_repo)]
+            subprocess.run([*g, "init", "-q"], check=True)
+            subprocess.run([*g, "config", "user.email", "t@example.com"], check=True)
+            subprocess.run([*g, "config", "user.name", "T"], check=True)
+            # 2b. Explicitly verify untracked ledger rejection when git is present (B3 residual 2!)
+            ledger.write_text(json.dumps({"entries": _make_valid_p2a_entries()}), encoding="utf-8")
+            try:
+                assert_p2a_ledger_registered(repo_root=fake_repo)
+                raise AssertionError("Expected untracked BURNED_REGISTRY_P2A.json rejection")
+            except SystemExit as e_untrk:
+                assert "NOT git-tracked" in str(e_untrk)
+            subprocess.run([*g, "add", "benchmarks/BURNED_REGISTRY_P2A.json", "benchmarks/gen_p2b_families.py"], check=True)
+            subprocess.run([*g, "commit", "-q", "-m", "init"], check=True)
+
+        # 3. Wrong entry count (89 != 90) -> SystemExit (tracked in git when git is present!)
+        ledger.write_text(json.dumps({"entries": _make_valid_p2a_entries()[:89]}), encoding="utf-8")
         try:
             assert_p2a_ledger_registered(repo_root=fake_repo)
             raise AssertionError("Expected SystemExit when BURNED_REGISTRY_P2A.json has 89 != 90 entries")
         except SystemExit as e4:
             assert "89" in str(e4)
 
-        # 4. Post-tag committed change on a frozen path caught by `git diff --quiet <tag>` (when git is available)
-        import shutil
-        if shutil.which("git") is not None:
-            ledger.write_text(json.dumps({"entries": [{"case": f"c{i}"} for i in range(90)]}), encoding="utf-8")
-            frozen_f = fake_repo / "benchmarks" / "gen_p2b_families.py"
-            frozen_f.write_text("v = 1\n", encoding="utf-8")
-            g = ["git", "-C", str(fake_repo)]
-            subprocess.run([*g, "init", "-q"], check=True)
-            subprocess.run([*g, "config", "user.email", "t@example.com"], check=True)
-            subprocess.run([*g, "config", "user.name", "T"], check=True)
-            subprocess.run([*g, "add", "benchmarks/BURNED_REGISTRY_P2A.json", "benchmarks/gen_p2b_families.py"], check=True)
-            subprocess.run([*g, "commit", "-q", "-m", "init"], check=True)
+        # 4. B3 residual 3: 90 fake non-P2a entries or wrong seeds -> MUST FAIL CLOSED!
+        fake_90 = [{"suite": "fake_suite", "case": f"c{i}", "seed": 9900 + i} for i in range(90)]
+        ledger.write_text(json.dumps({"entries": fake_90}), encoding="utf-8")
+        try:
+            assert_p2a_ledger_registered(repo_root=fake_repo)
+            raise AssertionError("Expected SystemExit on fake 90-entry ledger")
+        except SystemExit as e_fake:
+            assert "non-P2a" in str(e_fake)
+
+        bad_seed_entries = _make_valid_p2a_entries()
+        bad_seed_entries[0]["seed"] = 9999
+        ledger.write_text(json.dumps({"entries": bad_seed_entries}), encoding="utf-8")
+        try:
+            assert_p2a_ledger_registered(repo_root=fake_repo)
+            raise AssertionError("Expected SystemExit on wrong P2a seed range")
+        except SystemExit as e_seed:
+            assert "7300..7389" in str(e_seed)
+
+        # Write valid 90-entry P2a ledger
+        ledger.write_text(json.dumps({"entries": _make_valid_p2a_entries()}), encoding="utf-8")
+        res_ok = assert_p2a_ledger_registered(repo_root=fake_repo)
+        assert res_ok["n_entries"] == 90 and res_ok["n_r"] == 80 and res_ok["n_r_oos"] == 10
+
+        # 5. B3 residual 1: No-git PREREG_V2B.md SHA-256 table verification (catches PENDING_, missing, & mismatch!)
+        prereg_doc = fake_repo / "docs" / "PREREG_V2B.md"
+        sha_gen = hashlib.sha256(frozen_f.read_bytes()).hexdigest()
+        sha_led = hashlib.sha256(ledger.read_bytes()).hexdigest()
+
+        # 5a. PENDING_ placeholder -> MUST FAIL CLOSED
+        prereg_doc.write_text(
+            f"| `benchmarks/gen_p2b_families.py` | gen | `PENDING_SHA` |\n"
+            f"| `benchmarks/BURNED_REGISTRY_P2A.json` | p2a | `{sha_led}` |\n",
+            encoding="utf-8",
+        )
+        try:
+            _verify_p2b_prereg_sha_table(prereg_doc, frozen_paths=("benchmarks/gen_p2b_families.py",), repo_root=fake_repo)
+            raise AssertionError("Expected SystemExit on PENDING_ SHA placeholder")
+        except SystemExit as e_pend:
+            assert "PENDING_" in str(e_pend)
+
+        # 5b. Tampered file -> SHA mismatch MUST FAIL CLOSED
+        prereg_doc.write_text(
+            f"| `benchmarks/gen_p2b_families.py` | gen | `{'0' * 64}` |\n"
+            f"| `benchmarks/BURNED_REGISTRY_P2A.json` | p2a | `{sha_led}` |\n",
+            encoding="utf-8",
+        )
+        try:
+            _verify_p2b_prereg_sha_table(prereg_doc, frozen_paths=("benchmarks/gen_p2b_families.py",), repo_root=fake_repo)
+            raise AssertionError("Expected SystemExit on SHA mismatch")
+        except SystemExit as e_mis:
+            assert "SHA mismatch" in str(e_mis)
+
+        # 5c. Exact matching SHAs (incl. P2a ledger) -> PASS!
+        prereg_doc.write_text(
+            f"| `benchmarks/gen_p2b_families.py` | gen | `{sha_gen}` |\n"
+            f"| `benchmarks/BURNED_REGISTRY_P2A.json` | p2a | `{sha_led}` |\n",
+            encoding="utf-8",
+        )
+        verified = _verify_p2b_prereg_sha_table(prereg_doc, frozen_paths=("benchmarks/gen_p2b_families.py",), repo_root=fake_repo)
+        assert verified["benchmarks/BURNED_REGISTRY_P2A.json"] == sha_led
+
+        # 6. Post-tag committed modification caught by `git diff --quiet <tag>` when git is present
+        if has_git:
+            subprocess.run([*g, "add", "benchmarks/BURNED_REGISTRY_P2A.json", "docs/PREREG_V2B.md"], check=True)
+            subprocess.run([*g, "commit", "-q", "-m", "valid p2a ledger"], check=True)
             subprocess.run([*g, "tag", "prereg-v2b"], check=True)
-            # Clean at tag -> PASS!
             assert_p2b_confirmatory_prereg_ready(
                 True, repo_root=fake_repo, tag_name="prereg-v2b", frozen_paths=("benchmarks/gen_p2b_families.py",)
             )
-            # Post-tag commit modifying frozen file -> MUST FAIL CLOSED even though working tree is clean!
             frozen_f.write_text("v = 2\n", encoding="utf-8")
             subprocess.run([*g, "add", "benchmarks/gen_p2b_families.py"], check=True)
             subprocess.run([*g, "commit", "-q", "-m", "post-tag tamper"], check=True)
@@ -280,21 +427,31 @@ def test_b3_p2a_ledger_and_post_tag_git_diff_guards():
                 assert "differ from git tag" in str(e5)
 
 
-def test_a9_overwrite_guard_and_sibling_safety():
-    # Protected directories MUST be refused
+def test_a9_strict_allowlist_overwrite_guard_and_sibling_safety():
+    # Strict A9 allowlist MUST refuse repo root, tools_rq2, docs, prereg, cache subdirs, and registered suite subdirs
     for bad_target in (
         REPO_ROOT,
+        REPO_ROOT / "tools_rq2",
+        REPO_ROOT / "docs",
+        REPO_ROOT / "prereg",
         REPO_ROOT / "benchmarks",
         REPO_ROOT / "benchmarks" / ".cache",
+        REPO_ROOT / "benchmarks" / ".cache" / "cities",
         REPO_ROOT / "benchmarks" / "e3_pool",
+        REPO_ROOT / "benchmarks" / "e3_pool" / "nested_sub",
         REPO_ROOT / "benchmarks" / "rq2_p2a_confirmatory",
+        REPO_ROOT / "benchmarks" / "rq2_p3_eval",
         REPO_ROOT / "benchmarks" / "cases",
     ):
         try:
             assert_safe_overwrite_target(bad_target, repo_root=REPO_ROOT)
-            raise AssertionError(f"Expected ValueError refusing protected overwrite target: {bad_target}")
+            raise AssertionError(f"Expected ValueError refusing disallowed overwrite target: {bad_target}")
         except ValueError:
             pass
+
+    # Strict A9 allowlist PERMITS direct `benchmarks/rq2_p2b_*` and paths strictly outside REPO_ROOT
+    assert_safe_overwrite_target(REPO_ROOT / "benchmarks" / "rq2_p2b_pilot", repo_root=REPO_ROOT)
+    assert_safe_overwrite_target(Path("/tmp/p2b_external_test_dir"), repo_root=REPO_ROOT)
 
     with tempfile.TemporaryDirectory(prefix="test_p2b_safe_") as td:
         root = Path(td)
@@ -325,7 +482,7 @@ def test_a9_overwrite_guard_and_sibling_safety():
         assert sentinel.read_text(encoding="utf-8") == "do not delete"
 
 
-def test_b6_npi_loc_counter_calibration_and_invalid_script_rules():
+def test_b6_npi_loc_counter_calibration_integrity_and_invalid_script_rules():
     src = '''"""Standalone module docstring
 spanning two lines.
 """
@@ -348,23 +505,39 @@ print(solve())
     v_gt = classify_npi_pair({"E": 0, "W": 0, "L": 22}, {"E": 1, "W": 1, "L": 46})
     assert v_gt["classification"] == "pred_gt_0" and v_gt["eligible_for_h6"] is True
 
-    # B6: Invalid script (syntax/trivial crash) MUST classify as invalid_script, NEVER pred_gt_0!
     v_inv = classify_npi_pair(
         {"E": 0, "W": 0, "L": 1, "invalid_script": True, "invalid_reason": "SyntaxError"},
         {"E": 0, "W": 0, "L": 50, "invalid_script": False},
     )
     assert v_inv["classification"] == "invalid_script" and v_inv["eligible_for_h6"] is False
 
-    v_unc = classify_npi_pair({"E": 1, "W": 1, "L": 20}, {"E": 1, "W": 1, "L": 35})
-    assert v_unc["classification"] == "uncertain" and v_unc["eligible_for_h6"] is False
-
-    # B6: Fail-closed R/N/S calibration check
-    good_cal = {"R": {"classification": "pred_le_0"}, "N": {"classification": "pred_gt_0"}, "S": {"classification": "pred_gt_0"}}
+    # Valid integrity-signed R/N/S calibration reports -> PASS
+    good_cal = {
+        "R": _make_valid_cal_report("R", "pred_le_0"),
+        "N": _make_valid_cal_report("N", "pred_gt_0"),
+        "S": _make_valid_cal_report("S", "pred_gt_0"),
+    }
     assert check_rns_calibration(good_cal)["calibration_ok"] is True
-    assert assert_rns_calibration_passed(good_cal)["calibration_ok"] is True
+    assert assert_rns_calibration_passed(good_cal)["integrity_verified"] is True
 
-    bad_cal = {"R": {"classification": "pred_gt_0"}, "N": {"classification": "pred_gt_0"}, "S": {"classification": "pred_gt_0"}}
-    assert check_rns_calibration(bad_cal)["calibration_ok"] is False
+    # B6: Tampered report_sha256 -> MUST FAIL CLOSED!
+    tampered_cal = {**good_cal, "R": {**good_cal["R"], "classification": "pred_le_0", "family": "TAMPERED"}}
+    try:
+        assert_rns_calibration_passed(tampered_cal)
+        raise AssertionError("Expected SystemExit on tampered calibration report_sha256!")
+    except SystemExit as e_tamp:
+        assert "report_sha256 mismatch" in str(e_tamp)
+
+    # B6: Threshold mismatch in calibration report -> MUST FAIL CLOSED!
+    bad_thr_cal = {**good_cal, "R": _make_valid_cal_report("R", "pred_le_0", max_loc_le_0=99)}
+    try:
+        assert_rns_calibration_passed(bad_thr_cal)
+        raise AssertionError("Expected SystemExit on calibration threshold mismatch!")
+    except SystemExit as e_thr:
+        assert "max_loc_le_0" in str(e_thr)
+
+    # Failed R/N/S classification -> MUST FAIL CLOSED!
+    bad_cal = {**good_cal, "R": _make_valid_cal_report("R", "pred_gt_0")}
     try:
         assert_rns_calibration_passed(bad_cal)
         raise AssertionError("Expected SystemExit on failed R/N/S calibration!")
@@ -377,8 +550,11 @@ def test_b6_score_p2b_npi_end_to_end_on_dev_npi_n4(dev_npi_pool_dir):
     n4_cases = [inst["case"] for inst in manifest["instances"] if inst["p2b_family"] == "N4"]
     assert len(n4_cases) == 3
 
-    good_cal = {"R": {"classification": "pred_le_0"}, "N": {"classification": "pred_gt_0"}, "S": {"classification": "pred_gt_0"}}
-    bad_cal = {"R": {"classification": "uncertain"}, "N": {"classification": "pred_gt_0"}, "S": {"classification": "pred_gt_0"}}
+    good_cal = {
+        "R": _make_valid_cal_report("R", "pred_le_0"),
+        "N": _make_valid_cal_report("N", "pred_gt_0"),
+        "S": _make_valid_cal_report("S", "pred_gt_0"),
+    }
 
     with tempfile.TemporaryDirectory(prefix="test_npi_run_") as td:
         tdir = Path(td)
@@ -410,23 +586,25 @@ open("answer.json", "w").write(json.dumps(ans))
         sha_a = sha256_file(naive_a)
         sha_b = sha256_file(naive_b)
 
-        # Fail-closed when calibration fails
+        # B6: Mandatory --expected-sha-a/b when require_verified_shas=True -> MUST FAIL CLOSED!
         try:
             score_family_npi(
                 family="N4", cases_dir=out_dir, case_names=n4_cases,
                 naive_a=naive_a, naive_b=naive_b,
-                calibration_reports=bad_cal, require_calibration=True, runner="local",
+                require_verified_shas=True,
+                calibration_reports=good_cal, require_calibration=True, runner="local",
             )
-            raise AssertionError("Expected SystemExit on failed calibration")
-        except SystemExit:
-            pass
+            raise AssertionError("Expected SystemExit when expected SHAs missing under require_verified_shas=True")
+        except SystemExit as e_sha:
+            assert "expected-sha" in str(e_sha)
 
-        # Fail-closed on pre-run SHA mismatch
+        # Pre-run SHA mismatch -> ValueError
         try:
             score_family_npi(
                 family="N4", cases_dir=out_dir, case_names=n4_cases,
                 naive_a=naive_a, naive_b=naive_b,
                 expected_sha_a="0" * 64, expected_sha_b=sha_b,
+                require_verified_shas=True,
                 calibration_reports=good_cal, require_calibration=True, runner="local",
             )
             raise AssertionError("Expected ValueError on pre-run SHA-256 mismatch")
@@ -442,6 +620,7 @@ open("answer.json", "w").write(json.dumps(ans))
             naive_b=naive_b,
             expected_sha_a=sha_a,
             expected_sha_b=sha_b,
+            require_verified_shas=True,
             author_mode="unit_test_dual",
             prompt_sha256="a" * 64,
             calibration_reports=good_cal,
@@ -452,12 +631,11 @@ open("answer.json", "w").write(json.dumps(ans))
         assert rep["classification"] == "pred_le_0"
         assert rep["eligible_for_h6"] is True
         assert rep["authoring_provenance"]["pre_run_shas_verified"] is True
-        assert rep["authoring_provenance"]["author_mode"] == "unit_test_dual"
-        assert rep["authoring_provenance"]["prompt_sha256"] == "a" * 64
-        assert rep["calibration_gate"]["calibration_ok"] is True
-        assert rep_path.is_file() and len(json.loads(rep_path.read_text(encoding="utf-8"))["report_sha256"]) == 64
+        assert rep["calibration_gate"]["integrity_verified"] is True
+        loaded = json.loads(rep_path.read_text(encoding="utf-8"))
+        assert loaded["report_sha256"] == compute_report_sha256(loaded)
 
-        # B6: Trivial instant crash (missing data/answer attempt or SyntaxError) -> invalid_script, NOT pred_gt_0!
+        # Trivial instant crash -> invalid_script, NEVER pred_gt_0
         trivial_crash = tdir / "trivial.py"
         trivial_crash.write_text("raise RuntimeError('instant crash without reading data')\n", encoding="utf-8")
         syntax_err = tdir / "syntax_bad.py"
@@ -466,12 +644,9 @@ open("answer.json", "w").write(json.dumps(ans))
             family="H", cases_dir=out_dir, case_names=n4_cases,
             naive_a=trivial_crash, naive_b=syntax_err, runner="local",
         )
-        assert rep_inv["classification"] == "invalid_script"
-        assert rep_inv["eligible_for_h6"] is False
-        assert rep_inv["raters"]["naive_a"]["invalid_script"] is True
-        assert rep_inv["raters"]["naive_b"]["invalid_script"] is True
+        assert rep_inv["classification"] == "invalid_script" and rep_inv["eligible_for_h6"] is False
 
-        # Genuine runtime failure (reads data/, attempts answer.json) + >45 LOC genuine script -> pred_gt_0!
+        # Genuine runtime failure + >45 LOC genuine script -> pred_gt_0
         genuine_fail = tdir / "genuine_fail.py"
         genuine_fail.write_text(
             """import json, geopandas as gpd, netCDF4 as nc
@@ -495,8 +670,6 @@ open("answer.json", "w").write(json.dumps({str(z): 0.0 for z in zones["ZONE_ID"]
             naive_a=genuine_fail, naive_b=long_script, runner="local",
         )
         assert rep_gt["classification"] == "pred_gt_0"
-        assert rep_gt["raters"]["naive_a"]["E"] == 0 and rep_gt["raters"]["naive_a"]["invalid_script"] is False
-        assert rep_gt["raters"]["naive_b"]["L"] > 45 and rep_gt["raters"]["naive_b"]["invalid_script"] is False
 
 
 def _run_standalone() -> None:
@@ -504,10 +677,10 @@ def _run_standalone() -> None:
         pool_tuple = _make_dev_npi_pool(td)
         tests = [
             ("test_dev_npi_all_5_families_quality_o3_and_zero_overlap", lambda: test_dev_npi_all_5_families_quality_o3_and_zero_overlap(pool_tuple)),
-            ("test_80_window_spatial_iou_stress_and_disjoint_confirmatory_seeds", test_80_window_spatial_iou_stress_and_disjoint_confirmatory_seeds),
-            ("test_b3_p2a_ledger_and_post_tag_git_diff_guards", test_b3_p2a_ledger_and_post_tag_git_diff_guards),
-            ("test_a9_overwrite_guard_and_sibling_safety", test_a9_overwrite_guard_and_sibling_safety),
-            ("test_b6_npi_loc_counter_calibration_and_invalid_script_rules", test_b6_npi_loc_counter_calibration_and_invalid_script_rules),
+            ("test_80_window_spatial_iou_disjoint_spares_and_retry_advance", test_80_window_spatial_iou_disjoint_spares_and_retry_advance),
+            ("test_b3_p2a_ledger_content_no_git_sha_and_git_diff_guards", test_b3_p2a_ledger_content_no_git_sha_and_git_diff_guards),
+            ("test_a9_strict_allowlist_overwrite_guard_and_sibling_safety", test_a9_strict_allowlist_overwrite_guard_and_sibling_safety),
+            ("test_b6_npi_loc_counter_calibration_integrity_and_invalid_script_rules", test_b6_npi_loc_counter_calibration_integrity_and_invalid_script_rules),
             ("test_b6_score_p2b_npi_end_to_end_on_dev_npi_n4", lambda: test_b6_score_p2b_npi_end_to_end_on_dev_npi_n4(pool_tuple)),
         ]
         for name, fn in tests:

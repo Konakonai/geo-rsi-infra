@@ -609,7 +609,9 @@ def _strip_py_comments(src: str) -> str:
 def _script_invokes_tool_via_subprocess_ast(src: str, act_tool: str) -> bool:
     """AST-scoped subprocess check (`A4`): `act_tool` MUST appear inside the SAME `subprocess.*(...)` Call node.
 
-    Prevents false positives like `# radiometry.py comment\nsubprocess.run(["gdalinfo", "x.tif"])`.
+    Recognizes both `import subprocess [as sp]; sp.run(...)` AND `from subprocess import run [as r]`
+    (for `run`, `Popen`, `call`, `check_call`, `check_output`) while rejecting `C13`-style comment mentions
+    alongside unrelated `subprocess.run(["gdalinfo", ...])` calls.
     """
     clean_src = _strip_py_comments(src)
     try:
@@ -618,34 +620,38 @@ def _script_invokes_tool_via_subprocess_ast(src: str, act_tool: str) -> bool:
         return False
 
     subproc_fns = {"run", "check_call", "check_output", "Popen", "call"}
+    subproc_mod_aliases: set[str] = {"subprocess"}
+    direct_fn_aliases: set[str] = set()
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "subprocess":
+                    subproc_mod_aliases.add(alias.asname or alias.name)
+        elif isinstance(node, ast.ImportFrom) and node.module == "subprocess":
+            for alias in node.names:
+                if alias.name in subproc_fns:
+                    direct_fn_aliases.add(alias.asname or alias.name)
+
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         is_subproc = False
         if isinstance(node.func, ast.Attribute) and node.func.attr in subproc_fns:
-            if isinstance(node.func.value, ast.Name) and node.func.value.id == "subprocess":
+            if isinstance(node.func.value, ast.Name) and node.func.value.id in subproc_mod_aliases:
                 is_subproc = True
-        elif isinstance(node.func, ast.Name) and node.func.id in ("Popen", "check_call", "check_output"):
+        elif isinstance(node.func, ast.Name) and node.func.id in direct_fn_aliases:
             is_subproc = True
         if not is_subproc:
             continue
-        # Require `act_tool` inside string constants or unparsed arguments of THIS Call node
-        call_has_tool = False
-        for arg_node in list(node.args) + [kw.value for kw in node.keywords]:
-            for sub in ast.walk(arg_node):
-                if isinstance(sub, ast.Constant) and isinstance(sub.value, str) and act_tool in sub.value:
-                    call_has_tool = True
-                    break
-            if call_has_tool:
-                break
-        if call_has_tool:
-            # Exclude `--help` / `--selftest` subprocess calls
-            call_strs = [
-                sub.value
-                for arg_node in list(node.args) + [kw.value for kw in node.keywords]
-                for sub in ast.walk(arg_node)
-                if isinstance(sub, ast.Constant) and isinstance(sub.value, str)
-            ]
+        # Require `act_tool` inside string constants of THIS Call node
+        call_strs = [
+            sub.value
+            for arg_node in list(node.args) + [kw.value for kw in node.keywords]
+            for sub in ast.walk(arg_node)
+            if isinstance(sub, ast.Constant) and isinstance(sub.value, str)
+        ]
+        if any(act_tool in s for s in call_strs):
             if not any(s in ("-h", "--help", "--selftest") for s in call_strs):
                 return True
     return False
@@ -825,13 +831,13 @@ def enrich_p3_records(
                 r["read_raw_after_tool_agnostic"] = p3_mech["read_raw_after_tool"]
                 r["used_tool_output_strict_agnostic"] = p3_mech["used_tool_output_strict"]
 
-                if arm in ("tool_SelfCompile", "tool_F"):
-                    r["invoked_active_tool"] = bool(r["invoked_active_tool_frozen"] or p3_mech["invoked_active_tool"])
-                    r["active_tool_rc0"] = bool(r["active_tool_rc0_frozen"] or p3_mech["active_tool_rc0"])
-                    if p3_mech["active_tool_rc0"] and not r.get("used_tool_output"):
-                        r["used_tool_output"] = p3_mech["used_tool_output"]
-                        r["read_raw_after_tool"] = p3_mech["read_raw_after_tool"]
-                        r["used_tool_output_strict"] = p3_mech["used_tool_output_strict"]
+                # Apply IDENTICAL `frozen OR agnostic` primary union across ALL 3 tool arms (`A4` parity)
+                r["invoked_active_tool"] = bool(r["invoked_active_tool_frozen"] or p3_mech["invoked_active_tool"])
+                r["active_tool_rc0"] = bool(r["active_tool_rc0_frozen"] or p3_mech["active_tool_rc0"])
+                if p3_mech["active_tool_rc0"] and not r.get("used_tool_output"):
+                    r["used_tool_output"] = p3_mech["used_tool_output"]
+                    r["read_raw_after_tool"] = p3_mech["read_raw_after_tool"]
+                    r["used_tool_output_strict"] = p3_mech["used_tool_output_strict"]
                 r["telemetry_mode"] = "p3_symmetric_frozen_and_agnostic"
     rec_path.write_text(json.dumps(recs, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return recs

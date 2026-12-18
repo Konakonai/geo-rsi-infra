@@ -167,11 +167,17 @@ DEFAULT_PLANNED_SLOTS = 80
 RETRY_INDICES: tuple[int, ...] = (0, 1, 2, 3)
 
 # Slot offsets into the unified 80-slot per-family spatial window plan:
-#   dev-npi: [0..2] (3) | pilot: [3..14] (12) | confirmatory: [15..64] (50) | spare: [65..79] (15)
+#   dev-npi: [0..2] (3) | pilot: [3..14] (12) | confirmatory: [15..64] (50)
+#   pilot spare: [65..69] (5) | confirmatory spare: [70..79] (10) — strictly disjoint by mode (B5)!
 MODE_SLOT_OFFSETS: dict[str, int] = {
     "dev-npi": 0,
     "pilot": 3,
     "confirmatory": 15,
+}
+MODE_SPARE_RANGES: dict[str, tuple[int, int]] = {
+    "dev-npi": (65, 65),
+    "pilot": (65, 70),
+    "confirmatory": (70, 80),
 }
 MODE_SEED_BANDS: dict[str, str] = {
     "dev-npi": "p2_pilot",
@@ -375,8 +381,11 @@ def assert_p2a_ledger_registered(
     expected_n: int = 90,
 ) -> dict[str, Any]:
     """Fail-closed B3 check: `benchmarks/BURNED_REGISTRY_P2A.json` must exist, be git-tracked,
-    and contain `expected_n` (90) entries before generating P2b pilot or confirmatory pools.
+    contain `expected_n` (90) entries, belong to `rq2_p2a_confirmatory*`, and cover the exact
+    90 P2a confirmatory instances (80 R + 10 R_oos, seeds `7300..7389`).
     """
+    import re
+
     ledger_rel = "benchmarks/BURNED_REGISTRY_P2A.json"
     ledger_path = repo_root / ledger_rel
     if not ledger_path.is_file():
@@ -399,38 +408,147 @@ def assert_p2a_ledger_registered(
             )
     try:
         data = json.loads(ledger_path.read_text(encoding="utf-8"))
-        n_entries = len(data.get("entries", []))
+        entries = data.get("entries", [])
+        n_entries = len(entries)
     except (OSError, ValueError) as exc:
         raise SystemExit(f"REFUSED (B3): Could not parse `{ledger_rel}`: {exc}")
     if n_entries != expected_n:
         raise SystemExit(
             f"REFUSED (B3): `{ledger_rel}` has {n_entries} entries (expected exactly {expected_n})."
         )
-    return {"ledger": ledger_rel, "n_entries": n_entries}
+
+    # Verify suite membership and exact 90 P2a case/seed coverage (80 R + 10 R_oos, seeds 7300..7389)
+    bad_suites = sorted({str(e.get("suite", "")) for e in entries if not str(e.get("suite", "")).startswith("rq2_p2a_confirmatory")})
+    if bad_suites:
+        raise SystemExit(
+            f"REFUSED (B3): `{ledger_rel}` contains non-P2a suite label(s): {bad_suites} "
+            "(expected suite starting with `rq2_p2a_confirmatory`)."
+        )
+    r_nums: set[int] = set()
+    oos_nums: set[int] = set()
+    explicit_seeds: list[int] = []
+    for e in entries:
+        cid = str(e.get("case", ""))
+        m_r = re.match(r"^rq2_r_(\d{3})_", cid)
+        m_oos = re.match(r"^rq2_r_oos_(\d{2})_", cid)
+        if m_r:
+            r_nums.add(int(m_r.group(1)))
+        elif m_oos:
+            oos_nums.add(int(m_oos.group(1)))
+        if "seed" in e and e["seed"] is not None:
+            explicit_seeds.append(int(e["seed"]))
+
+    if r_nums != set(range(1, 81)) or oos_nums != set(range(1, 11)):
+        raise SystemExit(
+            f"REFUSED (B3): `{ledger_rel}` does not cover exact 80 R (001..080) + 10 R_oos (01..10) P2a cases "
+            f"(got {len(r_nums)} R, {len(oos_nums)} R_oos)."
+        )
+    if explicit_seeds and set(explicit_seeds) != set(range(7300, 7390)):
+        raise SystemExit(
+            f"REFUSED (B3): `{ledger_rel}` explicit seeds do not match exact P2a confirmatory range 7300..7389."
+        )
+    p2a_manifest = repo_root / "benchmarks" / "rq2_p2a_confirmatory" / "manifest.json"
+    if p2a_manifest.is_file():
+        try:
+            man = json.loads(p2a_manifest.read_text(encoding="utf-8"))
+            man_cases = {str(x["case"]) for x in man.get("instances", [])}
+            man_seeds = {int(x["seed"]) for x in man.get("instances", []) if "seed" in x}
+            led_cases = {str(e.get("case", "")) for e in entries}
+            if man_cases and led_cases != man_cases:
+                raise SystemExit(
+                    f"REFUSED (B3): `{ledger_rel}` case set does not match benchmarks/rq2_p2a_confirmatory/manifest.json."
+                )
+            if man_seeds and man_seeds != set(range(7300, 7390)):
+                raise SystemExit(
+                    "REFUSED (B3): benchmarks/rq2_p2a_confirmatory/manifest.json seeds do not match 7300..7389."
+                )
+        except (OSError, ValueError):
+            pass
+
+    return {"ledger": ledger_rel, "n_entries": n_entries, "n_r": len(r_nums), "n_r_oos": len(oos_nums)}
 
 
 def assert_safe_overwrite_target(out_dir: Path, *, repo_root: Path = REPO_ROOT) -> None:
-    """Fail-closed A9 guard: refuse deleting repo root, `benchmarks/` root, or any protected/registered suite."""
+    """Fail-closed A9 strict allowlist guard for `--overwrite-out-dir`.
+
+    Permits overwriting ONLY if resolved `out_dir` is:
+      1. Strictly OUTSIDE `repo_root` (e.g., `/tmp/...`), OR
+      2. A direct child of `repo_root / "benchmarks"` whose name starts with `rq2_p2b_`.
+    Rejects everything else (`repo_root`, `tools_rq2/`, `docs/`, `prereg/`, `benchmarks/.cache/cities`,
+    or any registered/existing Study-1/E3/P2a/P3 benchmark directory or subdirectory).
+    """
     target = out_dir.resolve()
     root = repo_root.resolve()
     bench = (root / "benchmarks").resolve()
-    if target == root or target in root.parents:
-        raise ValueError(f"REFUSED (A9): Cannot overwrite repository root or ancestor directory: {target}")
-    if target == bench or target == (bench / ".cache").resolve():
-        raise ValueError(f"REFUSED (A9): Cannot overwrite protected benchmarks directory: {target}")
-    if target.parent == bench:
-        protected = set(_PROTECTED_BENCHMARK_SUITES)
-        for reg_p in bench.glob("BURNED_REGISTRY*.json"):
-            try:
-                reg = json.loads(reg_p.read_text(encoding="utf-8"))
-                for s in reg.get("suites", []):
-                    protected.add(str(s))
-            except (OSError, ValueError):
-                pass
-        if target.name in protected:
-            raise ValueError(
-                f"REFUSED (A9): Cannot overwrite protected/registered benchmark suite directory: {target}"
-            )
+    is_inside_repo = (target == root) or (root in target.parents)
+    if not is_inside_repo:
+        return
+    if target.parent == bench and target.name.startswith("rq2_p2b_"):
+        return
+    raise ValueError(
+        f"REFUSED (A9 allowlist): `--overwrite-out-dir` only permits paths strictly outside `{root}` "
+        f"or direct children matching `{bench}/rq2_p2b_*`; refused: {target}"
+    )
+
+
+def _verify_p2b_prereg_sha_table(
+    prereg_doc: Path,
+    *,
+    frozen_paths: tuple[str, ...],
+    repo_root: Path = REPO_ROOT,
+    include_p2a_ledger: bool = True,
+) -> dict[str, str]:
+    """Fail-closed no-git fallback (B3): parse SHA-256 table in `docs/PREREG_V2B.md` and verify
+    EVERY frozen P2b path AND `benchmarks/BURNED_REGISTRY_P2A.json` against disk.
+    """
+    import re
+
+    if not prereg_doc.is_file():
+        raise SystemExit(
+            f"REFUSED (B3): `git` unavailable and `{prereg_doc.name}` missing ({prereg_doc}); "
+            "cannot verify frozen P2b code & ledger integrity."
+        )
+    text = prereg_doc.read_text(encoding="utf-8")
+    expected: dict[str, str] = {}
+    pending_hits: list[str] = []
+    for line in text.splitlines():
+        st = line.strip()
+        m_hex = re.match(r"^\|\s*`([A-Za-z0-9_./-]+\.(?:py|json))`\s*\|.*\|\s*`([0-9a-f]{64})`\s*\|$", st)
+        if m_hex:
+            expected[m_hex.group(1)] = m_hex.group(2)
+            continue
+        m_pend = re.match(r"^\|\s*`([A-Za-z0-9_./-]+\.(?:py|json))`\s*\|.*PENDING_", st)
+        if m_pend:
+            pending_hits.append(m_pend.group(1))
+
+    required = list(frozen_paths)
+    if include_p2a_ledger and "benchmarks/BURNED_REGISTRY_P2A.json" not in required:
+        required.append("benchmarks/BURNED_REGISTRY_P2A.json")
+    for rel in sorted(expected):
+        if rel not in required:
+            required.append(rel)
+
+    errors: list[str] = []
+    if pending_hits:
+        errors.append(f"unfilled PENDING_ SHA entries in {prereg_doc.name}: {sorted(set(pending_hits))}")
+    for rel in required:
+        fp = repo_root / rel
+        if not fp.is_file():
+            errors.append(f"missing file: {rel}")
+            continue
+        exp = expected.get(rel)
+        if not exp:
+            errors.append(f"missing 64-hex SHA-256 in {prereg_doc.name}: {rel}")
+            continue
+        got = _file_sha256(fp)
+        if got != exp:
+            errors.append(f"SHA mismatch on {rel}: live={got[:12]} != prereg={exp[:12]}")
+    if errors:
+        raise SystemExit(
+            f"REFUSED (B3): No-git frozen code/ledger SHA verification failed against {prereg_doc.name}:\n"
+            + "\n".join(errors)
+        )
+    return expected
 
 
 def assert_p2b_confirmatory_prereg_ready(
@@ -456,11 +574,12 @@ def assert_p2b_confirmatory_prereg_ready(
                 f"REFUSED: Git tag `{tag_name}` does not exist in repository! "
                 f"Tag `{tag_name}` before generating P2b confirmatory pool."
             )
-        prereg_doc = repo_root / "docs" / "PREREG_V2B.md"
-        if not prereg_doc.is_file():
-            raise SystemExit(
-                f"REFUSED: `git` unavailable and `{prereg_doc.name}` missing; cannot verify frozen code integrity."
-            )
+        _verify_p2b_prereg_sha_table(
+            repo_root / "docs" / "PREREG_V2B.md",
+            frozen_paths=frozen_paths,
+            repo_root=repo_root,
+            include_p2a_ledger=(not skip_p2a_ledger_check),
+        )
         return
 
     git_base = ["git", "-c", "safe.directory=*", "-C", str(repo_root)]
@@ -2558,7 +2677,13 @@ Delineate the upstream catchment draining to each stream gauge and, for each `ga
 
 Write `answer.json` mapping each `gauge_id` (string) to `{"catchment_km2": float, "mean_elev_m": float}`.
 """
-    return _save_p2b_case(
+    # B4 minor diagnostic: float32 + eps=1e-5 underflow (saved as diagnostic metadata only;
+    # does NOT enter valid/trap invariance filtering or audit_case_quality pairwise trap checks!)
+    filled_f32_e5 = priority_flood_fill(dem, eps=1e-5, work_dtype=np.float32).astype(np.float64)
+    fdir_f32_e5, facc_f32_e5 = compute_d8_flow(filled_f32_e5, dx=dx, dy=dy)
+    diag_f32_e5_underflow = _eval_hydro(fdir_f32_e5, facc_f32_e5, dem, do_snap=True)
+
+    meta = _save_p2b_case(
         out_root,
         cid,
         p2b_family="H",
@@ -2577,6 +2702,14 @@ Write `answer.json` mapping each `gauge_id` (string) to `{"catchment_km2": float
         extra_meta={"orientation": orientation, "n_gauges": len(pp_rows), "pf_eps_m": 1e-3},
         min_active_traps=2,
     )
+    audit_path = out_root / cid / "hidden" / "audit.json"
+    audit_saved = json.loads(audit_path.read_text(encoding="utf-8"))
+    audit_saved["variants"]["diag_float32_eps1e5_underflow"] = {
+        "values": diag_f32_e5_underflow,
+        "diagnostic_only": True,
+    }
+    write_json(audit_path, audit_saved)
+    return meta
 
 
 # ===========================================================================
@@ -2656,12 +2789,14 @@ def generate_p2b_pool(
         if limit_per_family is not None:
             seeds = seeds[: int(limit_per_family)]
         fam_metas: list[dict[str, Any]] = []
-        # Pre-registered spare slots [65..79] grouped by city for deterministic retry (B5)
+        # Pre-registered mode-disjoint spare slots (B5):
+        #   pilot: [65..69] (5 spare) | confirmatory: [70..79] (10 spare) — zero cross-mode spare reuse!
+        sp_lo, sp_hi = MODE_SPARE_RANGES[mode]
         spares_by_city: dict[str, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
-        for sp_idx in range(65, len(window_plan[fam])):
+        for sp_idx in range(sp_lo, min(sp_hi, len(window_plan[fam]))):
             sp_w = window_plan[fam][sp_idx]
             spares_by_city[str(sp_w["city"])].append((sp_idx, sp_w))
-        used_spares: set[int] = set()
+        consumed_spares: set[int] = set()
 
         for idx, seed in enumerate(seeds, 1):
             base_slot_i = slot_offset + (idx - 1)
@@ -2676,7 +2811,7 @@ def generate_p2b_pool(
                     use_spec = base_spec
                     spare_used = False
                 else:
-                    avail = [(si, sw) for si, sw in spares_by_city[target_city] if si not in used_spares]
+                    avail = [(si, sw) for si, sw in spares_by_city[target_city] if si not in consumed_spares]
                     if avail:
                         use_slot_i, use_spec = avail[0]
                         spare_used = True
@@ -2703,12 +2838,14 @@ def generate_p2b_pool(
                     meta["planned_slot_idx"] = use_slot_i
                     write_json(out_dir / meta["case"] / "hidden" / "meta.json", meta)
                     if spare_used:
-                        used_spares.add(use_slot_i)
+                        consumed_spares.add(use_slot_i)
                     built_meta = meta
                     break
                 except RuntimeError as exc:
                     last_err = exc
-                    # Clean up any partial directory created during the failed attempt
+                    # B5 residual 2: mark failing spare slot consumed so next retry advances to a fresh window!
+                    if spare_used:
+                        consumed_spares.add(use_slot_i)
                     for p in out_dir.iterdir():
                         if p.is_dir() and p.name not in before_dirs:
                             shutil.rmtree(p)

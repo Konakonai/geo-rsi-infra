@@ -80,38 +80,88 @@ _T_CRIT_95: dict[int, float] = {
 TRANSPORT_MISSING_TERMINATIONS: frozenset[str] = frozenset({"transport_error", "infra_error"})
 
 
+def _betacf(a: float, b: float, x: float) -> float:
+    """Modified Lentz continued fraction for regularized incomplete beta I_x(a, b)."""
+    fpmin = 1e-300
+    eps = 3e-13
+    qab = a + b
+    qap = a + 1.0
+    qam = a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    if abs(d) < fpmin:
+        d = fpmin
+    d = 1.0 / d
+    h = d
+    for m in range(1, 300):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < fpmin:
+            d = fpmin
+        c = 1.0 + aa / c
+        if abs(c) < fpmin:
+            c = fpmin
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < eps:
+            break
+    return h
+
+
+def _betainc(a: float, b: float, x: float) -> float:
+    """Exact regularized incomplete beta function I_x(a, b) in pure stdlib Python."""
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    bt = math.exp(
+        math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log(1.0 - x)
+    )
+    if x < (a + 1.0) / (a + b + 2.0):
+        return bt * _betacf(a, b, x) / a
+    return 1.0 - bt * _betacf(b, a, 1.0 - x) / b
+
+
+def _student_t_two_tail_p(t_val: float, df: float) -> float:
+    """Exact two-sided survival probability P(|T_df| >= t_val) = I_{df/(df + t^2)}(df/2, 1/2)."""
+    x = df / (df + t_val * t_val)
+    return _betainc(0.5 * df, 0.5, x)
+
+
 def _t_crit_95(df: float) -> float:
-    """Two-sided 95% Student-t critical value supporting fractional Satterthwaite df (`A3`).
+    """Deterministic pure-Python exact two-sided 95% Student-t quantile (`A3`, <1e-9 err for all df >= 1).
 
-    Uses `scipy.stats.t.ppf(0.975, df)` when available; otherwise uses exact table for df<=10
-    and accurate 4-term Cornish-Fisher expansion up to df=10000 (e.g. df=120 -> 1.9799, never
-    prematurely clamping df>=120 to 1.96).
+    Guarantees bit-identical CIs across environments with or without `scipy`!
     """
-    if df <= 0:
+    if df <= 0.0:
         return Z_975
-    if df <= 1.0:
-        return _T_CRIT_95[1]
-    try:
-        from scipy import stats as _scipy_stats  # type: ignore
-
-        return float(_scipy_stats.t.ppf(0.975, float(df)))
-    except Exception:
-        pass
-    if df >= 10000.0:
+    nu = float(df)
+    if nu > 1e8:
         return Z_975
-    if df <= 10.0:
-        lo = int(math.floor(df))
-        hi = int(math.ceil(df))
-        if lo == hi:
-            return _T_CRIT_95[lo]
-        frac = df - lo
-        return _T_CRIT_95[lo] * (1.0 - frac) + _T_CRIT_95[hi] * frac
-    # Accurate Cornish-Fisher / Abramowitz-Stegun 4-term expansion for df > 10 (err < 2e-4)
-    z = Z_975
-    g1 = (z ** 3 + z) / 4.0
-    g2 = (5.0 * z ** 5 + 16.0 * z ** 3 + 3.0 * z) / 96.0
-    g3 = (3.0 * z ** 7 + 19.0 * z ** 5 + 17.0 * z ** 3 - 15.0 * z) / 384.0
-    return z + g1 / df + g2 / (df ** 2) + g3 / (df ** 3)
+    lo = Z_975
+    hi = 15.0 if nu >= 1.0 else (1.0 / max(nu, 1e-4))
+    while _student_t_two_tail_p(hi, nu) > 0.05:
+        hi *= 2.0
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if _student_t_two_tail_p(mid, nu) > 0.05:
+            lo = mid
+        else:
+            hi = mid
+        if hi - lo < 1e-11:
+            break
+    return 0.5 * (lo + hi)
 
 
 def _is_transport_missing(rec: dict[str, Any]) -> bool:
@@ -512,6 +562,12 @@ def summarize_usable_tool_yield(
     """Summarize Gate-2 help yield AND `usable_tool` yield (`k / 9` per model) + ITT vs conditional pass rates (`A5`)."""
     yield_summary: dict[str, Any] = {
         "usable_tool_definition": "gate2_passed AND (examples_passed is None or examples_passed >= 1)",
+        "usable_tool_comparability_note": (
+            "Apples-to-apples yield across tool_F and tool_SelfCompile uses `gate2_help_yield_rate` "
+            "(CLI --help + py_compile + sandbox probe). `usable_tool` additionally requires "
+            "`examples_passed >= 1` on `tool_SelfCompile` (which runs 3-round 6-example 30B rollouts), "
+            "whereas CLI `tool_F` uses 1-round bare trajectories + O2/Gate-2 smoke validation (`examples_passed=None`)."
+        ),
         "tool_F": {},
         "tool_SelfCompile": {},
         "itt_vs_conditional": {},

@@ -511,9 +511,14 @@ def test_p3_generator_guards_and_struct_key_collision() -> None:
     except SystemExit as e:
         assert "REFUSED" in str(e) and "BURNED_REGISTRY_P2A.json" in str(e)
 
-    # 1c. Missing p3-plan-v1 tag refused fail-closed when ledger check skipped in test
+    # 1c. Missing p3-plan-v1 tag refused fail-closed when ledger checks skipped in test
     try:
-        gp3.assert_p3_plan_ready(True, tag_name="p3-plan-v1-nonexistent-tag", skip_p2a_ledger_check=True)
+        gp3.assert_p3_plan_ready(
+            True,
+            tag_name="p3-plan-v1-nonexistent-tag",
+            skip_p2a_ledger_check=True,
+            skip_p3dev_ledger_check=True,
+        )
         raise AssertionError("Should refuse missing p3-plan-v1 tag")
     except SystemExit as e:
         assert "REFUSED" in str(e) and "does not exist" in str(e)
@@ -882,12 +887,13 @@ def test_two_level_analyze_rq2_p3_variance_and_itt_yield() -> None:
 # 9. Audit Regression Tests: B1 (Unmocked Subcommand-Agnostic Telemetry), B2 (Frontier Smoke), P3 (Overwrite Guard)
 # ---------------------------------------------------------------------------
 def test_b1_b2_p3_audit_regressions() -> None:
-    # --- B2: author_frontier_session with verify_tool_fn=None MUST NOT fabricate 6/6 example passes! ---
+    # --- B2 & R1: author_frontier_session with verify_tool_fn=None MUST NOT fabricate 6/6 passes
+    # AND MUST NOT send R-specific constant feedback (`R1`: constant check is strictly post-hoc audit!) ---
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)
         exs = _make_fake_examples(root, "R", n=6)
-        bad_hardcoded = (
-            "import argparse\ndef cal(dn): return (dn - 1000) / 10000.0\n"
+        bad_non_oracle = (
+            "import argparse\ndef cal(): open('answer.json', 'w').write('{}')\n"
             "if __name__ == '__main__': argparse.ArgumentParser().parse_args()\n"
         )
         prompts_sent: list[str] = []
@@ -895,9 +901,9 @@ def test_b1_b2_p3_audit_regressions() -> None:
         def _mock_f_calls(sys_inst: str, turn_inp: str, prev_id: str | None) -> dict[str, Any]:
             prompts_sent.append(turn_inp)
             if len(prompts_sent) == 1:
-                content = "<capsule>Read BOA_ADD_OFFSET dynamically from MTD_MSIL2A.xml.</capsule>"
+                content = "<capsule>Read per-product metadata dynamically before scaling.</capsule>"
             elif len(prompts_sent) == 2:
-                content = f"```python\n{bad_hardcoded}```"  # Round 1 fails O2 lint while Gate-2 passes!
+                content = f"```python\n{bad_non_oracle}```"  # Round 1 fails pure non-Oracle lint while Gate-2 passes!
             else:
                 content = f"```python\n{VALID_R_TOOL_SRC}```"  # Round 2 fixes it cleanly!
             return {
@@ -930,12 +936,42 @@ def test_b1_b2_p3_audit_regressions() -> None:
         assert meta["round_history"][0]["verification_mode"] == "o2_lint_and_gate2_smoke"
         assert meta["round_history"][1]["examples_passed"] is None
         assert meta["tool_F"]["linter_report"]["ok"] is True
-        # Repair prompt (3rd call) MUST contain neutral O2 error (ZERO domain spoilers!) and NO fake 6/6 pass!
+        # Repair prompt (3rd call) MUST contain pure non-Oracle error and NO fake 6/6 pass!
         repair_prompt = prompts_sent[2]
-        assert "o2_hardcoded_constant" in repair_prompt
+        assert "o2_oracle_file_access" in repair_prompt
+        assert "o2_hardcoded_constant" not in repair_prompt
         assert "BOA_ADD_OFFSET" not in repair_prompt
         assert "examples passed" not in repair_prompt
         assert "has_answer=True" not in repair_prompt
+
+        # R1 explicit verification: hardcoded -1000 tool gets ZERO repair feedback to Frontier F,
+        # stops in 1 round, AND is STILL flagged in post-hoc `linter_report` audit metadata!
+        bad_hardcoded = (
+            "import argparse\ndef cal(dn): return (dn - 1000) / 10000.0\n"
+            "if __name__ == '__main__': argparse.ArgumentParser().parse_args()\n"
+        )
+        r1_calls = {"n": 0}
+
+        def _mock_r1_calls(sys_inst: str, turn_inp: str, prev_id: str | None) -> dict[str, Any]:
+            r1_calls["n"] += 1
+            content = "<capsule>Calibrate bands.</capsule>" if r1_calls["n"] == 1 else f"```python\n{bad_hardcoded}```"
+            return {"interaction_id": f"r1_{r1_calls['n']}", "content": content, "prompt_tokens": 200, "completion_tokens": 100, "est_cost_usd": 0.001}
+
+        meta_r1 = p3a.author_frontier_session(
+            family="R",
+            artifact_idx=0,
+            examples=exs,
+            out_dir=root / "f_r1_audit",
+            frontier_solve_fn=lambda es: [{"case": e["case"], "passed": True, "has_answer": True, "termination": "final"} for e in es],
+            interactions_call_fn=_mock_r1_calls,
+            smoke_fn=lambda code, fam, dd: {"gate2_passed": True, "help_rc": 0, "output_snippet": "usage"},
+            verify_tool_fn=None,
+        )
+        assert r1_calls["n"] == 2  # Text + Tool ONLY, ZERO repair calls leaked!
+        assert meta_r1["rounds_used"] == 1
+        assert meta_r1["round_history"][0]["runnable_lint_ok"] is True
+        assert meta_r1["tool_F"]["linter_report"]["ok"] is False
+        assert any("o2_hardcoded_constant" in e for e in meta_r1["tool_F"]["linter_report"]["hard_errors"])
 
     # --- B1: Subcommand-agnostic telemetry for tool_SelfCompile / tool_F (+ unmocked analyze_rq2 integration!) ---
     with tempfile.TemporaryDirectory() as td:
@@ -1066,6 +1102,9 @@ def test_b1_b2_p3_audit_regressions() -> None:
             assert en2 is not None
             assert en2["a7_H"][cid]["invoked_active_tool_frozen"] is False
             assert en2["a7_H"][cid]["invoked_active_tool_agnostic"] is True
+            assert en2["a7_H"][cid]["invoked_active_tool"] is True  # A4 symmetric primary union!
+            assert en2["a7_H"][cid]["active_tool_rc0"] is True
+            assert en2["a7_H"][cid]["used_tool_output_strict"] is True
 
     # --- P3: gen_p3_eval refuses non-empty out_dir without overwrite_out_dir=True ---
     if HAS_GEOSPATIAL:
@@ -1234,12 +1273,125 @@ def test_req002_de_domainized_contracts_guards_c13_and_best_round() -> None:
         except SystemExit as exc:
             assert "expected 90" in str(exc)
 
-    for bad_target in (REPO_ROOT, REPO_ROOT / "benchmarks", REPO_ROOT / "benchmarks" / "rq2_p2a_confirmatory"):
+    for bad_target in (
+        REPO_ROOT,
+        REPO_ROOT / "benchmarks",
+        REPO_ROOT / "benchmarks" / "rq2_p2a_confirmatory",
+        REPO_ROOT / "docs",
+        REPO_ROOT / "tools_rq2",
+        REPO_ROOT / "benchmarks" / ".cache" / "cities",
+    ):
         try:
             gp3._assert_safe_overwrite_target(bad_target, repo_root=REPO_ROOT)
             raise AssertionError(f"Should refuse unsafe overwrite target {bad_target}")
         except ValueError as exc:
             assert "REFUSED" in str(exc)
+    # Strict A9 allowlist MUST permit /tmp/... and benchmarks/rq2_p3_*!
+    gp3._assert_safe_overwrite_target(Path("/tmp/p3_ok_test_dir"), repo_root=REPO_ROOT)
+    gp3._assert_safe_overwrite_target(REPO_ROOT / "benchmarks" / "rq2_p3_author_dev", repo_root=REPO_ROOT)
+
+    # 5. REQ-003 residuals:
+    #    - B2 empty-code tie-break (non-empty failing code outranks code-less round!)
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        exs = _make_fake_examples(root, "S", n=6)
+        failing_code = VALID_S_TOOL_SRC.replace("bad date", "failing_round2_code")
+        m_tie = p3a.author_self_compile_session(
+            profile="qwen4",
+            family="S",
+            artifact_idx=2,
+            examples=exs,
+            out_dir=root / "tie_sc",
+            max_rounds=2,
+            llm_call_fn=lambda msgs, rnd: {
+                "content": "No code fence at all" if rnd == 1 else f"```python\n{failing_code}```",
+                "prompt_tokens": 100,
+                "completion_tokens": 50,
+            },
+            smoke_fn=lambda code, fam, dd: {"gate2_passed": False, "gate2_help_passed": False, "help_rc": 1, "output_snippet": "err"},
+            verify_examples_fn=lambda code, es, rnd: [{"case": e["case"], "passed": False, "has_answer": False, "termination": "max_steps"} for e in es],
+        )
+        assert m_tie["selected_round"] == 2
+        assert "failing_round2_code" in Path(m_tie["artifact_path"]).read_text(encoding="utf-8")
+
+        # - A4 `from subprocess import run` detected while C13 still rejected!
+        d_from = root / "from_subproc"
+        d_from.mkdir()
+        (d_from / "log.jsonl").write_text(
+            json.dumps({"step": 1, "event": "tool_exec", "command": "python3 s.py", "exit_code": 0, "output": "ok"}) + "\n",
+            encoding="utf-8",
+        )
+        (d_from / "s.py").write_text(
+            "from subprocess import run as srun\n"
+            "srun(['python3', '/work/tools/radiometry.py', 'data/products', 'cal_out'], check=True)\n",
+            encoding="utf-8",
+        )
+        assert rp3.annotate_p3_author_tool_trajectory(d_from, "R")["invoked_active_tool"] is True
+
+        # - A6 cross-run persistent budget fuse + completed session resume
+        f_root = root / "persisted_arts"
+        s0 = f_root / "frontier" / "R" / "art_0"
+        s0.mkdir(parents=True)
+        (s0 / "t.txt").write_text("cap\n", encoding="utf-8")
+        (s0 / "c.py").write_text(VALID_R_TOOL_SRC, encoding="utf-8")
+        (s0 / "metadata.json").write_text(
+            json.dumps({
+                "family": "R",
+                "artifact_id": "art_0",
+                "est_cost_usd": 14.25,
+                "text_F": {"artifact_path": str(s0 / "t.txt")},
+                "tool_F": {"artifact_path": str(s0 / "c.py")},
+            }),
+            encoding="utf-8",
+        )
+        prior_spent = p3a.compute_existing_frontier_spent_usd(f_root)
+        assert abs(prior_spent - 14.25) < 1e-6
+        assert p3a._load_completed_session_meta(s0, is_frontier=True) is not None
+        persisted_fuse = p3a.GlobalBudgetFuse(max_usd=15.0, initial_usd=prior_spent)
+        assert persisted_fuse.can_launch() is True
+        persisted_fuse.add_cost(0.80)
+        assert persisted_fuse.can_launch() is False
+
+        # - N1 & B3 content checks (exact 18 P3-dev seeds 8360..8377 & 90 P2a seeds 7300..7389)
+        fake_repo2 = root / "repo_ledgers"
+        (fake_repo2 / "benchmarks").mkdir(parents=True)
+        # Wrong seeds on P2a ledger (90 entries but seeds 7000..7089 instead of 7300..7389) -> REFUSED!
+        bad_p2a = {
+            "entries": [
+                {"suite": "rq2_p2a_confirmatory", "case": f"c_{i}", "family": ("RQ2_R" if i < 80 else "RQ2_R_oos"), "seed": 7000 + i}
+                for i in range(90)
+            ]
+        }
+        (fake_repo2 / "benchmarks" / "BURNED_REGISTRY_P2A.json").write_text(json.dumps(bad_p2a), encoding="utf-8")
+        try:
+            gp3.assert_p2a_burned_ledger_ready(repo_root=fake_repo2)
+            raise AssertionError("Should refuse P2a ledger with wrong seed range")
+        except SystemExit as exc:
+            assert "7300..7389" in str(exc)
+
+        # Missing BURNED_REGISTRY_P3DEV.json -> REFUSED!
+        try:
+            gp3.assert_p3dev_burned_ledger_ready(repo_root=fake_repo2)
+            raise AssertionError("Should refuse missing BURNED_REGISTRY_P3DEV.json")
+        except SystemExit as exc:
+            assert "BURNED_REGISTRY_P3DEV.json" in str(exc)
+
+    # - A3 deterministic pure-Python Student-t quantile accuracy (<1e-8 vs exact reference values)
+    exact_t_refs = {
+        1.0: 12.7062047362,
+        2.0: 4.3026527297,
+        2.5: 3.5746548420,
+        6.0: 2.4469118511,
+        120.0: 1.9799304051,
+        10000.0: 1.9602012399,
+    }
+    for df_v, ref_t in exact_t_refs.items():
+        got_t = ap3._t_crit_95(df_v)
+        assert abs(got_t - ref_t) < 1e-8, f"A3 _t_crit_95({df_v})={got_t} != {ref_t}"
+
+    # - A5 comparability note present in summarize_usable_tool_yield
+    y_note = ap3.summarize_usable_tool_yield(None, {})
+    assert "gate2_help_yield_rate" in y_note["usable_tool_comparability_note"]
 
 
 # ---------------------------------------------------------------------------
