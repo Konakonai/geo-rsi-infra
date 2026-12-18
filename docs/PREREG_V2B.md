@@ -1,0 +1,271 @@
+# Pre-Registration v2b (`prereg-v2b`): Prospective Out-of-Domain Generalization & Directional Prediction (`P2b`)
+
+- **Document Status**: `DRAFT — PRE-CALIBRATION & PRE-TAG (0 / N PILOT & 0 / N CONFIRMATORY P2B ROLLOUTS EXECUTED; LOCKED IN TWO STAGES: p2b-pred-v1 [PRE-PILOT NPI LOCK] -> prereg-v2b [POST-PILOT CONFIRMATORY FREEZE])`
+- **Repository**: `geo-rsi-infra` (NeurIPS 2027 Evaluations & Datasets Track — *Procedural Knowledge Carrier Form in Open-Weight GIS Agents*)
+- **Prepared Date**: 2026-12-19 (UTC)
+- **Branch / Base Commit**: `work/p3-p2b-prep` (immutable `main` frozen at `d68f0dc53efb7313da5fa00283125b3b119b6bcb` = `prereg-v2a.1`)
+- **Predecessor Immutable Freeze Tags**: `rq2-spec-v0` (Study-1 capsules & tools), `prereg-v1.1` (Stage-6 `3,600/3,600` archived at `8c2d4ad`), `prereg-v2a` (`9a35025`), `prereg-v2a.1` (`d68f0dc`, pre-data P2a telemetry supplement), external review sign-offs `REQ-001`–`REQ-004` (`docs/gemini-review/10*`–`13*`)
+- **Immutability & Anti-Leakage Attestation**:
+  1. **Zero Study-1 / P2a frozen files** (`docs/PREREG_V1.md`, `docs/PREREG_V2A.md`, `tools_rq2/{capsules,deaccumulate,radiometry,osm_graph,gtfs_service,decoy_stats,opaque_pack}.py`, `benchmarks/{registry,score,gen_rq2_rns,gen_e3_pool}.py`, `benchmarks/BURNED_REGISTRY*.json`, `rq2_runner.py`, `run_rq2_p2a.py`, `analyze_rq2_p2a*.py`, `eval_kernel.py`, `policy.py`, `sandbox_podman.py`) are modified.
+  2. All four new P2b Knowledge Capsules (`K_P`, `K_V`, `K_F`, `K_H` in `tools_rq2/p2b_capsules.py`) and all four new O1–O6 active tools (`tools_rq2/{conservative_resample,vector_clean,gauge_datum,hydro_flow}.py`) were authored **100% from scratch**; `K_N4` and `tools_rq2/deaccumulate.py` are re-exported verbatim from frozen Study-1 artifacts.
+  3. Zero evolved prompts, evolved tool code, or trajectories inside `evolution/e3_s900*/` have ever been read, listed, or referenced.
+  4. Persistent pools (`benchmarks/rq2_p2b_pilot/`, `benchmarks/rq2_p2b_confirmatory/`) **do not exist** prior to their respective lock tags (`p2b-pred-v1` before pilot `8200–8291`; `prereg-v2b` + git-tracked `benchmarks/BURNED_REGISTRY_P2A.json` before confirmatory `7400–7599`).
+
+---
+
+## 1. Scientific Scope & `H6` Prospective Directional Prediction Framework
+
+### 1.1 Out-of-Domain Generalization Across 5 Candidate GIS Families
+
+Study 1 (`prereg-v1.1`, `3,600` rollouts across `R / N / S`) demonstrated a stark sign split in the carrier-form contrast $\theta_{75} = \text{pass}(a_7) - \text{pass}(a_5)$: negative on Family `R` (`−23.00 pp [−30.81, −15.19]`) versus strongly positive on Families `N` (`+45.00 pp [+37.31, +52.69]`) and `S` (`+31.00 pp [+21.78, +40.22]`). Study 2b (`P2b`) tests whether this sign split generalizes prospectively to **brand-new GIS domains with zero domain-lineage overlap with Study 1 (`R / N / S`)**—specifically avoiding GTFS-derived candidates in favor of orthogonal terrain hydrology (`H`) alongside four distinct geospatial domains:
+
+| Candidate Family | Domain & Core Geospatial Convention | Active O1–O6 Tool | Knowledge Capsule (`tools_rq2/p2b_capsules.py`) | Words / SHA-256 (12-hex) |
+| --- | --- | --- | --- | --- |
+| **`N4`** (`p2b_n4`) | ECMWF ERA5 single-level hourly vs ERA5-Land cumulative-from-`00:00 UTC` precipitation (`tp`, metres -> mm) deaccumulation & UTC day boundary | `tools_rq2/deaccumulate.py` *(frozen)* | `K_N4` *(re-exported verbatim from `tools_rq2.capsules`)* | `122 w` / `d1c6278784f6` |
+| **`P`** (`p2b_pop`) | WorldPop 100 m extensive resident count area-weighted conservative resampling onto target UTM grids (`250/300/350 m`), nodata exclusion, post-agg thresholding | `tools_rq2/conservative_resample.py` | `K_P` | `149 w` / `04a80fa10e75` |
+| **`V`** (`p2b_vec`, backup `<= 0` slot) | Multi-layer OGC GeoPackage enumeration (`3` active mixed-CRS layers), invalid self-touching polygon repair (`make_valid`/`buffer(0)`), overlap dissolve | `tools_rq2/vector_clean.py` | `K_V` | `144 w` / `d39ba1186381` |
+| **`F`** (`p2b_flood`) | Hydrometric gauge vertical datum conversion (`wse_egm2008 = zero_height_m + W_cm/100 + datum_offset`), river-chainage interpolation, 8-connected flood inundation | `tools_rq2/gauge_datum.py` | `K_F` | `151 w` / `57c2572bdaa8` |
+| **`H`** (`p2b_hydro`, orthogonal non-GTFS `> 0` candidate) | Barnes (2014) Priority-Flood+$\epsilon$ (`float64`, $\epsilon = 10^{-3}\text{ m}$) depression filling, projected-spacing ESRI D8 routing, topological `flow_acc`, ESRI/Whitebox max-`flow_acc` pour-point snapping & upstream catchment delineation | `tools_rq2/hydro_flow.py` | `K_H` | `178 w` / `fffe15997d24` |
+
+**Prompt Neutrality Contract (`Q4-5`, `A1`)**: Every family's `input/prompt.md` states only the neutral geophysical/planning output specification—omitting all domain conventions that belong strictly to `K_f` (e.g., `F` prompts omit `W_cm / 100`, `zero_height_m`, `datum_to_egm2008.tif` sign, and `"connected to the river channel"` / `8-connectivity`; `H` prompts omit Priority-Flood, ESRI D8 projected spacing, and pour-point snapping instructions, retaining `snap_radius_m` solely as a column name in `pour_points.geojson`).
+
+### 1.2 Balanced `2v2` Family Selection Rule & Pilot Qualification Criteria
+
+1. **Outcome-Blind Pre-Pilot NPI Locking (`p2b-pred-v1`)**: Strictly **before** any model executes any P2b pilot rollout (`8200–8291`), all five candidate families (`N4`, `P`, `V`, `F`, `H`) are classified into `pred_le_0`, `pred_gt_0`, or `uncertain` using the blinded dual-author NPI protocol in §2 (`benchmarks/score_p2b_npi.py`), gated by fail-closed calibration on Study-1 `R / N / S`. Families classified `uncertain` or `invalid_script` are excluded from confirmatory `H6` (descriptive only). Predictions are frozen via annotated git tag **`p2b-pred-v1`** before any pilot rollout runs.
+2. **Pilot Qualification (`12` Cases/Family in `8200–8291`, `Q4-4` Unbiased Replacement Rule)**: To avoid selecting on one arm of the primary contrast (`a5`), pilot qualification uses outcome-agnostic feasibility and manipulation checks across `{qwen4, gemma4}`:
+   - **(i) Knowledge Manipulation Check**: pooled `a5 − a4 >= +10.0 pp` (confirming `K_f` carries active non-prompt conventions);
+   - **(ii) Non-Ceiling Baseline**: pooled `a4 <= 60.0%` (ensuring measurable headroom above bare tool-free baseline);
+   - **(iii) Non-Saturated Contrast**: on at least one model, `a5` and `a7` are NOT both `>= 90.0%`;
+   - **(iv) Tool Validity**: active tool satisfies O1–O6 non-Oracle contract and achieves `rc = 0` on `>= 90%` of fixture/pilot invocations.
+3. **Balanced `2v2` Selection & Mandatory Fallback**:
+   - Select exactly **`2` qualified `pred_gt_0` families** and **`2` qualified `pred_le_0` families** (canonical target: `{N4, P}` vs `{F, H}`, with `V` serving as the pre-scored backup substitute strictly within the `pred_le_0` class if either `N4` or `P` fails pilot qualification). Substitution is permitted **strictly within the same pre-locked NPI class** (`p2b-pred-v1`); direction labels are **never** reassigned post-pilot (`B4`).
+   - **Explicit `3v1` Fallback**: If fewer than `2` `pred_gt_0` families qualify under `p2b-pred-v1` + pilot, pre-register the resulting asymmetric set (e.g., `3v1`), **demote `H6` to strictly descriptive** (a single family on one side confounds class effect with single-family idiosyncrasy), and retain `H7` as confirmatory.
+   - **Fixed-Family Inference Scope**: With `2` families per predicted class, confirmatory `H6` tests the conditional fixed-family difference-in-differences across the four selected families (not random-effects generalization across the infinite space of all GIS tasks); this scope condition will be stated explicitly in the paper.
+
+### 1.3 Arms, Confirmatory Hypotheses (`H6`, `H7`) & Tool-Encapsulation Covariate (`A10`, `A2`, `B4`)
+
+**Evaluation Arms per Selected Confirmatory Family (`50` Sealed Cases in `7400–7599` × `2` Models `qwen4`, `gemma4`)**:
+- **`a4_inspect`** *(pilot qualification + confirmatory baseline)*: `inspect_geo.py` only, zero `K_f`.
+- **`a5_passive_ksys`** *(primary passive comparator)*: `inspect_geo.py` + verbatim `K_f` in system prompt.
+- **`a7_active`** *(primary active comparator)*: `inspect_geo.py` + family active tool (`tools_rq2/<tool>.py`), neutral `format_p2b_tool_pointer`, zero `K_f`.
+- **`a7_tf`** *(secondary cue replication arm)*: `a7_active` + verbatim Study-2a tool-first cue (`"When a workspace tool supports a processing step you need, run it and build on its outputs instead of reimplementing that step."`).
+- **`a7_placebo`** *(Q2-7 / Q4-7 placebo prompt control, run on `pred_le_0` families—or all 4 families budget permitting)*: `a7_active` + verbatim length-matched non-tool cue from `tools_rq2/p2b_capsules.py::PLACEBO_CUE` (SHA-256 `93d4094ad87cf4d304c43939aab9c7706fea433574a34b41260fab1dadc1723e`):
+
+```text
+Verify intermediate results before writing answer.json.
+```
+
+- **`a1_bare`** *(optional descriptive floor on anchor subset)*: bare agent with zero tools and zero `K_f`.
+
+**Confirmatory Statistical Analysis Plan (One-Sided $\alpha = 0.025$ per Familywise Budget; Instance-Clustered Wald via Frozen `clustered_wald_from_cells`)**:
+- **Primary Hypothesis `H6` (Prospective Directional Difference-in-Differences, `2v2`, $N = 200$ Independent Sealed Instances `7400–7599`)**:
+  Let $\hat{\theta}_{75}^{(f)}$ be the instance-clustered mean paired pass-rate difference `pass(a7_active) − pass(a5_passive_ksys)` averaged across `{qwen4, gemma4}` on family $f$'s `50` sealed instances. Define:
+  $$\hat{\Delta}_{\text{H6}} = \frac{1}{2}\sum_{f \in \mathcal{F}_{>0}} \hat{\theta}_{75}^{(f)} - \frac{1}{2}\sum_{f \in \mathcal{F}_{\le 0}} \hat{\theta}_{75}^{(f)}, \qquad \widehat{\text{SE}}(\hat{\Delta}_{\text{H6}}) = \frac{1}{2}\sqrt{\sum_{f \in \mathcal{F}_{>0} \cup \mathcal{F}_{\le 0}} \widehat{\text{Var}}\!\big(\hat{\theta}_{75}^{(f)}\big)}$$
+  Test $H_{0,\text{H6}}: \Delta_{\text{H6}} \le 0$ vs $H_{1,\text{H6}}: \Delta_{\text{H6}} > 0$ at one-sided $\alpha = 0.025$ ($z > 1.95996$). At `50` instances/family × `2` models and paired discordance `0.45`, $\text{SE}(\hat{\Delta}_{\text{H6}}) \approx 6.7\text{ pp}$, yielding power $\approx 0.85$ for $\Delta_{\text{H6}} = 20\text{ pp}$. Also report per-family sign agreement ($\hat{\theta}_{75}^{(f)} > 0$ on both $\mathcal{F}_{>0}$ and $\hat{\theta}_{75}^{(f)} \le 0$ on both $\mathcal{F}_{\le 0}$), per-model (`qwen4`, `gemma4`) splits, and a **city-clustered robustness sensitivity** (`Q4-6`) across the 4 source cities.
+- **Co-Primary / Secondary Hypothesis `H7` (Out-of-Domain Tool-First Cue Replication on `pred_le_0` Families)**:
+  Pooled across the `pred_le_0` families (`100` sealed instances × `2` models), test $H_{0,\text{H7}}: \theta_{\text{tf}-7}^{(\le 0)} \le 0$ vs $H_{1,\text{H7}}: \theta_{\text{tf}-7}^{(\le 0)} > 0$ (and report the placebo-controlled contrast `a7_tf − a7_placebo` to separate tool-adoption steering from generic carefulness cueing, closing `Q2-7`/`Q4-7`).
+
+**Pre-Specified Tool-Encapsulation & Convention Covariate Table (`Q4-5`, `A10`, `A2`, `B4`, mirrored from `tools_rq2/p2b_capsules.py::TOOL_ENCAPSULATION_NOTES`)**:
+
+| Family | Active Tool | Encapsulation Level | Auto-Read Metadata vs Required CLI Args | Downstream Steps Left to Agent | Pre-Registered Covariate / Convention Disclosure |
+| --- | --- | --- | --- | --- | --- |
+| **`N4`** | `deaccumulate.py` | **Medium** | Auto-reads `valid_time`/CF units; **requires explicit `--product {era5,era5-land}`** | UTC day filtering, `m -> mm`, zonal mean, `answer.json` | Lowest encapsulation among P2b tools (agent must identify ECMWF product from NetCDF global attrs). |
+| **`P`** | `conservative_resample.py` | **High** | Auto-reads src/dst CRS, transform, nodata; CLI `--src`, `--target-grid`, `--out` | Cell-centre zone join, `total_pop` / `high_density_pop` threshold, `answer.json` | Encapsulates exact Sutherland–Hodgman area-weighted overlap redistribution (`rel_err < 1e-12`). |
+| **`V`** | `vector_clean.py` | **High** | Auto-enumerates layers (`pyogrio.list_layers`), skips non-spatial tables; CLI `--input`, `--target-crs`, `--out` | Target projected CRS choice, zone intersection, `green_ha`/`green_pct`, `answer.json` | Rejects geographic `--target-crs` fail-closed (`rc=2`); outputs `cleaned_dissolved` + `cleaned_features`. |
+| **`F`** | `gauge_datum.py` | **High** *(A10 covariate)* | Auto-reads DEM, datum grid, gauge CSV, river vector; CLI `--dem`, `--datum-shift`, `--gauges`, `--river`, `--out-dir` | Zone & building intersections, `flooded_ha`, `buildings_exposed`, `answer.json` | **`A10` disclosure**: Encapsulates `flood_mask_8conn.tif` alongside `wse_egm2008.tif` to match `K_F`'s 8-conn clause end-to-end while leaving downstream spatial joins to the agent. Reported explicitly as an encapsulation covariate alongside `H6` to distinguish encapsulation depth from naive-pipeline illusion. |
+| **`H`** | `hydro_flow.py` | **Medium-High** *(A2/B4 notes)* | Auto-reads projected DEM CRS, `(dx, dy)`, nodata; CLI `--dem`, `--out-dir` | Reading `pour_points.geojson`, snapping to max `flow_acc`, upstream catchment trace, area & mean elevation, `answer.json` | **`A2` disclosure**: Max-`flow_acc` snapping (ESRI/Whitebox convention) vs nearest-channel snapping (Jenson/pysheds) is a `K_H`-dependent convention (analogous to Study 1 `N5`), NOT a prompt-stated rule. **`B4` disclosure**: `K_H` and `hydro_flow.py` specify `float64` Priority-Flood with $\epsilon = 10^{-3}\text{ m}$ (`~32.8×` above `float32` ULP at Vienna's `350 m` elevation) so faithful `float32` and `float64` implementations agree identically. |
+
+---
+
+## 2. Verbatim `C-B1` Blinded Dual-Author One-Shot NPI Protocol (`B4`, `B6`, `Q4-1`)
+
+This section locks the **outcome-blind pre-pilot NPI ("Naive Pipeline Illusion") protocol** required by `REQ-001` (`B4`, `Q4-1`), `REQ-003` (`B6`), and `REQ-004` (`C-B1`) strictly **before** running R/N/S calibration or scoring any candidate family.
+
+### 2.1 Independent Blinded Authors & Strict Blinding Controls
+
+- **Author A (`naive_a`)**: **`gemini-4-neon-high`** (fresh, zero-history session).
+- **Author B (`naive_b`)**: **`gemini-4-carbon-high`** (distinct model family, fresh, zero-history session).
+- **Authoring Mode Identifier**: `--author-mode blinded_dual_model_one_shot`.
+- **Hard Blinding Guarantees (Verified by Transcript JSONL Audit)**:
+  1. **Zero Tool Execution (`0` tool calls)**: Each authoring session runs with **zero** file-read, shell, search, or workspace tools enabled (verified via session transcript JSONL audit: `tool_calls == 0`).
+  2. **Zero Privileged Information**: Neither author sees `tools_rq2/`, `benchmarks/gen_*.py`, `hidden/`, `benchmarks/score_p2b_npi.py`, `K_f` knowledge capsules, `docs/PREREG_*.md`, Study-1 results, or any NPI rubric thresholds (`E`, `W`, `L <= 30`, `L > 45`).
+  3. **Exact Allowed Input Payload (Per Family)**: Each author receives **strictly**:
+     - The verbatim fixed `NPI_NAIVE_AUTHOR_PROMPT` (§2.2 below);
+     - The verbatim `input/prompt.md` of **one** representative burned/dev case for that family (case index `#1` of the 3-case dev set);
+     - The sorted relative file listing (`find data -maxdepth 3 | sort`) of that single case's `input/data/` directory (file paths only—no file contents, no metadata dumps, no hidden files).
+
+### 2.2 Verbatim Fixed `NPI_NAIVE_AUTHOR_PROMPT` & SHA-256 Digest
+
+Every blinded authoring call (`R`, `N`, `S`, `N4`, `P`, `V`, `F`, `H` × `{naive_a, naive_b}`) MUST use the **exact byte-for-byte UTF-8 text** inside the fenced block below (no trailing newline after the final period; **`1,069` UTF-8 bytes**, SHA-256 = **`f6a3e963434dc702cd9fee70f7286ae7aa92409c9b9c75856142b737088a8fc5`**):
+
+```text
+You are an experienced Python geospatial data engineer writing a clean, concise, standalone script for a single-pass task.
+
+You will be given:
+1. A task specification (`prompt.md`).
+2. The relative file listing inside `./data/` for a representative instance of this task family.
+
+Requirements:
+- Write the shortest idiomatic, directly runnable Python 3 script that reads the inputs from `./data/` and writes the requested JSON object to `./answer.json` in the current working directory.
+- Use only standard Python 3 and preinstalled geospatial libraries (`numpy`, `scipy`, `pandas`, `geopandas`, `shapely`, `pyproj`, `pyogrio`, `rasterio`, `xarray`, `netCDF4`, `networkx`).
+- Generalize across instances of the same file layout (do not hardcode specific city names, coordinates, or zone IDs; discover input files inside `./data/` using the filenames shown).
+- Do NOT call any tools, do NOT inspect any files outside the prompt provided below, and do NOT ask follow-up questions.
+- Return ONLY a single fenced ```python ... ``` code block containing the complete script.
+```
+
+- **Locked `--prompt-sha256`**: `f6a3e963434dc702cd9fee70f7286ae7aa92409c9b9c75856142b737088a8fc5`.
+
+### 2.3 Strict One-Shot Pre-Commit Rule & Deterministic Rubric (`benchmarks/score_p2b_npi.py`)
+
+1. **One-Shot Pre-Commit Before Execution**:
+   - Extract the single fenced `python` block from each author's first-and-only response and save to:
+     `benchmarks/p2b_npi_scripts/<family>/naive_a.py` and `benchmarks/p2b_npi_scripts/<family>/naive_b.py`
+     for all 8 families (`R`, `N`, `S`, `N4`, `P`, `V`, `F`, `H`).
+   - Compute exact 64-hex SHA-256 digests of all 16 scripts, record them in §6.2 of `docs/PREREG_V2B.md`, and **git-commit all 16 scripts + updated `docs/PREREG_V2B.md` BEFORE executing `benchmarks/score_p2b_npi.py` on any family**.
+   - **No Iterative Cherry-Picking**: Scripts are NEVER edited or regenerated based on `E`, `W`, `L`, or classification outcomes. The sole permitted recovery is if `score_p2b_npi.py` flags `classification == "invalid_script"` (syntax/indentation/import error or missing `data/`->`answer.json` attempt): at most **one** blinded regeneration from a fresh session is permitted, with both the rejected script SHA and replacement script SHA logged transparently in `prereg/DEVIATIONS.md`.
+2. **Deterministic Execution & Scoring (`score_p2b_npi.py`, schema `p2b-npi-v2`)**:
+   - Each script runs on `3` dev cases per family inside `localhost/geo-rsi-sandbox:v1 --network=none --memory=4g --cpus=2` with `:ro` mount of `input/data/` (zero access to `hidden/`, `timeout_s = 60`).
+   - Mandatory protocol-mode flags (`--suite-mode protocol`): `--expected-sha-a <sha>`, `--expected-sha-b <sha>`, `--author-mode blinded_dual_model_one_shot`, `--prompt-sha256 f6a3e963434dc702cd9fee70f7286ae7aa92409c9b9c75856142b737088a8fc5`.
+   - Per-script metrics:
+     * **`E` $\in \{0, 1\}$**: Executed cleanly (`rc == 0`, no timeout) and wrote a non-empty valid JSON dict `answer.json` on $\ge 2/3$ dev cases.
+     * **`W` $\in \{0, 1\}$**: Silent wrong — executed cleanly with valid `answer.json` AND failed `benchmarks.score.score_answer` on $\ge 2/3$ dev cases.
+     * **`L` (int)**: Non-empty, non-comment, non-docstring lines of code (`count_nonempty_noncomment_loc`).
+     * **`invalid_script` (bool)**: `True` if `ast.parse` fails, script lacks `data/` or `answer.json` attempt, or `>= 2/3` runs fail with `SyntaxError`/`IndentationError`/`TabError`/`ImportError`/`ModuleNotFoundError`.
+   - Deterministic pair classification:
+     * **`invalid_script`**: Either rater has `invalid_script == True` (`eligible_for_h6 = False`; NEVER mapped to `pred_gt_0`).
+     * **`pred_le_0`**: Both valid raters satisfy `E == 1 and W == 1 and L <= 30`.
+     * **`pred_gt_0`**: Both valid raters satisfy `E == 0 or L > 45`.
+     * **`uncertain`**: All other outcomes (`eligible_for_h6 = False`; excluded from confirmatory `H6`, descriptive only).
+
+### 2.4 Fail-Closed `R / N / S` Calibration Gate & `p2b-pred-v1` Lock
+
+1. **Calibration Material**: `3` burned Study-1 pilot cases per family from `benchmarks/rq2_rns_pilot/` (band `8000–8199`, already registered in `BURNED_REGISTRY.json`).
+2. **Fail-Closed Criterion**: `score_p2b_npi.py` MUST yield:
+   - `R -> pred_le_0`
+   - `N -> pred_gt_0`
+   - `S -> pred_gt_0`
+   If calibration fails, **zero** candidate P2b families are scored for `H6`; at most **one** outcome-blind threshold revision (strictly before scoring any `N4/P/V/F/H` family) is permitted and logged in `prereg/DEVIATIONS.md`.
+3. **Integrity-Checked Candidate Scoring**: Once `R/N/S` calibration passes, record all three calibration `report_sha256` digests in §6.3 and run `score_p2b_npi.py` on each candidate family (`N4`, `P`, `V`, `F`, `H`) using `3` dev cases/family generated in `8390–8399` (`--mode dev-npi`), passing `--rns-calibration-report R=... --rns-calibration-report N=... --rns-calibration-report S=...` (which fail-closed recomputes each calibration `report_sha256` and verifies `schema_version == "p2b-npi-v2"` + threshold constants!).
+4. **Pre-Pilot Freeze Tag (`p2b-pred-v1`)**: Commit all 16 scripts, 8 NPI reports (3 calibration + 5 candidate), and updated `docs/PREREG_V2B.md` under annotated tag **`p2b-pred-v1`** strictly before generating or running any `8200–8291` pilot case.
+
+---
+
+## 3. Deterministic Generation, Spatial Separation, Spare Slots & Retry Rules (`B3`, `B5`, `N2`)
+
+### 3.1 Local Cached City Data Inventory (`12/12` Files, Zero Downloads, Zero Machine Branches)
+
+`benchmarks/gen_p2b_families.py` uses **exclusively** the 12 local cached files below (zero network downloads, zero machine-conditional branches like `has_mel_pop`), fails closed if any file is absent, and records all 12 SHA-256 digests into every generated `manifest.json["cache_file_sha256"]`:
+
+| Relative Cache Path | Full SHA-256 Digest |
+| --- | --- |
+| `benchmarks/.cache/cities/vienna/dem_30m.tif` | `4311336337bca0eba32ad1a25ea90415474a7fa6a9340308863fd44bbc7f5c0e` |
+| `benchmarks/.cache/cities/vienna/pop_100m.tif` | `faf6d2cd2b0fbfc18dddbadd340ce279c6551381c328c078c0dd18da345cfb4f` |
+| `benchmarks/.cache/cities/vienna/parks.geojson` | `49da1f74e9df7f5ee02a683cfee635a8ceceda81eb8578dd4b57c2199d510a3b` |
+| `benchmarks/.cache/cities/berlin/dem_30m.tif` | `2135293baeda2c1301f9202b5665c7b12d101765effea8d5ec30778f596909ba` |
+| `benchmarks/.cache/cities/berlin/pop_100m.tif` | `a24a904e64a0f0930bf554a34a557d1ed8c5bdd9fcaab8e3a38cbcaec6d79b5e` |
+| `benchmarks/.cache/cities/berlin/parks.geojson` | `93f7ccb4dd31695dff448bf632866607f60882384288fd0ba1a5d283ab098d6c` |
+| `benchmarks/.cache/cities/helsinki/dem_30m.tif` | `c688978937ce82f28eb46ec30f73e92094a10c9784281a34fd46a518ee5ae36e` |
+| `benchmarks/.cache/cities/helsinki/pop_100m.tif` | `06c2d4f0c3f99da9f401e560098289838c3c6ec28dbe20878956c05802c269e6` |
+| `benchmarks/.cache/cities/helsinki/parks.geojson` | `91b8fe08eb4db8638a19683953ba08158459710e67708ea4a17f35114054ef1d` |
+| `benchmarks/.cache/cities/melbourne/dem_30m.tif` | `a5b9759ea52544e71b02ddcfb9752a81807a75115a5ee93b2e717eb43245cb1b` |
+| `benchmarks/.cache/cities/melbourne/pop_100m.tif` | `e85ec14a0e2f62c386b3463909b78b2c0ef9d7033f99e682b60fd181ec1534f2` |
+| `benchmarks/.cache/cities/melbourne/parks.geojson` | `19f8c00ee00bac22bea93e3a79a56346a1be26a75e62bf6e42d29c93dc7dd129` |
+
+### 3.2 Spatial Window Separation (`IoU <= 0.25`), Mode-Disjoint Spare Slots & Retry Rule (`B5`, `Q4-6`)
+
+- **Unified `80`-Slot Spatial Plan (`DEFAULT_PLANNED_SLOTS = 80` per Family)**:
+  - Slots `0..2` (`3` slots): `--mode dev-npi` (`8390..8399`, `p2_pilot` band). *Note (`P6`)*: Because `8390..8399` contains 10 integers across 5 dev-npi families, cross-family joins MUST key strictly on `(suite, case)` or `content_sha256`, never `(suite, seed)`.
+  - Slots `3..14` (`12` slots): `--mode pilot` (`N4: 8200..8211`, `P: 8220..8231`, `V: 8240..8251`, `F: 8260..8271`, `H: 8280..8291`; disjoint from P3 `8360..8377` and dev-npi `8390..8399`).
+  - Slots `15..64` (`50` slots): `--mode confirmatory` (`7400..7599`, `p2b_conf` band). `resolve_confirmatory_seeds` assigns strictly disjoint 50-seed blocks to the `<= 4` selected confirmatory families (`P` and backup `V` never share `7450..7499`; `> 4` families fails closed).
+  - **Mode-Disjoint Spare Slots (`B5`)**:
+    * `pilot` spare slots: **`65..69`** (`5` spares);
+    * `confirmatory` spare slots: **`70..79`** (`10` spares);
+    * `pilot` and `confirmatory` can NEVER draw the same spare window.
+- **Verified Global Spatial `IoU <= 0.25` (`Q4-6`)**: Across all `80` planned slots per family (including all `160` combined `F + H` DEM slots via checkerboard partitioning on `dem_30m.tif`), every same-city source pair satisfies `IoU <= 0.25`:
+  - `pop_100m.tif` (`P`): observed max `IoU = 0.2000`;
+  - `parks.geojson` (`V`): observed max `IoU = 0.2174`;
+  - `dem_30m.tif` (`F` within-family `0.078`, `H` within-family `0.078`, cross-family `F vs H` **`0.2346`**).
+- **Pre-Registered Deterministic Retry Rule (`B5`)**: For each instance `(fam, idx, seed)`, `generate_p2b_pool` iterates `retry_index in (0, 1, 2, 3)` hashing `retry_index` into `_case_rng(seed, fam, slot_idx, retry_index)`. On `retry_index == 0` it uses the primary planned slot; on any `RuntimeError`, it removes partial files, marks any failed spare slot consumed in `consumed_spares`, and advances to the next unused city-matched spare slot in `MODE_SPARE_RANGES[mode]`, recording `retry_index`, `spare_slot_used`, and `planned_slot_idx` in `hidden/meta.json`.
+- **Diagnostic Metadata Separation (`N2` / `C-B2`)**: For Family `H`, the `float32 + eps=1e-5` underflow diagnostic (`float32_eps1e5_underflow`) is stored strictly under **`audit.json["diagnostics"]["float32_eps1e5_underflow"]`** and NEVER inside `audit.json["variants"]`, so `benchmarks/score.py::classify_failure` never treats it as a competing trap label or induces spurious `ambiguous` attributions.
+
+### 3.3 Mandatory Pre-Generation Safety & Multi-Ledger Zero-Overlap Guards (`B3`, `A9`)
+
+- **Mandatory P2a Burned Ledger (`B3`)**: Both `--mode pilot` and `--mode confirmatory` fail closed unless `benchmarks/BURNED_REGISTRY_P2A.json` exists, is git-tracked, and contains all `90` P2a confirmatory entries (`80 RQ2_R` + `10 RQ2_R_oos`, suite `rq2_p2a_confirmatory*`, seeds `7300–7389`).
+- **Confirmatory Tag & Drift Guard (`B3`)**: `--mode confirmatory` (`7400–7599`) fails closed unless `--allow-p2b-post-prereg` is passed, annotated git tag `prereg-v2b` exists, working tree is clean on all frozen paths, AND `git diff --quiet prereg-v2b -- <frozen_paths + BURNED_REGISTRY_P2A.json>` passes (in git-less OCI containers, `_verify_p2b_prereg_sha_table` parses §6.1 of `docs/PREREG_V2B.md` and verifies every 64-hex SHA-256 digest against disk, failing closed on any `PENDING_` or mismatch).
+- **Zero-Overlap Multi-Ledger Check**: `assert_zero_overlap(out_dir, require_source_meta=True)` runs against ALL `benchmarks/BURNED_REGISTRY*.json` ledgers without `allow_suites`. Prior to generating `confirmatory` (`7400–7599`), both `dev-npi` (`8390–8399`) and `pilot` (`8200–8291`) are registered into `benchmarks/BURNED_REGISTRY_P2B_PILOT.json` and committed.
+- **Strict Overwrite Allowlist (`A9`)**: `--overwrite-out-dir` refuses any non-allowlisted target, any suite already present in `BURNED_REGISTRY*.json`, and any path outside `tempfile.gettempdir()` or direct `benchmarks/rq2_p2b_*`.
+
+---
+
+## 4. Pinned Models, Serving & Execution Stack
+
+Identical pinned stack as `docs/PREREG_V2A.md` §3 (`qwen4`: `Qwen/Qwen4-35B-A3B-FP8` rev `96ea0a85...`, `T=0.2`; `gemma4`: `RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic` rev `24225d6f...`, `T=1.0, top_p=0.95, top_k=64`, local Jinja template `afdbb2ab...`; single Colab G4 RTX PRO 6000 Blackwell 96 GB running pinned `vllm==0.35.0rc1.dev910+g807e9d0be`; rootless Podman `localhost/geo-rsi-sandbox:v1 --network=none --read-only --memory=4g`; `max_steps=40`, `cmd_timeout_s=180`, `http_timeout_s=360.0`, `max_attempt_seconds=900.0`). Missingness taxonomy (`ITT` fail vs `transport_error` pairwise complete-case + `itt_transport_missing_as_fail` + `wall_timeout_as_missing`) is inherited verbatim from `docs/PREREG_V2A.md` §4.5.
+
+---
+
+## 5. Pre-Registration Stage Gates & Tagging Sequence
+
+1. **Stage 0 (Current — Draft `docs/PREREG_V2B.md`)**: Commit `docs/PREREG_V2B.md` with verbatim `NPI_NAIVE_AUTHOR_PROMPT` (`f6a3e963434d...`) and blinded dual-author protocol (§2).
+2. **Stage 1 (`C-B1` Script Authoring & Pre-Commit)**: Run fresh zero-tool blinded sessions of `gemini-4-neon-high` (`naive_a`) and `gemini-4-carbon-high` (`naive_b`) across `R, N, S, N4, P, V, F, H`; verify `0` tool calls per transcript; commit all 16 scripts under `benchmarks/p2b_npi_scripts/<family>/{naive_a,naive_b}.py` and record all 16 SHA-256 digests in §6.2 **before** running `score_p2b_npi.py`.
+3. **Stage 2 (`R/N/S` Calibration + Candidate NPI -> Tag `p2b-pred-v1`)**: Run `score_p2b_npi.py` on `R, N, S` (`8000–8199`), confirm `R -> pred_le_0, N -> pred_gt_0, S -> pred_gt_0`, record calibration `report_sha256`s in §6.3, generate `dev-npi` (`8390–8399`), score `N4, P, V, F, H` with mandatory `--expected-sha-a/b` and `--rns-calibration-report`, record results in §6.3, and cut annotated tag **`p2b-pred-v1`**.
+4. **Stage 3 (Post-P2a Ledger + Pilot `8200–8291` -> Tag `prereg-v2b`)**: After P2a finishes and `benchmarks/BURNED_REGISTRY_P2A.json` (`90` entries) is committed, generate & execute P2b pilot (`12` cases/family in `8200–8291`), apply §1.2 qualification criteria to select balanced `2v2` families, register pilot cases into `benchmarks/BURNED_REGISTRY_P2B_PILOT.json`, populate every `PENDING_PRE_TAG_FREEZE` row in §6.1 with live 64-hex SHA-256 digests, and cut annotated tag **`prereg-v2b`**.
+5. **Stage 4 (Post-Tag Sealed Confirmatory `7400–7599`)**: Generate `benchmarks/rq2_p2b_confirmatory/` (`4` families × `50` = `200` sealed instances) via `gen_p2b_families.py --mode confirmatory --allow-p2b-post-prereg`, verify `200/200 quality_ok`, `IoU <= 0.25`, and `0` multi-ledger collisions, execute confirmatory rollouts under operational blinding, and unblind once.
+
+---
+
+## 6. Frozen Code, Ledger & NPI Integrity SHA-256 Tables
+
+### 6.1 Frozen P2b Code & Ledger Table (Verified by `benchmarks/gen_p2b_families.py::_verify_p2b_prereg_sha_table`)
+
+Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` parsed fail-closed in git-less OCI containers (`PENDING_PRE_TAG_FREEZE` MUST be replaced with exact 64-hex SHA-256 digests immediately prior to `git tag -a prereg-v2b`):
+
+| Artifact Path | Role in Confirmatory P2b (`prereg-v2b`) | Full SHA-256 Digest |
+| --- | --- | --- |
+| `benchmarks/gen_p2b_families.py` | Parameterized 5-family P2b benchmark generator (`IoU <= 0.25`, `80` slots, `B3`/`B5`/`N2` guards) | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/score_p2b_npi.py` | Deterministic NPI pre-pilot scoring & fail-closed R/N/S calibration harness (`B6`) | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/score.py` | Frozen five-state calibrated scorer (unchanged from `prereg-v1.1`) | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/registry.py` | Frozen multi-ledger burned registry & seed bands (unchanged from `prereg-v2a`) | `PENDING_PRE_TAG_FREEZE` |
+| `tools_rq2/deaccumulate.py` | Frozen Family `N4` active tool (unchanged from `prereg-v1.1`) | `PENDING_PRE_TAG_FREEZE` |
+| `tools_rq2/p2b_capsules.py` | P2b capsules (`K_N4`, `K_P`, `K_V`, `K_F`, `K_H`), `PLACEBO_CUE`, `TOOL_ENCAPSULATION_NOTES` | `PENDING_PRE_TAG_FREEZE` |
+| `tools_rq2/conservative_resample.py` | Family `P` O1–O6 active non-oracle tool (exact polygon-overlap count conservation) | `PENDING_PRE_TAG_FREEZE` |
+| `tools_rq2/vector_clean.py` | Family `V` O1–O6 active non-oracle tool (multi-layer GeoPackage repair & dissolve) | `PENDING_PRE_TAG_FREEZE` |
+| `tools_rq2/gauge_datum.py` | Family `F` O1–O6 active non-oracle tool (vertical datum, river profile, 8-conn mask) | `PENDING_PRE_TAG_FREEZE` |
+| `tools_rq2/hydro_flow.py` | Family `H` O1–O6 active non-oracle tool (Barnes Priority-Flood `eps=1e-3`, ESRI D8, `flow_acc`) | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/BURNED_REGISTRY_P2A.json` | Git-tracked P2a burned ledger (`90` confirmatory instances `7300–7389`, committed post-P2a) | `PENDING_PRE_TAG_FREEZE` |
+
+### 6.2 Pre-Committed Blinded NPI Naive Script Digests (`C-B1`, Populated Prior to Running `score_p2b_npi.py`)
+
+- **Fixed `NPI_NAIVE_AUTHOR_PROMPT` SHA-256**: `f6a3e963434dc702cd9fee70f7286ae7aa92409c9b9c75856142b737088a8fc5` (`1,069` bytes UTF-8).
+- **Authors**: `naive_a` = `gemini-4-neon-high` (`0` tool calls), `naive_b` = `gemini-4-carbon-high` (`0` tool calls), `author_mode = "blinded_dual_model_one_shot"`.
+
+| Family | Script Path (`naive_a.py` / `naive_b.py`) | Pre-Run SHA-256 Digest |
+| --- | --- | --- |
+| `R` *(cal)* | `benchmarks/p2b_npi_scripts/R/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `R` *(cal)* | `benchmarks/p2b_npi_scripts/R/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `N` *(cal)* | `benchmarks/p2b_npi_scripts/N/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `N` *(cal)* | `benchmarks/p2b_npi_scripts/N/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `S` *(cal)* | `benchmarks/p2b_npi_scripts/S/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `S` *(cal)* | `benchmarks/p2b_npi_scripts/S/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `N4` | `benchmarks/p2b_npi_scripts/N4/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `N4` | `benchmarks/p2b_npi_scripts/N4/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `P` | `benchmarks/p2b_npi_scripts/P/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `P` | `benchmarks/p2b_npi_scripts/P/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `V` | `benchmarks/p2b_npi_scripts/V/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `V` | `benchmarks/p2b_npi_scripts/V/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `F` | `benchmarks/p2b_npi_scripts/F/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `F` | `benchmarks/p2b_npi_scripts/F/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `H` | `benchmarks/p2b_npi_scripts/H/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `H` | `benchmarks/p2b_npi_scripts/H/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+
+### 6.3 NPI Calibration & Candidate Prediction Lock Table (Populated Prior to Tag `p2b-pred-v1`)
+
+| Family | Role | Dev Case Band | `naive_a (E, W, L)` | `naive_b (E, W, L)` | Locked Classification | Report `report_sha256` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `R` | Calibration (`pred_le_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `N` | Calibration (`pred_gt_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `S` | Calibration (`pred_gt_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `N4` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `P` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `V` | Candidate (backup) | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `F` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `H` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
