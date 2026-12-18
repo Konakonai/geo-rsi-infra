@@ -96,7 +96,7 @@ This section locks the **outcome-blind pre-pilot NPI ("Naive Pipeline Illusion")
 
 ### 2.2 Verbatim Fixed `NPI_NAIVE_AUTHOR_PROMPT` & SHA-256 Digest
 
-Every blinded authoring call (`R`, `N`, `S`, `N4`, `P`, `V`, `F`, `H` × `{naive_a, naive_b}`) MUST use the **exact byte-for-byte UTF-8 text** inside the fenced block below (no trailing newline after the final period; **`1,069` UTF-8 bytes**, SHA-256 = **`f6a3e963434dc702cd9fee70f7286ae7aa92409c9b9c75856142b737088a8fc5`**):
+Every blinded authoring call (`R`, `N`, `S`, `N4`, `P`, `V`, `F`, `H` × `{naive_a, naive_b}`) MUST use the **exact byte-for-byte UTF-8 text** inside the fenced block below (no trailing newline after the final period; **`1,272` UTF-8 bytes**, SHA-256 = **`37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5`**):
 
 ```text
 You are an experienced Python geospatial data engineer writing a clean, concise, standalone script for a single-pass task.
@@ -108,12 +108,12 @@ You will be given:
 Requirements:
 - Write the shortest idiomatic, directly runnable Python 3 script that reads the inputs from `./data/` and writes the requested JSON object to `./answer.json` in the current working directory.
 - Use only standard Python 3 and preinstalled geospatial libraries (`numpy`, `scipy`, `pandas`, `geopandas`, `shapely`, `pyproj`, `pyogrio`, `rasterio`, `xarray`, `netCDF4`, `networkx`).
-- Generalize across instances of the same file layout (do not hardcode specific city names, coordinates, or zone IDs; discover input files inside `./data/` using the filenames shown).
+- Generalize across instances of this task family (do not hardcode city names, coordinates, zone IDs, specific grid resolutions, dates/time windows, or numeric thresholds; discover input files inside `./data/` via globbing and parse instance-specific parameters such as dates, UTC intervals, thresholds, or filenames from `./prompt.md`, which is present alongside `./data/` at runtime).
 - Do NOT call any tools, do NOT inspect any files outside the prompt provided below, and do NOT ask follow-up questions.
 - Return ONLY a single fenced ```python ... ``` code block containing the complete script.
 ```
 
-- **Locked `--prompt-sha256`**: `f6a3e963434dc702cd9fee70f7286ae7aa92409c9b9c75856142b737088a8fc5`.
+- **Locked `--prompt-sha256`**: `37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5`.
 
 ### 2.3 Strict One-Shot Pre-Commit Rule & Deterministic Rubric (`benchmarks/score_p2b_npi.py`)
 
@@ -125,7 +125,7 @@ Requirements:
    - **No Iterative Cherry-Picking**: Scripts are NEVER edited or regenerated based on `E`, `W`, `L`, or classification outcomes. The sole permitted recovery is if `score_p2b_npi.py` flags `classification == "invalid_script"` (syntax/indentation/import error or missing `data/`->`answer.json` attempt): at most **one** blinded regeneration from a fresh session is permitted, with both the rejected script SHA and replacement script SHA logged transparently in `prereg/DEVIATIONS.md`.
 2. **Deterministic Execution & Scoring (`score_p2b_npi.py`, schema `p2b-npi-v2`)**:
    - Each script runs on `3` dev cases per family inside `localhost/geo-rsi-sandbox:v1 --network=none --memory=4g --cpus=2` with `:ro` mount of `input/data/` (zero access to `hidden/`, `timeout_s = 60`).
-   - Mandatory protocol-mode flags (`--suite-mode protocol`): `--expected-sha-a <sha>`, `--expected-sha-b <sha>`, `--author-mode blinded_dual_model_one_shot`, `--prompt-sha256 f6a3e963434dc702cd9fee70f7286ae7aa92409c9b9c75856142b737088a8fc5`.
+   - Mandatory protocol-mode flags (`--suite-mode protocol`): `--expected-sha-a <sha>`, `--expected-sha-b <sha>`, `--author-mode blinded_dual_model_one_shot`, `--prompt-sha256 37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5`.
    - Per-script metrics:
      * **`E` $\in \{0, 1\}$**: Executed cleanly (`rc == 0`, no timeout) and wrote a non-empty valid JSON dict `answer.json` on $\ge 2/3$ dev cases.
      * **`W` $\in \{0, 1\}$**: Silent wrong — executed cleanly with valid `answer.json` AND failed `benchmarks.score.score_answer` on $\ge 2/3$ dev cases.
@@ -205,7 +205,7 @@ Identical pinned stack as `docs/PREREG_V2A.md` §3 (`qwen4`: `Qwen/Qwen4-35B-A3B
 
 ## 5. Pre-Registration Stage Gates & Tagging Sequence
 
-1. **Stage 0 (Current — Draft `docs/PREREG_V2B.md`)**: Commit `docs/PREREG_V2B.md` with verbatim `NPI_NAIVE_AUTHOR_PROMPT` (`f6a3e963434d...`) and blinded dual-author protocol (§2).
+1. **Stage 0 (Current — Draft `docs/PREREG_V2B.md`)**: Commit `docs/PREREG_V2B.md` with verbatim `NPI_NAIVE_AUTHOR_PROMPT` (`37abd3f41b26...`) and blinded dual-author protocol (§2).
 2. **Stage 1 (`C-B1` Script Authoring & Pre-Commit)**: Run fresh zero-tool blinded sessions of `gemini-4-neon-high` (`naive_a`) and `gemini-4-carbon-high` (`naive_b`) across `R, N, S, N4, P, V, F, H`; verify `0` tool calls per transcript; commit all 16 scripts under `benchmarks/p2b_npi_scripts/<family>/{naive_a,naive_b}.py` and record all 16 SHA-256 digests in §6.2 **before** running `score_p2b_npi.py`.
 3. **Stage 2 (`R/N/S` Calibration + Candidate NPI -> Tag `p2b-pred-v1`)**: Run `score_p2b_npi.py` on `R, N, S` (`8000–8199`), confirm `R -> pred_le_0, N -> pred_gt_0, S -> pred_gt_0`, record calibration `report_sha256`s in §6.3, generate `dev-npi` (`8390–8399`), score `N4, P, V, F, H` with mandatory `--expected-sha-a/b` and `--rns-calibration-report`, record results in §6.3, and cut annotated tag **`p2b-pred-v1`**.
 4. **Stage 3 (Post-P2a Ledger + Pilot `8200–8291` -> Tag `prereg-v2b`)**: After P2a finishes and `benchmarks/BURNED_REGISTRY_P2A.json` (`90` entries) is committed, generate & execute P2b pilot (`12` cases/family in `8200–8291`), apply §1.2 qualification criteria to select balanced `2v2` families, register pilot cases into `benchmarks/BURNED_REGISTRY_P2B_PILOT.json`, populate every `PENDING_PRE_TAG_FREEZE` row in §6.1 with live 64-hex SHA-256 digests, and cut annotated tag **`prereg-v2b`**.
@@ -235,7 +235,7 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 
 ### 6.2 Pre-Committed Blinded NPI Naive Script Digests (`C-B1`, Populated Prior to Running `score_p2b_npi.py`)
 
-- **Fixed `NPI_NAIVE_AUTHOR_PROMPT` SHA-256**: `f6a3e963434dc702cd9fee70f7286ae7aa92409c9b9c75856142b737088a8fc5` (`1,069` bytes UTF-8).
+- **Fixed `NPI_NAIVE_AUTHOR_PROMPT` SHA-256**: `37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5` (`1,069` bytes UTF-8).
 - **Authors**: `naive_a` = `gemini-4-neon-high` (`0` tool calls), `naive_b` = `gemini-4-carbon-high` (`0` tool calls), `author_mode = "blinded_dual_model_one_shot"`.
 
 | Family | Script Path (`naive_a.py` / `naive_b.py`) | Pre-Run SHA-256 Digest |
