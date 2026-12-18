@@ -131,11 +131,21 @@ FAMILY_TOOL_CONTRACTS: dict[str, str] = {
 
 
 class GlobalBudgetFuse:
-    """Thread-safe global USD budget fuse shared across all 9 Frontier P3 authoring sessions (`A6`)."""
+    """Thread-safe global USD budget fuse shared across all 9 Frontier P3 authoring sessions (`A6`).
 
-    def __init__(self, max_usd: float = 20.0, initial_usd: float = 0.0) -> None:
+    When `spend_log_path` is provided, every `add_cost` call appends a durable JSONL line so
+    even mid-session crashes, transport failures, or fuse trips preserve spent USD across restarts.
+    """
+
+    def __init__(
+        self,
+        max_usd: float = 20.0,
+        initial_usd: float = 0.0,
+        spend_log_path: Path | None = None,
+    ) -> None:
         self.max_usd = float(max_usd)
         self._spent_usd = float(initial_usd)
+        self.spend_log_path = Path(spend_log_path) if spend_log_path is not None else None
         self._lock = threading.Lock()
         self._tripped = self._spent_usd >= self.max_usd
 
@@ -156,12 +166,25 @@ class GlobalBudgetFuse:
                 return False
             return True
 
-    def add_cost(self, delta_usd: float) -> float:
+    def add_cost(self, delta_usd: float, *, note: str | None = None) -> float:
+        d = max(0.0, float(delta_usd))
         with self._lock:
-            self._spent_usd += max(0.0, float(delta_usd))
+            self._spent_usd += d
             if self._spent_usd >= self.max_usd:
                 self._tripped = True
-            return self._spent_usd
+            cur = self._spent_usd
+            if self.spend_log_path is not None and d > 0.0:
+                self.spend_log_path.parent.mkdir(parents=True, exist_ok=True)
+                rec = {
+                    "ts": round(time.time(), 3),
+                    "delta_usd": round(d, 6),
+                    "cumulative_usd": round(cur, 6),
+                }
+                if note:
+                    rec["note"] = note
+                with self.spend_log_path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            return cur
 
 
 def sha256_text(text: str) -> str:
@@ -1780,7 +1803,19 @@ def compute_existing_frontier_spent_usd(
             fam = str(meta.get("family") or mp.parent.parent.name)
             art_id = str(meta.get("artifact_id") or mp.parent.name)
             seen[(fam, art_id)] = max(seen.get((fam, art_id), 0.0), float(meta.get("est_cost_usd") or 0.0))
-    return round(sum(seen.values()), 6)
+    meta_total = sum(seen.values())
+    log_total = 0.0
+    spend_log = artifacts_root / "frontier_spend.jsonl"
+    if spend_log.is_file():
+        for ln in spend_log.read_text(encoding="utf-8").splitlines():
+            ln = ln.strip()
+            if not ln:
+                continue
+            try:
+                log_total += max(0.0, float(json.loads(ln).get("delta_usd") or 0.0))
+            except (ValueError, TypeError):
+                continue
+    return round(max(meta_total, log_total), 6)
 
 
 def _load_completed_session_meta(session_dir: Path, *, is_frontier: bool = False) -> dict[str, Any] | None:
@@ -1866,7 +1901,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.mode == "frontier":
             prior_usd = compute_existing_frontier_spent_usd(artifacts_root, existing)
-            global_fuse = GlobalBudgetFuse(max_usd=args.max_usd, initial_usd=prior_usd)
+            global_fuse = GlobalBudgetFuse(
+                max_usd=args.max_usd,
+                initial_usd=prior_usd,
+                spend_log_path=artifacts_root / "frontier_spend.jsonl",
+            )
             for fam in fams:
                 examples = _load_author_examples(dev_dir, fam)[: max(1, args.max_examples)]
                 frontier_metas.setdefault(fam, {})

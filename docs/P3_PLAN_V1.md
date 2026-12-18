@@ -180,7 +180,15 @@ For any paired contrast $D_{k,i} = Y_{k,i}(A) - Y_{k,i}(B)$ across $K = 3$ indep
 | --- | --- | --- |
 | `docs/P3_PLAN_V1.md` | Lightweight preregistration specification (this document) | `PENDING_PRE_TAG_FREEZE` |
 | `benchmarks/gen_p3_eval.py` | Standalone P3 eval (`7700–7819`) & author-dev (`8360–8377`) generator | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/gen_rq2_rns.py` | Frozen Study-1 R/N/S builder module wrapped read-only by `gen_p3_eval.py` | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/registry.py` | Multi-ledger burned registry & seed-band enforcement | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/score.py` | Frozen answer scorer & five-state failure classifier | `PENDING_PRE_TAG_FREEZE` |
+| `tools_rq2/capsules.py` | Frozen human domain capsules (`K_R`, `K_N`, `K_S`) & pointer formatter | `PENDING_PRE_TAG_FREEZE` |
+| `tools_rq2/radiometry.py` | Frozen Study-1 human R active tool (`a7_H`) | `PENDING_PRE_TAG_FREEZE` |
+| `tools_rq2/osm_graph.py` | Frozen Study-1 human N active tool (`a7_H`) | `PENDING_PRE_TAG_FREEZE` |
+| `tools_rq2/gtfs_service.py` | Frozen Study-1 human S active tool (`a7_H`) | `PENDING_PRE_TAG_FREEZE` |
 | `run_p3_authoring.py` | Frontier `F` + local 30B `SelfCompile`/`text_SelfRefine` authoring orchestrator | `PENDING_PRE_TAG_FREEZE` |
 | `run_rq2_p3.py` | Balanced `13/13/14` partitioner & 6-arm interleaved P3 eval runner | `PENDING_PRE_TAG_FREEZE` |
 | `analyze_rq2_p3.py` | Two-level `artifact × task` descriptive analyzer + ITT yield & budget reporter | `PENDING_PRE_TAG_FREEZE` |
-| `tests/test_p3_pipeline.py` | End-to-end mocked authoring, tempdir generation, partition & variance unit tests | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/BURNED_REGISTRY_P2A.json` | 90-entry P2a confirmatory burned ledger (`7300–7389`, committed post-P2a) | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/BURNED_REGISTRY_P3DEV.json` | 18-entry P3 author-dev burned ledger (`8360–8377`, committed pre-authoring) | `PENDING_PRE_TAG_FREEZE` |

@@ -185,18 +185,41 @@ def _verify_p3_shas_against_plan_doc(
         )
 
 
+def _registered_burned_suites(repo_root: Path) -> set[str]:
+    suites: set[str] = set()
+    bench = repo_root / "benchmarks"
+    if not bench.is_dir():
+        return suites
+    for lp in sorted(bench.glob("BURNED_REGISTRY*.json")):
+        try:
+            data = json.loads(lp.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for s in data.get("suites") or []:
+            if s:
+                suites.add(str(s))
+        for e in data.get("entries") or []:
+            if isinstance(e, dict) and e.get("suite"):
+                suites.add(str(e["suite"]))
+    return suites
+
+
 def _assert_safe_overwrite_target(out_root: Path, *, repo_root: Path = REPO_ROOT) -> None:
-    """Strict ALLOWLIST guard for `--overwrite-out-dir` (`A9`):
+    """Strict ALLOWLIST + registered-suite guard for `--overwrite-out-dir` (`A9`):
 
     Permits overwriting ONLY if resolved `out_root` is:
-      1. Strictly OUTSIDE `repo_root` (e.g., `/tmp/...`), OR
-      2. A direct child matching `repo_root / "benchmarks" / "rq2_p3_*"`.
-    Rejects everything else inside `repo_root` (`docs/`, `tools_rq2/`, `prereg/`,
-    `benchmarks/.cache/cities`, registered/protected suites, etc.).
+      1. Strictly OUTSIDE `repo_root` AND either under `tempfile.gettempdir()` or non-existent/empty, OR
+      2. A direct child matching `repo_root / "benchmarks" / "rq2_p3_*"` AND NOT registered in any
+         `benchmarks/BURNED_REGISTRY*.json`.
+    Rejects everything else (`docs/`, `tools_rq2/`, `prereg/`, `benchmarks/.cache/cities`,
+    registered burned suites, or arbitrary non-empty dirs outside `/tmp`).
     """
+    import tempfile
+
     resolved = out_root.resolve()
     repo_res = repo_root.resolve()
     bench_res = (repo_res / "benchmarks").resolve()
+    tmp_root = Path(tempfile.gettempdir()).resolve()
 
     if resolved == repo_res or resolved in repo_res.parents:
         raise ValueError(f"REFUSED: unsafe --overwrite-out-dir target {resolved} (repo root or ancestor)")
@@ -208,14 +231,26 @@ def _assert_safe_overwrite_target(out_root: Path, *, repo_root: Path = REPO_ROOT
         inside_repo = False
 
     if not inside_repo:
-        return  # Outside REPO_ROOT (e.g. tempdir /tmp/...) -> allowed
+        in_tmp = (resolved != tmp_root) and (tmp_root in resolved.parents)
+        is_empty_or_new = (not resolved.exists()) or (resolved.is_dir() and not any(resolved.iterdir()))
+        if in_tmp or is_empty_or_new:
+            return
+        raise ValueError(
+            f"REFUSED: unsafe external non-empty --overwrite-out-dir target outside {tmp_root}: {resolved}"
+        )
 
     if resolved.parent == bench_res and resolved.name.startswith("rq2_p3_"):
-        return  # Direct child `benchmarks/rq2_p3_*` -> allowed
+        reg_suites = _registered_burned_suites(repo_res)
+        if resolved.name in reg_suites:
+            raise ValueError(
+                f"REFUSED: `{resolved.name}` is already registered in benchmarks/BURNED_REGISTRY*.json "
+                "and may not be overwritten!"
+            )
+        return  # Direct unregistered child `benchmarks/rq2_p3_*` -> allowed
 
     raise ValueError(
         f"REFUSED: unsafe --overwrite-out-dir target {resolved} inside repository. "
-        "Only direct `benchmarks/rq2_p3_*` directories or paths outside the repository may be overwritten."
+        "Only unregistered direct `benchmarks/rq2_p3_*` directories or tempdir paths outside the repository may be overwritten."
     )
 
 
@@ -302,10 +337,17 @@ def export_p3dev_burned_ledger(
     out_path: Path = REPO_ROOT / "benchmarks" / "BURNED_REGISTRY_P3DEV.json",
     *,
     suite_label: str = "rq2_p3_author_dev",
+    overwrite: bool = False,
 ) -> dict[str, Any]:
     """Export `benchmarks/BURNED_REGISTRY_P3DEV.json` from a generated `author-dev` pool (`N1`)."""
     from benchmarks.registry import build_registry  # noqa: E402
 
+    if out_path.exists():
+        if not overwrite:
+            raise FileExistsError(
+                f"REFUSED: P3DEV ledger target already exists ({out_path}); pass overwrite=True to replace cleanly."
+            )
+        out_path.unlink()
     man = json.loads((dev_dir / "manifest.json").read_text(encoding="utf-8"))
     seed_by_case = {str(m["case"]): int(m["seed"]) for m in man.get("instances", []) if "seed" in m}
     reg = build_registry([(dev_dir, suite_label)], out_path=out_path, require_source_meta=True)
@@ -353,12 +395,16 @@ def assert_p3dev_burned_ledger_ready(
         )
     expected_seeds = set(range(8360, 8378))
     entry_seeds = [e.get("seed") for e in entries if e.get("seed") is not None]
-    if entry_seeds:
-        got_seeds = {int(s) for s in entry_seeds}
-        if got_seeds != expected_seeds:
-            raise SystemExit(
-                f"REFUSED: `{ledger_rel}` seeds do not match exact P3 author-dev range 8360..8377."
-            )
+    if len(entry_seeds) != expected_n_entries:
+        raise SystemExit(
+            f"REFUSED: `{ledger_rel}` must record explicit `seed` on all {expected_n_entries} entries "
+            f"(found {len(entry_seeds)})."
+        )
+    got_seeds = {int(s) for s in entry_seeds}
+    if got_seeds != expected_seeds:
+        raise SystemExit(
+            f"REFUSED: `{ledger_rel}` seeds do not match exact P3 author-dev range 8360..8377."
+        )
     if shutil.which("git") is not None:
         git_base = ["git", "-c", "safe.directory=*", "-C", str(repo_root)]
         ls_proc = subprocess.run(
@@ -429,8 +475,13 @@ def assert_p3_plan_ready(
             f"REFUSED: Git tag `{tag_name}` does not exist in repository! "
             "Commit BURNED_REGISTRY_P2A.json and tag `p3-plan-v1` before generating 7700..7819."
         )
+    diff_paths = list(frozen_paths)
+    if not skip_p2a_ledger_check and "benchmarks/BURNED_REGISTRY_P2A.json" not in diff_paths:
+        diff_paths.append("benchmarks/BURNED_REGISTRY_P2A.json")
+    if not skip_p3dev_ledger_check and "benchmarks/BURNED_REGISTRY_P3DEV.json" not in diff_paths:
+        diff_paths.append("benchmarks/BURNED_REGISTRY_P3DEV.json")
     st_proc = subprocess.run(
-        [*git_base, "status", "--porcelain", "--", *frozen_paths],
+        [*git_base, "status", "--porcelain", "--", *diff_paths],
         capture_output=True,
         text=True,
         check=False,
@@ -439,19 +490,19 @@ def assert_p3_plan_ready(
         raise SystemExit(f"REFUSED: Could not verify git cleanliness of P3 frozen code: {st_proc.stderr.strip()}")
     if st_proc.stdout.strip():
         raise SystemExit(
-            f"REFUSED: Uncommitted modifications detected in frozen `{tag_name}` code paths:\n"
+            f"REFUSED: Uncommitted modifications detected in frozen `{tag_name}` code/ledger paths:\n"
             + st_proc.stdout.strip()
         )
-    # Also catch post-tag committed changes on frozen paths (`B3`)!
+    # Also catch post-tag committed changes on frozen paths & ledgers (`B3`)!
     diff_proc = subprocess.run(
-        [*git_base, "diff", "--quiet", tag_name, "--", *frozen_paths],
+        [*git_base, "diff", "--quiet", tag_name, "--", *diff_paths],
         capture_output=True,
         text=True,
         check=False,
     )
     if diff_proc.returncode != 0:
         raise SystemExit(
-            f"REFUSED: Post-tag committed drift detected vs `{tag_name}` on frozen P3 paths! "
+            f"REFUSED: Post-tag committed drift detected vs `{tag_name}` on frozen P3 paths/ledgers! "
             "Check `git diff p3-plan-v1 -- <frozen_paths>`."
         )
 

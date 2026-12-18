@@ -468,26 +468,61 @@ def assert_p2a_ledger_registered(
     return {"ledger": ledger_rel, "n_entries": n_entries, "n_r": len(r_nums), "n_r_oos": len(oos_nums)}
 
 
+def _registered_burned_suites(repo_root: Path) -> set[str]:
+    suites: set[str] = set()
+    bench = repo_root / "benchmarks"
+    if not bench.is_dir():
+        return suites
+    for lp in sorted(bench.glob("BURNED_REGISTRY*.json")):
+        try:
+            data = json.loads(lp.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for s in data.get("suites") or []:
+            if s:
+                suites.add(str(s))
+        for e in data.get("entries") or []:
+            if isinstance(e, dict) and e.get("suite"):
+                suites.add(str(e["suite"]))
+    return suites
+
+
 def assert_safe_overwrite_target(out_dir: Path, *, repo_root: Path = REPO_ROOT) -> None:
-    """Fail-closed A9 strict allowlist guard for `--overwrite-out-dir`.
+    """Fail-closed A9 strict allowlist + registered-suite guard for `--overwrite-out-dir`.
 
     Permits overwriting ONLY if resolved `out_dir` is:
-      1. Strictly OUTSIDE `repo_root` (e.g., `/tmp/...`), OR
-      2. A direct child of `repo_root / "benchmarks"` whose name starts with `rq2_p2b_`.
+      1. Strictly OUTSIDE `repo_root` AND either under `tempfile.gettempdir()` or non-existent/empty, OR
+      2. A direct child of `repo_root / "benchmarks"` whose name starts with `rq2_p2b_` AND
+         does NOT match any suite already registered in `benchmarks/BURNED_REGISTRY*.json`.
     Rejects everything else (`repo_root`, `tools_rq2/`, `docs/`, `prereg/`, `benchmarks/.cache/cities`,
-    or any registered/existing Study-1/E3/P2a/P3 benchmark directory or subdirectory).
+    registered burned suites, or arbitrary non-empty directories outside `/tmp`).
     """
+    import tempfile
+
     target = out_dir.resolve()
     root = repo_root.resolve()
     bench = (root / "benchmarks").resolve()
+    tmp_root = Path(tempfile.gettempdir()).resolve()
     is_inside_repo = (target == root) or (root in target.parents)
     if not is_inside_repo:
-        return
+        in_tmp = (target != tmp_root) and (tmp_root in target.parents)
+        is_empty_or_new = (not target.exists()) or (target.is_dir() and not any(target.iterdir()))
+        if in_tmp or is_empty_or_new:
+            return
+        raise ValueError(
+            f"REFUSED (A9 allowlist): external non-empty target outside `{tmp_root}` refused: {target}"
+        )
     if target.parent == bench and target.name.startswith("rq2_p2b_"):
+        reg_suites = _registered_burned_suites(root)
+        if target.name in reg_suites:
+            raise ValueError(
+                f"REFUSED (A9 registered suite): `{target.name}` is already recorded in "
+                "benchmarks/BURNED_REGISTRY*.json and may not be overwritten!"
+            )
         return
     raise ValueError(
-        f"REFUSED (A9 allowlist): `--overwrite-out-dir` only permits paths strictly outside `{root}` "
-        f"or direct children matching `{bench}/rq2_p2b_*`; refused: {target}"
+        f"REFUSED (A9 allowlist): `--overwrite-out-dir` only permits tempdir paths outside `{root}` "
+        f"or unregistered direct children matching `{bench}/rq2_p2b_*`; refused: {target}"
     )
 
 
@@ -594,7 +629,10 @@ def assert_p2b_confirmatory_prereg_ready(
             f"REFUSED: Git tag `{tag_name}` does not exist in repository! "
             f"Tag `{tag_name}` before generating P2b confirmatory pool."
         )
-    existing_paths = [p for p in frozen_paths if (repo_root / p).exists()]
+    check_paths = list(frozen_paths)
+    if not skip_p2a_ledger_check and "benchmarks/BURNED_REGISTRY_P2A.json" not in check_paths:
+        check_paths.append("benchmarks/BURNED_REGISTRY_P2A.json")
+    existing_paths = [p for p in check_paths if (repo_root / p).exists()]
     if existing_paths:
         st_proc = subprocess.run(
             [*git_base, "status", "--porcelain", "--", *existing_paths],
@@ -2704,7 +2742,9 @@ Write `answer.json` mapping each `gauge_id` (string) to `{"catchment_km2": float
     )
     audit_path = out_root / cid / "hidden" / "audit.json"
     audit_saved = json.loads(audit_path.read_text(encoding="utf-8"))
-    audit_saved["variants"]["diag_float32_eps1e5_underflow"] = {
+    # N2 (C-B2): store strictly under top-level `diagnostics` (NEVER `variants`) so frozen
+    # `benchmarks/score.py::classify_failure` never treats it as a competing counterfactual trap!
+    audit_saved.setdefault("diagnostics", {})["float32_eps1e5_underflow"] = {
         "values": diag_f32_e5_underflow,
         "diagnostic_only": True,
     }

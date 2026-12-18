@@ -623,11 +623,23 @@ def score_family_npi(
     out_json: Path | None = None,
 ) -> dict[str, Any]:
     """Run full NPI rubric for one family across 2 independent naive scripts and emit report."""
-    if require_verified_shas and (not expected_sha_a or not expected_sha_b):
-        raise SystemExit(
-            "REFUSED (B6 fail-closed SHA gate): Both `--expected-sha-a` and `--expected-sha-b` "
-            "are REQUIRED in protocol mode (pass `--allow-unverified-shas` only in dev/unit tests)."
-        )
+    if require_verified_shas:
+        if not expected_sha_a or not expected_sha_b:
+            raise SystemExit(
+                "REFUSED (B6 fail-closed SHA gate): Both `--expected-sha-a` and `--expected-sha-b` "
+                "are REQUIRED in protocol mode (pass `--allow-unverified-shas` only in dev/unit tests)."
+            )
+        if not author_mode or author_mode.strip().lower() == "unspecified":
+            raise SystemExit(
+                "REFUSED (C-B1 protocol gate): `--author-mode` must be explicitly specified (not 'unspecified') "
+                "in protocol mode (pass `--allow-unverified-shas` only in dev/unit tests)."
+            )
+        p_sha = str(prompt_sha256 or "").strip().lower()
+        if len(p_sha) != 64 or any(c not in "0123456789abcdef" for c in p_sha):
+            raise SystemExit(
+                "REFUSED (C-B1 protocol gate): `--prompt-sha256` (64-hex SHA-256 of fixed authoring prompt) "
+                "is REQUIRED in protocol mode (pass `--allow-unverified-shas` only in dev/unit tests)."
+            )
     cal_status: dict[str, Any] | None = None
     if require_calibration or calibration_reports is not None:
         if calibration_reports is None:

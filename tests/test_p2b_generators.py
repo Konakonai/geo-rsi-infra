@@ -43,7 +43,7 @@ from benchmarks.gen_p2b_families import (  # noqa: E402
     resolve_confirmatory_seeds,
     verify_spatial_iou_bounds,
 )
-from benchmarks.score import score_answer  # noqa: E402
+from benchmarks.score import classify_failure, flatten, score_answer  # noqa: E402
 from benchmarks.score_p2b_npi import (  # noqa: E402
     CURRENT_NPI_SCHEMA_VERSION,
     DEFAULT_MAX_LOC_LE_0,
@@ -187,10 +187,16 @@ def test_dev_npi_all_5_families_quality_o3_and_zero_overlap(dev_npi_pool_dir):
             assert "valid_float64_pf_eps1e5" in audit["variants"]
             assert audit["quality_gate"]["valid_details"]["valid_float32_pf_eps1e3"]["ok"] is True
             assert audit["quality_gate"]["valid_details"]["valid_float64_pf_eps1e5"]["ok"] is True
-            # B4 minor diagnostic: diag_float32_eps1e5_underflow present as diagnostic metadata only
-            assert "diag_float32_eps1e5_underflow" in audit["variants"]
-            assert audit["variants"]["diag_float32_eps1e5_underflow"]["diagnostic_only"] is True
+            # N2 (C-B2): float32+1e-5 diagnostic lives strictly under audit["diagnostics"],
+            # NEVER inside audit["variants"], so frozen classify_failure never marks trap_unfilled_depressions ambiguous!
+            assert "diag_float32_eps1e5_underflow" not in audit["variants"]
+            assert "float32_eps1e5_underflow" in audit.get("diagnostics", {})
+            assert audit["diagnostics"]["float32_eps1e5_underflow"]["diagnostic_only"] is True
             assert "diag_float32_eps1e5_underflow" not in audit["quality_gate"]["trap_details"]
+            trap_unfilled = audit["variants"]["trap_unfilled_depressions"]["values"]
+            trap_verdict = score_answer(truth, trap_unfilled)
+            diag_cls = classify_failure(flatten(trap_unfilled), trap_verdict, truth, audit)
+            assert diag_cls["label"] == "trap_unfilled_depressions", f"{cid} N2 regression: {diag_cls}"
             sc_f32 = score_answer(truth, audit["variants"]["valid_float32_pf_eps1e3"]["values"])
             assert sc_f32["pass"] is True and sc_f32["n_ok"] == 6, f"{cid} float32 failed: {sc_f32}"
 
@@ -598,6 +604,19 @@ open("answer.json", "w").write(json.dumps(ans))
         except SystemExit as e_sha:
             assert "expected-sha" in str(e_sha)
 
+        # C-B1: Unspecified author_mode or missing prompt_sha256 in protocol mode -> MUST FAIL CLOSED!
+        try:
+            score_family_npi(
+                family="N4", cases_dir=out_dir, case_names=n4_cases,
+                naive_a=naive_a, naive_b=naive_b,
+                expected_sha_a=sha_a, expected_sha_b=sha_b,
+                require_verified_shas=True,
+                calibration_reports=good_cal, require_calibration=True, runner="local",
+            )
+            raise AssertionError("Expected SystemExit when author_mode is unspecified in protocol mode")
+        except SystemExit as e_cb1:
+            assert "author-mode" in str(e_cb1)
+
         # Pre-run SHA mismatch -> ValueError
         try:
             score_family_npi(
@@ -605,6 +624,8 @@ open("answer.json", "w").write(json.dumps(ans))
                 naive_a=naive_a, naive_b=naive_b,
                 expected_sha_a="0" * 64, expected_sha_b=sha_b,
                 require_verified_shas=True,
+                author_mode="unit_test_dual",
+                prompt_sha256="a" * 64,
                 calibration_reports=good_cal, require_calibration=True, runner="local",
             )
             raise AssertionError("Expected ValueError on pre-run SHA-256 mismatch")
