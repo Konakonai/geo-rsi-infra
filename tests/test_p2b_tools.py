@@ -29,7 +29,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
 from tools_rq2.capsules import K_N4 as FROZEN_K_N4, capsule_sha256
-from tools_rq2.hydro_flow import D8_OFFSETS
+from tools_rq2.hydro_flow import (
+    D8_OFFSETS,
+    PRIORITY_FLOOD_EPS,
+    compute_d8_flow_dir,
+    compute_flow_accumulation,
+    priority_flood_fill,
+)
 from tools_rq2.opaque_pack import pack_tool_file
 from tools_rq2.p2b_capsules import (
     K_F,
@@ -90,7 +96,10 @@ def test_p2b_capsules_and_o4_hygiene() -> None:
     assert "W_cm / 100.0" in K_F and "zero_height_m" in K_F and "datum_to_egm2008.tif" in K_F
     assert "wse_local + datum_offset" in K_F and "8-connected" in K_F
     assert "Priority-Flood" in K_H and "Barnes et al. 2014" in K_H
+    assert "float64" in K_H and "1e-3" in K_H and "ESRI/Whitebox" in K_H
     assert "sqrt(dx^2 + dy^2)" in K_H and "ESRI" in K_H and "1=E" in K_H and "flow_acc" in K_H
+    assert "A10" in TOOL_ENCAPSULATION_NOTES["F"]["encapsulation_rationale"]
+    assert "Jenson/pysheds" in TOOL_ENCAPSULATION_NOTES["H"]["convention_notes"]
 
     # 4. O4 hygiene: ZERO domain-rule spoilers leak into active or domain_ref pointers
     spoilers = (
@@ -588,7 +597,53 @@ def test_hydro_flow_tool() -> None:
             assert dt < 5.0, f"96x96 Priority-Flood+D8 too slow: {dt:.2f}s"
             _verify_hydro_invariants(out96, np.ones((96, 96), dtype=bool))
 
-        # 4. Fail-closed rc=2 checks
+        # 4. B4 Vienna-elevation (~350m) float64 vs float32 Priority-Flood (eps=1e-3) exact agreement
+        assert abs(PRIORITY_FLOOD_EPS - 1e-3) < 1e-12
+        rr_v, cc_v = np.indices((21, 21))
+        dem_vie = (355.0 - 0.5 * cc_v + 1.2 * np.abs(rr_v - 10)).astype(np.float32)
+        dem_vie[8:13, 6:12] = 342.0  # multi-cell valley depression at ~350 m elevation
+        valid_vie = np.ones((21, 21), dtype=bool)
+        p_vie = root / "vie_350m.tif"
+        with rasterio.open(
+            p_vie, "w", driver="GTiff", height=21, width=21, count=1,
+            dtype="float32", crs="EPSG:32633", transform=from_origin(500000.0, 5340000.0, 30.0, 30.0), nodata=-9999.0,
+        ) as ds:
+            ds.write(dem_vie, 1)
+        out_vie = root / "out_vie_350m"
+        _run_py(tool, "route", "--dem", str(p_vie), "--out-dir", str(out_vie))
+        filled_f64, fdir_f64, facc_f64 = _verify_hydro_invariants(out_vie, valid_vie)
+
+        # Simulate a faithful in-loop float32 Priority-Flood+eps (eps=1e-3 m) agent at ~350 m elevation
+        import heapq as _hq
+        f32_filled = np.full(dem_vie.shape, np.nan, dtype=np.float32)
+        f32_closed = np.zeros(dem_vie.shape, dtype=bool)
+        f32_heap: list[tuple[np.float32, int, int]] = []
+        hv, wv = dem_vie.shape
+        for r_i in range(hv):
+            for c_i in range(wv):
+                if r_i in (0, hv - 1) or c_i in (0, wv - 1):
+                    f32_closed[r_i, c_i] = True
+                    f32_filled[r_i, c_i] = dem_vie[r_i, c_i]
+                    f32_heap.append((dem_vie[r_i, c_i], r_i, c_i))
+        _hq.heapify(f32_heap)
+        eps32 = np.float32(1e-3)
+        while f32_heap:
+            z32, r_i, c_i = _hq.heappop(f32_heap)
+            for dr, dc, _ in D8_OFFSETS:
+                nr, nc = r_i + dr, c_i + dc
+                if 0 <= nr < hv and 0 <= nc < wv and not f32_closed[nr, nc]:
+                    f32_closed[nr, nc] = True
+                    zv32 = dem_vie[nr, nc]
+                    zn32 = np.float32(z32 + eps32) if zv32 <= z32 else zv32
+                    f32_filled[nr, nc] = zn32
+                    _hq.heappush(f32_heap, (zn32, nr, nc))
+        fdir_f32 = compute_d8_flow_dir(f32_filled.astype(np.float64), valid_vie, dx=30.0, dy=30.0)
+        facc_f32 = compute_flow_accumulation(fdir_f32, valid_vie)
+        assert np.array_equal(fdir_f64, fdir_f32), "float32 vs float64 D8 flow_dir diverged at 350 m with eps=1e-3!"
+        assert np.array_equal(facc_f64, facc_f32), "float32 vs float64 flow_acc diverged at 350 m with eps=1e-3!"
+        assert int(facc_f64[10, 20]) == 21 * 21
+
+        # 5. Fail-closed rc=2 checks
         assert _run_py(tool, "route", "--dem", str(root / "missing.tif"), "--out-dir", str(root / "b1"), check=False).returncode == 2
         # Geographic CRS rejected
         geo_p = root / "geo.tif"

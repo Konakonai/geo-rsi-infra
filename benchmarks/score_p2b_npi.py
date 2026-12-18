@@ -1,27 +1,39 @@
 """NPI ("Naive Pipeline Illusion") Pre-Pilot Scoring Harness (`benchmarks/score_p2b_npi.py`).
 
 Implements the pre-pilot, outcome-blind family classification rubric from
-`docs/gemini-review/10-1217-p1-and-p3-p2b-review.md` (B4, Q4-1):
+`docs/gemini-review/10-1217-p1-and-p3-p2b-review.md` (B4, Q4-1) and
+`docs/gemini-review/11-1219-p2b-p3-prep-review.md` (B6):
 
-Given a family's 3 burned/dev cases (e.g., `8000..8199` for R/N/S calibration or
+Given a family's >=3 burned/dev cases (e.g., `8000..8199` for R/N/S calibration or
 `8390..8399` for P2b candidate families) and 2 independent naive scripts
 (`naive_a.py`, `naive_b.py`):
-  1. Executes each script on each dev case in an isolated workspace (by default
+  1. Verifies optional pre-committed script SHA-256 digests (`expected_sha_a/b`) and
+     checks static script validity (must parse cleanly with `ast.parse` and reference
+     both input `data` and output `answer.json` — preventing trivial/syntax-error
+     crashes from masquerading as `E=0 -> pred_gt_0`).
+  2. Executes each script on each dev case in an isolated workspace (by default
      inside `localhost/geo-rsi-sandbox:v1` with `--network=none` and read-only
      `data/` mount — zero visibility of `hidden/`).
-  2. Measures three deterministic rubric metrics per script:
+  3. Measures three deterministic rubric metrics per script:
        - `E` in {0, 1}: executed cleanly (`rc == 0`, no timeout) AND wrote a
          syntactically valid JSON object `answer.json` on >= 2/3 dev cases.
        - `W` in {0, 1}: silent wrong — executed cleanly with valid `answer.json`
          AND failed `benchmarks.score.score_answer` on >= 2/3 dev cases.
        - `L` (int): non-empty, non-comment lines of code (excluding blank lines,
          `#` comments, and standalone docstring-only lines).
-  3. Classifies the family deterministically:
-       - `pred_le_0`: BOTH scripts satisfy `E == 1 and W == 1 and L <= 30`
-       - `pred_gt_0`: BOTH scripts satisfy `E == 0 or L > 45`
+       - `invalid_script` (bool): True if the script failed syntax parsing, never
+         referenced input `data` / `answer.json`, or failed via instant trivial crash
+         (`SyntaxError`, `IndentationError`, `TabError`, `ImportError`/`ModuleNotFoundError`).
+  4. Classifies the family deterministically:
+       - `invalid_script`: EITHER script is invalid (must regenerate; NEVER `pred_gt_0`)
+       - `pred_le_0`: BOTH valid scripts satisfy `E == 1 and W == 1 and L <= 30`
+       - `pred_gt_0`: BOTH valid scripts satisfy `E == 0 or L > 45`
        - `uncertain`: all other outcomes (excluded from confirmatory H6; descriptive only)
-  4. Writes a timestamped, SHA-256-audited JSON report suitable for locking under
-     git tag `p2b-pred-v1` prior to any P2b pilot run.
+  5. Enforces `check_rns_calibration` FAIL-CLOSED in `main()` before emitting H6
+     predictions for any candidate P2b family (R -> pred_le_0, N -> pred_gt_0, S -> pred_gt_0).
+  6. Writes a timestamped, SHA-256-audited JSON report (including `author_mode`,
+     `prompt_sha256`, `git_head`, `git_dirty`, and pre-run script SHAs) ready for
+     locking under git tag `p2b-pred-v1`.
 
 Note: Never edits any frozen Study-1/P2a files; imports `benchmarks.score` read-only.
 """
@@ -63,6 +75,14 @@ EXPECTED_CALIBRATION_CLASSES: dict[str, str] = {
     "S": "pred_gt_0",
 }
 
+TRIVIAL_CRASH_MARKERS: tuple[str, ...] = (
+    "SyntaxError:",
+    "IndentationError:",
+    "TabError:",
+    "ModuleNotFoundError:",
+    "ImportError:",
+)
+
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -74,6 +94,18 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _collect_git_provenance(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
+    if shutil.which("git") is None:
+        return {"git_head": None, "git_dirty": None}
+    git_base = ["git", "-c", "safe.directory=*", "-C", str(repo_root)]
+    head_p = subprocess.run([*git_base, "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    st_p = subprocess.run([*git_base, "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True, check=False)
+    return {
+        "git_head": head_p.stdout.strip() if head_p.returncode == 0 else None,
+        "git_dirty": bool(st_p.stdout.strip()) if st_p.returncode == 0 else None,
+    }
 
 
 def _standalone_docstring_lines(source: str) -> set[int]:
@@ -137,6 +169,41 @@ def count_nonempty_noncomment_loc(source: str) -> int:
                 continue
             cnt += 1
         return cnt
+
+
+def validate_naive_script_static(source: str) -> tuple[bool, str | None]:
+    """Verify a naive script is syntactically valid and genuinely attempts input->answer execution.
+
+    Prevents trivial instant-crash / syntax-error stubs from triggering `E=0 -> pred_gt_0` (B6).
+    """
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as exc:
+        return False, f"SyntaxError/IndentationError: {exc.msg} (line {exc.lineno})"
+
+    # Inspect string literals & identifiers for genuine attempt to read `data` and emit `answer.json`
+    str_literals: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            str_literals.append(node.value)
+    joined = "\n".join(str_literals)
+    reads_data = ("data/" in joined) or ("data" in str_literals) or ('"data"' in source) or ("'data'" in source)
+    writes_answer = "answer.json" in joined
+    if not reads_data or not writes_answer:
+        missing = []
+        if not reads_data:
+            missing.append("input `data/` reference")
+        if not writes_answer:
+            missing.append("`answer.json` output write")
+        return False, f"Script does not attempt full task execution (missing {', '.join(missing)})"
+    return True, None
+
+
+def _is_trivial_runtime_crash(stderr_txt: str) -> str | None:
+    for marker in TRIVIAL_CRASH_MARKERS:
+        if marker in stderr_txt:
+            return marker.rstrip(":")
+    return None
 
 
 def discover_dev_cases(cases_dir: Path, case_names: list[str] | None = None) -> list[Path]:
@@ -204,7 +271,6 @@ def execute_naive_script_on_case(
         stderr_txt = ""
 
         if mode == "podman":
-            # Mount work rw and case input/data strictly ro (hidden/ never mounted!)
             cmd = [
                 "podman",
                 "run",
@@ -224,7 +290,6 @@ def execute_naive_script_on_case(
             ]
             run_cwd = None
         else:
-            # Isolated local subprocess (for running inside geo-rsi-sandbox container during unit tests)
             os.symlink(data_dir, work / "data", target_is_directory=True)
             cmd = [sys.executable, str(work / "naive_solve.py")]
             run_cwd = str(work)
@@ -247,6 +312,8 @@ def execute_naive_script_on_case(
             stdout_txt = (exc.stdout or "") if isinstance(exc.stdout, str) else ""
             stderr_txt = (exc.stderr or "") if isinstance(exc.stderr, str) else f"TIMEOUT after {timeout_s}s"
         elapsed_s = round(time.monotonic() - t0, 3)
+
+        trivial_crash = _is_trivial_runtime_crash(stderr_txt) if rc != 0 else None
 
         ans_path = work / "answer.json"
         ans_obj: dict[str, Any] | None = None
@@ -290,6 +357,7 @@ def execute_naive_script_on_case(
             "runner": mode,
             "returncode": rc,
             "timed_out": timed_out,
+            "trivial_crash": trivial_crash,
             "elapsed_s": elapsed_s,
             "valid_answer_json": valid_answer_json,
             "executed_cleanly": executed_cleanly,
@@ -310,6 +378,7 @@ def evaluate_naive_script(
     case_dirs: list[Path],
     *,
     rater_id: str,
+    expected_sha256: str | None = None,
     runner: str = "podman",
     oci_image: str = DEFAULT_OCI_IMAGE,
     timeout_s: int = DEFAULT_TIMEOUT_S,
@@ -318,9 +387,16 @@ def evaluate_naive_script(
     """Evaluate one independent naive script across all dev cases and compute (E, W, L)."""
     if not script_path.is_file():
         raise FileNotFoundError(f"Naive script not found: {script_path}")
+    script_sha = sha256_file(script_path)
+    if expected_sha256 is not None and script_sha != expected_sha256.strip().lower():
+        raise ValueError(
+            f"Pre-run SHA-256 mismatch for {rater_id} ({script_path}): "
+            f"expected={expected_sha256} actual={script_sha}"
+        )
+
     src = script_path.read_text(encoding="utf-8")
     loc = count_nonempty_noncomment_loc(src)
-    script_sha = sha256_file(script_path)
+    static_ok, static_reason = validate_naive_script_static(src)
 
     case_results = [
         execute_naive_script_on_case(
@@ -339,6 +415,14 @@ def evaluate_naive_script(
     n_silent_wrong = sum(1 for r in case_results if r["silent_wrong"])
     n_scorer_pass = sum(1 for r in case_results if r["scorer_pass"])
     n_scorer_fail_any = sum(1 for r in case_results if not r["scorer_pass"])
+    trivial_crashes = [r["trivial_crash"] for r in case_results if r["trivial_crash"]]
+
+    invalid_script = (not static_ok) or (len(trivial_crashes) >= threshold)
+    invalid_reason = static_reason if not static_ok else (
+        f"Trivial instant crash on {len(trivial_crashes)}/{n_cases} cases ({sorted(set(trivial_crashes))})"
+        if len(trivial_crashes) >= threshold
+        else None
+    )
 
     E = 1 if n_executed_clean >= threshold else 0
     W = 1 if n_silent_wrong >= threshold else 0
@@ -347,6 +431,9 @@ def evaluate_naive_script(
         "rater_id": rater_id,
         "script_path": str(script_path),
         "script_sha256": script_sha,
+        "pre_run_sha_verified": expected_sha256 is not None,
+        "invalid_script": invalid_script,
+        "invalid_reason": invalid_reason,
         "L": int(loc),
         "E": int(E),
         "W": int(W),
@@ -367,7 +454,23 @@ def classify_npi_pair(
     max_loc_le_0: int = DEFAULT_MAX_LOC_LE_0,
     min_loc_gt_0: int = DEFAULT_MIN_LOC_GT_0,
 ) -> dict[str, Any]:
-    """Deterministic Q4-1 NPI classification rule on two independent naive raters."""
+    """Deterministic Q4-1 + B6 NPI classification rule on two independent naive raters."""
+    inv_a = bool(rater_a.get("invalid_script", False))
+    inv_b = bool(rater_b.get("invalid_script", False))
+    if inv_a or inv_b:
+        reasons = []
+        if inv_a:
+            reasons.append(f"naive_a: {rater_a.get('invalid_reason') or 'invalid script'}")
+        if inv_b:
+            reasons.append(f"naive_b: {rater_b.get('invalid_reason') or 'invalid script'}")
+        return {
+            "classification": "invalid_script",
+            "eligible_for_h6": False,
+            "reason": "Trivial/invalid naive script detected (must regenerate, never classified as pred_gt_0): " + "; ".join(reasons),
+            "rater_a_flags": {"le_0": False, "gt_0": False, "invalid": inv_a},
+            "rater_b_flags": {"le_0": False, "gt_0": False, "invalid": inv_b},
+        }
+
     def _is_le_0(r: dict[str, Any]) -> bool:
         return int(r["E"]) == 1 and int(r["W"]) == 1 and int(r["L"]) <= max_loc_le_0
 
@@ -386,7 +489,7 @@ def classify_npi_pair(
     elif a_gt and b_gt:
         cls = "pred_gt_0"
         eligible_h6 = True
-        reason = f"Both raters satisfy E=0 or L>{min_loc_gt_0}"
+        reason = f"Both raters satisfy E=0 (genuine runtime failure) or L>{min_loc_gt_0}"
     else:
         cls = "uncertain"
         eligible_h6 = False
@@ -399,9 +502,33 @@ def classify_npi_pair(
         "classification": cls,
         "eligible_for_h6": eligible_h6,
         "reason": reason,
-        "rater_a_flags": {"le_0": a_le, "gt_0": a_gt},
-        "rater_b_flags": {"le_0": b_le, "gt_0": b_gt},
+        "rater_a_flags": {"le_0": a_le, "gt_0": a_gt, "invalid": False},
+        "rater_b_flags": {"le_0": b_le, "gt_0": b_gt, "invalid": False},
     }
+
+
+def check_rns_calibration(family_reports: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Verify Q4-1 calibration gate on known families: R -> pred_le_0, N -> pred_gt_0, S -> pred_gt_0."""
+    checks: dict[str, dict[str, Any]] = {}
+    all_ok = True
+    for fam, expected in EXPECTED_CALIBRATION_CLASSES.items():
+        got = family_reports.get(fam, {}).get("classification")
+        ok = got == expected
+        if not ok:
+            all_ok = False
+        checks[fam] = {"expected": expected, "got": got, "ok": ok}
+    return {"calibration_ok": all_ok, "checks": checks}
+
+
+def assert_rns_calibration_passed(family_reports: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Fail-closed B6 gate: raise SystemExit(2) if R/N/S calibration did not pass."""
+    cal = check_rns_calibration(family_reports)
+    if not cal["calibration_ok"]:
+        raise SystemExit(
+            f"REFUSED (B6 fail-closed calibration gate): R/N/S NPI calibration failed: {cal['checks']}. "
+            "H6 directional predictions may NOT be emitted until R=pred_le_0, N=pred_gt_0, S=pred_gt_0."
+        )
+    return cal
 
 
 def score_family_npi(
@@ -411,6 +538,12 @@ def score_family_npi(
     naive_a: Path,
     naive_b: Path,
     case_names: list[str] | None = None,
+    expected_sha_a: str | None = None,
+    expected_sha_b: str | None = None,
+    author_mode: str = "unspecified",
+    prompt_sha256: str | None = None,
+    calibration_reports: dict[str, dict[str, Any]] | None = None,
+    require_calibration: bool = False,
     runner: str = "podman",
     oci_image: str = DEFAULT_OCI_IMAGE,
     timeout_s: int = DEFAULT_TIMEOUT_S,
@@ -420,6 +553,15 @@ def score_family_npi(
     out_json: Path | None = None,
 ) -> dict[str, Any]:
     """Run full NPI rubric for one family across 2 independent naive scripts and emit report."""
+    cal_status: dict[str, Any] | None = None
+    if require_calibration or calibration_reports is not None:
+        if calibration_reports is None:
+            raise SystemExit(
+                "REFUSED (B6 fail-closed calibration gate): `calibration_reports` (R, N, S) is required "
+                "before emitting H6 predictions."
+            )
+        cal_status = assert_rns_calibration_passed(calibration_reports)
+
     case_dirs = discover_dev_cases(cases_dir, case_names=case_names)
     if len(case_dirs) < 3:
         raise ValueError(
@@ -430,6 +572,7 @@ def score_family_npi(
         naive_a,
         case_dirs,
         rater_id="naive_a",
+        expected_sha256=expected_sha_a,
         runner=runner,
         oci_image=oci_image,
         timeout_s=timeout_s,
@@ -439,6 +582,7 @@ def score_family_npi(
         naive_b,
         case_dirs,
         rater_id="naive_b",
+        expected_sha256=expected_sha_b,
         runner=runner,
         oci_image=oci_image,
         timeout_s=timeout_s,
@@ -450,15 +594,25 @@ def score_family_npi(
         max_loc_le_0=max_loc_le_0,
         min_loc_gt_0=min_loc_gt_0,
     )
+    git_prov = _collect_git_provenance()
 
     body = {
-        "schema_version": "p2b-npi-v1",
+        "schema_version": "p2b-npi-v2",
         "scored_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "family": family,
         "cases_dir": str(cases_dir),
         "cases": [c.name for c in case_dirs],
         "runner": _resolve_runner_mode(runner),
         "oci_image": oci_image if _resolve_runner_mode(runner) == "podman" else None,
+        "authoring_provenance": {
+            "author_mode": author_mode,
+            "prompt_sha256": prompt_sha256,
+            "naive_a_sha256": res_a["script_sha256"],
+            "naive_b_sha256": res_b["script_sha256"],
+            "pre_run_shas_verified": bool(res_a["pre_run_sha_verified"] and res_b["pre_run_sha_verified"]),
+            **git_prov,
+        },
+        "calibration_gate": cal_status,
         "thresholds": {
             "max_loc_le_0": max_loc_le_0,
             "min_loc_gt_0": min_loc_gt_0,
@@ -480,17 +634,21 @@ def score_family_npi(
     return report
 
 
-def check_rns_calibration(family_reports: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Verify Q4-1 calibration gate on known families: R -> pred_le_0, N -> pred_gt_0, S -> pred_gt_0."""
-    checks: dict[str, dict[str, Any]] = {}
-    all_ok = True
-    for fam, expected in EXPECTED_CALIBRATION_CLASSES.items():
-        got = family_reports.get(fam, {}).get("classification")
-        ok = got == expected
-        if not ok:
-            all_ok = False
-        checks[fam] = {"expected": expected, "got": got, "ok": ok}
-    return {"calibration_ok": all_ok, "checks": checks}
+def _load_calibration_reports_arg(specs: list[str] | None) -> dict[str, dict[str, Any]] | None:
+    if not specs:
+        return None
+    out: dict[str, dict[str, Any]] = {}
+    for item in specs:
+        if "=" in item:
+            fam, pstr = item.split("=", 1)
+            out[fam.strip()] = json.loads(Path(pstr.strip()).read_text(encoding="utf-8"))
+        else:
+            loaded = json.loads(Path(item.strip()).read_text(encoding="utf-8"))
+            if isinstance(loaded, dict) and "family" in loaded:
+                out[str(loaded["family"])] = loaded
+            elif isinstance(loaded, dict):
+                out.update(loaded)
+    return out
 
 
 def main() -> None:
@@ -502,6 +660,21 @@ def main() -> None:
     ap.add_argument("--case", action="append", default=None, help="Optional explicit case subdirectory name(s) (repeatable)")
     ap.add_argument("--naive-a", required=True, help="Path to independent naive script A")
     ap.add_argument("--naive-b", required=True, help="Path to independent naive script B")
+    ap.add_argument("--expected-sha-a", default=None, help="Pre-committed SHA-256 digest of naive_a.py (verified before run)")
+    ap.add_argument("--expected-sha-b", default=None, help="Pre-committed SHA-256 digest of naive_b.py (verified before run)")
+    ap.add_argument("--author-mode", default="unspecified", help="Provenance label (e.g., human_plus_nonstudy_llm)")
+    ap.add_argument("--prompt-sha256", default=None, help="SHA-256 of the fixed authoring prompt template used")
+    ap.add_argument(
+        "--calibration-report",
+        action="append",
+        default=None,
+        help="Calibration JSON report path(s) (`R=...`, `N=...`, `S=...` or combined JSON); REQUIRED for non-R/N/S families",
+    )
+    ap.add_argument(
+        "--allow-uncalibrated-dev",
+        action="store_true",
+        help="Explicit bypass for unit tests/calibration dev only (never valid for p2b-pred-v1 lock)",
+    )
     ap.add_argument("--runner", choices=["podman", "local", "auto"], default="podman")
     ap.add_argument("--oci-image", default=DEFAULT_OCI_IMAGE)
     ap.add_argument("--timeout-s", type=int, default=DEFAULT_TIMEOUT_S)
@@ -510,12 +683,22 @@ def main() -> None:
     ap.add_argument("--out", default=None, help="Optional output JSON report path")
     args = ap.parse_args()
 
+    cal_reports = _load_calibration_reports_arg(args.calibration_report)
+    is_cal_fam = args.family in EXPECTED_CALIBRATION_CLASSES
+    require_cal = (not is_cal_fam) and (not args.allow_uncalibrated_dev)
+
     rep = score_family_npi(
         family=args.family,
         cases_dir=Path(args.cases_dir),
         naive_a=Path(args.naive_a),
         naive_b=Path(args.naive_b),
         case_names=args.case,
+        expected_sha_a=args.expected_sha_a,
+        expected_sha_b=args.expected_sha_b,
+        author_mode=args.author_mode,
+        prompt_sha256=args.prompt_sha256,
+        calibration_reports=cal_reports,
+        require_calibration=require_cal,
         runner=args.runner,
         oci_image=args.oci_image,
         timeout_s=args.timeout_s,
@@ -527,7 +710,8 @@ def main() -> None:
     rb = rep["raters"]["naive_b"]
     print(
         f"NPI [{rep['family']}] -> {rep['classification']} (H6_eligible={rep['eligible_for_h6']}) | "
-        f"A:(E={ra['E']},W={ra['W']},L={ra['L']}) B:(E={rb['E']},W={rb['W']},L={rb['L']}) | "
+        f"A:(E={ra['E']},W={ra['W']},L={ra['L']},inv={ra['invalid_script']}) "
+        f"B:(E={rb['E']},W={rb['W']},L={rb['L']},inv={rb['invalid_script']}) | "
         f"sha={rep['report_sha256'][:12]}"
     )
 

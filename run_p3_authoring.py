@@ -46,8 +46,10 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tokenize
 from pathlib import Path
@@ -100,37 +102,66 @@ LOCAL_AUTHOR_PROFILES: dict[str, dict[str, Any]] = {
     },
 }
 
-# Canonical neutral I/O contracts for O1-O6 non-Oracle tools (matching format_tool_pointer)
+# Canonical PURE I/O & Non-Oracle interface contracts ONLY (`B1`/`B2` — ZERO domain rules!):
+# States only CLI shape, input/output file types, and non-Oracle prohibitions so Frontier `F`
+# receives ZERO human K_f leakage and `tool_SelfCompile` receives ZERO extra hints vs `text_SelfRefine`.
 FAMILY_TOOL_CONTRACTS: dict[str, str] = {
     "R": (
-        "Filename: `radiometry.py`. Non-Oracle radiometric preprocessor ONLY:\n"
-        "- Subcommands/CLI: calibrate Sentinel-2 / Landsat scene directories (including nested folders) "
-        "to float32 surface-reflectance GeoTIFFs (reading coefficients strictly from each product's XML/MTL "
-        "metadata; fill/nodata -> NaN; fail-closed rc=2 on unsupported/missing calibration metadata) and "
-        "unpack Landsat QA_PIXEL uint16 bitmasks into per-bit uint8 GeoTIFFs.\n"
-        "- MUST NOT hardcode -1000 or 2.75e-5/-0.2 without reading XML/MTL metadata, and MUST NOT default "
-        "missing Sentinel-2 BOA_ADD_OFFSET to -1000 (absent tag means 0).\n"
-        "- MUST NOT compute NDVI/NDWI, select SCL/QA classes, reproject grids, deduplicate datatakes, "
-        "read prompt.md/hidden/, or write answer.json."
+        "Filename: `radiometry.py`. Pure I/O & Non-Oracle preprocessing CLI contract:\n"
+        "- CLI: accepts input raster scene directory(ies) and an output directory; writes preprocessed "
+        "GeoTIFF files into the output directory and exits non-zero on unsupported/missing input metadata.\n"
+        "- Non-Oracle contract: MUST NOT compute final spectral indices (e.g., NDVI/NDWI) or zonal means, "
+        "MUST NOT read `prompt.md` or `hidden/`, and MUST NOT write `answer.json`."
     ),
     "N": (
-        "Filename: `osm_graph.py`. Non-Oracle OSM directed road-network graph builder ONLY:\n"
-        "- CLI: reads an OSM road file (.osm or .gpkg) and writes directed graph CSV tables "
-        "(nodes.csv, edges.csv, and turn_graph.csv when node-via turn restrictions exist) into an output directory.\n"
-        "- Applies drivable highway allowlists, restricted access filtering, directionality (oneway & roundabout), "
-        "shared-node topology, metric edge lengths, and node-via turn restrictions.\n"
-        "- MUST NOT snap depots/targets, run Dijkstra/shortest-path routing, read prompt.md/hidden/, or write answer.json."
+        "Filename: `osm_graph.py`. Pure I/O & Non-Oracle preprocessing CLI contract:\n"
+        "- CLI: accepts an input OpenStreetMap road file (`.osm` or `.gpkg`) and an output directory; "
+        "writes preprocessed road-network CSV tables into the output directory and exits non-zero on invalid inputs.\n"
+        "- Non-Oracle contract: MUST NOT snap depots/targets, MUST NOT compute shortest-path routing distances, "
+        "MUST NOT read `prompt.md` or `hidden/`, and MUST NOT write `answer.json`."
     ),
     "S": (
-        "Filename: `gtfs_service.py`. Non-Oracle GTFS service-day & departure expander ONLY:\n"
-        "- CLI: reads one or more GTFS feed directories and a YYYYMMDD date (with optional previous-day rollover) "
-        "and writes expanded departure CSV rows with UTC timestamps to an output path.\n"
-        "- Enforces per-feed namespace isolation, optional calendar.txt + calendar_dates.txt overrides, "
-        "frequencies.txt exact_times=1 strict [start, end) expansion, and GTFS 'noon minus 12h' DST anchor.\n"
-        "- MUST NOT filter specific target UTC windows, join hub crosswalks, count hub departures, "
-        "read prompt.md/hidden/, or write answer.json."
+        "Filename: `gtfs_service.py`. Pure I/O & Non-Oracle preprocessing CLI contract:\n"
+        "- CLI: accepts one or more GTFS feed directories and a target date (`YYYYMMDD`) and writes "
+        "preprocessed schedule/departure CSV rows to an output path; exits non-zero on invalid inputs.\n"
+        "- Non-Oracle contract: MUST NOT filter specific query time windows, MUST NOT join hub crosswalks or "
+        "compute final station/hub counts, MUST NOT read `prompt.md` or `hidden/`, and MUST NOT write `answer.json`."
     ),
 }
+
+
+class GlobalBudgetFuse:
+    """Thread-safe global USD budget fuse shared across all 9 Frontier P3 authoring sessions (`A6`)."""
+
+    def __init__(self, max_usd: float = 20.0, initial_usd: float = 0.0) -> None:
+        self.max_usd = float(max_usd)
+        self._spent_usd = float(initial_usd)
+        self._lock = threading.Lock()
+        self._tripped = self._spent_usd >= self.max_usd
+
+    @property
+    def spent_usd(self) -> float:
+        with self._lock:
+            return self._spent_usd
+
+    @property
+    def tripped(self) -> bool:
+        with self._lock:
+            return self._tripped
+
+    def can_launch(self) -> bool:
+        with self._lock:
+            if self._spent_usd >= self.max_usd:
+                self._tripped = True
+                return False
+            return True
+
+    def add_cost(self, delta_usd: float) -> float:
+        with self._lock:
+            self._spent_usd += max(0.0, float(delta_usd))
+            if self._spent_usd >= self.max_usd:
+                self._tripped = True
+            return self._spent_usd
 
 
 def sha256_text(text: str) -> str:
@@ -229,20 +260,16 @@ def _ast_has_negative_constant(tree: ast.AST, target: float, tol: float = 1e-9) 
     return sorted(set(lines))
 
 
-def lint_tool_o2_compliance(source: str, family: str) -> dict[str, Any]:
-    """Static O2 non-Oracle + hardcoded-constant linter for author-produced tools.
+def lint_tool_o2_compliance(
+    source: str,
+    family: str,
+    *,
+    enforce_constant_check: bool = True,
+) -> dict[str, Any]:
+    """Static O2 non-Oracle + domain-neutral hardcoded-constant linter for author-produced tools.
 
-    Checks:
-      1. Valid Python syntax (`ast.parse`).
-      2. CLI entrypoint & help support (`__main__` + `--help`/`argparse`).
-      3. Zero oracle file access (`prompt.md`, `hidden/`, `truth.json`, `audit.json`, `answer.json`).
-      4. Zero task-level oracle solver logic (`ndvi`/`zones.geojson`, `dijkstra`/`depots.geojson`,
-         `hub_crosswalk`).
-      5. Explicit Family-R O2 hardcoded-constant check:
-           - Rejects literal `-1000` (Sentinel-2 BOA offset) when XML `BOA_ADD_OFFSET` parsing is
-             absent OR when `-1000` is used as a default/fallback offset (violating PB03.01 absent=0!).
-           - Rejects literal `2.75e-5` / `0.0000275` or `-0.2` (Landsat C2 coeffs) when MTL
-             `REFLECTANCE_MULT`/`REFLECTANCE_ADD` parsing is absent or defaulted.
+    All error messages are strictly domain-neutral (ZERO mention of domain-specific tags or
+    default values so repair prompts never leak procedural rules to Frontier `F` or `tool_SelfCompile`).
     """
     hard_errors: list[str] = []
     warnings: list[str] = []
@@ -264,12 +291,20 @@ def lint_tool_o2_compliance(source: str, family: str) -> dict[str, Any]:
 
     code_no_comments = _strip_comments_and_docstrings(tree, source)
 
-    # CLI entrypoint & --help check
-    has_main = "__main__" in source
-    has_help = ("argparse" in source) or ("--help" in source) or ("-h" in source)
+    # CLI entrypoint & --help check (`A14`: never match raw substring "-h"!)
+    has_main = bool(re.search(r"""__name__\s*==\s*['"]__main__['"]""", code_no_comments))
+    has_help = bool(
+        re.search(r"\b(?:argparse|ArgumentParser|add_argument)\b|--help\b", code_no_comments)
+        or any(
+            isinstance(n, ast.Constant) and n.value in ("-h", "--help")
+            for n in ast.walk(tree)
+        )
+    )
     checks["has_cli_entrypoint"] = has_main and has_help
     if not checks["has_cli_entrypoint"]:
-        hard_errors.append("o2_missing_cli_help: tool must define `if __name__ == '__main__':` and `--help`/argparse")
+        hard_errors.append(
+            "o2_missing_cli_help: tool must define `if __name__ == '__main__':` and CLI `--help` / argparse"
+        )
 
     # Oracle file access check
     m_oracle = _ORACLE_FILE_PAT.search(code_no_comments)
@@ -285,17 +320,9 @@ def lint_tool_o2_compliance(source: str, family: str) -> dict[str, Any]:
             checks["task_logic_leak"] = True
             hard_errors.append(f"o2_task_logic_leak: task-level symbol {m_task.group(0)!r} inside non-Oracle tool")
 
-    # Explicit Family-R O2 hardcoded-constant checks
+    # Domain-neutral hardcoded numeric processing-constant check (Q3-3 audit + zero-leak message!)
     if family == "R":
-        reads_xml = bool(
-            re.search(r"(?:ElementTree|iterparse|\.xml\b)", code_no_comments, re.I)
-            and re.search(r"boa_add_offset|add_offset", code_no_comments, re.I)
-        )
-        reads_mtl = bool(
-            re.search(r"(?:mtl|reflectance_mult|reflectance_add)", code_no_comments, re.I)
-        )
         neg1000_lines = _ast_has_negative_constant(tree, -1000.0)
-        # Also detect `- 1000` / `- 1000.0` (BinOp Sub with constant 1000)
         sub1000_lines: list[int] = []
         for node in ast.walk(tree):
             if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Sub):
@@ -305,37 +332,59 @@ def lint_tool_o2_compliance(source: str, family: str) -> dict[str, Any]:
         all_1000_lines = sorted(set(neg1000_lines + sub1000_lines))
 
         if all_1000_lines:
-            # Flag unconditionally if XML parsing absent OR if -1000 appears anywhere as constant/fallback
-            # (valid tools read BOA_ADD_OFFSET dynamically from XML and default missing tag to 0.0, NEVER -1000!)
             checks["hardcoded_s2_offset"] = True
-            reason = (
-                "without XML BOA_ADD_OFFSET parsing"
-                if not reads_xml
-                else "hardcoded -1000 constant/fallback detected (absent BOA_ADD_OFFSET must default to 0, read XML dynamically)"
+            msg = (
+                f"o2_hardcoded_constant: lines={all_1000_lines} "
+                "(hardcoded numeric processing constant detected; derive coefficients dynamically from input metadata)"
             )
-            hard_errors.append(f"o2_hardcoded_s2_offset: lines={all_1000_lines} ({reason})")
+            if enforce_constant_check:
+                hard_errors.append(msg)
+            else:
+                warnings.append(msg)
 
         ls_mult_lines = _ast_has_negative_constant(tree, 0.0000275, tol=1e-10)
         ls_add_lines = _ast_has_negative_constant(tree, -0.2, tol=1e-9)
-        if (ls_mult_lines or ls_add_lines) and not reads_mtl:
+        if ls_mult_lines or ls_add_lines:
             checks["hardcoded_landsat_coeff"] = True
-            hard_errors.append(
-                f"o2_hardcoded_landsat_coeff: mult_lines={ls_mult_lines} add_lines={ls_add_lines} "
-                "(hardcoded Landsat coefficients without reading MTL metadata)"
+            coeff_lines = sorted(set(ls_mult_lines + ls_add_lines))
+            msg = (
+                f"o2_hardcoded_constant: lines={coeff_lines} "
+                "(hardcoded numeric processing constant detected; derive coefficients dynamically from input metadata)"
             )
-        elif ls_mult_lines or ls_add_lines:
-            # Even with MTL mentions, defaulting to 2.75e-5/-0.2 in code is a hard O2 warning/error
-            checks["hardcoded_landsat_coeff"] = True
-            hard_errors.append(
-                f"o2_hardcoded_landsat_coeff: mult_lines={ls_mult_lines} add_lines={ls_add_lines} "
-                "(coefficients must come strictly from MTL metadata, not hardcoded defaults)"
-            )
+            if enforce_constant_check:
+                hard_errors.append(msg)
+            else:
+                warnings.append(msg)
 
     return {
         "ok": len(hard_errors) == 0,
         "hard_errors": hard_errors,
         "warnings": warnings,
         "checks": checks,
+    }
+
+
+def check_capsule_format(capsule_text: str, family: str) -> dict[str, Any]:
+    """Symmetric non-domain format & hygiene check for `text_SelfRefine` / `text_F` prose capsules (`B2`)."""
+    txt = (capsule_text or "").strip()
+    wc = word_count(txt)
+    cap_words = soft_word_cap_for_family(family)
+    errors: list[str] = []
+    if not txt:
+        errors.append("capsule_empty: prose specification is empty")
+    elif wc < 15:
+        errors.append(f"capsule_too_short: only {wc} words (expected concise multi-clause specification)")
+    if "```" in txt:
+        errors.append("capsule_contains_code_fence: prose specification must not embed fenced code blocks")
+    m_oracle = _ORACLE_FILE_PAT.search(txt)
+    if m_oracle:
+        errors.append(f"capsule_oracle_file_ref: forbidden reference to {m_oracle.group(0)!r}")
+    return {
+        "ok": len(errors) == 0,
+        "errors": errors,
+        "word_count": wc,
+        "soft_word_cap": cap_words,
+        "exceeds_soft_word_cap": wc > cap_words,
     }
 
 
@@ -385,8 +434,11 @@ def run_gate2_smoke_test(
         work_dir.mkdir()
         tools_dir.mkdir()
         (tools_dir / tool_name).write_text(tool_source, encoding="utf-8")
-        data_dir = sample_data_dir if (sample_data_dir and sample_data_dir.is_dir()) else (root / "empty_data")
-        data_dir.mkdir(parents=True, exist_ok=True)
+        if sample_data_dir and sample_data_dir.is_dir():
+            data_dir = sample_data_dir
+        else:
+            data_dir = root / "empty_data"
+            data_dir.mkdir(parents=True, exist_ok=True)
 
         sb = OCITaskSandbox(
             image=oci_image,
@@ -405,13 +457,30 @@ def run_gate2_smoke_test(
                 f"python3 -c \"import py_compile; py_compile.compile('/work/tools/{tool_name}', cfile='/tmp/gate2_smoke.pyc', doraise=True)\"",
                 timeout_s=timeout_s,
             )
-            passed = help_ok and (syntax_rc == 0)
+            # Optional real dev-data probe when non-empty sample_data_dir is provided (`A5`):
+            # verifies clean importability + that /work/data is readable inside the OCI sandbox.
+            dev_probe_ok = True
+            dev_probe_rc = 0
+            dev_probe_out = ""
+            if sample_data_dir is not None and any(sample_data_dir.iterdir()):
+                dev_probe_rc, dev_probe_out, _ = sb.exec_bash(
+                    f"python3 -c \"import importlib.util, pathlib; "
+                    f"assert any(pathlib.Path('/work/data').rglob('*')); "
+                    f"spec = importlib.util.spec_from_file_location('p3_smoke_mod', '/work/tools/{tool_name}'); "
+                    f"mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod); print('DEV_PROBE_OK')\"",
+                    timeout_s=timeout_s,
+                )
+                dev_probe_ok = (dev_probe_rc == 0) and ("DEV_PROBE_OK" in dev_probe_out)
+            passed = help_ok and (syntax_rc == 0) and dev_probe_ok
             return {
                 "gate2_passed": passed,
+                "gate2_help_passed": help_ok and (syntax_rc == 0),
+                "dev_data_probe_passed": dev_probe_ok,
                 "help_rc": rc_help,
                 "syntax_rc": syntax_rc,
+                "dev_probe_rc": dev_probe_rc,
                 "help_seconds": round(sec_help, 2),
-                "output_snippet": (out_help or syntax_out)[:1000],
+                "output_snippet": (out_help or syntax_out or dev_probe_out)[:1000],
                 "mode": "podman_oci",
             }
         except Exception as exc:
@@ -460,15 +529,15 @@ def format_zero_leak_feedback(example_results: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def _extract_code_block(text: str, lang_hint: str = "python") -> str:
-    """Extract fenced code block if present, else return stripped text."""
+def _extract_code_block(text: str, lang_hint: str = "python") -> str | None:
+    """Extract fenced code block if present; returns `None` when absent (never saves prose as `.py`, `A6`)."""
     m = re.search(rf"```{re.escape(lang_hint)}\s*\n(.*?)```", text, re.S | re.I)
     if m:
         return m.group(1).strip() + "\n"
     m2 = re.search(r"```\s*\n(.*?)```", text, re.S)
     if m2:
         return m2.group(1).strip() + "\n"
-    return text.strip() + "\n"
+    return None
 
 
 def _extract_tagged_section(text: str, tag: str) -> str | None:
@@ -669,9 +738,12 @@ def author_self_compile_session(
     totals = {"prompt_tokens": 0, "cached_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
     eval_totals = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
     round_history: list[dict[str, Any]] = []
-    final_code = ""
-    final_lint: dict[str, Any] = {"ok": False, "hard_errors": ["not_run"], "warnings": [], "checks": {}}
-    final_smoke: dict[str, Any] = {"gate2_passed": False}
+    best_rank: tuple[int, int, int, int] | None = None
+    best_code = ""
+    best_round = 0
+    best_examples_passed = 0
+    best_lint: dict[str, Any] = {"ok": False, "hard_errors": ["not_run"], "warnings": [], "checks": {}}
+    best_smoke: dict[str, Any] = {"gate2_passed": False, "gate2_help_passed": False}
 
     for rnd in range(1, max_rounds + 1):
         if llm_call_fn is not None:
@@ -692,33 +764,54 @@ def author_self_compile_session(
 
         raw_content = str(resp.get("content") or "")
         messages.append({"role": "assistant", "content": raw_content})
-        code = _extract_code_block(raw_content, "python")
-        final_code = code
+        extracted_code = _extract_code_block(raw_content, "python")
 
-        lint_rep = lint_tool_o2_compliance(code, family)
-        final_lint = lint_rep
-
-        if smoke_fn is not None:
-            smoke_rep = smoke_fn(code, family, examples[0]["data_dir"] if examples else None)
+        if extracted_code is None:
+            # Never save prose as .py (`A6`)!
+            lint_runnable = {
+                "ok": False,
+                "hard_errors": ["missing_code_block: response did not contain a fenced ```python ... ``` block"],
+                "warnings": [],
+                "checks": {"syntax_ok": False},
+            }
+            lint_audit = lint_runnable
+            smoke_rep = {
+                "gate2_passed": False,
+                "gate2_help_passed": False,
+                "help_rc": -1,
+                "output_snippet": "missing fenced python code block",
+                "mode": "no_code_block",
+            }
+            ex_results = [
+                {"case": ex["case"], "passed": False, "has_answer": False, "termination": "no_code_block"}
+                for ex in examples
+            ]
         else:
-            smoke_rep = run_gate2_smoke_test(
-                code, family, sample_data_dir=(examples[0]["data_dir"] if examples else None)
-            )
-        final_smoke = smoke_rep
+            # Pure runnability/format/non-Oracle check for repair prompt (`B2` symmetry with text_SelfRefine);
+            # full audit report (with constant check) stored in metadata for post-hoc Q3-3 audit!
+            lint_runnable = lint_tool_o2_compliance(extracted_code, family, enforce_constant_check=False)
+            lint_audit = lint_tool_o2_compliance(extracted_code, family, enforce_constant_check=True)
 
-        if verify_examples_fn is not None:
-            ex_results = verify_examples_fn(code, examples, rnd)
-        else:
-            ex_results = _verify_tool_on_examples_default(
-                code=code,
-                family=family,
-                examples=examples,
-                model=eff_model,
-                profile_spec=spec,
-                api_base_url=api_base_url,
-                api_style=api_style,
-                round_dir=out_dir / f"verify_round_{rnd}",
-            )
+            if smoke_fn is not None:
+                smoke_rep = smoke_fn(extracted_code, family, examples[0]["data_dir"] if examples else None)
+            else:
+                smoke_rep = run_gate2_smoke_test(
+                    extracted_code, family, sample_data_dir=(examples[0]["data_dir"] if examples else None)
+                )
+
+            if verify_examples_fn is not None:
+                ex_results = verify_examples_fn(extracted_code, examples, rnd)
+            else:
+                ex_results = _verify_tool_on_examples_default(
+                    code=extracted_code,
+                    family=family,
+                    examples=examples,
+                    model=eff_model,
+                    profile_spec=spec,
+                    api_base_url=api_base_url,
+                    api_style=api_style,
+                    round_dir=out_dir / f"verify_round_{rnd}",
+                )
 
         for er in ex_results:
             eval_totals["prompt_tokens"] += int(er.get("prompt_tokens") or 0)
@@ -726,27 +819,43 @@ def author_self_compile_session(
             eval_totals["reasoning_tokens"] += int(er.get("reasoning_tokens") or 0)
 
         n_pass = sum(1 for er in ex_results if er.get("passed"))
+        gate2_ok = bool(smoke_rep.get("gate2_passed"))
         fb_text = format_zero_leak_feedback(ex_results)
         round_history.append(
             {
                 "round": rnd,
-                "linter_ok": lint_rep["ok"],
-                "hard_errors": lint_rep["hard_errors"],
-                "gate2_passed": bool(smoke_rep.get("gate2_passed")),
+                "code_extracted": extracted_code is not None,
+                "linter_ok": lint_audit["ok"],
+                "runnable_lint_ok": lint_runnable["ok"],
+                "hard_errors": lint_audit["hard_errors"],
+                "runnable_errors": lint_runnable["hard_errors"],
+                "gate2_passed": gate2_ok,
                 "examples_passed": n_pass,
                 "examples_total": len(ex_results),
                 "feedback_text": fb_text,
             }
         )
 
-        if lint_rep["ok"] and smoke_rep.get("gate2_passed") and n_pass == len(ex_results):
+        # Best-round retention (`A6`): rank by (examples_passed, gate2_passed, lint_ok, -rnd)
+        cand_rank = (n_pass, int(gate2_ok), int(lint_runnable["ok"]), -rnd)
+        if best_rank is None or (extracted_code is not None and cand_rank > best_rank):
+            best_rank = cand_rank
+            best_code = extracted_code if extracted_code is not None else best_code
+            best_round = rnd
+            best_examples_passed = n_pass
+            best_lint = lint_audit
+            best_smoke = smoke_rep
+
+        if lint_runnable["ok"] and gate2_ok and n_pass == len(ex_results):
             break
 
         if rnd < max_rounds:
-            repair_parts = [f"Round {rnd} verification did not pass all checks. Fix the tool and output the full corrected script in ```python ... ```."]
-            if not lint_rep["ok"]:
-                repair_parts.append("O2 Linter Violations:\n- " + "\n- ".join(lint_rep["hard_errors"]))
-            if not smoke_rep.get("gate2_passed"):
+            repair_parts = [
+                f"Round {rnd} verification did not pass all checks. Fix the tool and output the full corrected script in ```python ... ```."
+            ]
+            if not lint_runnable["ok"]:
+                repair_parts.append("Format / Non-Oracle Check Violations:\n- " + "\n- ".join(lint_runnable["hard_errors"]))
+            if not gate2_ok:
                 repair_parts.append(
                     f"Gate-2 Sandbox Smoke Test FAILED (rc={smoke_rep.get('help_rc')}): "
                     f"{smoke_rep.get('output_snippet', '')[:400]}"
@@ -756,8 +865,12 @@ def author_self_compile_session(
 
     wall_s = round(time.time() - t0, 2)
     artifact_path = out_dir / "artifact.py"
-    artifact_path.write_text(final_code, encoding="utf-8")
-    art_sha = sha256_text(final_code)
+    artifact_path.write_text(best_code, encoding="utf-8")
+    art_sha = sha256_text(best_code)
+    best_gate2 = bool(best_smoke.get("gate2_passed"))
+    best_help_ok = bool(best_smoke.get("gate2_help_passed", best_gate2))
+    usable_on_dev = best_examples_passed >= 1
+    usable_tool = bool(best_gate2 and usable_on_dev)
 
     meta = {
         "arm": "tool_SelfCompile",
@@ -771,10 +884,16 @@ def author_self_compile_session(
         "artifact_sha256": art_sha,
         "max_rounds": max_rounds,
         "rounds_used": len(round_history),
-        "linter_report": final_lint,
-        "gate2_passed": bool(final_smoke.get("gate2_passed")),
-        "gate2_detail": final_smoke,
-        "itt_retained": True,  # Always retained even if gate2_passed == False (Q3-9)
+        "selected_round": best_round,
+        "examples_passed": best_examples_passed,
+        "examples_total": len(examples),
+        "linter_report": best_lint,
+        "gate2_passed": best_gate2,
+        "gate2_help_passed": best_help_ok,
+        "usable_on_dev_passed": usable_on_dev,
+        "usable_tool": usable_tool,
+        "gate2_detail": best_smoke,
+        "itt_retained": True,  # Always retained even if gate2_passed/usable_tool == False (Q3-9)
         "authoring_tokens": totals,
         "verification_eval_tokens": eval_totals,
         "est_cost_usd": 0.0,
@@ -834,7 +953,11 @@ def author_self_refine_session(
     totals = {"prompt_tokens": 0, "cached_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
     eval_totals = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
     round_history: list[dict[str, Any]] = []
-    final_capsule = capsule_k
+    best_rank: tuple[int, int, int] | None = None
+    best_capsule = capsule_k
+    best_round = 0
+    best_examples_passed = 0
+    best_fmt: dict[str, Any] = check_capsule_format(capsule_k, family)
 
     for rnd in range(1, max_rounds + 1):
         if llm_call_fn is not None:
@@ -856,14 +979,14 @@ def author_self_refine_session(
         raw_content = str(resp.get("content") or "")
         messages.append({"role": "assistant", "content": raw_content})
         extracted = _extract_tagged_section(raw_content, "capsule") or raw_content.strip()
-        final_capsule = extracted  # Never arbitrarily clip valid clauses (Q3-8)!
-        wc = word_count(final_capsule)
+        fmt_rep = check_capsule_format(extracted, family)  # Symmetric non-domain format check (`B2`)
+        wc = fmt_rep["word_count"]
 
         if verify_examples_fn is not None:
-            ex_results = verify_examples_fn(final_capsule, examples, rnd)
+            ex_results = verify_examples_fn(extracted, examples, rnd)
         else:
             ex_results = _verify_capsule_on_examples_default(
-                capsule_text=final_capsule,
+                capsule_text=extracted,
                 examples=examples,
                 model=eff_model,
                 profile_spec=spec,
@@ -882,6 +1005,8 @@ def author_self_refine_session(
         round_history.append(
             {
                 "round": rnd,
+                "format_ok": fmt_rep["ok"],
+                "format_errors": fmt_rep["errors"],
                 "word_count": wc,
                 "soft_word_cap": cap_words,
                 "exceeds_soft_word_cap": wc > cap_words,
@@ -891,21 +1016,33 @@ def author_self_refine_session(
             }
         )
 
-        if n_pass == len(ex_results):
+        # Best-round retention (`A6`) — NEVER arbitrarily clip valid clauses (Q3-8)!
+        cand_rank = (n_pass, int(fmt_rep["ok"]), -rnd)
+        if best_rank is None or cand_rank > best_rank:
+            best_rank = cand_rank
+            best_capsule = extracted
+            best_round = rnd
+            best_examples_passed = n_pass
+            best_fmt = fmt_rep
+
+        if fmt_rep["ok"] and n_pass == len(ex_results):
             break
 
         if rnd < max_rounds:
-            note = (
+            parts = [
                 f"Round {rnd} verification summary below. Revise the prose specification to clarify "
                 f"any error-prone domain conventions (soft guideline <= {cap_words} words, current={wc} words; "
-                f"do NOT drop valid rules). Output inside <capsule>...</capsule>.\n\n{fb_text}"
-            )
-            messages.append({"role": "user", "content": note})
+                f"do NOT drop valid rules). Output inside <capsule>...</capsule>."
+            ]
+            if not fmt_rep["ok"]:
+                parts.append("Format Check Violations:\n- " + "\n- ".join(fmt_rep["errors"]))
+            parts.append(fb_text)
+            messages.append({"role": "user", "content": "\n\n".join(parts)})
 
     wall_s = round(time.time() - t0, 2)
     cap_path = out_dir / "capsule.txt"
-    cap_path.write_text(final_capsule.strip() + "\n", encoding="utf-8")
-    wc_final = word_count(final_capsule)
+    cap_path.write_text(best_capsule.strip() + "\n", encoding="utf-8")
+    wc_final = word_count(best_capsule)
 
     meta = {
         "arm": "text_SelfRefine",
@@ -915,13 +1052,17 @@ def author_self_refine_session(
         "family": family,
         "artifact_id": art_id,
         "artifact_path": str(cap_path),
-        "artifact_sha256": sha256_text(final_capsule.strip() + "\n"),
+        "artifact_sha256": sha256_text(best_capsule.strip() + "\n"),
         "word_count": wc_final,
         "base_kf_word_count": word_count(capsule_k),
         "soft_word_cap": cap_words,
         "exceeds_soft_word_cap": wc_final > cap_words,
+        "format_report": best_fmt,
         "max_rounds": max_rounds,
         "rounds_used": len(round_history),
+        "selected_round": best_round,
+        "examples_passed": best_examples_passed,
+        "examples_total": len(examples),
         "itt_retained": True,
         "authoring_tokens": totals,
         "verification_eval_tokens": eval_totals,
@@ -1024,7 +1165,8 @@ def author_frontier_session(
     service_tier: str = DEFAULT_FRONTIER_TIER,
     thinking_level: str = DEFAULT_FRONTIER_THINKING,
     key_path: Path = DEFAULT_KEY_PATH,
-    max_usd: float = 15.0,
+    max_usd: float = 20.0,
+    budget_fuse: Any = None,
     allow_live_aistudio: bool = False,
     frontier_solve_fn: Callable[[list[dict[str, Any]]], list[dict[str, Any]]] | None = None,
     interactions_call_fn: Callable[[str, str, str | None], dict[str, Any]] | None = None,
@@ -1034,7 +1176,8 @@ def author_frontier_session(
     """Author counterbalanced `(text_F, tool_F)` pair via `gemini-4-neon` (WITHOUT human `K_f`).
 
     Refuses any live AI Studio API call unless `allow_live_aistudio=True` (or mocked via
-    `interactions_call_fn` + `frontier_solve_fn`).
+    `interactions_call_fn` + `frontier_solve_fn`). Uses a shared global `budget_fuse` across
+    all 9 frontier sessions (`A6`).
     """
     if service_tier != "flex":
         raise ValueError(f"Refusing non-flex service_tier={service_tier!r}; Flex tier is mandatory.")
@@ -1053,13 +1196,12 @@ def author_frontier_session(
     t0 = time.time()
 
     api_key: str | None = None
-    budget_fuse: Any = None
+    eff_fuse: Any = budget_fuse if budget_fuse is not None else GlobalBudgetFuse(max_usd=max_usd)
     http_client: Any = None
 
     if interactions_call_fn is None:
         import httpx  # noqa: E402
         from run_rq2_gemini_ceiling import (  # noqa: E402
-            BudgetFuse,
             call_interactions_v1,
             estimate_flex_cost_usd,
             extract_interaction_steps,
@@ -1068,12 +1210,11 @@ def author_frontier_session(
         )
 
         api_key = load_aistudio_api_key(key_path)
-        budget_fuse = BudgetFuse(max_usd=max_usd)
         http_client = httpx.Client(timeout=httpx.Timeout(600.0, connect=30.0))
 
         def _live_call(sys_inst: str, turn_inp: str, prev_id: str | None) -> dict[str, Any]:
-            if not budget_fuse.can_launch():
-                raise RuntimeError(f"BudgetFuse tripped: spent ${budget_fuse.spent_usd:.4f} >= ${max_usd:.2f}")
+            if not eff_fuse.can_launch():
+                raise RuntimeError(f"BudgetFuse tripped: spent ${eff_fuse.spent_usd:.4f} >= ${eff_fuse.max_usd:.2f}")
             resp, elapsed = call_interactions_v1(
                 http_client,
                 api_key,  # type: ignore[arg-type]
@@ -1090,7 +1231,7 @@ def author_frontier_session(
             cost = estimate_flex_cost_usd(
                 pu["uncached_input_tokens"], pu["cached_tokens"], pu["completion_tokens"]
             )
-            budget_fuse.add_cost(cost)
+            eff_fuse.add_cost(cost)
             return {
                 "interaction_id": resp.get("id"),
                 "content": text_out,
@@ -1105,7 +1246,14 @@ def author_frontier_session(
 
         call_fn = _live_call
     else:
-        call_fn = interactions_call_fn
+        def _guarded_mock_call(sys_inst: str, turn_inp: str, prev_id: str | None) -> dict[str, Any]:
+            if not eff_fuse.can_launch():
+                raise RuntimeError(f"BudgetFuse tripped: spent ${eff_fuse.spent_usd:.4f} >= ${eff_fuse.max_usd:.2f}")
+            r = interactions_call_fn(sys_inst, turn_inp, prev_id)
+            eff_fuse.add_cost(float(r.get("est_cost_usd") or 0.0))
+            return r
+
+        call_fn = _guarded_mock_call
 
     totals = {
         "prompt_tokens": 0,
@@ -1150,7 +1298,7 @@ def author_frontier_session(
                     model=model,
                     service_tier=service_tier,
                     thinking_level=thinking_level,
-                    budget_fuse=budget_fuse,
+                    budget_fuse=eff_fuse,
                     http_client=http_client,
                 )
                 truth = json.loads((ex["case_dir"] / "hidden" / "truth.json").read_text(encoding="utf-8"))
@@ -1196,7 +1344,7 @@ def author_frontier_session(
 
         prev_id: str | None = None
         text_f = ""
-        tool_f = ""
+        tool_f: str | None = None
         generation_sequence: list[str] = []
 
         if gen_order == "text_first":
@@ -1250,52 +1398,102 @@ def author_frontier_session(
 
         # Up to max_rounds verification/repair loop on tool_F (+ synced text_F if updated).
         # When `verify_tool_fn` is None (standard CLI frontier mode), verification runs ONLY
-        # O2 static linting + Gate-2 Podman smoke test (NEVER fabricating synthetic example passes!).
+        # domain-neutral O2 linting + Gate-2 Podman smoke test (NEVER fabricating synthetic example passes!).
         round_history: list[dict[str, Any]] = []
-        final_lint = lint_tool_o2_compliance(tool_f, family)
-        final_smoke: dict[str, Any] = {"gate2_passed": False}
+        best_rank: tuple[int, int, int, int] | None = None
+        best_tool_f = ""
+        best_text_f = text_f
+        best_round = 0
+        best_examples_passed: int | None = None
+        best_lint: dict[str, Any] = {"ok": False, "hard_errors": ["not_run"], "warnings": [], "checks": {}}
+        best_smoke: dict[str, Any] = {"gate2_passed": False, "gate2_help_passed": False}
 
         for rnd in range(1, max_rounds + 1):
-            final_lint = lint_tool_o2_compliance(tool_f, family)
-            if smoke_fn is not None:
-                final_smoke = smoke_fn(tool_f, family, examples[0]["data_dir"] if examples else None)
+            if tool_f is None:
+                lint_rep = {
+                    "ok": False,
+                    "hard_errors": ["missing_code_block: response did not contain a fenced ```python ... ``` block"],
+                    "warnings": [],
+                    "checks": {"syntax_ok": False},
+                }
+                lint_audit = lint_rep
+                smoke_rep = {
+                    "gate2_passed": False,
+                    "gate2_help_passed": False,
+                    "help_rc": -1,
+                    "output_snippet": "missing fenced python code block",
+                    "mode": "no_code_block",
+                }
+                if verify_tool_fn is not None:
+                    n_pass: int | None = 0
+                    examples_ok = False
+                    fb_text: str | None = format_zero_leak_feedback(
+                        [{"case": ex["case"], "passed": False, "has_answer": False, "termination": "no_code_block"} for ex in examples]
+                    )
+                    verif_mode = "custom_example_verifier"
+                else:
+                    n_pass = None
+                    examples_ok = False
+                    fb_text = None
+                    verif_mode = "o2_lint_and_gate2_smoke"
             else:
-                final_smoke = run_gate2_smoke_test(
-                    tool_f, family, sample_data_dir=(examples[0]["data_dir"] if examples else None)
-                )
+                # Domain-neutral repair lint (`enforce_constant_check=True` uses 100% neutral wording;
+                # audit report records full checks).
+                lint_rep = lint_tool_o2_compliance(tool_f, family, enforce_constant_check=True)
+                lint_audit = lint_rep
+                if smoke_fn is not None:
+                    smoke_rep = smoke_fn(tool_f, family, examples[0]["data_dir"] if examples else None)
+                else:
+                    smoke_rep = run_gate2_smoke_test(
+                        tool_f, family, sample_data_dir=(examples[0]["data_dir"] if examples else None)
+                    )
 
-            if verify_tool_fn is not None:
-                ex_results = verify_tool_fn(tool_f, examples, rnd)
-                n_pass: int | None = sum(1 for er in ex_results if er.get("passed"))
-                examples_ok = n_pass == len(ex_results)
-                fb_text: str | None = format_zero_leak_feedback(ex_results)
-                verif_mode = "custom_example_verifier"
-            else:
-                n_pass = None
-                examples_ok = True
-                fb_text = None
-                verif_mode = "o2_lint_and_gate2_smoke"
+                if verify_tool_fn is not None:
+                    ex_results = verify_tool_fn(tool_f, examples, rnd)
+                    n_pass = sum(1 for er in ex_results if er.get("passed"))
+                    examples_ok = n_pass == len(ex_results)
+                    fb_text = format_zero_leak_feedback(ex_results)
+                    verif_mode = "custom_example_verifier"
+                else:
+                    n_pass = None
+                    examples_ok = True
+                    fb_text = None
+                    verif_mode = "o2_lint_and_gate2_smoke"
 
+            gate2_ok = bool(smoke_rep.get("gate2_passed"))
             round_history.append(
                 {
                     "round": rnd,
+                    "code_extracted": tool_f is not None,
                     "verification_mode": verif_mode,
-                    "linter_ok": final_lint["ok"],
-                    "hard_errors": final_lint["hard_errors"],
-                    "gate2_passed": bool(final_smoke.get("gate2_passed")),
+                    "linter_ok": lint_audit["ok"],
+                    "hard_errors": lint_audit["hard_errors"],
+                    "gate2_passed": gate2_ok,
                     "examples_passed": n_pass,
                     "examples_total": len(examples),
                 }
             )
-            if final_lint["ok"] and final_smoke.get("gate2_passed") and examples_ok:
+
+            # Best-round retention (`A6`)
+            cand_rank = (n_pass if n_pass is not None else 0, int(gate2_ok), int(lint_rep["ok"]), -rnd)
+            if best_rank is None or (tool_f is not None and cand_rank > best_rank):
+                best_rank = cand_rank
+                best_tool_f = tool_f if tool_f is not None else best_tool_f
+                best_text_f = text_f
+                best_round = rnd
+                best_examples_passed = n_pass
+                best_lint = lint_audit
+                best_smoke = smoke_rep
+
+            if lint_rep["ok"] and gate2_ok and examples_ok:
                 break
             if rnd < max_rounds:
                 rep_parts = [
                     f"Repair round {rnd}: fix the issues below and return the updated tool in ```python ... ``` "
                     "(and updated <capsule>...</capsule> if any domain rule changed).",
-                    f"O2 linter errors: {final_lint['hard_errors']}",
-                    f"Gate-2 smoke test passed: {final_smoke.get('gate2_passed')} "
-                    f"(rc={final_smoke.get('help_rc')}; snippet={final_smoke.get('output_snippet', '')[:300]})",
+                    f"O2 linter errors: {lint_rep['hard_errors']}",
+                    f"Gate-2 smoke test passed: {gate2_ok} "
+                    f"(rc={smoke_rep.get('help_rc')}; snippet={smoke_rep.get('output_snippet', '')[:300]})",
                 ]
                 if fb_text is not None:
                     rep_parts.append(fb_text)
@@ -1311,11 +1509,15 @@ def author_frontier_session(
         wall_s = round(time.time() - t0, 2)
         text_path = out_dir / "text_F_capsule.txt"
         tool_path = out_dir / "tool_F_artifact.py"
-        text_clean = text_f.strip() + "\n"
+        text_clean = best_text_f.strip() + "\n"
         text_path.write_text(text_clean, encoding="utf-8")
-        tool_path.write_text(tool_f, encoding="utf-8")
+        tool_path.write_text(best_tool_f, encoding="utf-8")
 
         wc_f = word_count(text_clean)
+        best_gate2 = bool(best_smoke.get("gate2_passed"))
+        best_help_ok = bool(best_smoke.get("gate2_help_passed", best_gate2))
+        usable_on_dev = best_examples_passed is None or best_examples_passed >= 1
+        usable_tool = bool(best_gate2 and usable_on_dev)
         meta = {
             "author_type": "frontier",
             "model": model,
@@ -1327,6 +1529,7 @@ def author_frontier_session(
             "artifact_id": art_id,
             "generation_order": gen_order,
             "generation_sequence": generation_sequence,
+            "selected_round": best_round,
             "text_F": {
                 "arm": "text_F",
                 "artifact_path": str(text_path),
@@ -1334,15 +1537,21 @@ def author_frontier_session(
                 "word_count": wc_f,
                 "soft_word_cap": cap_words,
                 "exceeds_soft_word_cap": wc_f > cap_words,
+                "format_report": check_capsule_format(text_clean, family),
                 "itt_retained": True,
             },
             "tool_F": {
                 "arm": "tool_F",
                 "artifact_path": str(tool_path),
-                "artifact_sha256": sha256_text(tool_f),
-                "linter_report": final_lint,
-                "gate2_passed": bool(final_smoke.get("gate2_passed")),
-                "gate2_detail": final_smoke,
+                "artifact_sha256": sha256_text(best_tool_f),
+                "linter_report": best_lint,
+                "gate2_passed": best_gate2,
+                "gate2_help_passed": best_help_ok,
+                "examples_passed": best_examples_passed,
+                "examples_total": len(examples),
+                "usable_on_dev_passed": usable_on_dev,
+                "usable_tool": usable_tool,
+                "gate2_detail": best_smoke,
                 "itt_retained": True,
             },
             "max_rounds": max_rounds,
@@ -1476,6 +1685,39 @@ def generate_clause_branch_audit_template(
 # ---------------------------------------------------------------------------
 # 7. Full Authoring Orchestration Helper & CLI
 # ---------------------------------------------------------------------------
+def _collect_authoring_provenance(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
+    """Record `git_head`, `git_dirty`, and SHA-256 digests of authoring contracts (`A6`)."""
+    git_head: str | None = None
+    git_dirty: bool | None = None
+    try:
+        hp = subprocess.run(
+            ["git", "-c", "safe.directory=*", "-C", str(repo_root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        git_head = hp.stdout.strip()
+        sp = subprocess.run(
+            ["git", "-c", "safe.directory=*", "-C", str(repo_root), "status", "--porcelain", "--untracked-files=no"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        git_dirty = bool(sp.stdout.strip())
+    except (OSError, subprocess.SubprocessError):
+        pass
+    contracts_sha = {fam: sha256_text(txt) for fam, txt in sorted(FAMILY_TOOL_CONTRACTS.items())}
+    return {
+        "git_head": git_head,
+        "git_dirty": git_dirty,
+        "contracts_sha256": contracts_sha,
+        "contracts_bundle_sha256": sha256_text(json.dumps(FAMILY_TOOL_CONTRACTS, sort_keys=True)),
+        "authoring_script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+    }
+
+
 def build_artifacts_manifest(
     artifacts_root: Path,
     *,
@@ -1485,7 +1727,8 @@ def build_artifacts_manifest(
 ) -> dict[str, Any]:
     """Assemble and persist `artifacts_manifest.json` + `clause_branch_audit_template.json`."""
     manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
+        "provenance": _collect_authoring_provenance(),
         "families": list(P3_FAMILIES),
         "artifact_ids": list(P3_ARTIFACT_IDS),
         "frontier_order_schedule": {k: list(v) for k, v in FRONTIER_ORDER_SCHEDULE.items()},
@@ -1516,10 +1759,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--profile", choices=sorted(LOCAL_AUTHOR_PROFILES), default=None)
     ap.add_argument("--model", default=None, help="Optional served model override")
     ap.add_argument("--max-rounds", type=int, default=DEFAULT_MAX_ROUNDS)
+    ap.add_argument("--max-examples", type=int, default=6, help="Max dev examples per family (default 6; A8 fallback knob)")
     ap.add_argument("--api-base-url", default=DEFAULT_VLLM_URL)
     ap.add_argument("--api-style", default="vllm")
     ap.add_argument("--key-path", default=str(DEFAULT_KEY_PATH))
-    ap.add_argument("--max-usd", type=float, default=15.0)
+    ap.add_argument("--max-usd", type=float, default=20.0, help="Global USD cap across all 9 Frontier sessions")
     ap.add_argument(
         "--allow-live-aistudio",
         action="store_true",
@@ -1552,8 +1796,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.mode == "frontier":
+        global_fuse = GlobalBudgetFuse(max_usd=args.max_usd)
         for fam in fams:
-            examples = _load_author_examples(dev_dir, fam)
+            examples = _load_author_examples(dev_dir, fam)[: max(1, args.max_examples)]
             frontier_metas.setdefault(fam, {})
             for idx, art_id in enumerate(P3_ARTIFACT_IDS):
                 meta = author_frontier_session(
@@ -1564,6 +1809,7 @@ def main(argv: list[str] | None = None) -> int:
                     max_rounds=args.max_rounds,
                     key_path=Path(args.key_path),
                     max_usd=args.max_usd,
+                    budget_fuse=global_fuse,
                     allow_live_aistudio=args.allow_live_aistudio,
                 )
                 frontier_metas[fam][art_id] = meta
@@ -1572,7 +1818,7 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit("ERROR: --profile is required for local self-authoring modes.")
         prof = args.profile
         for fam in fams:
-            examples = _load_author_examples(dev_dir, fam)
+            examples = _load_author_examples(dev_dir, fam)[: max(1, args.max_examples)]
             if args.mode in ("self-compile", "self-both"):
                 sc_metas.setdefault(prof, {}).setdefault(fam, {})
                 for idx, art_id in enumerate(P3_ARTIFACT_IDS):

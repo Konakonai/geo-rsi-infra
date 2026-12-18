@@ -70,8 +70,9 @@ K_F = (
 K_H = (
     "Raw 30 m digital elevation models contain spurious single- and multi-cell depressions "
     "(pits) that prematurely trap surface flow unless filled before flow routing. Fill all "
-    "depressions deterministically with Priority-Flood (Barnes et al. 2014) using a tiny "
-    "positive elevation increment (Priority-Flood+epsilon) seeded from all valid raster "
+    "depressions deterministically with Priority-Flood (Barnes et al. 2014) in float64 "
+    "using a small positive elevation increment (Priority-Flood+epsilon, eps = 1e-3 m, "
+    "safely above float32 precision loss at ~350 m elevation) seeded from all valid raster "
     "border and nodata-adjacent cells so every interior cell has a strictly downhill path "
     "to an outlet with zero cycles. Compute D8 steepest-descent flow direction on the "
     "filled DEM using projected metric cell spacings dx, dy and diagonal distance "
@@ -79,9 +80,9 @@ K_H = (
     "ESRI powers of two clockwise from East (1=E, 2=SE, 4=S, 8=SW, 16=W, 32=NW, 64=N, "
     "128=NE; 0=outlet or nodata) with deterministic clockwise tie-breaking from East. "
     "Accumulate upstream cell counts (including self) topologically along the D8 graph. "
-    "Because GPS gauge pour points lie off-channel, snap each pour point to the cell with "
-    "maximum flow_acc within its Euclidean snap radius before tracing the upstream "
-    "catchment."
+    "Because GPS gauge pour points lie off-channel, follow the ESRI/Whitebox convention "
+    "and snap each pour point to the cell with maximum flow_acc within its Euclidean snap "
+    "radius before tracing the upstream catchment."
 )
 
 P2B_CAPSULES: dict[str, str] = {
@@ -207,6 +208,13 @@ TOOL_ENCAPSULATION_NOTES: dict[str, dict[str, Any]] = {
         "encapsulation_level": (
             "high (encapsulates W_cm->m, datum addition, chainage interp, and 8-conn flood mask)"
         ),
+        "encapsulation_rationale": (
+            "A10 covariate note: gauge_datum.py encapsulates flood_mask_8conn.tif alongside "
+            "wse_egm2008.tif so that the active tool matches K_F's 8-connected hydraulic "
+            "connectivity clause end-to-end while still leaving downstream zones.geojson and "
+            "buildings.geojson spatial intersections, flooded_ha, buildings_exposed, and "
+            "answer.json strictly to the agent."
+        ),
     },
     "H": {
         "tool": "hydro_flow.py",
@@ -223,8 +231,15 @@ TOOL_ENCAPSULATION_NOTES: dict[str, dict[str, Any]] = {
             "catchment area (km^2) and mean elevation, and writing answer.json"
         ),
         "encapsulation_level": (
-            "medium-high (encapsulates Priority-Flood+eps, D8, and flow_acc; agent performs "
-            "pour-point snapping and upstream catchment tracing)"
+            "medium-high (encapsulates Priority-Flood+eps [float64, eps=1e-3 m], D8, and "
+            "flow_acc; agent performs pour-point snapping and upstream catchment tracing)"
+        ),
+        "convention_notes": (
+            "A2/B4 covariate note: max-flow_acc snapping (ESRI/Whitebox convention) vs "
+            "nearest-channel snapping (Jenson/pysheds convention) is an explicit K_H-dependent "
+            "domain convention rather than a prompt-stated rule. Priority-Flood uses float64 "
+            "internally with eps = 1e-3 m (safely above float32 ULP ~3.05e-5 m at ~350 m "
+            "elevation) so faithful float32 and float64 implementations agree."
         ),
     },
 }

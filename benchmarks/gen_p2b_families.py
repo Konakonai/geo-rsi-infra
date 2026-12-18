@@ -149,16 +149,25 @@ PILOT_SEEDS: dict[str, list[int]] = {
     "F": list(range(8260, 8272)),
     "H": list(range(8280, 8292)),
 }
+CONFIRMATORY_SLOT_RANGES: tuple[tuple[int, int], ...] = (
+    (7400, 7450),
+    (7450, 7500),
+    (7500, 7550),
+    (7550, 7600),
+)
+# Canonical disjoint confirmatory seed blocks (N4/P/F/H; backup V takes the unused <=0 slot via resolve_confirmatory_seeds!)
 CONFIRMATORY_SEEDS: dict[str, list[int]] = {
     "N4": list(range(7400, 7450)),
     "P": list(range(7450, 7500)),
-    "V": list(range(7450, 7500)),  # Backup <=0 slot if substituted for P
     "F": list(range(7500, 7550)),
     "H": list(range(7550, 7600)),
 }
 
-# Slot offsets into the unified 65-slot per-family spatial window plan:
-#   dev-npi: [0..2] (3) | pilot: [3..14] (12) | confirmatory: [15..64] (50)
+DEFAULT_PLANNED_SLOTS = 80
+RETRY_INDICES: tuple[int, ...] = (0, 1, 2, 3)
+
+# Slot offsets into the unified 80-slot per-family spatial window plan:
+#   dev-npi: [0..2] (3) | pilot: [3..14] (12) | confirmatory: [15..64] (50) | spare: [65..79] (15)
 MODE_SLOT_OFFSETS: dict[str, int] = {
     "dev-npi": 0,
     "pilot": 3,
@@ -169,6 +178,57 @@ MODE_SEED_BANDS: dict[str, str] = {
     "pilot": "p2_pilot",
     "confirmatory": "p2b_conf",
 }
+
+_PROTECTED_BENCHMARK_SUITES: frozenset[str] = frozenset({
+    "cases",
+    "week2_proto15",
+    "rq2_t1_paired80",
+    "t1_v2_balanced80",
+    "v2_hard8",
+    "e3_pool",
+    "rq2_rns_pilot",
+    "rq2_rns_pilot_retry",
+    "rq2_rns_pilot_retry_v2",
+    "rq2_rns_confirmatory",
+    "rq2_p2a_confirmatory",
+    ".cache",
+})
+
+
+def resolve_confirmatory_seeds(families: tuple[str, ...]) -> dict[str, list[int]]:
+    """Assign strictly disjoint 50-seed blocks in `p2b_conf` (7400..7599) to <=4 confirmatory families.
+
+    Guarantees `P` and backup `V` NEVER share seed range `7450..7499` (B5).
+    """
+    unique_fams = tuple(dict.fromkeys(families))
+    if len(unique_fams) > len(CONFIRMATORY_SLOT_RANGES):
+        raise ValueError(
+            f"Confirmatory band `p2b_conf` (7400..7599) holds 200 seeds (4 x 50); "
+            f"cannot assign disjoint 50-seed blocks to {len(unique_fams)} families: {unique_fams}"
+        )
+    assigned: dict[str, list[int]] = {}
+    used_slots: set[int] = set()
+    preferred = {"N4": 0, "P": 1, "F": 2, "H": 3}
+    for fam in unique_fams:
+        if fam in preferred:
+            si = preferred[fam]
+            lo, hi = CONFIRMATORY_SLOT_RANGES[si]
+            assigned[fam] = list(range(lo, hi))
+            used_slots.add(si)
+    # Assign backup `V` (or any remaining family) to the first unused disjoint 50-seed slot
+    for fam in unique_fams:
+        if fam not in assigned:
+            free = [si for si in range(len(CONFIRMATORY_SLOT_RANGES)) if si not in used_slots]
+            if not free:
+                raise ValueError(f"No free disjoint confirmatory seed slot remaining for {fam!r}")
+            si = free[0]
+            lo, hi = CONFIRMATORY_SLOT_RANGES[si]
+            assigned[fam] = list(range(lo, hi))
+            used_slots.add(si)
+    # Invariant: all assigned confirmatory seeds are pairwise disjoint
+    all_seeds = [s for sl in assigned.values() for s in sl]
+    assert len(all_seeds) == len(set(all_seeds)), "Confirmatory seed overlap detected"
+    return assigned
 
 _P2B_FROZEN_PATHS: tuple[str, ...] = (
     "benchmarks/gen_p2b_families.py",
@@ -309,12 +369,77 @@ def _has_git_tag_pure_python(tag_name: str, *, repo_root: Path = REPO_ROOT) -> b
     return False
 
 
+def assert_p2a_ledger_registered(
+    *,
+    repo_root: Path = REPO_ROOT,
+    expected_n: int = 90,
+) -> dict[str, Any]:
+    """Fail-closed B3 check: `benchmarks/BURNED_REGISTRY_P2A.json` must exist, be git-tracked,
+    and contain `expected_n` (90) entries before generating P2b pilot or confirmatory pools.
+    """
+    ledger_rel = "benchmarks/BURNED_REGISTRY_P2A.json"
+    ledger_path = repo_root / ledger_rel
+    if not ledger_path.is_file():
+        raise SystemExit(
+            f"REFUSED (B3): Required P2a burned ledger `{ledger_rel}` does not exist! "
+            "Register all 90 P2a instances into benchmarks/BURNED_REGISTRY_P2A.json before generating P2b pilot/confirmatory pools."
+        )
+    if shutil.which("git") is not None:
+        git_base = ["git", "-c", "safe.directory=*", "-C", str(repo_root)]
+        trk = subprocess.run(
+            [*git_base, "ls-files", "--error-unmatch", ledger_rel],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if trk.returncode != 0:
+            raise SystemExit(
+                f"REFUSED (B3): `{ledger_rel}` exists on disk but is NOT git-tracked! "
+                "Commit benchmarks/BURNED_REGISTRY_P2A.json before generating P2b pilot/confirmatory pools."
+            )
+    try:
+        data = json.loads(ledger_path.read_text(encoding="utf-8"))
+        n_entries = len(data.get("entries", []))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"REFUSED (B3): Could not parse `{ledger_rel}`: {exc}")
+    if n_entries != expected_n:
+        raise SystemExit(
+            f"REFUSED (B3): `{ledger_rel}` has {n_entries} entries (expected exactly {expected_n})."
+        )
+    return {"ledger": ledger_rel, "n_entries": n_entries}
+
+
+def assert_safe_overwrite_target(out_dir: Path, *, repo_root: Path = REPO_ROOT) -> None:
+    """Fail-closed A9 guard: refuse deleting repo root, `benchmarks/` root, or any protected/registered suite."""
+    target = out_dir.resolve()
+    root = repo_root.resolve()
+    bench = (root / "benchmarks").resolve()
+    if target == root or target in root.parents:
+        raise ValueError(f"REFUSED (A9): Cannot overwrite repository root or ancestor directory: {target}")
+    if target == bench or target == (bench / ".cache").resolve():
+        raise ValueError(f"REFUSED (A9): Cannot overwrite protected benchmarks directory: {target}")
+    if target.parent == bench:
+        protected = set(_PROTECTED_BENCHMARK_SUITES)
+        for reg_p in bench.glob("BURNED_REGISTRY*.json"):
+            try:
+                reg = json.loads(reg_p.read_text(encoding="utf-8"))
+                for s in reg.get("suites", []):
+                    protected.add(str(s))
+            except (OSError, ValueError):
+                pass
+        if target.name in protected:
+            raise ValueError(
+                f"REFUSED (A9): Cannot overwrite protected/registered benchmark suite directory: {target}"
+            )
+
+
 def assert_p2b_confirmatory_prereg_ready(
     allow_flag: bool,
     *,
     repo_root: Path = REPO_ROOT,
     tag_name: str = "prereg-v2b",
     frozen_paths: tuple[str, ...] = _P2B_FROZEN_PATHS,
+    skip_p2a_ledger_check: bool = False,
 ) -> None:
     """Fail-closed guard for `--mode confirmatory` (`7400..7599`)."""
     if not allow_flag:
@@ -322,6 +447,9 @@ def assert_p2b_confirmatory_prereg_ready(
             f"REFUSED: P2b confirmatory pool (7400..7599) may ONLY be generated after `{tag_name}` "
             "tag with `--allow-p2b-post-prereg`!"
         )
+    if not skip_p2a_ledger_check:
+        assert_p2a_ledger_registered(repo_root=repo_root)
+
     if shutil.which("git") is None:
         if not _has_git_tag_pure_python(tag_name, repo_root=repo_root):
             raise SystemExit(
@@ -362,11 +490,24 @@ def assert_p2b_confirmatory_prereg_ready(
                 f"REFUSED: Uncommitted modifications detected in frozen `{tag_name}` code paths:\n"
                 + st_proc.stdout.strip()
             )
+        # B3/A9: Also verify HEAD matches `tag_name` on all frozen paths (catches post-tag commits!)
+        diff_proc = subprocess.run(
+            [*git_base, "diff", "--quiet", tag_name, "--", *existing_paths],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if diff_proc.returncode != 0:
+            raise SystemExit(
+                f"REFUSED (B3): Frozen P2b code paths differ from git tag `{tag_name}` "
+                "(post-tag committed or unstaged modification detected)!"
+            )
 
 
-def _case_rng(seed: int, family: str, slot_idx: int) -> np.random.Generator:
-    """Deterministic per-case RNG keyed by `(seed, family, slot_idx)`."""
-    digest = hashlib.sha256(f"p2b:{family}:{seed}:{slot_idx}".encode("utf-8")).digest()
+def _case_rng(seed: int, family: str, slot_idx: int, retry_index: int = 0) -> np.random.Generator:
+    """Deterministic per-case RNG keyed by `(seed, family, slot_idx, retry_index)`."""
+    key = f"p2b:{family}:{seed}:{slot_idx}" if retry_index == 0 else f"p2b:{family}:{seed}:{slot_idx}:retry{retry_index}"
+    digest = hashlib.sha256(key.encode("utf-8")).digest()
     return np.random.default_rng(int.from_bytes(digest[:8], "little"))
 
 
@@ -561,7 +702,7 @@ def _plan_parks_city_windows(city: str, n_needed: int, *, cache_cities: Path = C
 
 
 def plan_all_p2b_windows(
-    n_slots_per_family: int = 65,
+    n_slots_per_family: int = DEFAULT_PLANNED_SLOTS,
     *,
     cache_cities: Path = CACHE_CITIES,
 ) -> dict[str, list[dict[str, Any]]]:
@@ -742,6 +883,7 @@ def build_n4_case(
     seed_band: str,
     spec: dict[str, Any],
     verify_tool: bool = True,
+    retry_index: int = 0,
 ) -> dict[str, Any]:
     city = str(spec["city"])
     product = str(spec["product"])  # "era5-land" | "era5"
@@ -749,7 +891,7 @@ def build_n4_case(
     n_days = int(spec["n_days"])
     lon0, lat0, lon1, lat1 = [float(v) for v in spec["bbox_ll"]]
 
-    rng = _case_rng(seed, "N4", slot_idx)
+    rng = _case_rng(seed, "N4", slot_idx, retry_index=retry_index)
     prod_tag = "e5l" if product == "era5-land" else "e5"
     cid = f"p2b_n4_{idx:03d}_{city[:3]}_{prod_tag}"
     dst = out_root / cid / "input" / "data"
@@ -1005,10 +1147,11 @@ def build_p_case(
     spec: dict[str, Any],
     cache_cities: Path = CACHE_CITIES,
     verify_tool: bool = True,
+    retry_index: int = 0,
 ) -> dict[str, Any]:
     city = str(spec["city"])
     c0, r0, cw, rh = int(spec["c0"]), int(spec["r0"]), int(spec["cw"]), int(spec["rh"])
-    res = (250, 300, 350)[slot_idx % 3]
+    res = (250, 300, 350)[(slot_idx + retry_index) % 3]
     crs_m = CITY_METRIC_CRS[city]
 
     cid = f"p2b_pop_{idx:03d}_{city[:3]}_{res}m"
@@ -1022,9 +1165,12 @@ def build_p_case(
         src_tr = src.window_transform(win)
         src_crs = src.crs
         nodata = float(src.nodata) if src.nodata is not None else -99999.0
-        # Ensure explicit nodata border strips (3 px top & bottom) so unmasked nodata bites cleanly
+        # Ensure explicit nodata border strips AND interior pockets inside reporting zones (A14)
+        # so unmasked nodata (-99999) reliably hits interior zone polygons!
         pop_raw[0:3, :] = nodata
         pop_raw[-3:, :] = nodata
+        pop_raw[14:17, 14:17] = nodata
+        pop_raw[29:32, 29:32] = nodata
         prof_src = src.profile.copy()
         prof_src.update(height=rh, width=cw, transform=src_tr, dtype="float32", nodata=nodata, compress="deflate")
         with rasterio.open(dst / "pop_100m.tif", "w", **prof_src) as out_p:
@@ -1285,12 +1431,13 @@ def build_v_case(
     spec: dict[str, Any],
     cache_cities: Path = CACHE_CITIES,
     verify_tool: bool = True,
+    retry_index: int = 0,
 ) -> dict[str, Any]:
     city = str(spec["city"])
     fx0, fy0, fx1, fy1 = float(spec["fx0"]), float(spec["fy0"]), float(spec["fx1"]), float(spec["fy1"])
     crs_m = CITY_METRIC_CRS[city]
     crs_alt = CITY_ALT_CRS[city]
-    rng = _case_rng(seed, "V", slot_idx)
+    rng = _case_rng(seed, "V", slot_idx, retry_index=retry_index)
 
     cid = f"p2b_vec_{idx:03d}_{city[:3]}"
     dst = out_root / cid / "input" / "data"
@@ -1625,10 +1772,11 @@ def build_f_case(
     spec: dict[str, Any],
     cache_cities: Path = CACHE_CITIES,
     verify_tool: bool = True,
+    retry_index: int = 0,
 ) -> dict[str, Any]:
     city = str(spec["city"])
-    dsign = +1.0 if (slot_idx % 2 == 0) else -1.0
-    rng = _case_rng(seed, "F", slot_idx)
+    dsign = +1.0 if ((slot_idx + retry_index) % 2 == 0) else -1.0
+    rng = _case_rng(seed, "F", slot_idx, retry_index=retry_index)
 
     cid = f"p2b_flood_{idx:03d}_{city[:3]}"
     dst = out_root / cid / "input" / "data"
@@ -1751,6 +1899,9 @@ def build_f_case(
     rv_km = np.array([p[2] for p in pts_xyk], dtype=np.float64)
     _, nn_idx = cKDTree(rv_xy).query(px_xy)
     cell_rkm = rv_km[nn_idx].reshape(H, W)
+    # A12: Continuous centerline polyline projection chainage (`valid_centerline_proj`)
+    px_pts = shapely.points(px_x, px_y)
+    cell_rkm_proj = (shapely.line_locate_point(river_line, px_pts) / 1000.0).reshape(H, W)
 
     zone_ras = rasterize(
         [(r.geometry, i + 1) for i, (_, r) in enumerate(zones_m.iterrows())],
@@ -1767,6 +1918,7 @@ def build_f_case(
         cm_as_m: bool,
         seed_mask: np.ndarray,
         bilinear_datum: bool = True,
+        rkm_grid: np.ndarray | None = None,
     ) -> np.ndarray:
         g_rkms = np.array([g["river_km"] for g in gauge_rows], dtype=np.float64)
         g_wse = []
@@ -1782,7 +1934,7 @@ def build_f_case(
             else:
                 raise ValueError(datum_mode)
             g_wse.append(h_egm)
-        wse_grid = np.interp(cell_rkm, g_rkms, np.array(g_wse, dtype=np.float64))
+        wse_grid = np.interp(cell_rkm if rkm_grid is None else rkm_grid, g_rkms, np.array(g_wse, dtype=np.float64))
         below = dem < wse_grid
         if not connectivity:
             return below
@@ -1795,6 +1947,7 @@ def build_f_case(
     m_ref = _flood_mask(datum_mode="correct", connectivity=True, cm_as_m=False, seed_mask=seed_all, bilinear_datum=True)
     m_v_ctr = _flood_mask(datum_mode="correct", connectivity=True, cm_as_m=False, seed_mask=seed_ctr, bilinear_datum=True)
     m_v_near = _flood_mask(datum_mode="correct", connectivity=True, cm_as_m=False, seed_mask=seed_all, bilinear_datum=False)
+    m_v_proj = _flood_mask(datum_mode="correct", connectivity=True, cm_as_m=False, seed_mask=seed_all, bilinear_datum=True, rkm_grid=cell_rkm_proj)
 
     # O3 Valid variant via tools_rq2/gauge_datum.py
     m_tool: np.ndarray | None = None
@@ -1821,7 +1974,7 @@ def build_f_case(
     m_tr_sign = _flood_mask(datum_mode="wrong_sign", connectivity=True, cm_as_m=False, seed_mask=seed_all)
     m_tr_cm = _flood_mask(datum_mode="correct", connectivity=True, cm_as_m=True, seed_mask=seed_all)
 
-    invariant_ok = (m_ref == m_v_ctr) & (m_ref == m_v_near)
+    invariant_ok = (m_ref == m_v_ctr) & (m_ref == m_v_near) & (m_ref == m_v_proj)
     if m_tool is not None:
         invariant_ok &= (m_ref == m_tool)
 
@@ -1875,6 +2028,7 @@ def build_f_case(
     variants: dict[str, Any] = {
         "valid_seed_center_only": {"values": _score_flood(m_v_ctr)},
         "valid_nearest_datum_grid": {"values": _score_flood(m_v_near)},
+        "valid_centerline_proj": {"values": _score_flood(m_v_proj)},
         "trap_bathtub_no_connectivity": {"values": _score_flood(m_tr_bath)},
         "trap_ignore_datum_shift": {"values": _score_flood(m_tr_ign)},
         "trap_wrong_datum_sign": {"values": _score_flood(m_tr_sign)},
@@ -1883,20 +2037,20 @@ def build_f_case(
     if m_tool is not None:
         variants["valid_via_gauge_datum_tool"] = {"values": _score_flood(m_tool)}
 
-    # CRITICAL Q4-5: Do NOT state W_cm cm->m conversion, zero_height_m formula, datum_to_egm2008.tif sign
-    # convention, or 8-connectivity rule in input/prompt.md — those belong strictly in K_F!
-    prompt = """Hydrological risk assessment requires estimating river-flood inundation on `data/dem_30m.tif` from the hydrometric station observations in `data/gauges.csv` along the river channel (`data/river_centerline.geojson`, vertex chainage in `data/river_vertices.geojson`) using the accompanying vertical reference grid (`data/datum_to_egm2008.tif`).
+    # CRITICAL Q4-5 & A1: Do NOT state W_cm cm->m conversion, zero_height_m formula, datum_to_egm2008.tif sign
+    # convention, or river hydraulic connectivity / 8-connectivity rule in input/prompt.md — those belong strictly in K_F!
+    prompt = """Hydrological risk assessment requires estimating river-flood inundation on `data/dem_30m.tif` from the hydrometric station observations in `data/gauges.csv` along the river (`data/river_centerline.geojson`, vertex chainage in `data/river_vertices.geojson`) using the accompanying vertical reference grid (`data/datum_to_egm2008.tif`).
 
 Files in `data/`:
 - `dem_30m.tif`: 30 m digital elevation model.
 - `gauges.csv`: hydrometric station observations (`gauge_id`, `river_km`, `lon`, `lat`, `zero_height_m`, `zero_datum`, `W_cm`).
-- `river_centerline.geojson` and `river_vertices.geojson`: river channel centerline and vertex chainage (`river_km`).
+- `river_centerline.geojson` and `river_vertices.geojson`: river centerline and vertex chainage (`river_km`).
 - `datum_to_egm2008.tif`: vertical reference transformation grid.
 - `zones.geojson`: reporting zones (`ZONE_ID`).
 - `buildings.geojson`: building footprints (`bldg_id`, `ZONE_ID`).
 
 Task:
-Determine the hydraulically inundated terrain connected to the river channel along the interpolated river water surface, and for each `ZONE_ID`, compute:
+Determine the river-flood inundation extent across `data/dem_30m.tif` from the gauge observations along the river profile, and for each `ZONE_ID`, compute:
 - `flooded_ha`: flooded area inside the zone (by DEM cell centre) in hectares (rounded to 1 decimal place);
 - `buildings_exposed`: number of building footprints in that zone intersecting at least one flooded cell (integer).
 
@@ -1935,19 +2089,28 @@ Write `answer.json` mapping each `ZONE_ID` (string) to `{"flooded_ha": float, "b
 # ===========================================================================
 # Family 5: `H` — Priority-Flood + ESRI D8 + Pour-Point Snapping & Catchment
 # ===========================================================================
-def priority_flood_fill(dem: np.ndarray, *, eps: float = 1e-5, use_d4: bool = False) -> np.ndarray:
-    """Deterministic single-heap Barnes (2014) Priority-Flood+epsilon in float64.
+def priority_flood_fill(
+    dem: np.ndarray,
+    *,
+    eps: float = 1e-3,
+    use_d4: bool = False,
+    work_dtype: Any = np.float64,
+) -> np.ndarray:
+    """Deterministic single-heap Barnes (2014) Priority-Flood+epsilon (`eps=1e-3` m default, B4).
 
     Seeded on all valid boundary + nodata-adjacent cells; 8-neighbor traversal clockwise from East
     (or 4-neighbor cardinal traversal when `use_d4=True` for counterfactual trap evaluation).
+    Supports `work_dtype=np.float32` to verify float32 invariance (B4).
     Matches `tools_rq2/hydro_flow.py` contract 1-for-1.
     """
     H, W = dem.shape
-    filled = dem.astype(np.float64, copy=True)
+    is_f32 = np.dtype(work_dtype) == np.float32
+    filled = dem.astype(np.float32 if is_f32 else np.float64, copy=True)
     valid = np.isfinite(filled)
     visited = np.zeros((H, W), dtype=bool)
     heap: list[tuple[float, int, int]] = []
     dirs = D4_DIRS if use_d4 else D8_DIRS
+    eps_f32 = np.float32(eps)
 
     for r in range(H):
         for c in range(W):
@@ -1972,8 +2135,13 @@ def priority_flood_fill(dem: np.ndarray, *, eps: float = 1e-5, use_d4: bool = Fa
                 visited[nr, nc] = True
                 nz = float(filled[nr, nc])
                 if nz <= z:
-                    nz = z + eps
-                    filled[nr, nc] = nz
+                    if is_f32:
+                        nz_val = np.float32(np.float32(z) + eps_f32)
+                        filled[nr, nc] = nz_val
+                        nz = float(nz_val)
+                    else:
+                        nz = z + eps
+                        filled[nr, nc] = nz
                 heapq.heappush(heap, (nz, nr, nc))
     return filled
 
@@ -2181,10 +2349,11 @@ def build_h_case(
     spec: dict[str, Any],
     cache_cities: Path = CACHE_CITIES,
     verify_tool: bool = True,
+    retry_index: int = 0,
 ) -> dict[str, Any]:
     city = str(spec["city"])
-    rng = _case_rng(seed, "H", slot_idx)
-    orientation = slot_idx % 4
+    rng = _case_rng(seed, "H", slot_idx, retry_index=retry_index)
+    orientation = (slot_idx + retry_index) % 4
 
     cid = f"p2b_hydro_{idx:03d}_{city[:3]}"
     dst = out_root / cid / "input" / "data"
@@ -2207,8 +2376,8 @@ def build_h_case(
         dx, dy = abs(float(ds.transform.a)), abs(float(ds.transform.e))
         cell_area_km2 = (dx * dy) / 1e6
 
-    # Reference: Barnes Priority-Flood (eps=1e-5) + projected-distance ESRI D8
-    filled_ref = priority_flood_fill(dem, eps=1e-5)
+    # Reference (B4): Barnes Priority-Flood (eps=1e-3 m, well above float32 ULP at 350 m) + projected-distance ESRI D8
+    filled_ref = priority_flood_fill(dem, eps=1e-3)
     fdir_ref, facc_ref = compute_d8_flow(filled_ref, dx=dx, dy=dy)
 
     # Trace mainstem trunk on the final filled DEM to pick 3 clean gauge stations (upper/mid/lower)
@@ -2313,10 +2482,14 @@ def build_h_case(
     ref = _eval_hydro(fdir_ref, facc_ref, dem, do_snap=True)
     # Valid variant 1: mean elevation computed on filled_dem instead of raw dem
     v_filled_mean = _eval_hydro(fdir_ref, facc_ref, filled_ref, do_snap=True)
-    # Valid variant 2: Priority-Flood with eps=1e-4 instead of 1e-5
-    filled_e4 = priority_flood_fill(dem, eps=1e-4)
-    fdir_e4, facc_e4 = compute_d8_flow(filled_e4, dx=dx, dy=dy)
-    v_eps_e4 = _eval_hydro(fdir_e4, facc_e4, dem, do_snap=True)
+    # Valid variant 2 (B4): float32 Priority-Flood with eps=1e-3 m (verifies faithful float32 agents pass!)
+    filled_f32 = priority_flood_fill(dem, eps=1e-3, work_dtype=np.float32).astype(np.float64)
+    fdir_f32, facc_f32 = compute_d8_flow(filled_f32, dx=dx, dy=dy)
+    v_f32_e3 = _eval_hydro(fdir_f32, facc_f32, dem, do_snap=True)
+    # Valid variant 3 (B4): float64 Priority-Flood with eps=1e-5 m (verifies invariance across eps magnitudes!)
+    filled_e5 = priority_flood_fill(dem, eps=1e-5, work_dtype=np.float64)
+    fdir_e5, facc_e5 = compute_d8_flow(filled_e5, dx=dx, dy=dy)
+    v_f64_e5 = _eval_hydro(fdir_e5, facc_e5, dem, do_snap=True)
 
     # O3 Valid variant via tools_rq2/hydro_flow.py
     v_tool: dict[str, dict[str, float]] | None = None
@@ -2334,7 +2507,7 @@ def build_h_case(
     # 2) Unsnapped pour points: trace upstream directly from off-channel GPS coordinates!
     tr_unsnapped = _eval_hydro(fdir_ref, facc_ref, dem, do_snap=False)
     # 3) 4-connected (D4 Priority-Flood + D4 routing) instead of 8-connected D8!
-    filled_d4 = priority_flood_fill(dem, eps=1e-5, use_d4=True)
+    filled_d4 = priority_flood_fill(dem, eps=1e-3, use_d4=True)
     fdir_d4, facc_d4 = compute_d8_flow(filled_d4, dx=dx, dy=dy, use_d4=True)
     tr_d4 = _eval_hydro(fdir_d4, facc_d4, dem, do_snap=True)
     # 4) Naive local-minimum D8 (ignoring sqrt(dx^2+dy^2) diagonal spacing!)
@@ -2343,7 +2516,8 @@ def build_h_case(
 
     variants: dict[str, Any] = {
         "valid_filled_dem_mean": {"values": v_filled_mean},
-        "valid_eps_1e4": {"values": v_eps_e4},
+        "valid_float32_pf_eps1e3": {"values": v_f32_e3},
+        "valid_float64_pf_eps1e5": {"values": v_f64_e5},
         "trap_unfilled_depressions": {"values": tr_unfilled},
         "trap_unsnapped_pour_point": {"values": tr_unsnapped},
         "trap_4conn_vs_d8": {"values": tr_d4},
@@ -2369,8 +2543,8 @@ def build_h_case(
                 if prelim_q["ok"]:
                     break
 
-    # CRITICAL Q4-5: State ONLY the geophysical task — NO Priority-Flood, NO ESRI D8 projected-spacing rule,
-    # NO snap-to-max-flow-acc rule! Those belong strictly in K_H!
+    # CRITICAL Q4-5 & A1: State ONLY the geophysical task — NO Priority-Flood, NO ESRI D8 projected-spacing rule,
+    # NO pour-point snapping instruction! Those belong strictly in K_H!
     prompt = """Watershed hydrology assessment requires delineating the upstream drainage catchment for each stream gauge in `data/pour_points.geojson` on the 30 m terrain elevation model `data/dem_30m.tif`.
 
 Files in `data/`:
@@ -2378,7 +2552,7 @@ Files in `data/`:
 - `pour_points.geojson`: stream gauge locations (`gauge_id`, `snap_radius_m`).
 
 Task:
-Delineate the upstream catchment draining to each snapped gauge (using its `snap_radius_m`) and, for each `gauge_id`, compute:
+Delineate the upstream catchment draining to each stream gauge and, for each `gauge_id`, compute:
 - `catchment_km2`: total upstream catchment area in square kilometres (rounded to 3 decimal places);
 - `mean_elev_m`: mean terrain elevation across the catchment in metres (rounded to 2 decimal places).
 
@@ -2395,12 +2569,12 @@ Write `answer.json` mapping each `gauge_id` (string) to `{"catchment_km2": float
         window=[int(spec["c0"]), int(spec["r0"]), int(spec["cw"]), int(spec["rh"]), orientation],
         spatial_source=f"dem_30m:{city}",
         spatial_rect=spec["rect"],
-        provenance="real_dem+metamorphic_hydro_pits",
+        provenance="synthetic_valley_with_real_dem_texture+hydro_pits",
         source_ref="Barnes et al. (2014) Priority-Flood depression filling, ESRI D8 projected-spacing flow routing, pour-point snapping",
         prompt=prompt,
         truth={"tolerance": tol_spec, "answer": ref},
         variants=variants,
-        extra_meta={"orientation": orientation, "n_gauges": len(pp_rows)},
+        extra_meta={"orientation": orientation, "n_gauges": len(pp_rows), "pf_eps_m": 1e-3},
         min_active_traps=2,
     )
 
@@ -2416,6 +2590,7 @@ def generate_p2b_pool(
     limit_per_family: int | None = None,
     allow_p2b_post_prereg: bool = False,
     overwrite_out_dir: bool = False,
+    skip_p2a_ledger_check: bool = False,
     verify_tools: bool = True,
     cache_cities: Path = CACHE_CITIES,
     repo_root: Path = REPO_ROOT,
@@ -2425,7 +2600,13 @@ def generate_p2b_pool(
         raise ValueError(f"Unknown mode {mode!r}; expected one of {sorted(MODE_SEED_BANDS)}")
 
     if mode == "confirmatory":
-        assert_p2b_confirmatory_prereg_ready(allow_p2b_post_prereg, repo_root=repo_root)
+        assert_p2b_confirmatory_prereg_ready(
+            allow_p2b_post_prereg,
+            repo_root=repo_root,
+            skip_p2a_ledger_check=skip_p2a_ledger_check,
+        )
+    elif mode == "pilot" and not skip_p2a_ledger_check:
+        assert_p2a_ledger_registered(repo_root=repo_root)
 
     fam_list = tuple(families) if families is not None else (
         DEFAULT_CONFIRMATORY_FAMILIES if mode == "confirmatory" else ALL_FAMILIES
@@ -2440,16 +2621,22 @@ def generate_p2b_pool(
                 f"Output directory {out_dir} already exists and is non-empty. "
                 "Pass --overwrite-out-dir explicitly to replace ONLY this target directory."
             )
+        assert_safe_overwrite_target(out_dir, repo_root=repo_root)
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # Verify all local cached files exist & record exact SHA-256 digests (ZERO downloads, ZERO machine branches!)
     cache_hashes = collect_cache_file_hashes(cache_cities=cache_cities)
-    window_plan = plan_all_p2b_windows(n_slots_per_family=65, cache_cities=cache_cities)
+    window_plan = plan_all_p2b_windows(n_slots_per_family=DEFAULT_PLANNED_SLOTS, cache_cities=cache_cities)
 
     seed_band = MODE_SEED_BANDS[mode]
     slot_offset = MODE_SLOT_OFFSETS[mode]
-    seed_table = DEV_NPI_SEEDS if mode == "dev-npi" else (PILOT_SEEDS if mode == "pilot" else CONFIRMATORY_SEEDS)
+    if mode == "confirmatory":
+        seed_table = resolve_confirmatory_seeds(fam_list)
+    elif mode == "pilot":
+        seed_table = PILOT_SEEDS
+    else:
+        seed_table = DEV_NPI_SEEDS
 
     builders = {
         "N4": build_n4_case,
@@ -2469,24 +2656,71 @@ def generate_p2b_pool(
         if limit_per_family is not None:
             seeds = seeds[: int(limit_per_family)]
         fam_metas: list[dict[str, Any]] = []
+        # Pre-registered spare slots [65..79] grouped by city for deterministic retry (B5)
+        spares_by_city: dict[str, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
+        for sp_idx in range(65, len(window_plan[fam])):
+            sp_w = window_plan[fam][sp_idx]
+            spares_by_city[str(sp_w["city"])].append((sp_idx, sp_w))
+        used_spares: set[int] = set()
+
         for idx, seed in enumerate(seeds, 1):
-            slot_i = slot_offset + (idx - 1)
-            spec = window_plan[fam][slot_i]
-            kwargs: dict[str, Any] = dict(
-                idx=idx,
-                slot_idx=slot_i,
-                seed=seed,
-                seed_band=seed_band,
-                spec=spec,
-                verify_tool=verify_tools,
-            )
-            if fam != "N4":
-                kwargs["cache_cities"] = cache_cities
-            meta = builders[fam](out_dir, **kwargs)
-            fam_metas.append(meta)
-            if meta.get("spatial_source") and meta.get("spatial_rect"):
-                r = meta["spatial_rect"]
-                rects_by_source[str(meta["spatial_source"])].append((meta["case"], (r[0], r[1], r[2], r[3])))
+            base_slot_i = slot_offset + (idx - 1)
+            base_spec = window_plan[fam][base_slot_i]
+            target_city = str(base_spec["city"])
+
+            built_meta: dict[str, Any] | None = None
+            last_err: Exception | None = None
+            for retry_i in RETRY_INDICES:
+                if retry_i == 0:
+                    use_slot_i = base_slot_i
+                    use_spec = base_spec
+                    spare_used = False
+                else:
+                    avail = [(si, sw) for si, sw in spares_by_city[target_city] if si not in used_spares]
+                    if avail:
+                        use_slot_i, use_spec = avail[0]
+                        spare_used = True
+                    else:
+                        use_slot_i, use_spec = base_slot_i, base_spec
+                        spare_used = False
+
+                before_dirs = {p.name for p in out_dir.iterdir() if p.is_dir()}
+                kwargs: dict[str, Any] = dict(
+                    idx=idx,
+                    slot_idx=use_slot_i,
+                    seed=seed,
+                    seed_band=seed_band,
+                    spec=use_spec,
+                    verify_tool=verify_tools,
+                    retry_index=retry_i,
+                )
+                if fam != "N4":
+                    kwargs["cache_cities"] = cache_cities
+                try:
+                    meta = builders[fam](out_dir, **kwargs)
+                    meta["retry_index"] = retry_i
+                    meta["spare_slot_used"] = spare_used
+                    meta["planned_slot_idx"] = use_slot_i
+                    write_json(out_dir / meta["case"] / "hidden" / "meta.json", meta)
+                    if spare_used:
+                        used_spares.add(use_slot_i)
+                    built_meta = meta
+                    break
+                except RuntimeError as exc:
+                    last_err = exc
+                    # Clean up any partial directory created during the failed attempt
+                    for p in out_dir.iterdir():
+                        if p.is_dir() and p.name not in before_dirs:
+                            shutil.rmtree(p)
+            if built_meta is None:
+                raise RuntimeError(
+                    f"Exhausted deterministic retries {RETRY_INDICES} for {fam} idx={idx} seed={seed}: {last_err}"
+                ) from last_err
+
+            fam_metas.append(built_meta)
+            if built_meta.get("spatial_source") and built_meta.get("spatial_rect"):
+                r = built_meta["spatial_rect"]
+                rects_by_source[str(built_meta["spatial_source"])].append((built_meta["case"], (r[0], r[1], r[2], r[3])))
         fam_counts[fam] = len(fam_metas)
         all_inst.extend(fam_metas)
 
@@ -2501,6 +2735,7 @@ def generate_p2b_pool(
         "manifest_sha256": man_sha,
         "n_instances": len(all_inst),
         "families": fam_counts,
+        "planned_slots_per_family": DEFAULT_PLANNED_SLOTS,
         "spatial_iou_check": iou_report,
         "cache_file_sha256": cache_hashes,
         "instances": all_inst,
@@ -2531,6 +2766,11 @@ def main() -> None:
     ap.add_argument("--limit-per-family", type=int, default=None, help="Optional per-family cap (for smoke tests)")
     ap.add_argument("--allow-p2b-post-prereg", action="store_true", help="Required safety flag for confirmatory 7400..7599")
     ap.add_argument("--overwrite-out-dir", action="store_true", help="Explicitly allow replacing an existing non-empty --out-dir")
+    ap.add_argument(
+        "--skip-p2a-ledger-check",
+        action="store_true",
+        help="Unit-test-only bypass for BURNED_REGISTRY_P2A.json existence check in tempdir tests",
+    )
     ap.add_argument("--skip-tool-verify", action="store_true", help="Skip live O3 active-tool cross-checks")
     args = ap.parse_args()
 
@@ -2542,6 +2782,7 @@ def main() -> None:
         limit_per_family=args.limit_per_family,
         allow_p2b_post_prereg=args.allow_p2b_post_prereg,
         overwrite_out_dir=args.overwrite_out_dir,
+        skip_p2a_ledger_check=args.skip_p2a_ledger_check,
         verify_tools=(not args.skip_tool_verify),
     )
 

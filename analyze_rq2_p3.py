@@ -3,8 +3,11 @@
 
 Implements the descriptive analysis plan in `docs/P3_PLAN_V1.md` (strictly descriptive —
 does NOT spend confirmatory alpha from Study 1 or Study 2):
-  1. **Six Key Descriptive Contrasts**:
+  1. **Nine Key Descriptive Contrasts (`A7`)**:
        - `tool_F_minus_text_F`                    : `tool_F - text_F`
+       - `tool_F_minus_a7_H`                      : `tool_F - a7_H`
+       - `tool_F_minus_tool_SelfCompile`          : `tool_F - tool_SelfCompile`
+       - `text_F_minus_a5_H`                      : `text_F - a5_H`
        - `tool_SelfCompile_minus_a7_H`            : `tool_SelfCompile - a7_H`
        - `tool_SelfCompile_minus_a5_H`            : `tool_SelfCompile - a5_H` (offline compilation vs test-time implementation)
        - `tool_SelfCompile_minus_text_SelfRefine` : `tool_SelfCompile - text_SelfRefine`
@@ -49,6 +52,9 @@ P3_ARTIFACT_IDS: tuple[str, ...] = ("art_0", "art_1", "art_2")
 
 P3_CONTRASTS: tuple[tuple[str, str, str], ...] = (
     ("tool_F_minus_text_F", "tool_F", "text_F"),
+    ("tool_F_minus_a7_H", "tool_F", "a7_H"),
+    ("tool_F_minus_tool_SelfCompile", "tool_F", "tool_SelfCompile"),
+    ("text_F_minus_a5_H", "text_F", "a5_H"),
     ("tool_SelfCompile_minus_a7_H", "tool_SelfCompile", "a7_H"),
     ("tool_SelfCompile_minus_a5_H", "tool_SelfCompile", "a5_H"),
     ("tool_SelfCompile_minus_text_SelfRefine", "tool_SelfCompile", "text_SelfRefine"),
@@ -75,12 +81,23 @@ TRANSPORT_MISSING_TERMINATIONS: frozenset[str] = frozenset({"transport_error", "
 
 
 def _t_crit_95(df: float) -> float:
-    """Two-sided 95% Student-t critical value supporting fractional Satterthwaite df."""
+    """Two-sided 95% Student-t critical value supporting fractional Satterthwaite df (`A3`).
+
+    Uses `scipy.stats.t.ppf(0.975, df)` when available; otherwise uses exact table for df<=10
+    and accurate 4-term Cornish-Fisher expansion up to df=10000 (e.g. df=120 -> 1.9799, never
+    prematurely clamping df>=120 to 1.96).
+    """
     if df <= 0:
         return Z_975
     if df <= 1.0:
         return _T_CRIT_95[1]
-    if df >= 120.0:
+    try:
+        from scipy import stats as _scipy_stats  # type: ignore
+
+        return float(_scipy_stats.t.ppf(0.975, float(df)))
+    except Exception:
+        pass
+    if df >= 10000.0:
         return Z_975
     if df <= 10.0:
         lo = int(math.floor(df))
@@ -146,9 +163,12 @@ def two_level_contrast_from_artifact_blocks(
             "tau2_between": 0.0,
             "s_between_sq": 0.0,
             "vif": 1.0,
-            "ci95_within": [0.0, 0.0],
-            "ci95_two_level": [0.0, 0.0],
+            "primary_ci95_method": "cluster_t",
+            "primary_ci95": [0.0, 0.0],
             "ci95_cluster_t": [0.0, 0.0],
+            "ci95_two_level": [0.0, 0.0],
+            "diagnostic_ci95_z_two_level": [0.0, 0.0],
+            "ci95_within": [0.0, 0.0],
             "per_artifact": {},
             "artifact_range": None,
         }
@@ -206,6 +226,10 @@ def two_level_contrast_from_artifact_blocks(
     else:
         vif = None
 
+    ci95_z_two_level = [
+        round(theta - Z_975 * se_two_level, 4),
+        round(theta + Z_975 * se_two_level, 4),
+    ]
     return {
         "n_tasks": n_total,
         "n_artifacts": k_arts,
@@ -218,15 +242,15 @@ def two_level_contrast_from_artifact_blocks(
         "tau2_between": round(tau2, 6),
         "s_between_sq": round(s_between_sq, 6),
         "vif": vif,
+        "primary_ci95_method": f"cluster_t_df{max(1, k_arts - 1)}",
+        "primary_ci95": ci_cluster_t,
+        "ci95_cluster_t": ci_cluster_t,
+        "diagnostic_ci95_z_two_level": ci95_z_two_level,
+        "ci95_two_level": ci95_z_two_level,
         "ci95_within": [
             round(theta - Z_975 * se_within, 4),
             round(theta + Z_975 * se_within, 4),
         ],
-        "ci95_two_level": [
-            round(theta - Z_975 * se_two_level, 4),
-            round(theta + Z_975 * se_two_level, 4),
-        ],
-        "ci95_cluster_t": ci_cluster_t,
         "per_artifact": per_art,
         "artifact_min": round(min(d_bars), 4),
         "artifact_max": round(max(d_bars), 4),
@@ -321,9 +345,10 @@ def pooled_two_level_contrast(
     se_w_pool = math.sqrt(max(0.0, var_w_pool))
     vif_pool = round(var_2l_pool / var_w_pool, 4) if var_w_pool > 1e-15 else (1.0 if var_2l_pool <= 1e-15 else None)
 
-    # Small-K pooled companion t-intervals (`P2`):
+    # Small-K pooled PRIMARY t-intervals (`A3`):
     #   1. Fixed pooled artifact df = sum_f (K_f - 1) (e.g. 2 + 2 + 2 = 6 -> t_6 = 2.4469).
-    #   2. Welch-Satterthwaite effective df across per-family two-level variance components.
+    #   2. Welch-Satterthwaite effective df across per-family two-level variance components,
+    #      ALWAYS using conservative df_f = max(1, K_f - 1) (NEVER jumping to n_f - 1 when tau^2 == 0!).
     df_pooled_artifacts = sum(max(0, int(fr.get("n_artifacts") or 0) - 1) for fr in per_family.values())
     t_pool = _t_crit_95(float(df_pooled_artifacts)) if df_pooled_artifacts > 0 else Z_975
     ci95_pooled_t = [
@@ -337,13 +362,17 @@ def pooled_two_level_contrast(
         if vf <= 1e-18:
             continue
         fr = per_family[fam]
-        df_f = max(1, int(fr["n_artifacts"]) - 1) if float(fr.get("tau2_between") or 0.0) > 1e-15 else max(1, int(fr["n_tasks"]) - 1)
+        df_f = max(1, int(fr.get("n_artifacts") or 1) - 1)
         satt_den += (vf * vf) / df_f
     df_satt = (satt_num / satt_den) if satt_den > 1e-30 else float(max(1, df_pooled_artifacts))
     t_satt = _t_crit_95(df_satt)
     ci95_satt_t = [
         round(theta_pool - t_satt * se_2l_pool, 4),
         round(theta_pool + t_satt * se_2l_pool, 4),
+    ]
+    ci95_z_two_level = [
+        round(theta_pool - Z_975 * se_2l_pool, 4),
+        round(theta_pool + Z_975 * se_2l_pool, 4),
     ]
 
     return {
@@ -355,18 +384,18 @@ def pooled_two_level_contrast(
         "se_within": round(se_w_pool, 4),
         "se_two_level": round(se_2l_pool, 4),
         "vif": vif_pool,
+        "primary_ci95_method": "satterthwaite_t",
+        "primary_ci95": ci95_satt_t,
+        "df_satterthwaite": round(df_satt, 2),
+        "ci95_satterthwaite_t": ci95_satt_t,
+        "df_pooled_artifacts": df_pooled_artifacts,
+        "ci95_pooled_t": ci95_pooled_t,
+        "diagnostic_ci95_z_two_level": ci95_z_two_level,
+        "ci95_two_level": ci95_z_two_level,
         "ci95_within": [
             round(theta_pool - Z_975 * se_w_pool, 4),
             round(theta_pool + Z_975 * se_w_pool, 4),
         ],
-        "ci95_two_level": [
-            round(theta_pool - Z_975 * se_2l_pool, 4),
-            round(theta_pool + Z_975 * se_2l_pool, 4),
-        ],
-        "df_pooled_artifacts": df_pooled_artifacts,
-        "ci95_pooled_t": ci95_pooled_t,
-        "df_satterthwaite": round(df_satt, 2),
-        "ci95_satterthwaite_t": ci95_satt_t,
         "dropped_pairs_by_cell": dropped_by_cell,
         "per_family": per_family,
         "per_cell": per_cell,
@@ -411,25 +440,51 @@ def compute_p3_token_gmr(
         per_family[fam] = {
             "gmr": round(math.exp(fres["theta"]), 4),
             "pct_change": round((math.exp(fres["theta"]) - 1.0) * 100.0, 2),
+            "gmr_primary_ci95_t": [
+                round(math.exp(fres["primary_ci95"][0]), 4),
+                round(math.exp(fres["primary_ci95"][1]), 4),
+            ],
             "gmr_ci95_two_level": [
                 round(math.exp(fres["ci95_two_level"][0]), 4),
                 round(math.exp(fres["ci95_two_level"][1]), 4),
             ],
             "n_tasks": fres["n_tasks"],
+            "n_artifacts": fres["n_artifacts"],
         }
         if fres["n_tasks"] > 0:
             fam_thetas.append(fres["theta"])
             fam_vars.append(fres["var_two_level"])
 
     if not fam_thetas:
-        return {"gmr": None, "pct_change": None, "gmr_ci95_two_level": None, "per_family": per_family}
+        return {
+            "gmr": None,
+            "pct_change": None,
+            "gmr_primary_ci95_t": None,
+            "gmr_ci95_two_level": None,
+            "per_family": per_family,
+        }
     nf = len(fam_thetas)
     th = sum(fam_thetas) / nf
     se = math.sqrt(max(0.0, sum(fam_vars) / (nf * nf)))
+    active_fams = [f for f in sorted(per_family) if per_family[f]["n_tasks"] > 0]
+    satt_num = sum(fam_vars) ** 2
+    satt_den = sum(
+        (vf * vf) / max(1, int(per_family[f].get("n_artifacts") or 1) - 1)
+        for f, vf in zip(active_fams, fam_vars)
+        if vf > 1e-18
+    )
+    df_pool_art = sum(max(0, int(per_family[f].get("n_artifacts") or 0) - 1) for f in active_fams)
+    df_satt = (satt_num / satt_den) if satt_den > 1e-30 else float(max(1, df_pool_art))
+    t_satt = _t_crit_95(df_satt)
     return {
         "ratio": f"{arm_a} / {arm_b}",
         "gmr": round(math.exp(th), 4),
         "pct_change": round((math.exp(th) - 1.0) * 100.0, 2),
+        "df_satterthwaite": round(df_satt, 2),
+        "gmr_primary_ci95_t": [
+            round(math.exp(th - t_satt * se), 4),
+            round(math.exp(th + t_satt * se), 4),
+        ],
         "gmr_ci95_two_level": [
             round(math.exp(th - Z_975 * se), 4),
             round(math.exp(th + Z_975 * se), 4),
@@ -441,46 +496,82 @@ def compute_p3_token_gmr(
 # ---------------------------------------------------------------------------
 # 3. Usable-Tool Yield Rate (`k / 9`), ITT vs Conditional, & Order Balance (`Q3-6`, `Q3-9`)
 # ---------------------------------------------------------------------------
+def _is_usable_tool_entry(entry: dict[str, Any]) -> bool:
+    """`A5` usable-tool definition: `gate2_passed AND (examples_passed is None or examples_passed >= 1)`."""
+    if "usable_tool" in entry and entry["usable_tool"] is not None:
+        return bool(entry["usable_tool"])
+    g2 = bool(entry.get("gate2_passed"))
+    ex_p = entry.get("examples_passed")
+    return g2 and (ex_p is None or int(ex_p) >= 1)
+
+
 def summarize_usable_tool_yield(
     artifacts_manifest: dict[str, Any] | None,
     cells_by_family_model: dict[str, dict[str, dict[str, dict[str, dict[str, Any]]]]],
 ) -> dict[str, Any]:
-    """Summarize Gate-2 usable-tool yield rate (`k / 9` per model) and ITT vs conditional pass rates."""
-    yield_summary: dict[str, Any] = {"tool_F": {}, "tool_SelfCompile": {}, "itt_vs_conditional": {}}
+    """Summarize Gate-2 help yield AND `usable_tool` yield (`k / 9` per model) + ITT vs conditional pass rates (`A5`)."""
+    yield_summary: dict[str, Any] = {
+        "usable_tool_definition": "gate2_passed AND (examples_passed is None or examples_passed >= 1)",
+        "tool_F": {},
+        "tool_SelfCompile": {},
+        "itt_vs_conditional": {},
+    }
 
     if artifacts_manifest:
         # Frontier tool_F yield across 3 families x 3 artifacts = 9
         f_tot = 0
-        f_ok = 0
+        f_help_ok = 0
+        f_usable_ok = 0
         f_by_fam: dict[str, Any] = {}
         for fam, art_map in sorted((artifacts_manifest.get("frontier") or {}).items()):
-            fam_ok = sum(1 for m in art_map.values() if bool((m.get("tool_F") or {}).get("gate2_passed")))
-            fam_n = len(art_map)
+            entries = [(m.get("tool_F") or {}) for m in art_map.values()]
+            fam_help = sum(1 for e in entries if bool(e.get("gate2_help_passed", e.get("gate2_passed"))))
+            fam_ok = sum(1 for e in entries if _is_usable_tool_entry(e))
+            fam_n = len(entries)
             f_tot += fam_n
-            f_ok += fam_ok
-            f_by_fam[fam] = {"usable": fam_ok, "total": fam_n, "rate": round(fam_ok / max(fam_n, 1), 4)}
+            f_help_ok += fam_help
+            f_usable_ok += fam_ok
+            f_by_fam[fam] = {
+                "usable": fam_ok,
+                "gate2_help_passed": fam_help,
+                "total": fam_n,
+                "rate": round(fam_ok / max(fam_n, 1), 4),
+            }
         yield_summary["tool_F"] = {
-            "usable": f_ok,
+            "usable": f_usable_ok,
+            "gate2_help_passed": f_help_ok,
             "total": f_tot,
-            "yield_rate": round(f_ok / max(f_tot, 1), 4) if f_tot else None,
+            "yield_rate": round(f_usable_ok / max(f_tot, 1), 4) if f_tot else None,
+            "gate2_help_yield_rate": round(f_help_ok / max(f_tot, 1), 4) if f_tot else None,
             "by_family": f_by_fam,
         }
 
         # Self-compile yield per model across 3 families x 3 artifacts = 9
         for prof, fam_map in sorted((artifacts_manifest.get("tool_SelfCompile") or {}).items()):
             p_tot = 0
-            p_ok = 0
+            p_help_ok = 0
+            p_usable_ok = 0
             p_by_fam: dict[str, Any] = {}
             for fam, art_map in sorted(fam_map.items()):
-                fam_ok = sum(1 for m in art_map.values() if bool(m.get("gate2_passed")))
-                fam_n = len(art_map)
+                entries = list(art_map.values())
+                fam_help = sum(1 for e in entries if bool(e.get("gate2_help_passed", e.get("gate2_passed"))))
+                fam_ok = sum(1 for e in entries if _is_usable_tool_entry(e))
+                fam_n = len(entries)
                 p_tot += fam_n
-                p_ok += fam_ok
-                p_by_fam[fam] = {"usable": fam_ok, "total": fam_n, "rate": round(fam_ok / max(fam_n, 1), 4)}
+                p_help_ok += fam_help
+                p_usable_ok += fam_ok
+                p_by_fam[fam] = {
+                    "usable": fam_ok,
+                    "gate2_help_passed": fam_help,
+                    "total": fam_n,
+                    "rate": round(fam_ok / max(fam_n, 1), 4),
+                }
             yield_summary["tool_SelfCompile"][prof] = {
-                "usable": p_ok,
+                "usable": p_usable_ok,
+                "gate2_help_passed": p_help_ok,
                 "total": p_tot,
-                "yield_rate": round(p_ok / max(p_tot, 1), 4) if p_tot else None,
+                "yield_rate": round(p_usable_ok / max(p_tot, 1), 4) if p_tot else None,
+                "gate2_help_yield_rate": round(p_help_ok / max(p_tot, 1), 4) if p_tot else None,
                 "by_family": p_by_fam,
             }
 
@@ -491,8 +582,16 @@ def summarize_usable_tool_yield(
             for model in sorted(cells_by_family_model[fam]):
                 arm_rows = list((cells_by_family_model[fam][model].get(arm) or {}).values())
                 all_rows.extend(arm_rows)
-        usable_rows = [r for r in all_rows if r.get("gate2_passed") is True]
-        broken_rows = [r for r in all_rows if r.get("gate2_passed") is False]
+        g2_ok_rows = [r for r in all_rows if r.get("gate2_passed") is True]
+        g2_fail_rows = [r for r in all_rows if r.get("gate2_passed") is False]
+        usable_ok_rows = [
+            r for r in all_rows
+            if (r.get("usable_tool") if r.get("usable_tool") is not None else r.get("gate2_passed")) is True
+        ]
+        usable_fail_rows = [
+            r for r in all_rows
+            if (r.get("usable_tool") if r.get("usable_tool") is not None else r.get("gate2_passed")) is False
+        ]
 
         def _rate(rs: list[dict[str, Any]]) -> dict[str, Any]:
             n = len(rs)
@@ -501,8 +600,10 @@ def summarize_usable_tool_yield(
 
         yield_summary["itt_vs_conditional"][arm] = {
             "itt_all": _rate(all_rows),
-            "conditional_gate2_passed": _rate(usable_rows),
-            "conditional_gate2_failed": _rate(broken_rows),
+            "conditional_gate2_passed": _rate(g2_ok_rows),
+            "conditional_gate2_failed": _rate(g2_fail_rows),
+            "conditional_usable_tool_passed": _rate(usable_ok_rows),
+            "conditional_usable_tool_failed": _rate(usable_fail_rows),
         }
     return yield_summary
 
@@ -609,6 +710,8 @@ def _summarize_arm_pass(rows: list[dict[str, Any]]) -> dict[str, Any]:
         return {"n": 0}
     passed = sum(1 for r in rows if r.get("pass"))
     inv = sum(1 for r in rows if r.get("invoked_active_tool"))
+    inv_frozen = sum(1 for r in rows if r.get("invoked_active_tool_frozen"))
+    inv_agnostic = sum(1 for r in rows if r.get("invoked_active_tool_agnostic"))
     rc0 = sum(1 for r in rows if r.get("active_tool_rc0"))
     strict = sum(1 for r in rows if r.get("used_tool_output_strict"))
     terms = Counter(str(r.get("termination") or "unknown") for r in rows)
@@ -617,6 +720,8 @@ def _summarize_arm_pass(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "passed": passed,
         "pass_rate": round(passed / n, 4),
         "invoked_active_tool_rate": round(inv / n, 4),
+        "invoked_active_tool_frozen_rate": round(inv_frozen / n, 4),
+        "invoked_active_tool_agnostic_rate": round(inv_agnostic / n, 4),
         "active_tool_rc0_rate": round(rc0 / n, 4),
         "used_tool_output_strict_rate": round(strict / n, 4),
         "avg_turns": round(sum(int(r.get("llm_turns") or 0) for r in rows) / n, 2),

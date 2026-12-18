@@ -263,10 +263,10 @@ def test_self_compile_and_self_refine_symmetric_3round_loop() -> None:
         root = Path(td)
         exs = _make_fake_examples(root, "R", n=6)
 
-        # SelfCompile: Round 1 fails O2 hardcoded -1000 -> Round 2 fails Gate-2 -> Round 3 passes!
-        bad_hardcoded = (
+        # SelfCompile: Round 1 fails non-Oracle answer.json -> Round 2 fails Gate-2 -> Round 3 passes!
+        bad_non_oracle = (
             "import argparse\n"
-            "def f(dn): return (dn + (-1000)) / 10000.0\n"
+            "def f(): open('answer.json', 'w').write('{}')\n"
             "if __name__ == '__main__': argparse.ArgumentParser().parse_args()\n"
         )
         sc_calls: list[int] = []
@@ -274,10 +274,11 @@ def test_self_compile_and_self_refine_symmetric_3round_loop() -> None:
         def _sc_llm(messages: list[dict[str, Any]], rnd: int) -> dict[str, Any]:
             sc_calls.append(rnd)
             if rnd == 1:
-                content = f"```python\n{bad_hardcoded}```"
+                content = f"```python\n{bad_non_oracle}```"
             elif rnd == 2:
-                # Ensure round 1 repair message mentioned the O2 hardcoded offset violation
-                assert "o2_hardcoded_s2_offset" in messages[-1]["content"]
+                # Ensure round 1 repair message mentioned pure non-Oracle violation (zero domain hints!)
+                assert "o2_oracle_file_access" in messages[-1]["content"]
+                assert "BOA_ADD_OFFSET" not in messages[-1]["content"]
                 content = f"```python\n{VALID_R_TOOL_SRC}```"
             else:
                 assert "Gate-2" in messages[-1]["content"]
@@ -503,8 +504,16 @@ def test_p3_generator_guards_and_struct_key_collision() -> None:
     except SystemExit as e:
         assert "REFUSED" in str(e) and "--allow-p3-post-plan" in str(e)
 
+    # 1b. Missing BURNED_REGISTRY_P2A.json refused fail-closed (`B3`)
     try:
         gp3.assert_p3_plan_ready(True, tag_name="p3-plan-v1-nonexistent-tag")
+        raise AssertionError("Should refuse missing BURNED_REGISTRY_P2A.json")
+    except SystemExit as e:
+        assert "REFUSED" in str(e) and "BURNED_REGISTRY_P2A.json" in str(e)
+
+    # 1c. Missing p3-plan-v1 tag refused fail-closed when ledger check skipped in test
+    try:
+        gp3.assert_p3_plan_ready(True, tag_name="p3-plan-v1-nonexistent-tag", skip_p2a_ledger_check=True)
         raise AssertionError("Should refuse missing p3-plan-v1 tag")
     except SystemExit as e:
         assert "REFUSED" in str(e) and "does not exist" in str(e)
@@ -845,14 +854,21 @@ def test_two_level_analyze_rq2_p3_variance_and_itt_yield() -> None:
     assert itt_sc["conditional_gate2_failed"]["pass_rate"] == 0.0
     assert itt_sc["conditional_gate2_passed"]["pass_rate"] > itt_sc["itt_all"]["pass_rate"]
 
-    # Check two-level variance inflation & small-K pooled t / Satterthwaite companion CIs (P2!)
+    # Check primary small-K t-intervals (`A3`), 9 full ladder contrasts (`A7`), and df invariance!
+    assert len(ap3.P3_CONTRASTS) == 9
+    for needed_c in ("tool_F_minus_a7_H", "tool_F_minus_tool_SelfCompile", "text_F_minus_a5_H"):
+        assert needed_c in rep["contrasts_two_level"], f"Missing A7 contrast {needed_c}"
     c_sc_a5 = rep["contrasts_two_level"]["tool_SelfCompile_minus_a5_H"]
     assert c_sc_a5["se_two_level"] > c_sc_a5["se_within"]
     assert c_sc_a5["vif"] > 1.0
+    assert c_sc_a5["primary_ci95_method"] == "satterthwaite_t"
+    assert c_sc_a5["primary_ci95"] == c_sc_a5["ci95_satterthwaite_t"]
     assert c_sc_a5["df_pooled_artifacts"] == 6
+    assert c_sc_a5["df_satterthwaite"] <= 6.01  # Never jumps to n-1 (39) when tau^2 == 0!
     assert c_sc_a5["ci95_pooled_t"][0] < c_sc_a5["ci95_two_level"][0]
     assert c_sc_a5["ci95_pooled_t"][1] > c_sc_a5["ci95_two_level"][1]
-    assert c_sc_a5["df_satterthwaite"] >= 1.0
+    assert c_sc_a5["per_family"]["R"]["primary_ci95"] == c_sc_a5["per_family"]["R"]["ci95_cluster_t"]
+    assert ap3._t_crit_95(120.0) > 1.975  # A3: df=120 must NOT clamp to 1.96!
     assert "missingness_policy" in rep
 
     # Check token GMRs & authoring budget
@@ -914,9 +930,10 @@ def test_b1_b2_p3_audit_regressions() -> None:
         assert meta["round_history"][0]["verification_mode"] == "o2_lint_and_gate2_smoke"
         assert meta["round_history"][1]["examples_passed"] is None
         assert meta["tool_F"]["linter_report"]["ok"] is True
-        # Repair prompt (3rd call) MUST contain O2 error and MUST NOT contain fabricated "6/6 examples passed"!
+        # Repair prompt (3rd call) MUST contain neutral O2 error (ZERO domain spoilers!) and NO fake 6/6 pass!
         repair_prompt = prompts_sent[2]
-        assert "o2_hardcoded_s2_offset" in repair_prompt
+        assert "o2_hardcoded_constant" in repair_prompt
+        assert "BOA_ADD_OFFSET" not in repair_prompt
         assert "examples passed" not in repair_prompt
         assert "has_answer=True" not in repair_prompt
 
@@ -1014,10 +1031,41 @@ def test_b1_b2_p3_audit_regressions() -> None:
             assert enriched is not None
             er = enriched["tool_SelfCompile"][cid]
             assert er["invoked_active_tool"] is True
+            assert er["invoked_active_tool_frozen"] is False
+            assert er["invoked_active_tool_agnostic"] is True
             assert er["active_tool_rc0"] is True
             assert er["used_tool_output"] is True
             assert er["used_tool_output_strict"] is True
-            assert er["telemetry_mode"] == "p3_subcommand_agnostic"
+            assert er["telemetry_mode"] == "p3_symmetric_frozen_and_agnostic"
+
+            # Also verify `a7_H` gets BOTH frozen and agnostic fields (`A4` symmetry)!
+            adir_h = out_dir / "a7_H" / cid
+            shutil.copytree(d_pos, adir_h)
+            (adir_h / "answer.json").write_text(json.dumps({"Z01": 0.5}), encoding="utf-8")
+            (adir_h / "result.json").write_text(
+                json.dumps({"termination": "final", "llm_turns": 3, "seconds": 2.0, "has_answer": True, "completion_tokens": 400}),
+                encoding="utf-8",
+            )
+            rr.analyze_rq2(inst_dir, out_dir, ["a7_H", "tool_SelfCompile"], family="R")
+            en2 = rp3.enrich_p3_records(
+                out_dir,
+                family="R",
+                arms=["a7_H", "tool_SelfCompile"],
+                case_to_art={cid: "art_0"},
+                policy_cache={
+                    ("a7_H", "art_0"): (
+                        rp3.AgentPolicy(name="h"),
+                        {"artifact_id": "human", "artifact_sha256": "b" * 64, "gate2_passed": True, "generation_order": None},
+                    ),
+                    ("tool_SelfCompile", "art_0"): (
+                        rp3.AgentPolicy(name="t"),
+                        {"artifact_id": "art_0", "artifact_sha256": "a" * 64, "gate2_passed": True, "generation_order": None},
+                    ),
+                },
+            )
+            assert en2 is not None
+            assert en2["a7_H"][cid]["invoked_active_tool_frozen"] is False
+            assert en2["a7_H"][cid]["invoked_active_tool_agnostic"] is True
 
     # --- P3: gen_p3_eval refuses non-empty out_dir without overwrite_out_dir=True ---
     if HAS_GEOSPATIAL:
@@ -1034,31 +1082,224 @@ def test_b1_b2_p3_audit_regressions() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 10. Live Podman Gate-2 Smoke Test (runs on host when `podman` is available)
+# 10. REQ-002 Regression Suite: B1/B2 De-domainized Contracts, B3/A9 Guards, A4/C13 AST Subprocess, A5/A6 Best-Round & Fuse
 # ---------------------------------------------------------------------------
-def test_live_podman_gate2_smoke_test() -> None:
+def test_req002_de_domainized_contracts_guards_c13_and_best_round() -> None:
+    # 1. B1/B2: ZERO domain-rule spoilers in FAMILY_TOOL_CONTRACTS or lint_tool_o2_compliance messages!
+    spoilers = (
+        "BOA_ADD_OFFSET", "absent tag means 0", "-1000", "2.75e-5", "-0.2", "QA_PIXEL",
+        "motorway", "customers", "oneway", "roundabout", "node-via",
+        "calendar_dates", "exact_times=1", "noon minus 12",
+    )
+    all_contracts = "\n".join(p3a.FAMILY_TOOL_CONTRACTS.values())
+    for sp in spoilers:
+        assert sp.lower() not in all_contracts.lower(), f"B1 VIOLATION: spoiler {sp!r} in FAMILY_TOOL_CONTRACTS!"
+
+    lint_bad = p3a.lint_tool_o2_compliance(
+        "import argparse\ndef f(x): return (x - 1000) * 0.0000275 - 0.2\n"
+        "if __name__ == '__main__': argparse.ArgumentParser().parse_args()\n",
+        "R",
+    )
+    assert not lint_bad["ok"]
+    err_blob = "\n".join(lint_bad["hard_errors"])
+    for sp in ("BOA_ADD_OFFSET", "MTL", "-1000", "2.75e-5", "absent"):
+        assert sp.lower() not in err_blob.lower(), f"B1 VIOLATION: domain hint {sp!r} in linter error: {err_blob}"
+
+    # A14: raw substring "-h" inside a string/comment MUST NOT satisfy has_help!
+    no_help_src = "def f(): return 'non-human'\nif __name__ == '__main__': f()\n"
+    r_nh = p3a.lint_tool_o2_compliance(no_help_src, "R")
+    assert not r_nh["ok"] and r_nh["checks"]["has_cli_entrypoint"] is False
+
+    # B2: symmetric check_capsule_format
+    assert p3a.check_capsule_format("", "R")["ok"] is False
+    assert p3a.check_capsule_format("```python\nx=1\n```", "R")["ok"] is False
+
+    # 2. A4 / C13 counterexample: comment mentioning radiometry.py + subprocess.run(["gdalinfo", ...]) -> False!
+    with tempfile.TemporaryDirectory() as td:
+        d_c13 = Path(td)
+        (d_c13 / "log.jsonl").write_text(
+            json.dumps({"step": 1, "event": "tool_exec", "command": "python3 solve.py", "exit_code": 0, "output": "ok"}) + "\n",
+            encoding="utf-8",
+        )
+        (d_c13 / "solve.py").write_text(
+            "# Checked /work/tools/radiometry.py docs, decided to run gdalinfo instead\n"
+            "import subprocess, json\n"
+            "subprocess.run(['gdalinfo', 'data/B04.tif'], check=True)\n"
+            "open('answer.json', 'w').write(json.dumps({'Z01': 0.1}))\n",
+            encoding="utf-8",
+        )
+        m_c13 = rp3.annotate_p3_author_tool_trajectory(d_c13, "R")
+        assert m_c13["invoked_active_tool"] is False, f"C13 false positive: {m_c13}"
+        assert m_c13["active_tool_rc0"] is False
+
+        # Positive AST subprocess test: radiometry.py inside the SAME subprocess.run call -> True!
+        d_sub = Path(td) / "sub_ok"
+        d_sub.mkdir()
+        (d_sub / "log.jsonl").write_text(
+            json.dumps({"step": 1, "event": "tool_exec", "command": "python3 run_cal.py", "exit_code": 0, "output": "ok"}) + "\n",
+            encoding="utf-8",
+        )
+        (d_sub / "run_cal.py").write_text(
+            "import subprocess, json\n"
+            "subprocess.run(['python3', '/work/tools/radiometry.py', 'data/products', 'cal_out'], check=True)\n"
+            "open('answer.json', 'w').write(json.dumps({'Z01': 0.5}))\n",
+            encoding="utf-8",
+        )
+        m_sub = rp3.annotate_p3_author_tool_trajectory(d_sub, "R")
+        assert m_sub["invoked_active_tool"] is True and m_sub["active_tool_rc0"] is True
+
+    # 3. A6: _extract_code_block returns None on prose; best-round retention keeps round 2 over degraded round 3!
+    assert p3a._extract_code_block("Sorry, I cannot write Python right now.") is None
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        exs = _make_fake_examples(root, "N", n=6)
+        r2_code = VALID_N_TOOL_SRC.replace("missing osm", "round2_best_marker")
+        r3_code = VALID_N_TOOL_SRC.replace("missing osm", "round3_worse_marker")
+        meta_best = p3a.author_self_compile_session(
+            profile="qwen4",
+            family="N",
+            artifact_idx=0,
+            examples=exs,
+            out_dir=root / "best_sc",
+            max_rounds=3,
+            llm_call_fn=lambda msgs, rnd: {
+                "content": (
+                    "Plain prose with no code block" if rnd == 1
+                    else (f"```python\n{r2_code}```" if rnd == 2 else f"```python\n{r3_code}```")
+                ),
+                "prompt_tokens": 400,
+                "completion_tokens": 200,
+            },
+            smoke_fn=lambda code, fam, dd: {"gate2_passed": True, "gate2_help_passed": True, "help_rc": 0, "output_snippet": "ok"},
+            verify_examples_fn=lambda code, es, rnd: [
+                {"case": e["case"], "passed": (i < (4 if rnd == 2 else 1)), "has_answer": True, "termination": "final"}
+                for i, e in enumerate(es)
+            ],
+        )
+        assert meta_best["selected_round"] == 2
+        assert meta_best["examples_passed"] == 4
+        assert meta_best["usable_tool"] is True
+        assert "round2_best_marker" in Path(meta_best["artifact_path"]).read_text(encoding="utf-8")
+
+        # A5: gate2_help_passed=True with examples_passed=0 => usable_tool=False!
+        meta_zero = p3a.author_self_compile_session(
+            profile="qwen4",
+            family="N",
+            artifact_idx=1,
+            examples=exs,
+            out_dir=root / "zero_ex",
+            max_rounds=1,
+            llm_call_fn=lambda msgs, rnd: {"content": f"```python\n{VALID_N_TOOL_SRC}```", "prompt_tokens": 100, "completion_tokens": 100},
+            smoke_fn=lambda code, fam, dd: {"gate2_passed": True, "gate2_help_passed": True, "help_rc": 0, "output_snippet": "ok"},
+            verify_examples_fn=lambda code, es, rnd: [
+                {"case": e["case"], "passed": False, "has_answer": True, "termination": "final"} for e in es
+            ],
+        )
+        assert meta_zero["gate2_help_passed"] is True
+        assert meta_zero["examples_passed"] == 0
+        assert meta_zero["usable_tool"] is False
+
+        # A6: GlobalBudgetFuse trips across frontier sessions!
+        fuse = p3a.GlobalBudgetFuse(max_usd=0.01)
+        fuse.add_cost(0.01)
+        try:
+            p3a.author_frontier_session(
+                family="R",
+                artifact_idx=0,
+                examples=exs,
+                out_dir=root / "tripped",
+                budget_fuse=fuse,
+                frontier_solve_fn=lambda es: [{"case": e["case"], "passed": True, "has_answer": True, "termination": "final"} for e in es],
+                interactions_call_fn=lambda s, u, p: {"content": "x", "est_cost_usd": 0.005},
+            )
+            raise AssertionError("Expected GlobalBudgetFuse RuntimeError")
+        except RuntimeError as exc:
+            assert "BudgetFuse tripped" in str(exc)
+
+    # 4. B3 & A9: BURNED_REGISTRY_P2A.json requirement + protected --overwrite-out-dir guard!
+    with tempfile.TemporaryDirectory() as td:
+        fake_repo = Path(td)
+        (fake_repo / "benchmarks").mkdir()
+        try:
+            gp3.assert_p2a_burned_ledger_ready(repo_root=fake_repo)
+            raise AssertionError("Should refuse missing BURNED_REGISTRY_P2A.json")
+        except SystemExit as exc:
+            assert "BURNED_REGISTRY_P2A.json" in str(exc)
+        (fake_repo / "benchmarks" / "BURNED_REGISTRY_P2A.json").write_text(
+            json.dumps({"entries": [{"case": "only_1"}]}), encoding="utf-8"
+        )
+        try:
+            gp3.assert_p2a_burned_ledger_ready(repo_root=fake_repo)
+            raise AssertionError("Should refuse BURNED_REGISTRY_P2A.json with != 90 entries")
+        except SystemExit as exc:
+            assert "expected 90" in str(exc)
+
+    for bad_target in (REPO_ROOT, REPO_ROOT / "benchmarks", REPO_ROOT / "benchmarks" / "rq2_p2a_confirmatory"):
+        try:
+            gp3._assert_safe_overwrite_target(bad_target, repo_root=REPO_ROOT)
+            raise AssertionError(f"Should refuse unsafe overwrite target {bad_target}")
+        except ValueError as exc:
+            assert "REFUSED" in str(exc)
+
+
+# ---------------------------------------------------------------------------
+# 11. Live Podman Gate-2 Smoke Test (explicit SKIP reporting when podman absent, `A13`)
+# ---------------------------------------------------------------------------
+def test_live_podman_gate2_smoke_test() -> str | None:
     if shutil.which("podman") is None:
-        return
+        if "pytest" in sys.modules:
+            sys.modules["pytest"].skip("podman binary not available inside container environment")
+        return "SKIPPED (podman binary not available inside container environment)"
     ok = p3a.run_gate2_smoke_test(VALID_R_TOOL_SRC, "R")
     bad = p3a.run_gate2_smoke_test("def broken(:\n  pass\n", "R")
     assert ok["mode"] == "podman_oci" and ok["gate2_passed"] is True, f"Valid tool failed Gate-2: {ok}"
     assert bad["mode"] == "podman_oci" and bad["gate2_passed"] is False, f"Broken tool passed Gate-2: {bad}"
+    return None
 
 
 # ---------------------------------------------------------------------------
-# 11. Zero Edits to Frozen Study-1 / P2a Tracked Files
+# 12. Zero Edits to Frozen Study-1 / P2a Files (vs `main` AND working tree)
 # ---------------------------------------------------------------------------
-def test_zero_edits_to_frozen_study1_p2a_files() -> None:
+_FROZEN_STUDY1_P2A_FILES: tuple[str, ...] = (
+    "tools_rq2/capsules.py",
+    "tools_rq2/radiometry.py",
+    "tools_rq2/osm_graph.py",
+    "tools_rq2/gtfs_service.py",
+    "tools_rq2/deaccumulate.py",
+    "tools_rq2/decoy_stats.py",
+    "tools_rq2/opaque_pack.py",
+    "rq2_runner.py",
+    "run_rq2_p2a.py",
+    "analyze_rq2_p2a.py",
+    "analyze_rq2_confirmatory.py",
+    "run_rq2_confirmatory.py",
+    "benchmarks/gen_rq2_rns.py",
+    "benchmarks/registry.py",
+    "benchmarks/score.py",
+    "eval_kernel.py",
+    "policy.py",
+    "sandbox_podman.py",
+    "docs/PREREG_V1.md",
+    "docs/PREREG_V2A.md",
+    "benchmarks/BURNED_REGISTRY.json",
+    "benchmarks/BURNED_REGISTRY_POSTPREG.json",
+)
+
+
+def test_zero_edits_to_frozen_study1_p2a_files() -> str | None:
     if shutil.which("git") is None:
-        return
+        if "pytest" in sys.modules:
+            sys.modules["pytest"].skip("git binary not available inside container environment")
+        return "SKIPPED (git binary not available inside container environment)"
     proc = subprocess.run(
-        ["git", "-c", "safe.directory=*", "-C", str(REPO_ROOT), "diff", "--name-only"],
+        ["git", "-c", "safe.directory=*", "-C", str(REPO_ROOT), "diff", "--name-only", "main", "--", *_FROZEN_STUDY1_P2A_FILES],
         capture_output=True,
         text=True,
         check=True,
     )
     modified = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
-    assert modified == [], f"HARD INVARIANT VIOLATED: modified tracked files: {modified}"
+    assert modified == [], f"HARD INVARIANT VIOLATED: modified frozen Study-1/P2a files vs main: {modified}"
+    return None
 
 
 def main() -> int:
@@ -1072,13 +1313,25 @@ def main() -> int:
         test_balanced_13_13_14_artifact_partition_and_policy_mounting,
         test_two_level_analyze_rq2_p3_variance_and_itt_yield,
         test_b1_b2_p3_audit_regressions,
+        test_req002_de_domainized_contracts_guards_c13_and_best_round,
         test_live_podman_gate2_smoke_test,
         test_zero_edits_to_frozen_study1_p2a_files,
     )
+    n_passed = 0
+    n_skipped = 0
     for fn in tests:
-        fn()
-        print(f"PASS {fn.__name__}", flush=True)
-    print(f"ALL {len(tests)} test_p3_pipeline TESTS PASSED (HAS_GEOSPATIAL={HAS_GEOSPATIAL})", flush=True)
+        res = fn()
+        if isinstance(res, str) and res.startswith("SKIPPED"):
+            n_skipped += 1
+            print(f"SKIP {fn.__name__}: {res}", flush=True)
+        else:
+            n_passed += 1
+            print(f"PASS {fn.__name__}", flush=True)
+    print(
+        f"test_p3_pipeline SUMMARY: {n_passed} PASSED, {n_skipped} SKIPPED, 0 FAILED "
+        f"(total={len(tests)}, HAS_GEOSPATIAL={HAS_GEOSPATIAL})",
+        flush=True,
+    )
     return 0
 
 

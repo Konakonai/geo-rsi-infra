@@ -23,8 +23,10 @@ any Study-1 or P2a frozen file:
 from __future__ import annotations
 
 import argparse
+import ast
 import concurrent.futures
 import hashlib
+import io
 import json
 import random
 import re
@@ -33,6 +35,7 @@ import shutil
 import subprocess
 import sys
 import time
+import tokenize
 from collections import Counter
 from pathlib import Path
 from typing import Any, Callable
@@ -457,13 +460,21 @@ def make_p3_policy(
         system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py", tool_name]) + suffix,
         workspace_tools={"inspect_geo.py": inspect_src, tool_name: art_content},
     )
+    g2_ok = bool(entry.get("gate2_passed", False))
+    ex_p = entry.get("examples_passed")
+    usable_ok = (
+        bool(entry["usable_tool"])
+        if entry.get("usable_tool") is not None
+        else (g2_ok and (ex_p is None or int(ex_p) >= 1))
+    )
     return pol, {
         "arm": arm,
         "author_type": "frontier" if arm == "tool_F" else "self_30b",
         "artifact_id": artifact_id,
         "artifact_slot": artifact_id,
         "artifact_sha256": live_sha,
-        "gate2_passed": bool(entry.get("gate2_passed", False)),
+        "gate2_passed": g2_ok,
+        "usable_tool": usable_ok,
         "generation_order": entry.get("generation_order"),
         "word_count": None,
     }
@@ -562,7 +573,82 @@ def _text_refs_out_paths(text: str, out_paths: set[str]) -> bool:
 
 
 def _strip_py_comments(src: str) -> str:
-    return "\n".join(ln for ln in src.splitlines() if not ln.lstrip().startswith("#"))
+    """Strip ALL comments (full-line + inline via `tokenize.COMMENT`) and AST docstrings (`A4`)."""
+    lines = src.splitlines()
+    try:
+        tree = ast.parse(src)
+        doc_ranges: list[tuple[int, int]] = []
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                if (
+                    node.body
+                    and isinstance(node.body[0], ast.Expr)
+                    and isinstance(node.body[0].value, ast.Constant)
+                    and isinstance(node.body[0].value.value, str)
+                ):
+                    s = node.body[0].lineno
+                    e = getattr(node.body[0], "end_lineno", s) or s
+                    doc_ranges.append((s, e))
+        lines = [
+            "" if any(s <= lineno <= e for s, e in doc_ranges) else ln
+            for lineno, ln in enumerate(lines, 1)
+        ]
+    except SyntaxError:
+        pass
+    masked = "\n".join(lines)
+    try:
+        out_lines = list(lines)
+        for tok_type, _tok_str, (srow, scol), _end, _line in tokenize.generate_tokens(io.StringIO(masked).readline):
+            if tok_type == tokenize.COMMENT and 1 <= srow <= len(out_lines):
+                out_lines[srow - 1] = out_lines[srow - 1][:scol]
+        return "\n".join(out_lines)
+    except tokenize.TokenError:
+        return "\n".join(ln for ln in lines if not ln.lstrip().startswith("#"))
+
+
+def _script_invokes_tool_via_subprocess_ast(src: str, act_tool: str) -> bool:
+    """AST-scoped subprocess check (`A4`): `act_tool` MUST appear inside the SAME `subprocess.*(...)` Call node.
+
+    Prevents false positives like `# radiometry.py comment\nsubprocess.run(["gdalinfo", "x.tif"])`.
+    """
+    clean_src = _strip_py_comments(src)
+    try:
+        tree = ast.parse(clean_src)
+    except SyntaxError:
+        return False
+
+    subproc_fns = {"run", "check_call", "check_output", "Popen", "call"}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        is_subproc = False
+        if isinstance(node.func, ast.Attribute) and node.func.attr in subproc_fns:
+            if isinstance(node.func.value, ast.Name) and node.func.value.id == "subprocess":
+                is_subproc = True
+        elif isinstance(node.func, ast.Name) and node.func.id in ("Popen", "check_call", "check_output"):
+            is_subproc = True
+        if not is_subproc:
+            continue
+        # Require `act_tool` inside string constants or unparsed arguments of THIS Call node
+        call_has_tool = False
+        for arg_node in list(node.args) + [kw.value for kw in node.keywords]:
+            for sub in ast.walk(arg_node):
+                if isinstance(sub, ast.Constant) and isinstance(sub.value, str) and act_tool in sub.value:
+                    call_has_tool = True
+                    break
+            if call_has_tool:
+                break
+        if call_has_tool:
+            # Exclude `--help` / `--selftest` subprocess calls
+            call_strs = [
+                sub.value
+                for arg_node in list(node.args) + [kw.value for kw in node.keywords]
+                for sub in ast.walk(arg_node)
+                if isinstance(sub, ast.Constant) and isinstance(sub.value, str)
+            ]
+            if not any(s in ("-h", "--help", "--selftest") for s in call_strs):
+                return True
+    return False
 
 
 def annotate_p3_author_tool_trajectory(attempt_dir: Path, family: str) -> dict[str, bool]:
@@ -618,11 +704,11 @@ def annotate_p3_author_tool_trajectory(attempt_dir: Path, family: str) -> dict[s
                         if nxt and Path(nxt[0]).name.lower() in ("python", "python3", "awk", "jq"):
                             inline_stdout_consumed = True
 
-    # Also detect active-tool execution via Python subprocess inside solver scripts
+    # Also detect active-tool execution via AST-scoped Python subprocess inside solver scripts (`A4`)
     subproc_tool_used = False
     subproc_rc0 = False
     for pname, ptxt in py_map.items():
-        if act_tool in ptxt and re.search(r"subprocess\.(?:run|check_call|check_output|Popen)\s*\(", ptxt):
+        if _script_invokes_tool_via_subprocess_ast(ptxt, act_tool):
             subproc_tool_used = True
             invoked = True
             if any(pname in str(ev.get("command") or "") and ev.get("exit_code") == 0 for ev in events):
@@ -667,7 +753,7 @@ def annotate_p3_author_tool_trajectory(attempt_dir: Path, family: str) -> dict[s
     used_tool_output = inline_stdout_consumed or _text_refs_out_paths(solver_text, out_paths)
     if not used_tool_output and subproc_tool_used:
         for blob in solver_blobs:
-            if act_tool in blob and re.search(r"subprocess\.(?:run|check_call|check_output|Popen)\s*\(", blob):
+            if _script_invokes_tool_via_subprocess_ast(blob, act_tool):
                 used_tool_output = True
                 break
 
@@ -709,7 +795,8 @@ def enrich_p3_records(
     case_to_art: dict[str, str],
     policy_cache: dict[tuple[str, str], tuple[AgentPolicy, dict[str, Any]]],
 ) -> dict[str, dict[str, dict[str, Any]]] | None:
-    """Enrich `rq2_records.json` with P3 artifact provenance AND subcommand-agnostic telemetry for author tools (`B1`)."""
+    """Enrich `rq2_records.json` with P3 artifact provenance AND symmetric subcommand-agnostic telemetry
+    across ALL 3 tool arms (`a7_H`, `tool_SelfCompile`, `tool_F`) (`B1` + `A4`)."""
     rec_path = out_dir / "rq2_records.json"
     if not rec_path.is_file():
         return None
@@ -724,17 +811,28 @@ def enrich_p3_records(
                 r.setdefault("artifact_sha256", art_prov["artifact_sha256"])
                 r.setdefault("gate2_passed", art_prov["gate2_passed"])
                 r.setdefault("generation_order", art_prov["generation_order"])
-            if arm in ("tool_SelfCompile", "tool_F"):
+            if arm in ("a7_H", "tool_SelfCompile", "tool_F"):
+                # Preserve frozen Study-1 annotator outputs explicitly before agnostic enrichment (`A4`)
+                r["invoked_active_tool_frozen"] = bool(r.get("invoked_active_tool", False))
+                r["active_tool_rc0_frozen"] = bool(r.get("active_tool_rc0", False))
+                r["used_tool_output_strict_frozen"] = bool(r.get("used_tool_output_strict", False))
+
                 adir = out_dir / arm / cid
                 p3_mech = annotate_p3_author_tool_trajectory(adir, family)
-                # Preserve any positive detection from frozen annotator and merge subcommand-agnostic detection
-                r["invoked_active_tool"] = bool(r.get("invoked_active_tool") or p3_mech["invoked_active_tool"])
-                r["active_tool_rc0"] = bool(r.get("active_tool_rc0") or p3_mech["active_tool_rc0"])
-                if p3_mech["active_tool_rc0"] and not r.get("used_tool_output"):
-                    r["used_tool_output"] = p3_mech["used_tool_output"]
-                    r["read_raw_after_tool"] = p3_mech["read_raw_after_tool"]
-                    r["used_tool_output_strict"] = p3_mech["used_tool_output_strict"]
-                r["telemetry_mode"] = "p3_subcommand_agnostic"
+                r["invoked_active_tool_agnostic"] = p3_mech["invoked_active_tool"]
+                r["active_tool_rc0_agnostic"] = p3_mech["active_tool_rc0"]
+                r["used_tool_output_agnostic"] = p3_mech["used_tool_output"]
+                r["read_raw_after_tool_agnostic"] = p3_mech["read_raw_after_tool"]
+                r["used_tool_output_strict_agnostic"] = p3_mech["used_tool_output_strict"]
+
+                if arm in ("tool_SelfCompile", "tool_F"):
+                    r["invoked_active_tool"] = bool(r["invoked_active_tool_frozen"] or p3_mech["invoked_active_tool"])
+                    r["active_tool_rc0"] = bool(r["active_tool_rc0_frozen"] or p3_mech["active_tool_rc0"])
+                    if p3_mech["active_tool_rc0"] and not r.get("used_tool_output"):
+                        r["used_tool_output"] = p3_mech["used_tool_output"]
+                        r["read_raw_after_tool"] = p3_mech["read_raw_after_tool"]
+                        r["used_tool_output_strict"] = p3_mech["used_tool_output_strict"]
+                r["telemetry_mode"] = "p3_symmetric_frozen_and_agnostic"
     rec_path.write_text(json.dumps(recs, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return recs
 

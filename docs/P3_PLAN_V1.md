@@ -41,7 +41,10 @@ All 6 arms are evaluated paired on the **exact same 40 sealed evaluation instanc
 | `text_F` | System prose | Frontier `gemini-4-neon` (`flex + medium`, **NO `K_f`**) | 1 round of own 6-example bare trajectories (`8360–8377`) + zero-leak binary pass/fail outcomes | Drafted in same session as `tool_F` (updated only if `tool_F` O2/Gate-2 repair alters a domain rule; soft cap `<= 1.5 × len(K_f)` words) | `format_tool_pointer(["inspect_geo.py"])` + frontier prose capsule |
 | `tool_F` | Active CLI tool | Frontier `gemini-4-neon` (`flex + medium`, **NO `K_f`**) | 1 round of own 6-example bare trajectories (`8360–8377`) + zero-leak binary pass/fail outcomes | Up to `3` rounds of O2 static linter + Gate-2 Podman smoke validation (same session as `text_F`; no synthetic example passes) | Plain Study-1 `format_tool_pointer(["inspect_geo.py", act_name])` |
 
-- **Closing Feedback Asymmetry (`Q3-2`, GPT §11)**: Including `text_SelfRefine` under the **exact same 30B model, exact same 6 authoring examples, exact same zero-leak pass/fail feedback, and exact same 3-round revision loop** separates pure feedback-driven prose refinement (`text_SelfRefine − a5_H`) from executable code compilation (`tool_SelfCompile − text_SelfRefine`).
+- **Closing Feedback & Contract Asymmetry (`Q3-2`, GPT §11, `B1`/`B2`)**:
+  - `run_p3_authoring.py::FAMILY_TOOL_CONTRACTS` contains **pure I/O and non-Oracle interface contracts ONLY** (CLI shape, input/output file types, and non-Oracle prohibitions — ZERO domain rules, ZERO mention of `BOA_ADD_OFFSET`, `absent=0`, `QA_PIXEL`, `highway` allowlists, `access` values, `oneway`/`roundabout`, node-via turns, `calendar_dates`, `exact_times=1`, or `"noon minus 12h"`). Frontier `F` therefore receives zero human `K_f` leakage, and `tool_SelfCompile` receives zero extra domain hints relative to `text_SelfRefine`.
+  - Including `text_SelfRefine` under the **exact same 30B model, exact same 6 authoring examples, exact same zero-leak pass/fail feedback, and exact same 3-round revision loop** separates pure feedback-driven prose refinement (`text_SelfRefine − a5_H`) from executable code compilation (`tool_SelfCompile − text_SelfRefine`).
+  - **Honest format-check distinction**: `tool_SelfCompile` runs non-domain syntax/CLI runnability + Gate-2 sandbox smoke checks (necessary to test whether generated Python executes), while `text_SelfRefine` runs a symmetric non-domain prose format check (`check_capsule_format`: non-empty multi-clause structure, no fenced code blocks, no oracle file references, plus soft word-cap logging). Both arms retain the **best** round across the 3-round loop (`selected_round`, never blindly overwriting with a degraded final round) and never save raw prose as `.py`.
 - **Plain `a7` Pointer Contract (`Q3-5`)**: All P3 tool arms (`a7_H`, `tool_SelfCompile`, `tool_F`) mount their tool at `/work/tools/{radiometry,osm_graph,gtfs_service}.py` with Study-1's plain `format_tool_pointer` (NO `a7_tf` cue) for direct Stage-6 comparability.
   - *Pre-Specified Post-P2a Sensitivity Rule*: If confirmatory P2a (`prereg-v2a`) rejects both `H5` (`a7_tf > a7_active`) and `H5b`, an optional secondary Family-R sensitivity (`tool_SelfCompile_tf` / `tool_F_tf`) may be appended strictly as a labeled post-P2a addendum without modifying the primary 6-arm plain-pointer P3 design.
 
@@ -90,15 +93,16 @@ To prevent order bias when `gemini-4-neon` authors both `text_F` and `tool_F` in
 - **Strict Zero-Leakage Feedback & Authoring-Loop Verification Symmetry**:
   - **Local 30B self-authoring (`tool_SelfCompile` & `text_SelfRefine`)**: Both arms run the **exact same** symmetric 3-round × 6-example 30B rollout verification loop (`8360–8377`), where feedback is filtered through `format_zero_leak_feedback` exposing **only** binary `pass` / `fail` per example, `has_answer`, `termination`, and runtime stderr (if exit code ≠ 0). Trap labels (`trap_*`), `diagnosis_state`, `audit.json`, and `hidden/truth.json` values are **never** exposed.
   - **Frontier authoring (`text_F` & `tool_F`)**: `gemini-4-neon` executes **1 round** of its own 6-example bare trajectories (`8360–8377`) receiving the same zero-leak binary pass/fail outcomes, then drafts `(text_F, tool_F)` in counterbalanced order inside the same session, followed by up to **3 rounds** of **O2 static linter + Gate-2 Podman smoke validation** on `tool_F` (with synced `text_F` update only if a domain rule changes; `round_history` logs `verification_mode: "o2_lint_and_gate2_smoke"` and `examples_passed: null`, never fabricating synthetic example pass counts).
-- **ITT Broken-Tool Retention (`Q3-9`)**: Gate-2 Podman smoke testing (`--help` rc=0 + smoke invocation inside `localhost/geo-rsi-sandbox:v1 --network=none`) serves strictly as a repair trigger during the 3-round loop, **not** as an exclusion filter. Any tool still failing Gate-2 after round 3 is **retained and evaluated under Intention-to-Treat (ITT)** (`gate2_passed: false`, `itt_retained: true`). `analyze_rq2_p3.py` reports:
-  1. Primary **ITT** pass rates and two-level contrasts (including broken tools);
-  2. Explicit **usable-tool yield rate** (`k / 9` per model for `tool_SelfCompile`, `k / 9` for `tool_F`, plus per-family breakdown);
+- **ITT Broken-Tool Retention & Two-Tier Usable-Tool Definition (`Q3-9`, `A5`)**: Gate-2 Podman smoke testing (`--help` rc=0 + `py_compile` + dev-data import probe inside `localhost/geo-rsi-sandbox:v1 --network=none`) serves strictly as a repair trigger during the 3-round loop, **not** as an exclusion filter. Any tool still failing after round 3 is **retained and evaluated under Intention-to-Treat (ITT)** (`itt_retained: true`). `analyze_rq2_p3.py` separates **`gate2_help_passed`** (CLI syntax/help runs cleanly) from **`usable_tool = gate2_passed AND (examples_passed is None or examples_passed >= 1)`**, and reports:
+  1. Primary **ITT** pass rates and two-level contrasts (including broken/non-usable tools);
+  2. Explicit **usable-tool yield rate** (`k / 9` per model for `tool_SelfCompile`, `k / 9` for `tool_F`, alongside `gate2_help_yield_rate`);
   3. Conditional diagnostic pass rates (`pass | gate2_passed` vs `pass | gate2_failed`).
+- **Global AI Studio Budget Fuse (`A6`)**: All 9 frontier authoring sessions share a single global `GlobalBudgetFuse` (default **`$20.00`**; realistic AI Studio Flex authoring estimate **`$15–$20`** across 9 sessions × 6 bare trajectories + counterbalanced drafting + up to 3 repair rounds).
 
-### 3.3 Train/Eval Family-N Convention Parity & `struct_key` Collision Invariance (`Q3-4`, `Q3-11`)
+### 3.3 Train/Eval Family-N Convention Parity, Cross-Study Distinctness & `struct_key` Invariance (`Q3-4`, `Q3-11`, `A14`)
 
-- **Closing `Q3-4` Convention Mismatch**: In Study-1 pilot `8000–8199`, Family-N prompts intentionally omitted the legal `access` value set so `a1_bare` could be tested blind. Authoring `F` (which never sees `K_N`) from `8000–8199` would create an unidentifiable convention guess. Therefore, `benchmarks/gen_p3_eval.py` appends the **exact same explicit legal motor-vehicle convention block (`P3_N_ACCESS_CONVENTION_BLOCK`)** — stating drivable `highway` classes, restricted `access`/`motor_vehicle`/`motorcar` values `{no, private, military, customers}`, and `oneway` / `junction=roundabout` rules — to **both** the 6 `N` authoring examples (`8366–8371`) **and** all 40 P3 `N` evaluation prompts (`7740–7779`).
-- **Closing `Q3-11` `struct_key` Invariance**: Appending the convention block to `input/prompt.md` changes `content_sha256`, which must **never** mask a structural duplicate against burned suites. `benchmarks/gen_p3_eval.py` leaves `family`, `city`, `source_id`, `window`, and all `compute_struct_key` metadata fields untouched, runs explicit `verify_n_prompt_preserves_struct_key`, and enforces multi-ledger `assert_zero_overlap(..., require_source_meta=True)` across all `BURNED_REGISTRY*.json` ledgers.
+- **Closing `Q3-4` Convention Mismatch & `A14` Study-1 Distinctness Disclosure**: In Study-1 pilot `8000–8199` and Study-1 confirmatory `7100–7199`, Family-N prompts intentionally omitted the legal `access` value set so `a1_bare` could be tested blind. Authoring `F` (which never sees `K_N`) from `8000–8199` would create an unidentifiable convention guess. Therefore, `benchmarks/gen_p3_eval.py` appends the **exact same explicit legal motor-vehicle convention block (`P3_N_ACCESS_CONVENTION_BLOCK`)** — stating drivable `highway` classes, restricted `access`/`motor_vehicle`/`motorcar` values `{no, private, military, customers}`, and `oneway` / `junction=roundabout` rules — to **both** the 6 `N` authoring examples (`8366–8371`) **and** all 40 P3 `N` evaluation prompts (`7740–7779`). **Explicit cross-study caveat (`A14`)**: Because `P3 N` prompts state these routing rules explicitly whereas Study-1 `N` prompts left them tacit, **P3 `N` is a distinct task variant from Study-1 `N`**; absolute pass rates on P3 `N` (`a5_H`, `a7_H`) must NOT be directly equated to Study-1 `N` pass rates (all P3 contrasts are strictly within-P3 paired on `7740–7779`).
+- **Closing `Q3-11` `struct_key` Invariance & `B3` Pre-Tag Guard**: Appending the convention block to `input/prompt.md` changes `content_sha256`, which must **never** mask a structural duplicate against burned suites. `benchmarks/gen_p3_eval.py` leaves `family`, `city`, `source_id`, `window`, and all `compute_struct_key` metadata fields untouched, runs explicit `verify_n_prompt_preserves_struct_key`, requires `benchmarks/BURNED_REGISTRY_P2A.json` (`90` entries, git-tracked) plus `git diff --quiet p3-plan-v1` on frozen paths before `--mode eval`, guards `--overwrite-out-dir` against repo/protected suite paths, and enforces multi-ledger `assert_zero_overlap(..., require_source_meta=True)` across all `BURNED_REGISTRY*.json` ledgers.
 
 ---
 
@@ -117,18 +121,21 @@ All Family-S years (`2043–2050`, `2051–2054`) are strictly disjoint from all
 
 All P3 statistical outputs are strictly **descriptive** (no confirmatory hypothesis tests, no $\alpha$ spending).
 
-### 5.1 Core Descriptive Contrasts
+### 5.1 Core Descriptive Contrasts (`9` Full Ladder Contrasts, `A7`)
 
 Reported per `(family, model)`, per `family` (pooled across models), and overall equal-weight pooled across all 6 `(family, model)` cells:
 
 1. `tool_F − text_F` (frontier-authored tool vs frontier-authored prose)
-2. `tool_SelfCompile − a7_H` (30B self-compiled tool vs human-researcher tool)
-3. `tool_SelfCompile − a5_H` (offline compilation vs test-time prose implementation)
-4. `tool_SelfCompile − text_SelfRefine` (tool compilation vs feedback-matched prose refinement)
-5. `text_SelfRefine − a5_H` (pure feedback-matched prose refinement effect)
-6. `a7_H − a5_H` (human baseline replication on `7700–7819`)
+2. `tool_F − a7_H` (frontier-authored tool vs human-researcher tool)
+3. `tool_F − tool_SelfCompile` (frontier-authored tool vs 30B self-compiled tool)
+4. `text_F − a5_H` (frontier-authored prose vs human-researcher capsule)
+5. `tool_SelfCompile − a7_H` (30B self-compiled tool vs human-researcher tool)
+6. `tool_SelfCompile − a5_H` (offline compilation vs test-time prose implementation)
+7. `tool_SelfCompile − text_SelfRefine` (tool compilation vs feedback-matched prose refinement)
+8. `text_SelfRefine − a5_H` (pure feedback-matched prose refinement effect)
+9. `a7_H − a5_H` (human baseline replication on `7700–7819`)
 
-### 5.2 Two-Level `artifact × task` Variance Estimator
+### 5.2 Two-Level `artifact × task` Variance Estimator & Primary Small-$K$ $t$-Intervals (`A3`)
 
 For any paired contrast $D_{k,i} = Y_{k,i}(A) - Y_{k,i}(B)$ across $K = 3$ independent artifacts ($n_k \in \{13, 13, 14\}$, $N = \sum_k n_k = 40$, weights $w_k = n_k / N$):
 
@@ -141,11 +148,26 @@ For any paired contrast $D_{k,i} = Y_{k,i}(A) - Y_{k,i}(B)$ across $K = 3$ indep
   $$\widehat{\text{Var}}_{\text{two-level}}(\hat{\theta}) = \sum_{k=1}^{K} w_k^2 \left(v_k + \hat{\tau}^2\right) = \widehat{\text{Var}}_{\text{within}}(\hat{\theta}) + \hat{\tau}^2 \sum_{k=1}^{K} w_k^2$$
 - Multi-model / multi-family pooling first averages paired differences across models on each shared instance $i$ within `(family f, artifact block k)` (absorbing shared-instance and shared-frontier-artifact correlation), applies the two-level decomposition within each family $f$, and pools equally across the $F = 3$ independent families:
   $$\hat{\theta}_{\text{pooled}} = \frac{1}{F}\sum_{f=1}^{F} \hat{\theta}_f, \qquad \widehat{\text{SE}}_{\text{two-level}}(\hat{\theta}_{\text{pooled}}) = \frac{1}{F}\sqrt{\sum_{f=1}^{F}\widehat{\text{Var}}_{\text{two-level}}(\hat{\theta}_f)}$$
-- Every contrast reports $\hat{\theta}$, $\widehat{\text{SE}}_{\text{two-level}}$, two-level descriptive 95% CI, task-only $\widehat{\text{SE}}_{\text{within}}$, estimated $\hat{\tau}$, variance inflation factor $\text{VIF} = \widehat{\text{Var}}_{\text{two-level}} / \widehat{\text{Var}}_{\text{within}}$, pure artifact-cluster $t_{K-1}$ interval, and per-artifact means (`art_0`, `art_1`, `art_2`).
+- **Primary Small-$K$ Intervals (`A3`)**:
+  - **Per-family primary interval (`primary_ci95`)**: Student-$t$ artifact-cluster interval **`ci95_cluster_t`** ($t_{K-1} = t_2 = 4.303$).
+  - **Pooled primary interval (`primary_ci95`)**: Welch-Satterthwaite Student-$t$ interval **`ci95_satterthwaite_t`** using conservative per-family degrees of freedom $\text{df}_f = K_f - 1 = 2$ unconditionally (never jumping to $n_f - 1$ when $\hat{\tau}_f^2 = 0$), alongside fixed pooled `ci95_pooled_t` ($t_6 = 2.447$).
+  - Asymptotic normal `diagnostic_ci95_z_two_level` ($z = 1.96$) and `ci95_within` are reported strictly as secondary diagnostics alongside $\hat{\tau}$, $\text{VIF}$, and per-artifact means (`art_0`, `art_1`, `art_2`).
 
-### 5.3 Companion Diagnostics & Authoring Cost Ledger
+### 5.3 Program Compute Budget Ledger & Graceful Reduction Order (`A8`)
 
-- **Usable-tool yield rate** (`k / 9` per model + per-family) and ITT vs conditional `pass | gate2_passed`.
+- **Full Post-Study-1 Program Compute Ledger**:
+  - Study 2 (`P2a` confirmatory, `520` runs): `~46 CU`
+  - Study 3 (`P2b` pilot + confirmatory balanced 2v2, `~2,680` runs): `~240–250 CU`
+  - Study 4 (`P3` authoring 30B verification + `1,440` eval runs): `~157–167 CU` (`~128 CU` eval + `~29–39 CU` 30B authoring verification) + **`$15–$20`** Google AI Studio Flex USD (global fuse `$20.00`)
+  - **Total Program Demand**: **`~453 CU`** vs available **`445.73 CU` (Dec) + `1,000 CU` (Jan refresh) = `1,445.73 CU`** (`~3.2×` headroom once Jan refresh lands; tight against Dec-only balance).
+- **Pre-Specified Graceful Reduction Order (if Jan CU refresh is delayed)**:
+  1. Execute `P2a` (`~46 CU`) and `P2b` pilot (`~65 CU`) first under Dec budget;
+  2. Defer optional exploratory `Q3-10` cross-pairing completely;
+  3. If needed before Jan refresh, run `P3` authoring + `qwen4` eval (`~64 CU`) before `gemma4` eval (`~64 CU`), preserving full `13/13/14` 3-artifact blocking on every completed `(model × family)` cell.
+
+### 5.4 Companion Diagnostics & Authoring Cost Ledger
+
+- **Usable-tool yield rate** (`k / 9` per model + per-family) and ITT vs conditional `pass | gate2_passed` and `pass | usable_tool`.
 - **Completion-token GMRs & avg turns** (`tool_SelfCompile / a5_H`, `tool_SelfCompile / text_SelfRefine`, `tool_F / text_F`) to govern `Q3-7` Discussion framing.
 - **Frontier order-balance check (`Q3-6`)**: `tool_F − text_F` stratified by `text_first` vs `tool_first`.
 - **Authoring budget ledger**: total/mean authoring prompt tokens, cached tokens, completion+reasoning tokens, Flex USD cost (for `F`), wall-clock seconds, repair rounds used, and soft word-cap compliance.

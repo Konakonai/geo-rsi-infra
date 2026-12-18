@@ -171,19 +171,104 @@ def _verify_p3_shas_against_plan_doc(
         )
 
 
+P3_PROTECTED_SUITE_NAMES: frozenset[str] = frozenset(
+    {
+        "cases",
+        "week2_proto15",
+        "rq2_t1_paired80",
+        "t1_v2_balanced80",
+        "v2_hard8",
+        "e3_pool",
+        "rq2_rns_pilot",
+        "rq2_rns_pilot_retry",
+        "rq2_rns_pilot_retry_v2",
+        "rq2_rns_confirmatory",
+        "rq2_p2a_confirmatory",
+    }
+)
+
+
+def _assert_safe_overwrite_target(out_root: Path, *, repo_root: Path = REPO_ROOT) -> None:
+    """Refuse `--overwrite-out-dir` on repo root, `benchmarks/`, or any protected/burned suite (`A9`)."""
+    resolved = out_root.resolve()
+    repo_res = repo_root.resolve()
+    bench_res = (repo_res / "benchmarks").resolve()
+    if resolved in (repo_res, bench_res) or resolved in repo_res.parents:
+        raise ValueError(f"REFUSED: unsafe --overwrite-out-dir target {resolved} (repo/benchmarks root)")
+    if resolved.parent == bench_res and resolved.name in P3_PROTECTED_SUITE_NAMES:
+        raise ValueError(
+            f"REFUSED: unsafe --overwrite-out-dir target {resolved} (protected historical/confirmatory suite)"
+        )
+    # Also check registered suite names in any BURNED_REGISTRY*.json ledger under benchmarks/
+    for p in sorted(bench_res.glob("BURNED_REGISTRY*.json")) if bench_res.is_dir() else []:
+        try:
+            reg = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for sname in reg.get("suites") or []:
+            if resolved.parent == bench_res and resolved.name == str(sname):
+                raise ValueError(
+                    f"REFUSED: unsafe --overwrite-out-dir target {resolved} (registered burned suite in {p.name})"
+                )
+
+
+def assert_p2a_burned_ledger_ready(
+    *,
+    repo_root: Path = REPO_ROOT,
+    expected_n_entries: int = 90,
+) -> dict[str, Any]:
+    """Verify `benchmarks/BURNED_REGISTRY_P2A.json` exists, is git-tracked, and contains 90 entries (`B3`)."""
+    ledger_rel = "benchmarks/BURNED_REGISTRY_P2A.json"
+    ledger_path = repo_root / ledger_rel
+    if not ledger_path.is_file():
+        raise SystemExit(
+            f"REFUSED: `{ledger_rel}` is missing! Commit the 90-entry P2a burned ledger "
+            "before generating the sealed P3 eval pool (7700..7819)."
+        )
+    try:
+        data = json.loads(ledger_path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise SystemExit(f"REFUSED: `{ledger_rel}` is not valid JSON: {exc}") from exc
+    entries = data.get("entries") or []
+    if len(entries) != expected_n_entries:
+        raise SystemExit(
+            f"REFUSED: `{ledger_rel}` has {len(entries)} entries, expected {expected_n_entries} "
+            "(80 R + 10 R_oos)."
+        )
+    if shutil.which("git") is not None:
+        git_base = ["git", "-c", "safe.directory=*", "-C", str(repo_root)]
+        ls_proc = subprocess.run(
+            [*git_base, "ls-files", "--error-unmatch", ledger_rel],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if ls_proc.returncode != 0:
+            raise SystemExit(
+                f"REFUSED: `{ledger_rel}` exists on disk but is NOT git-tracked! "
+                "Commit it before generating 7700..7819."
+            )
+    return {"path": str(ledger_path), "n_entries": len(entries)}
+
+
 def assert_p3_plan_ready(
     allow_flag: bool,
     *,
     tag_name: str = "p3-plan-v1",
     repo_root: Path = REPO_ROOT,
     frozen_paths: tuple[str, ...] = P3_PLAN_FROZEN_PATHS,
+    skip_p2a_ledger_check: bool = False,
 ) -> None:
-    """Fail-closed guard requiring `--allow-p3-post-plan`, `p3-plan-v1` tag, and clean P3 tree."""
+    """Fail-closed guard requiring `--allow-p3-post-plan`, committed `BURNED_REGISTRY_P2A.json` (90),
+    `p3-plan-v1` tag, clean P3 working tree, AND zero post-tag committed drift (`B3`)."""
     if not allow_flag:
         raise SystemExit(
             f"REFUSED: P3 evaluation pool (7700..7819) may ONLY be generated after `{tag_name}` tag "
             "with --allow-p3-post-plan!"
         )
+    if not skip_p2a_ledger_check:
+        assert_p2a_burned_ledger_ready(repo_root=repo_root)
+
     plan_doc = repo_root / "docs" / "P3_PLAN_V1.md"
     if shutil.which("git") is None:
         if not _has_git_tag_pure_python(tag_name, repo_root=repo_root):
@@ -218,6 +303,18 @@ def assert_p3_plan_ready(
         raise SystemExit(
             f"REFUSED: Uncommitted modifications detected in frozen `{tag_name}` code paths:\n"
             + st_proc.stdout.strip()
+        )
+    # Also catch post-tag committed changes on frozen paths (`B3`)!
+    diff_proc = subprocess.run(
+        [*git_base, "diff", "--quiet", tag_name, "--", *frozen_paths],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if diff_proc.returncode != 0:
+        raise SystemExit(
+            f"REFUSED: Post-tag committed drift detected vs `{tag_name}` on frozen P3 paths! "
+            "Check `git diff p3-plan-v1 -- <frozen_paths>`."
         )
 
 
@@ -327,6 +424,7 @@ def generate_p3_pool(
                     f"REFUSED: output directory {out_root} already exists and is non-empty. "
                     "Pass --overwrite-out-dir explicitly to replace it."
                 )
+            _assert_safe_overwrite_target(out_root, repo_root=repo_root)
             shutil.rmtree(out_root)
     out_root.mkdir(parents=True, exist_ok=True)
 

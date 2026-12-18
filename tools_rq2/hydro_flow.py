@@ -2,9 +2,10 @@
 
 Implements ONLY the DEM terrain-routing portion of Knowledge Capsule K_H:
   - `route --dem <dem.tif> --out-dir <dir>`
-  - Runs deterministic single-heap Barnes (2014) Priority-Flood+epsilon (`eps=1e-5` m in
-    float64) seeded on all valid raster-border and nodata-adjacent cells so every interior
-    cell has a strictly downhill path to an outlet with zero interior pits and zero cycles.
+  - Runs deterministic single-heap Barnes (2014) Priority-Flood+epsilon (`eps=1e-3` m in
+    float64, safely above float32 ULP at ~350 m elevation) seeded on all valid raster-border
+    and nodata-adjacent cells so every interior cell has a strictly downhill path to an
+    outlet with zero interior pits and zero cycles.
   - Computes projected-distance ESRI D8 steepest-descent flow direction using exact metric
     cell spacings (`dx=|a|`, `dy=|e|`, diagonal `sqrt(dx^2 + dy^2)`), encoded clockwise
     from East (`1,2,4,8,16,32,64,128`; `0`=outlet/nodata) with deterministic clockwise
@@ -51,7 +52,7 @@ D8_OFFSETS: tuple[tuple[int, int, int], ...] = (
     (-1, 1, 128),  # NE
 )
 
-PRIORITY_FLOOD_EPS: float = 1e-5  # metres in float64
+PRIORITY_FLOOD_EPS: float = 1e-3  # metres in float64 (well above float32 ULP at ~350m elevation)
 
 
 def priority_flood_fill(dem: np.ndarray, valid: np.ndarray, eps: float = PRIORITY_FLOOD_EPS) -> np.ndarray:
