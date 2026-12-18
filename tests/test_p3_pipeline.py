@@ -1,0 +1,1086 @@
+#!/usr/bin/env python3
+"""Comprehensive Unit & Integration Tests for the P3 Author & Self-Compilation Ladder Pipeline.
+
+Covers (strictly with mocked LLM/vLLM responses and tempdirs — ZERO live AI Studio API calls,
+ZERO persistent `benchmarks/rq2_p3_*` pools):
+  1. Counterbalanced Frontier `F` authoring order (`Q3-6`), zero-dollar live-API guard,
+     and non-exposure of human `K_f`.
+  2. Identical 3-round `tool_SelfCompile` & `text_SelfRefine` loops (`Q3-2`, GPT §11),
+     zero-leak pass/fail feedback sanitizer, and soft prose word cap (`Q3-8`, no clipping).
+  3. ITT broken-tool retention (`Q3-9`) across authoring and policy mounting.
+  4. O2 hardcoded-constant & non-Oracle static linter (including Family-R `-1000` and
+     Landsat `2.75e-5`/`-0.2` checks + clean pass on all 3 frozen human tools).
+  5. Blinded clause-to-branch bijection audit template (`Q3-3`) for BOTH `(text_F, tool_F)`
+     and `(K_f, tool_SelfCompile)`.
+  6. P3 generator (`benchmarks/gen_p3_eval.py`): fail-closed `p3-plan-v1` tag guard,
+     explicit `N` access convention (`Q3-4`), `struct_key` collision invariance (`Q3-11`),
+     and live tempdir `author-dev` generation inside `localhost/geo-rsi-sandbox:v1`.
+  7. Deterministic `13 / 13 / 14` city- & stratum-balanced artifact partitioning (`B5`),
+     Study-1 plain `a7` pointer parity (`Q3-5`), and interleaved 6-arm runner + `CACHED` skip.
+  8. Two-level `artifact x task` variance math (`analyze_rq2_p3.py`), ITT usable-tool yield
+     (`k / 9`), frontier order sensitivity, token GMRs, and authoring budget ledger.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import math
+import shutil
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+import analyze_rq2_p3 as ap3  # noqa: E402
+import run_p3_authoring as p3a  # noqa: E402
+import run_rq2_p3 as rp3  # noqa: E402
+from benchmarks import gen_p3_eval as gp3  # noqa: E402
+from benchmarks import registry  # noqa: E402
+from tools_rq2.capsules import CAPSULES, format_tool_pointer  # noqa: E402
+
+HAS_GEOSPATIAL = all(
+    importlib.util.find_spec(m) is not None for m in ("rasterio", "geopandas", "pyproj", "shapely")
+)
+
+VALID_R_TOOL_SRC = '''"""Clean O2-compliant Sentinel-2/Landsat radiometry preprocessor."""
+import argparse
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+def parse_s2_xml(xml_path: Path) -> tuple[float, float]:
+    quant = 10000.0
+    offset = 0.0
+    for _, elem in ET.iterparse(xml_path, events=("end",)):
+        tag = elem.tag.split("}")[-1].lower()
+        txt = (elem.text or "").strip()
+        if tag == "boa_quantification_value" and txt:
+            quant = float(txt)
+        elif tag == "boa_add_offset" and txt:
+            offset = float(txt)
+        elem.clear()
+    return offset, quant
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Calibrate S2/Landsat bands using XML/MTL metadata.")
+    ap.add_argument("input_dir")
+    ap.add_argument("output_dir")
+    ap.parse_args()
+
+
+if __name__ == "__main__":
+    main()
+'''
+
+VALID_N_TOOL_SRC = '''"""Clean O2-compliant OSM directed road graph builder."""
+import argparse
+
+
+def build_graph(osm_path: str, out_dir: str) -> None:
+    if not osm_path:
+        raise ValueError("missing osm")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Build directed OSM graph CSVs.")
+    ap.add_argument("osm_path")
+    ap.add_argument("out_dir")
+    ap.parse_args()
+
+
+if __name__ == "__main__":
+    main()
+'''
+
+VALID_S_TOOL_SRC = '''"""Clean O2-compliant GTFS departure expander."""
+import argparse
+
+
+def expand_gtfs(feed_dir: str, service_date: str) -> None:
+    if len(service_date) != 8:
+        raise ValueError("bad date")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Expand GTFS departures to UTC CSV.")
+    ap.add_argument("feed_dir")
+    ap.add_argument("--date", required=True)
+    ap.parse_args()
+
+
+if __name__ == "__main__":
+    main()
+'''
+
+
+def _make_fake_examples(root: Path, family: str, n: int = 6) -> list[dict[str, Any]]:
+    exs: list[dict[str, Any]] = []
+    for i in range(1, n + 1):
+        cid = f"p3_dev_{family.lower()}_{i:02d}"
+        ddir = root / cid / "input" / "data"
+        ddir.mkdir(parents=True, exist_ok=True)
+        (ddir / "sample.txt").write_text("demo\n", encoding="utf-8")
+        exs.append(
+            {
+                "case": cid,
+                "case_dir": root / cid,
+                "data_dir": ddir,
+                "prompt": f"Example task {i} for family {family}.",
+                "data_files": ["sample.txt"],
+                "difficulty_h": (i % 2) + 1,
+                "city": rp3.CITIES_ORDER[(i - 1) % 4],
+            }
+        )
+    return exs
+
+
+# ---------------------------------------------------------------------------
+# 1. Frontier Counterbalanced Order, Zero-Dollar Guard & No-K_f Verification
+# ---------------------------------------------------------------------------
+def test_frontier_counterbalanced_order_and_zero_dollar_guard() -> None:
+    # Check 3 families x 3 artifacts counterbalanced schedule (5 text_first / 4 tool_first)
+    orders = [
+        p3a.get_frontier_generation_order(fam, idx)
+        for fam in p3a.P3_FAMILIES
+        for idx in range(3)
+    ]
+    cnt = Counter(orders)
+    assert cnt["text_first"] == 5 and cnt["tool_first"] == 4, f"Unexpected counterbalancing: {cnt}"
+    for fam in p3a.P3_FAMILIES:
+        fam_orders = {p3a.get_frontier_generation_order(fam, idx) for idx in range(3)}
+        assert fam_orders == {"text_first", "tool_first"}, f"Family {fam} not counterbalanced"
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        exs_r = _make_fake_examples(root, "R")
+
+        # Zero-dollar fail-closed guard: live AI Studio call refused without --allow-live-aistudio
+        try:
+            p3a.author_frontier_session(
+                family="R",
+                artifact_idx=0,
+                examples=exs_r,
+                out_dir=root / "refused_live",
+                allow_live_aistudio=False,
+            )
+            raise AssertionError("Expected RuntimeError refusing live AI Studio call")
+        except RuntimeError as exc:
+            assert "REFUSED" in str(exc) and "--allow-live-aistudio" in str(exc)
+
+        # Mocked Frontier text_first (R/art_0) and tool_first (N/art_0)
+        for fam, art_idx, expected_seq, tool_src in (
+            ("R", 0, ["text", "tool"], VALID_R_TOOL_SRC),
+            ("N", 0, ["tool", "text"], VALID_N_TOOL_SRC),
+        ):
+            exs = _make_fake_examples(root / fam, fam)
+            prompts_seen: list[str] = []
+
+            def _mock_interactions(sys_inst: str, turn_inp: str, prev_id: str | None, _src=tool_src, _fam=fam):
+                prompts_seen.append(sys_inst + "\n" + turn_inp)
+                # Ensure human K_f NEVER leaked to Frontier F!
+                assert CAPSULES[_fam] not in sys_inst and CAPSULES[_fam] not in turn_inp
+                if "Prose" in turn_inp or "<capsule>" in turn_inp:
+                    content = (
+                        "<capsule>Read per-product metadata dynamically before scaling or filtering. "
+                        "Apply bit-level QA checks and preserve exact topological conventions.</capsule>"
+                    )
+                else:
+                    content = f"```python\n{_src}```"
+                return {
+                    "interaction_id": f"int_{len(prompts_seen)}",
+                    "content": content,
+                    "prompt_tokens": 1200,
+                    "uncached_input_tokens": 800,
+                    "cached_tokens": 400,
+                    "completion_tokens": 450,
+                    "reasoning_tokens": 150,
+                    "est_cost_usd": 0.004605,
+                    "seconds": 1.2,
+                }
+
+            meta = p3a.author_frontier_session(
+                family=fam,
+                artifact_idx=art_idx,
+                examples=exs,
+                out_dir=root / f"f_{fam}_{art_idx}",
+                frontier_solve_fn=lambda es: [
+                    {"case": e["case"], "passed": (i % 2 == 0), "has_answer": True, "termination": "final"}
+                    for i, e in enumerate(es)
+                ],
+                interactions_call_fn=_mock_interactions,
+                smoke_fn=lambda code, f, dd: {"gate2_passed": True, "help_rc": 0, "output_snippet": "usage"},
+                verify_tool_fn=lambda code, es, rnd: [
+                    {"case": e["case"], "passed": True, "has_answer": True, "termination": "final"}
+                    for e in es
+                ],
+            )
+            assert meta["saw_human_kf"] is False
+            assert meta["generation_sequence"] == expected_seq
+            assert meta["tool_F"]["gate2_passed"] is True
+            assert meta["tool_F"]["linter_report"]["ok"] is True
+            assert meta["est_cost_usd"] > 0.0
+            assert Path(meta["text_F"]["artifact_path"]).is_file()
+            assert Path(meta["tool_F"]["artifact_path"]).is_file()
+
+
+# ---------------------------------------------------------------------------
+# 2. Symmetric 3-Round `tool_SelfCompile` & `text_SelfRefine` + Zero-Leak Feedback
+# ---------------------------------------------------------------------------
+def test_self_compile_and_self_refine_symmetric_3round_loop() -> None:
+    # Verify zero-leak sanitizer redacts any trap/truth token and omits forbidden keys
+    fb = p3a.format_zero_leak_feedback(
+        [
+            {
+                "case": "ex_01",
+                "passed": False,
+                "has_answer": True,
+                "termination": "final",
+                "trap_ignore_s2_offset": True,
+                "diagnosis_state": "knowledge_trap",
+                "truth": {"Z01": 0.42},
+                "runtime_error": "ValueError reading trap_foo near hidden/truth.json",
+            },
+            {"case": "ex_02", "passed": True, "has_answer": True, "termination": "final"},
+        ]
+    )
+    assert "1/2 examples passed" in fb
+    assert "trap_ignore_s2_offset" not in fb
+    assert "knowledge_trap" not in fb
+    assert "0.42" not in fb
+    assert "trap_foo" not in fb
+    assert "truth.json" not in fb
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        exs = _make_fake_examples(root, "R", n=6)
+
+        # SelfCompile: Round 1 fails O2 hardcoded -1000 -> Round 2 fails Gate-2 -> Round 3 passes!
+        bad_hardcoded = (
+            "import argparse\n"
+            "def f(dn): return (dn + (-1000)) / 10000.0\n"
+            "if __name__ == '__main__': argparse.ArgumentParser().parse_args()\n"
+        )
+        sc_calls: list[int] = []
+
+        def _sc_llm(messages: list[dict[str, Any]], rnd: int) -> dict[str, Any]:
+            sc_calls.append(rnd)
+            if rnd == 1:
+                content = f"```python\n{bad_hardcoded}```"
+            elif rnd == 2:
+                # Ensure round 1 repair message mentioned the O2 hardcoded offset violation
+                assert "o2_hardcoded_s2_offset" in messages[-1]["content"]
+                content = f"```python\n{VALID_R_TOOL_SRC}```"
+            else:
+                assert "Gate-2" in messages[-1]["content"]
+                content = f"```python\n{VALID_R_TOOL_SRC}```"
+            return {"content": content, "prompt_tokens": 900, "completion_tokens": 500, "reasoning_tokens": 100}
+
+        smoke_seq = [True, False, True]
+        smoke_i = {"i": 0}
+
+        def _sc_smoke(code: str, fam: str, dd: Path | None) -> dict[str, Any]:
+            ok = smoke_seq[smoke_i["i"]]
+            smoke_i["i"] += 1
+            return {"gate2_passed": ok, "help_rc": 0 if ok else 1, "output_snippet": "ok" if ok else "err"}
+
+        sc_meta = p3a.author_self_compile_session(
+            profile="qwen4",
+            family="R",
+            artifact_idx=0,
+            examples=exs,
+            out_dir=root / "sc_r_0",
+            max_rounds=3,
+            llm_call_fn=_sc_llm,
+            smoke_fn=_sc_smoke,
+            verify_examples_fn=lambda code, es, rnd: [
+                {"case": e["case"], "passed": (rnd == 3), "has_answer": True, "termination": "final", "prompt_tokens": 200, "completion_tokens": 150}
+                for e in es
+            ],
+        )
+        assert sc_calls == [1, 2, 3]
+        assert sc_meta["rounds_used"] == 3
+        assert sc_meta["gate2_passed"] is True
+        assert sc_meta["linter_report"]["ok"] is True
+        assert sc_meta["authoring_tokens"]["completion_tokens"] == 1500
+        assert sc_meta["verification_eval_tokens"]["completion_tokens"] == 3 * 6 * 150
+
+        # SelfRefine: exact same 6 examples x max 3 rounds; tests soft word cap without clipping valid clauses
+        long_capsule = " ".join(["Convert integer DN using product metadata XML before computing indices."] * 35)
+        assert p3a.word_count(long_capsule) > p3a.soft_word_cap_for_family("R")
+        sr_calls: list[int] = []
+
+        def _sr_llm(messages: list[dict[str, Any]], rnd: int) -> dict[str, Any]:
+            sr_calls.append(rnd)
+            if rnd < 3:
+                return {"content": f"<capsule>Short draft round {rnd}.</capsule>", "prompt_tokens": 800, "completion_tokens": 300}
+            return {"content": f"<capsule>{long_capsule}</capsule>", "prompt_tokens": 800, "completion_tokens": 400}
+
+        sr_meta = p3a.author_self_refine_session(
+            profile="qwen4",
+            family="R",
+            artifact_idx=0,
+            examples=exs,
+            out_dir=root / "sr_r_0",
+            max_rounds=3,
+            llm_call_fn=_sr_llm,
+            verify_examples_fn=lambda cap, es, rnd: [
+                {"case": e["case"], "passed": (rnd == 3), "has_answer": True, "termination": "final", "prompt_tokens": 200, "completion_tokens": 120}
+                for e in es
+            ],
+        )
+        assert sr_calls == [1, 2, 3]
+        assert sr_meta["rounds_used"] == 3
+        assert sr_meta["exceeds_soft_word_cap"] is True
+        # Verify NEVER truncated/clipped!
+        saved_cap = Path(sr_meta["artifact_path"]).read_text(encoding="utf-8").strip()
+        assert saved_cap == long_capsule
+
+
+# ---------------------------------------------------------------------------
+# 3. ITT Broken-Tool Retention (`Q3-9`)
+# ---------------------------------------------------------------------------
+def test_itt_broken_tool_retention() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        exs = _make_fake_examples(root, "S", n=6)
+        broken_code = "def broken(:\n  pass\n"
+
+        meta = p3a.author_self_compile_session(
+            profile="gemma4",
+            family="S",
+            artifact_idx=1,
+            examples=exs,
+            out_dir=root / "broken_sc",
+            max_rounds=3,
+            llm_call_fn=lambda msgs, rnd: {"content": f"```python\n{broken_code}```", "prompt_tokens": 300, "completion_tokens": 100},
+            smoke_fn=lambda code, fam, dd: {"gate2_passed": False, "help_rc": 1, "output_snippet": "SyntaxError"},
+            verify_examples_fn=lambda code, es, rnd: [
+                {"case": e["case"], "passed": False, "has_answer": False, "termination": "max_steps"}
+                for e in es
+            ],
+        )
+        assert meta["rounds_used"] == 3
+        assert meta["gate2_passed"] is False
+        assert meta["itt_retained"] is True
+        assert Path(meta["artifact_path"]).is_file()
+
+        # Verify run_rq2_p3 still mounts the broken tool cleanly under ITT!
+        man = {"tool_SelfCompile": {"gemma4": {"S": {"art_1": meta}}}}
+        pol, prov = rp3.make_p3_policy(
+            "tool_SelfCompile", "S", profile="gemma4", artifact_id="art_1", artifacts_manifest=man
+        )
+        assert prov["gate2_passed"] is False
+        assert pol.workspace_tools["gtfs_service.py"] == broken_code
+
+
+# ---------------------------------------------------------------------------
+# 4. O2 Hardcoded-Constant & Non-Oracle Linter
+# ---------------------------------------------------------------------------
+def test_o2_hardcoded_constant_and_oracle_linter() -> None:
+    # 1. Hardcoded -1000 without XML reading
+    r1 = p3a.lint_tool_o2_compliance(
+        "import argparse\ndef cal(dn): return (dn - 1000) / 10000.0\nif __name__ == '__main__': argparse.ArgumentParser()\n",
+        "R",
+    )
+    assert not r1["ok"] and r1["checks"]["hardcoded_s2_offset"] is True
+
+    # 2. Hardcoded -1000 fallback default EVEN WITH ElementTree XML parsing!
+    r2 = p3a.lint_tool_o2_compliance(
+        "import argparse, xml.etree.ElementTree as ET\n"
+        "def parse(p):\n"
+        "    offset = -1000.0\n"
+        "    for _, e in ET.iterparse(p): pass\n"
+        "    return offset\n"
+        "if __name__ == '__main__': argparse.ArgumentParser()\n",
+        "R",
+    )
+    assert not r2["ok"] and r2["checks"]["hardcoded_s2_offset"] is True
+
+    # 3. Hardcoded Landsat 2.75e-5 / -0.2
+    r3 = p3a.lint_tool_o2_compliance(
+        "import argparse\ndef ls(dn): return dn * 0.0000275 + (-0.2)\nif __name__ == '__main__': argparse.ArgumentParser()\n",
+        "R",
+    )
+    assert not r3["ok"] and r3["checks"]["hardcoded_landsat_coeff"] is True
+
+    # 4. Oracle file access & task logic leaks
+    r4 = p3a.lint_tool_o2_compliance(
+        "import argparse\nopen('answer.json', 'w').write('{}')\nif __name__ == '__main__': argparse.ArgumentParser()\n",
+        "N",
+    )
+    assert not r4["ok"] and r4["checks"]["oracle_file_access"] is True
+
+    r5 = p3a.lint_tool_o2_compliance(
+        "import argparse\ndef compute_ndvi(r, n): return (n - r) / (n + r)\nif __name__ == '__main__': argparse.ArgumentParser()\n",
+        "R",
+    )
+    assert not r5["ok"] and r5["checks"]["task_logic_leak"] is True
+
+    # 5. Inline comments mentioning forbidden keywords MUST NOT false-positive (P1 fix!)
+    r_inline = p3a.lint_tool_o2_compliance(
+        VALID_R_TOOL_SRC.replace(
+            "offset = 0.0",
+            "offset = 0.0  # leave NDVI, zones.geojson, and answer.json to caller",
+        ),
+        "R",
+    )
+    assert r_inline["ok"], f"Inline comment falsely tripped O2 linter: {r_inline['hard_errors']}"
+
+    # 6. All 3 real frozen Study-1 human tools MUST pass cleanly!
+    for fam, fname in p3a.P3_TOOL_FILENAMES.items():
+        src = (REPO_ROOT / "tools_rq2" / fname).read_text(encoding="utf-8")
+        rep = p3a.lint_tool_o2_compliance(src, fam)
+        assert rep["ok"], f"Frozen human tool {fname} failed O2 linter: {rep['hard_errors']}"
+
+
+# ---------------------------------------------------------------------------
+# 5. Blinded Clause-to-Branch Bijection Audit Template (`Q3-3`)
+# ---------------------------------------------------------------------------
+def test_clause_to_branch_bijection_audit_template() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        tf_p = root / "text_F.txt"
+        cf_p = root / "tool_F.py"
+        sc_p = root / "tool_SC.py"
+        tf_p.write_text("Read BOA_ADD_OFFSET from MTD_MSIL2A.xml. Treat DN 0 as nodata.\n", encoding="utf-8")
+        cf_p.write_text(VALID_R_TOOL_SRC, encoding="utf-8")
+        sc_p.write_text(VALID_R_TOOL_SRC, encoding="utf-8")
+
+        manifest = p3a.build_artifacts_manifest(
+            root,
+            frontier_metas={
+                "R": {
+                    "art_0": {
+                        "generation_order": "text_first",
+                        "text_F": {"artifact_path": str(tf_p), "artifact_sha256": p3a.sha256_text(tf_p.read_text()), "word_count": 10, "soft_word_cap": 261},
+                        "tool_F": {"artifact_path": str(cf_p), "artifact_sha256": p3a.sha256_text(VALID_R_TOOL_SRC), "linter_report": p3a.lint_tool_o2_compliance(VALID_R_TOOL_SRC, "R"), "gate2_passed": True},
+                    }
+                }
+            },
+            self_compile_metas={
+                "qwen4": {
+                    "R": {
+                        "art_0": {
+                            "artifact_path": str(sc_p),
+                            "artifact_sha256": p3a.sha256_text(VALID_R_TOOL_SRC),
+                            "linter_report": p3a.lint_tool_o2_compliance(VALID_R_TOOL_SRC, "R"),
+                            "gate2_passed": True,
+                        }
+                    }
+                }
+            },
+        )
+        tpl = json.loads((root / "clause_branch_audit_template.json").read_text(encoding="utf-8"))
+        assert tpl["n_pairs"] == 2
+        ptypes = {p["pair_type"] for p in tpl["pairs"]}
+        assert ptypes == {"frontier_text_F_vs_tool_F", "human_Kf_vs_tool_SelfCompile"}
+        for p in tpl["pairs"]:
+            assert len(p["prose_clauses"]) >= 2
+            assert len(p["tool_branches"]) >= 2
+            assert p["audit_status"] == "pending_blinded_review"
+            assert p["blind_pair_id"].startswith("audit_")
+        assert (root / "artifacts_manifest.json").is_file()
+        assert manifest["frontier"]["R"]["art_0"]["generation_order"] == "text_first"
+
+
+# ---------------------------------------------------------------------------
+# 6. P3 Generator: Fail-Closed Guard, Explicit N Convention, `struct_key` Collision & Live Tempdir Gen
+# ---------------------------------------------------------------------------
+def test_p3_generator_guards_and_struct_key_collision() -> None:
+    # 1. Fail-closed p3-plan-v1 guard (missing flag OR missing tag)
+    try:
+        gp3.assert_p3_plan_ready(False)
+        raise AssertionError("Should refuse without --allow-p3-post-plan")
+    except SystemExit as e:
+        assert "REFUSED" in str(e) and "--allow-p3-post-plan" in str(e)
+
+    try:
+        gp3.assert_p3_plan_ready(True, tag_name="p3-plan-v1-nonexistent-tag")
+        raise AssertionError("Should refuse missing p3-plan-v1 tag")
+    except SystemExit as e:
+        assert "REFUSED" in str(e) and "does not exist" in str(e)
+
+    # 2. Explicit N access convention contents (Q3-4)
+    block = gp3.P3_N_ACCESS_CONVENTION_BLOCK
+    for token in ("no", "private", "military", "customers", "oneway", "roundabout", "highway"):
+        assert token in block, f"Missing {token!r} in P3_N_ACCESS_CONVENTION_BLOCK"
+
+    # 3. Q3-11: Modified N prompt MUST NOT mask struct_key collision against burned RQ2_N entries!
+    post_reg = registry.load_registry(registry.BENCH_ROOT / "BURNED_REGISTRY_POSTPREG.json")
+    burned_n = next(e for e in post_reg["entries"] if e["family"] == "RQ2_N")
+    sk_obj = json.loads(burned_n["struct_key"])
+    meta_before = {
+        "family": burned_n["family"],
+        "city": burned_n["city"],
+        "source_id": burned_n["source_id"],
+        "window": burned_n["window"],
+        **sk_obj.get("params", {}),
+    }
+    meta_after = {**meta_before, "n_access_convention_explicit": True}
+    sk_verified = gp3.verify_n_prompt_preserves_struct_key(meta_before, meta_after, "rq2_n_test_dup")
+    assert sk_verified == burned_n["struct_key"]
+
+    with tempfile.TemporaryDirectory() as td:
+        cand_dir = Path(td) / "cand_n_modified_prompt"
+        cdir = cand_dir / "rq2_n_999_vie_h1"
+        (cdir / "input" / "data").mkdir(parents=True)
+        (cdir / "hidden").mkdir(parents=True)
+        # Prompt is explicitly modified (so content_sha256 differs from burned entry!)
+        (cdir / "input" / "prompt.md").write_text(
+            gp3.append_explicit_n_access_convention("Completely rewritten prompt text."),
+            encoding="utf-8",
+        )
+        (cdir / "input" / "data" / "roads.osm").write_text("<osm/>\n", encoding="utf-8")
+        (cdir / "hidden" / "truth.json").write_text('{"answer": {"T01": 500.0}}\n', encoding="utf-8")
+        (cand_dir / "manifest.json").write_text(
+            json.dumps({"suite": cand_dir.name, "instances": [{"case": "rq2_n_999_vie_h1", **meta_after}]}),
+            encoding="utf-8",
+        )
+        try:
+            registry.assert_zero_overlap(cand_dir, require_source_meta=True)
+            raise AssertionError("Q3-11 FAILED: modified N prompt masked STRUCT_KEY collision!")
+        except AssertionError as exc:
+            assert "STRUCT_KEY collision" in str(exc)
+
+    # 4. Live tempdir author-dev generation when geospatial stack is available (inside Podman OCI container!)
+    if HAS_GEOSPATIAL:
+        with tempfile.TemporaryDirectory(prefix="p3_gen_smoke_") as td:
+            out_dir = Path(td) / "rq2_p3_author_dev_smoke"
+            man = gp3.generate_p3_pool("author-dev", out_dir=out_dir, limit_per_family=2)
+            assert man["n_instances"] == 6
+            assert man["families"] == {"R": 2, "N": 2, "S": 2}
+            assert man["overlap_check"]["collisions"] == 0
+            assert man["overlap_check"]["burned_compared"] >= 680
+            for inst in man["instances"]:
+                assert inst["quality_ok"] is True
+                if inst["rq2_family"] == "N":
+                    ptxt = (out_dir / inst["case"] / "input" / "prompt.md").read_text(encoding="utf-8")
+                    assert gp3.P3_N_ACCESS_CONVENTION_BLOCK in ptxt
+                    assert inst["n_access_convention_explicit"] is True
+                if inst["rq2_family"] == "S":
+                    yr = int(str(inst["service_date"])[:4])
+                    assert 2051 <= yr <= 2054, f"Unexpected Family S year {yr}"
+
+
+# ---------------------------------------------------------------------------
+# 7. Balanced 13/13/14 Artifact Partition, Plain a7 Pointer & Interleaved Runner
+# ---------------------------------------------------------------------------
+def test_balanced_13_13_14_artifact_partition_and_policy_mounting() -> None:
+    # Build synthetic 40-case manifests matching exact P3_EVAL_SPECS for R, N, S
+    for fam, hs in (
+        ("R", gp3.P3_EVAL_SPECS["r_hs"]),
+        ("N", gp3.P3_EVAL_SPECS["n_hs"]),
+        ("S", gp3.P3_EVAL_SPECS["s_hs"]),
+    ):
+        insts = [
+            {
+                "case": f"rq2_{fam.lower()}_{i:03d}_{rp3.CITIES_ORDER[(i - 1) % 4][:3]}_h{h}",
+                "rq2_family": fam,
+                "city": rp3.CITIES_ORDER[(i - 1) % 4],
+                "difficulty_h": h,
+            }
+            for i, h in enumerate(hs, 1)
+        ]
+        for seed in (20261218, 42, 999):
+            p1 = rp3.partition_cases_for_artifacts(insts, partition_seed=seed)
+            p2 = rp3.partition_cases_for_artifacts(insts, partition_seed=seed)
+            assert p1["partition_sha256"] == p2["partition_sha256"]
+            assert [p1["counts_by_artifact"][a] for a in rp3.P3_ARTIFACT_IDS] == [13, 13, 14]
+            assert len(p1["case_to_artifact"]) == 40
+            # Verify exact city balance (each city has 10 cases -> 3/3/4 across art_0/1/2)
+            for c in rp3.CITIES_ORDER:
+                c_vals = [p1["city_balance"][a][c] for a in rp3.P3_ARTIFACT_IDS]
+                assert sum(c_vals) == 10 and max(c_vals) - min(c_vals) <= 1, f"{fam} city {c}: {c_vals}"
+            # Verify exact stratum balance (max-min <= 1 for every h)
+            for h in sorted(set(hs)):
+                h_vals = [p1["stratum_balance"][a][f"h{h}"] for a in rp3.P3_ARTIFACT_IDS]
+                assert max(h_vals) - min(h_vals) <= 1, f"{fam} h{h}: {h_vals}"
+
+    # Verify plain a7 pointer (Q3-5: NO TOOL_FIRST_CUE!) across all 3 tool arms & custom mounting
+    cue_text = "When a workspace tool supports a processing step you need"
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        art_dir = root / "arts"
+        art_dir.mkdir()
+        tool_sc = art_dir / "sc.py"
+        tool_f = art_dir / "tf.py"
+        cap_sr = art_dir / "sr.txt"
+        cap_f = art_dir / "cf.txt"
+        tool_sc.write_text(VALID_R_TOOL_SRC, encoding="utf-8")
+        tool_f.write_text(VALID_R_TOOL_SRC, encoding="utf-8")
+        cap_sr.write_text("Refined R prose specification.\n", encoding="utf-8")
+        cap_f.write_text("Frontier R prose specification.\n", encoding="utf-8")
+
+        art_man = {
+            "tool_SelfCompile": {
+                "qwen4": {"R": {aid: {"artifact_path": str(tool_sc), "artifact_sha256": p3a.sha256_text(VALID_R_TOOL_SRC), "gate2_passed": True} for aid in rp3.P3_ARTIFACT_IDS}}
+            },
+            "text_SelfRefine": {
+                "qwen4": {"R": {aid: {"artifact_path": str(cap_sr), "artifact_sha256": p3a.sha256_text(cap_sr.read_text())} for aid in rp3.P3_ARTIFACT_IDS}}
+            },
+            "frontier": {
+                "R": {
+                    aid: {
+                        "generation_order": p3a.get_frontier_generation_order("R", i),
+                        "model": "gemini-4-neon",
+                        "text_F": {"artifact_path": str(cap_f), "artifact_sha256": p3a.sha256_text(cap_f.read_text())},
+                        "tool_F": {"artifact_path": str(tool_f), "artifact_sha256": p3a.sha256_text(VALID_R_TOOL_SRC), "gate2_passed": True},
+                    }
+                    for i, aid in enumerate(rp3.P3_ARTIFACT_IDS)
+                }
+            },
+        }
+        expected_ptr = format_tool_pointer(["inspect_geo.py", "radiometry.py"])
+        for arm in ("a7_H", "tool_SelfCompile", "tool_F"):
+            pol, prov = rp3.make_p3_policy(
+                arm, "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=art_man
+            )
+            assert expected_ptr in pol.system_prompt
+            assert cue_text not in pol.system_prompt, f"Unexpected a7_tf cue leaked into {arm}"
+            assert set(pol.workspace_tools.keys()) == {"inspect_geo.py", "radiometry.py"}
+            assert len(prov["artifact_sha256"]) == 64
+
+        for arm in ("a5_H", "text_SelfRefine", "text_F"):
+            pol, prov = rp3.make_p3_policy(
+                arm, "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=art_man
+            )
+            assert set(pol.workspace_tools.keys()) == {"inspect_geo.py"}
+            assert "Domain Specification:" in pol.system_prompt
+
+        # End-to-end mocked run_p3_family + restart-safe CACHED skip
+        inst_dir = root / "insts"
+        cids = []
+        inst_meta = []
+        for i in range(1, 7):
+            cid = f"rq2_r_{i:03d}_{rp3.CITIES_ORDER[(i - 1) % 4][:3]}_h{(i % 2) + 1}"
+            cids.append(cid)
+            (inst_dir / cid / "input" / "data").mkdir(parents=True)
+            (inst_dir / cid / "input" / "prompt.md").write_text("Task prompt\n", encoding="utf-8")
+            inst_meta.append({"case": cid, "rq2_family": "R", "city": rp3.CITIES_ORDER[(i - 1) % 4], "difficulty_h": (i % 2) + 1})
+        (inst_dir / "manifest.json").write_text(json.dumps({"instances": inst_meta, "manifest_sha256": "abc"}), encoding="utf-8")
+        man_p = root / "artifacts_manifest.json"
+        man_p.write_text(json.dumps(art_man), encoding="utf-8")
+
+        eval_calls = {"n": 0}
+
+        def _fake_eval(**kwargs):
+            eval_calls["n"] += 1
+            adir = kwargs["attempt_dir"]
+            adir.mkdir(parents=True, exist_ok=True)
+            return {"termination": "final", "llm_turns": 3, "seconds": 1.0, "has_answer": True, "completion_tokens": 500}
+
+        out_dir = root / "run_out"
+        rp3.run_p3_family(
+            inst_dir,
+            man_p,
+            out_dir,
+            family="R",
+            profile="qwen4",
+            workers=2,
+            allow_dirty=True,
+            evaluate_fn=_fake_eval,
+            analyze_fn=lambda *a, **kw: {"ok": True},
+        )
+        assert eval_calls["n"] == 6 * 6  # 6 instances x 6 arms
+        assert (out_dir / "artifact_partition.json").is_file()
+        # Re-run must skip ALL 36 attempts as CACHED!
+        rp3.run_p3_family(
+            inst_dir,
+            man_p,
+            out_dir,
+            family="R",
+            profile="qwen4",
+            workers=2,
+            allow_dirty=True,
+            evaluate_fn=_fake_eval,
+            analyze_fn=lambda *a, **kw: {"ok": True},
+        )
+        assert eval_calls["n"] == 36, f"Expected 0 extra calls on cached rerun, got {eval_calls['n'] - 36}"
+
+
+# ---------------------------------------------------------------------------
+# 8. Two-Level `artifact x task` Variance Math & Full `analyze_rq2_p3` Report
+# ---------------------------------------------------------------------------
+def test_two_level_analyze_rq2_p3_variance_and_itt_yield() -> None:
+    # Case A: identical artifact means -> tau^2 = 0, se_two_level == se_within, VIF == 1.0
+    blk_zero_between = {
+        "art_0": [1.0, 0.0, 1.0, 0.0],
+        "art_1": [1.0, 0.0, 1.0, 0.0],
+        "art_2": [1.0, 0.0, 1.0, 0.0],
+    }
+    res_a = ap3.two_level_contrast_from_artifact_blocks(blk_zero_between)
+    assert res_a["theta"] == 0.5
+    assert res_a["tau2_between"] == 0.0
+    assert res_a["se_two_level"] == res_a["se_within"]
+    assert res_a["vif"] == 1.0
+
+    # Case B: pure between-artifact variance (zero within-artifact variance: art_0=-0.5, art_1=0.0, art_2=+0.5)
+    blk_pure_between = {
+        "art_0": [-0.5] * 13,
+        "art_1": [0.0] * 13,
+        "art_2": [0.5] * 14,
+    }
+    res_b = ap3.two_level_contrast_from_artifact_blocks(blk_pure_between)
+    # Exact analytic check: s_between^2 = ((-0.5)^2 + 0 + 0.5^2) / 2 = 0.25, v_w = 0 => tau^2 = 0.25
+    assert abs(res_b["s_between_sq"] - 0.25) < 1e-6
+    assert abs(res_b["tau2_between"] - 0.25) < 1e-6
+    sum_w2 = (13 / 40) ** 2 + (13 / 40) ** 2 + (14 / 40) ** 2
+    expected_se = math.sqrt(0.25 * sum_w2)
+    assert abs(res_b["se_two_level"] - round(expected_se, 4)) <= 1e-4
+    assert res_b["se_within"] == 0.0
+    assert res_b["artifact_range"] == 1.0
+
+    # Case C: mixed within + between variance => se_two_level > se_within and VIF > 1.0
+    blk_mixed = {
+        "art_0": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        "art_1": [1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+        "art_2": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0],
+    }
+    res_c = ap3.two_level_contrast_from_artifact_blocks(blk_mixed)
+    assert res_c["tau2_between"] > 0.0
+    assert res_c["se_two_level"] > res_c["se_within"]
+    assert res_c["vif"] is not None and res_c["vif"] > 1.0
+
+    # Full 3-family x 2-model x 6-arm x 40-case synthetic dataset with ITT broken tools
+    cells: dict[str, dict[str, dict[str, dict[str, dict[str, Any]]]]] = {}
+    art_manifest: dict[str, Any] = {"frontier": {}, "tool_SelfCompile": {"qwen4": {}, "gemma4": {}}, "text_SelfRefine": {"qwen4": {}, "gemma4": {}}}
+    for fam in ap3.P3_FAMILIES:
+        cells[fam] = {}
+        art_manifest["frontier"][fam] = {}
+        for i, aid in enumerate(ap3.P3_ARTIFACT_IDS):
+            art_manifest["frontier"][fam][aid] = {
+                "generation_order": p3a.get_frontier_generation_order(fam, i),
+                "text_F": {"word_count": 180, "exceeds_soft_word_cap": False},
+                "tool_F": {"gate2_passed": True},
+                "rounds_used": 1,
+                "authoring_tokens": {"prompt_tokens": 5000, "completion_tokens": 2000, "reasoning_tokens": 500},
+                "est_cost_usd": 0.05,
+                "wall_seconds": 30.0,
+            }
+        for prof in ("qwen4", "gemma4"):
+            cells[fam][prof] = {arm: {} for arm in ap3.P3_ARMS}
+            art_manifest["tool_SelfCompile"][prof][fam] = {}
+            art_manifest["text_SelfRefine"][prof][fam] = {}
+            for i, aid in enumerate(ap3.P3_ARTIFACT_IDS):
+                # Make 2/9 broken tools on qwen4 (R:art_2, N:art_2) and 1/9 broken on gemma4 (S:art_2)
+                is_broken = (prof == "qwen4" and fam in ("R", "N") and aid == "art_2") or (
+                    prof == "gemma4" and fam == "S" and aid == "art_2"
+                )
+                art_manifest["tool_SelfCompile"][prof][fam][aid] = {
+                    "gate2_passed": not is_broken,
+                    "rounds_used": 3 if is_broken else 2,
+                    "authoring_tokens": {"prompt_tokens": 3000, "completion_tokens": 1200, "reasoning_tokens": 300},
+                    "verification_eval_tokens": {"prompt_tokens": 10000, "completion_tokens": 4000},
+                    "est_cost_usd": 0.0,
+                    "wall_seconds": 45.0,
+                }
+                art_manifest["text_SelfRefine"][prof][fam][aid] = {
+                    "word_count": 210,
+                    "exceeds_soft_word_cap": False,
+                    "rounds_used": 2,
+                    "authoring_tokens": {"prompt_tokens": 2800, "completion_tokens": 900, "reasoning_tokens": 200},
+                    "verification_eval_tokens": {"prompt_tokens": 10000, "completion_tokens": 4200},
+                    "est_cost_usd": 0.0,
+                    "wall_seconds": 40.0,
+                }
+
+            for idx in range(40):
+                cid = f"rq2_{fam.lower()}_{idx + 1:03d}"
+                slot = "art_0" if idx < 13 else ("art_1" if idx < 26 else "art_2")
+                sc_ok = art_manifest["tool_SelfCompile"][prof][fam][slot]["gate2_passed"]
+                f_ord = art_manifest["frontier"][fam][slot]["generation_order"]
+                pass_map = {
+                    "a5_H": idx % 2 == 0,
+                    "a7_H": (idx % 2 == 0) or (idx % 5 != 0),
+                    "tool_SelfCompile": ((idx % 2 == 0) or (idx % 4 == 1)) if sc_ok else False,
+                    "text_SelfRefine": (idx % 2 == 0) or (idx % 6 == 1),
+                    "text_F": idx % 2 == 0,
+                    "tool_F": (idx % 2 == 0) or (idx % 5 != 0),
+                }
+                tok_map = {
+                    "a5_H": 4000,
+                    "a7_H": 2000,
+                    "tool_SelfCompile": 2200,
+                    "text_SelfRefine": 3800,
+                    "text_F": 4100,
+                    "tool_F": 2100,
+                }
+                for arm in ap3.P3_ARMS:
+                    cells[fam][prof][arm][cid] = {
+                        "case": cid,
+                        "pass": pass_map[arm],
+                        "termination": "final",
+                        "llm_turns": 4 if "tool" in arm or arm == "a7_H" else 8,
+                        "completion_tokens": tok_map[arm],
+                        "artifact_slot": slot,
+                        "gate2_passed": (sc_ok if arm == "tool_SelfCompile" else (True if arm in ("tool_F", "a7_H") else None)),
+                        "generation_order": (f_ord if arm in ("text_F", "tool_F") else None),
+                        "invoked_active_tool": arm in ("a7_H", "tool_SelfCompile", "tool_F"),
+                        "active_tool_rc0": arm in ("a7_H", "tool_F") or (arm == "tool_SelfCompile" and sc_ok),
+                        "used_tool_output_strict": arm in ("a7_H", "tool_F") or (arm == "tool_SelfCompile" and sc_ok),
+                    }
+
+    rep = ap3.analyze_p3_ladder(cells, artifacts_manifest=art_manifest)
+    assert rep["analysis_scope"] == "p3_descriptive_two_level_no_confirmatory_alpha"
+    assert rep["confirmatory_alpha_spent"] == 0.0
+    assert set(rep["contrasts_two_level"].keys()) == {c[0] for c in ap3.P3_CONTRASTS}
+
+    # Check ITT usable-tool yield: qwen4 = 7/9, gemma4 = 8/9, tool_F = 9/9
+    yld = rep["usable_tool_yield"]
+    assert yld["tool_F"]["usable"] == 9 and yld["tool_F"]["total"] == 9
+    assert yld["tool_SelfCompile"]["qwen4"]["usable"] == 7 and yld["tool_SelfCompile"]["qwen4"]["total"] == 9
+    assert yld["tool_SelfCompile"]["gemma4"]["usable"] == 8 and yld["tool_SelfCompile"]["gemma4"]["total"] == 9
+    # Conditional pass rate > ITT pass rate when broken tools fail
+    itt_sc = yld["itt_vs_conditional"]["tool_SelfCompile"]
+    assert itt_sc["conditional_gate2_failed"]["n"] == 3 * 14  # 3 broken art_2 slots x 14 tasks = 42
+    assert itt_sc["conditional_gate2_failed"]["pass_rate"] == 0.0
+    assert itt_sc["conditional_gate2_passed"]["pass_rate"] > itt_sc["itt_all"]["pass_rate"]
+
+    # Check two-level variance inflation & small-K pooled t / Satterthwaite companion CIs (P2!)
+    c_sc_a5 = rep["contrasts_two_level"]["tool_SelfCompile_minus_a5_H"]
+    assert c_sc_a5["se_two_level"] > c_sc_a5["se_within"]
+    assert c_sc_a5["vif"] > 1.0
+    assert c_sc_a5["df_pooled_artifacts"] == 6
+    assert c_sc_a5["ci95_pooled_t"][0] < c_sc_a5["ci95_two_level"][0]
+    assert c_sc_a5["ci95_pooled_t"][1] > c_sc_a5["ci95_two_level"][1]
+    assert c_sc_a5["df_satterthwaite"] >= 1.0
+    assert "missingness_policy" in rep
+
+    # Check token GMRs & authoring budget
+    assert rep["token_gmrs"]["tool_SelfCompile_over_a5_H"]["gmr"] < 0.6
+    assert rep["authoring_budget"]["frontier"]["total_est_cost_usd"] == 0.45
+    assert rep["frontier_order_sensitivity"]["text_first"]["n_model_task_pairs"] > 0
+    assert rep["frontier_order_sensitivity"]["tool_first"]["n_model_task_pairs"] > 0
+
+
+# ---------------------------------------------------------------------------
+# 9. Audit Regression Tests: B1 (Unmocked Subcommand-Agnostic Telemetry), B2 (Frontier Smoke), P3 (Overwrite Guard)
+# ---------------------------------------------------------------------------
+def test_b1_b2_p3_audit_regressions() -> None:
+    # --- B2: author_frontier_session with verify_tool_fn=None MUST NOT fabricate 6/6 example passes! ---
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        exs = _make_fake_examples(root, "R", n=6)
+        bad_hardcoded = (
+            "import argparse\ndef cal(dn): return (dn - 1000) / 10000.0\n"
+            "if __name__ == '__main__': argparse.ArgumentParser().parse_args()\n"
+        )
+        prompts_sent: list[str] = []
+
+        def _mock_f_calls(sys_inst: str, turn_inp: str, prev_id: str | None) -> dict[str, Any]:
+            prompts_sent.append(turn_inp)
+            if len(prompts_sent) == 1:
+                content = "<capsule>Read BOA_ADD_OFFSET dynamically from MTD_MSIL2A.xml.</capsule>"
+            elif len(prompts_sent) == 2:
+                content = f"```python\n{bad_hardcoded}```"  # Round 1 fails O2 lint while Gate-2 passes!
+            else:
+                content = f"```python\n{VALID_R_TOOL_SRC}```"  # Round 2 fixes it cleanly!
+            return {
+                "interaction_id": f"i_{len(prompts_sent)}",
+                "content": content,
+                "prompt_tokens": 500,
+                "uncached_input_tokens": 500,
+                "cached_tokens": 0,
+                "completion_tokens": 200,
+                "reasoning_tokens": 50,
+                "est_cost_usd": 0.002,
+                "seconds": 0.5,
+            }
+
+        meta = p3a.author_frontier_session(
+            family="R",
+            artifact_idx=0,
+            examples=exs,
+            out_dir=root / "f_b2",
+            frontier_solve_fn=lambda es: [
+                {"case": e["case"], "passed": True, "has_answer": True, "termination": "final"}
+                for e in es
+            ],
+            interactions_call_fn=_mock_f_calls,
+            smoke_fn=lambda code, fam, dd: {"gate2_passed": True, "help_rc": 0, "output_snippet": "usage"},
+            verify_tool_fn=None,  # Critical: CLI default path!
+        )
+        assert len(meta["round_history"]) == 2
+        assert meta["round_history"][0]["examples_passed"] is None
+        assert meta["round_history"][0]["verification_mode"] == "o2_lint_and_gate2_smoke"
+        assert meta["round_history"][1]["examples_passed"] is None
+        assert meta["tool_F"]["linter_report"]["ok"] is True
+        # Repair prompt (3rd call) MUST contain O2 error and MUST NOT contain fabricated "6/6 examples passed"!
+        repair_prompt = prompts_sent[2]
+        assert "o2_hardcoded_s2_offset" in repair_prompt
+        assert "examples passed" not in repair_prompt
+        assert "has_answer=True" not in repair_prompt
+
+    # --- B1: Subcommand-agnostic telemetry for tool_SelfCompile / tool_F (+ unmocked analyze_rq2 integration!) ---
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        # 1. Direct unit checks across positional args, --flags, --help-only, and subprocess calls
+        d_pos = root / "pos_r"
+        d_pos.mkdir()
+        (d_pos / "log.jsonl").write_text(
+            json.dumps({"step": 1, "event": "tool_exec", "command": "python3 /work/tools/radiometry.py --help", "exit_code": 0, "output": "usage"}) + "\n"
+            + json.dumps({"step": 2, "event": "tool_exec", "command": "python3 /work/tools/radiometry.py data/products cal_dir", "exit_code": 0, "output": "OK"}) + "\n"
+            + json.dumps({"step": 3, "event": "tool_exec", "command": "python3 solve.py", "exit_code": 0, "output": "done"}) + "\n",
+            encoding="utf-8",
+        )
+        (d_pos / "solve.py").write_text(
+            "import json\np = 'cal_dir/B04.tif'\nopen('answer.json', 'w').write(json.dumps({'Z01': 0.5}))\n",
+            encoding="utf-8",
+        )
+        m_pos = rp3.annotate_p3_author_tool_trajectory(d_pos, "R")
+        assert m_pos["invoked_active_tool"] is True
+        assert m_pos["active_tool_rc0"] is True
+        assert m_pos["used_tool_output"] is True
+        assert m_pos["read_raw_after_tool"] is False
+        assert m_pos["used_tool_output_strict"] is True
+
+        # --help only MUST NOT count as invocation!
+        d_help = root / "help_only"
+        d_help.mkdir()
+        (d_help / "log.jsonl").write_text(
+            json.dumps({"step": 1, "event": "tool_exec", "command": "python3 /work/tools/osm_graph.py --help", "exit_code": 0, "output": "usage"}) + "\n",
+            encoding="utf-8",
+        )
+        m_help = rp3.annotate_p3_author_tool_trajectory(d_help, "N")
+        assert m_help["invoked_active_tool"] is False and m_help["active_tool_rc0"] is False
+
+        # Flag-based author CLI (`--in ... --out ...`)
+        d_flag = root / "flag_n"
+        d_flag.mkdir()
+        (d_flag / "log.jsonl").write_text(
+            json.dumps({"step": 1, "event": "tool_exec", "command": "python3 /work/tools/osm_graph.py --in data/roads.osm --out graph_out", "exit_code": 0, "output": "wrote graph"}) + "\n"
+            + json.dumps({"step": 2, "event": "tool_exec", "command": "python3 route.py", "exit_code": 0, "output": "ok"}) + "\n",
+            encoding="utf-8",
+        )
+        (d_flag / "route.py").write_text(
+            "import json\nopen('graph_out/edges.csv')\nopen('answer.json', 'w').write('{}')\n",
+            encoding="utf-8",
+        )
+        m_flag = rp3.annotate_p3_author_tool_trajectory(d_flag, "N")
+        assert m_flag["invoked_active_tool"] is True and m_flag["active_tool_rc0"] is True and m_flag["used_tool_output_strict"] is True
+
+        # 2. Unmocked `rq2_runner.analyze_rq2` + `rp3.enrich_p3_records` integration (when rq2_runner is importable)
+        if importlib.util.find_spec("httpx") is not None:
+            import rq2_runner as rr  # noqa: E402
+
+            inst_dir = root / "unmocked_insts"
+            cid = "rq2_r_001_vie_h1"
+            (inst_dir / cid / "input" / "data").mkdir(parents=True)
+            (inst_dir / cid / "hidden").mkdir(parents=True)
+            (inst_dir / cid / "input" / "prompt.md").write_text("Task\n", encoding="utf-8")
+            (inst_dir / cid / "hidden" / "truth.json").write_text(
+                json.dumps({"case": cid, "tolerance": {"type": "abs", "value": 0.05}, "answer": {"Z01": 0.5}}),
+                encoding="utf-8",
+            )
+            (inst_dir / cid / "hidden" / "audit.json").write_text(json.dumps({"variants": {}}), encoding="utf-8")
+            (inst_dir / "manifest.json").write_text(
+                json.dumps({"instances": [{"case": cid, "rq2_family": "R", "city": "vienna", "difficulty_h": 1, "stratum": "h1"}]}),
+                encoding="utf-8",
+            )
+            out_dir = root / "unmocked_out"
+            adir = out_dir / "tool_SelfCompile" / cid
+            shutil.copytree(d_pos, adir)
+            (adir / "answer.json").write_text(json.dumps({"Z01": 0.5}), encoding="utf-8")
+            (adir / "result.json").write_text(
+                json.dumps({"termination": "final", "llm_turns": 3, "seconds": 2.0, "has_answer": True, "completion_tokens": 400}),
+                encoding="utf-8",
+            )
+            # First run frozen analyze_rq2 -> without subcommand 'calibrate', frozen annotator reports False
+            rr.analyze_rq2(inst_dir, out_dir, ["tool_SelfCompile"], family="R")
+            raw_recs = json.loads((out_dir / "rq2_records.json").read_text(encoding="utf-8"))
+            assert raw_recs["tool_SelfCompile"][cid]["invoked_active_tool"] is False
+            # Now run rp3.enrich_p3_records -> subcommand-agnostic telemetry restores True!
+            enriched = rp3.enrich_p3_records(
+                out_dir,
+                family="R",
+                arms=["tool_SelfCompile"],
+                case_to_art={cid: "art_0"},
+                policy_cache={
+                    ("tool_SelfCompile", "art_0"): (
+                        rp3.AgentPolicy(name="t"),
+                        {"artifact_id": "art_0", "artifact_sha256": "a" * 64, "gate2_passed": True, "generation_order": None},
+                    )
+                },
+            )
+            assert enriched is not None
+            er = enriched["tool_SelfCompile"][cid]
+            assert er["invoked_active_tool"] is True
+            assert er["active_tool_rc0"] is True
+            assert er["used_tool_output"] is True
+            assert er["used_tool_output_strict"] is True
+            assert er["telemetry_mode"] == "p3_subcommand_agnostic"
+
+    # --- P3: gen_p3_eval refuses non-empty out_dir without overwrite_out_dir=True ---
+    if HAS_GEOSPATIAL:
+        with tempfile.TemporaryDirectory() as td:
+            non_empty = Path(td) / "existing_dir"
+            non_empty.mkdir()
+            (non_empty / "keep_me.txt").write_text("do not delete\n", encoding="utf-8")
+            try:
+                gp3.generate_p3_pool("author-dev", out_dir=non_empty, limit_per_family=1, overwrite_out_dir=False)
+                raise AssertionError("Expected FileExistsError on non-empty out_dir without overwrite_out_dir")
+            except FileExistsError as exc:
+                assert "REFUSED" in str(exc) and "--overwrite-out-dir" in str(exc)
+            assert (non_empty / "keep_me.txt").is_file()
+
+
+# ---------------------------------------------------------------------------
+# 10. Live Podman Gate-2 Smoke Test (runs on host when `podman` is available)
+# ---------------------------------------------------------------------------
+def test_live_podman_gate2_smoke_test() -> None:
+    if shutil.which("podman") is None:
+        return
+    ok = p3a.run_gate2_smoke_test(VALID_R_TOOL_SRC, "R")
+    bad = p3a.run_gate2_smoke_test("def broken(:\n  pass\n", "R")
+    assert ok["mode"] == "podman_oci" and ok["gate2_passed"] is True, f"Valid tool failed Gate-2: {ok}"
+    assert bad["mode"] == "podman_oci" and bad["gate2_passed"] is False, f"Broken tool passed Gate-2: {bad}"
+
+
+# ---------------------------------------------------------------------------
+# 11. Zero Edits to Frozen Study-1 / P2a Tracked Files
+# ---------------------------------------------------------------------------
+def test_zero_edits_to_frozen_study1_p2a_files() -> None:
+    if shutil.which("git") is None:
+        return
+    proc = subprocess.run(
+        ["git", "-c", "safe.directory=*", "-C", str(REPO_ROOT), "diff", "--name-only"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    modified = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+    assert modified == [], f"HARD INVARIANT VIOLATED: modified tracked files: {modified}"
+
+
+def main() -> int:
+    tests = (
+        test_frontier_counterbalanced_order_and_zero_dollar_guard,
+        test_self_compile_and_self_refine_symmetric_3round_loop,
+        test_itt_broken_tool_retention,
+        test_o2_hardcoded_constant_and_oracle_linter,
+        test_clause_to_branch_bijection_audit_template,
+        test_p3_generator_guards_and_struct_key_collision,
+        test_balanced_13_13_14_artifact_partition_and_policy_mounting,
+        test_two_level_analyze_rq2_p3_variance_and_itt_yield,
+        test_b1_b2_p3_audit_regressions,
+        test_live_podman_gate2_smoke_test,
+        test_zero_edits_to_frozen_study1_p2a_files,
+    )
+    for fn in tests:
+        fn()
+        print(f"PASS {fn.__name__}", flush=True)
+    print(f"ALL {len(tests)} test_p3_pipeline TESTS PASSED (HAS_GEOSPATIAL={HAS_GEOSPATIAL})", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
