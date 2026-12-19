@@ -1,0 +1,29 @@
+Task specification (`prompt.md`):
+
+Hydrological risk assessment requires estimating river-flood inundation on `data/dem_30m.tif` from the hydrometric station observations in `data/gauges.csv` along the river (`data/river_centerline.geojson`, vertex chainage in `data/river_vertices.geojson`) using the accompanying vertical reference grid (`data/datum_to_egm2008.tif`).
+
+Files in `data/`:
+- `dem_30m.tif`: 30 m digital elevation model.
+- `gauges.csv`: hydrometric station observations (`gauge_id`, `river_km`, `lon`, `lat`, `zero_height_m`, `zero_datum`, `W_cm`).
+- `river_centerline.geojson` and `river_vertices.geojson`: river centerline and vertex chainage (`river_km`).
+- `datum_to_egm2008.tif`: vertical reference transformation grid.
+- `zones.geojson`: reporting zones (`ZONE_ID`).
+- `buildings.geojson`: building footprints (`bldg_id`, `ZONE_ID`).
+
+Task:
+Determine the river-flood inundation extent across `data/dem_30m.tif` from the gauge observations along the river profile, and for each `ZONE_ID`, compute:
+- `flooded_ha`: flooded area inside the zone (by DEM cell centre) in hectares (rounded to 1 decimal place);
+- `buildings_exposed`: number of building footprints in that zone intersecting at least one flooded cell (integer).
+
+Write `answer.json` mapping each `ZONE_ID` (string) to `{"flooded_ha": float, "buildings_exposed": int}`.
+
+Relative file listing inside `./data/` (output of `find data -maxdepth 3 | sort`):
+
+data
+data/buildings.geojson
+data/datum_to_egm2008.tif
+data/dem_30m.tif
+data/gauges.csv
+data/river_centerline.geojson
+data/river_vertices.geojson
+data/zones.geojson

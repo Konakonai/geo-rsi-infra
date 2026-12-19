@@ -1,0 +1,20 @@
+Task specification (`prompt.md`):
+
+Watershed hydrology assessment requires delineating the upstream drainage catchment for each stream gauge in `data/pour_points.geojson` on the 30 m terrain elevation model `data/dem_30m.tif`.
+
+Files in `data/`:
+- `dem_30m.tif`: 30 m digital elevation model.
+- `pour_points.geojson`: stream gauge locations (`gauge_id`, `snap_radius_m`).
+
+Task:
+Delineate the upstream catchment draining to each stream gauge and, for each `gauge_id`, compute:
+- `catchment_km2`: total upstream catchment area in square kilometres (rounded to 3 decimal places);
+- `mean_elev_m`: mean terrain elevation across the catchment in metres (rounded to 2 decimal places).
+
+Write `answer.json` mapping each `gauge_id` (string) to `{"catchment_km2": float, "mean_elev_m": float}`.
+
+Relative file listing inside `./data/` (output of `find data -maxdepth 3 | sort`):
+
+data
+data/dem_30m.tif
+data/pour_points.geojson

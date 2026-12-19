@@ -1,0 +1,64 @@
+{
+  "family": "V",
+  "author": "b",
+  "model": "gemini-4-carbon",
+  "first_interaction_id": "v1_ChdyOVlsYS16aklQXzEyT01QamZUM3lBTRIXcjlZbGEtempJUF8xMk9NUGpmVDN5QU0",
+  "segment_ids": [
+    "v1_ChdyOVlsYS16aklQXzEyT01QamZUM3lBTRIXcjlZbGEtempJUF8xMk9NUGpmVDN5QU0",
+    "v1_ChdyOVlsYS16aklQXzEyT01QamZUM3lBTRIXbGRzbGEtYUVINzZUMFBFUHBObUZtQTg"
+  ],
+  "segment_statuses": [
+    "requires_continuation",
+    "completed"
+  ],
+  "final_decode_status": "completed",
+  "final_max_output_tokens": 65536,
+  "continuation_error": null,
+  "status": "ok",
+  "tool_calls": 0,
+  "thought_steps": 1,
+  "n_python_blocks": 1,
+  "continuation_est_cost_usd_neon_flex_rates": 0.124272,
+  "segment_usage": [
+    {
+      "total_tokens": 33333,
+      "total_input_tokens": 563,
+      "input_tokens_by_modality": [
+        {
+          "modality": "text",
+          "tokens": 563
+        }
+      ],
+      "total_cached_tokens": 0,
+      "total_output_tokens": 0,
+      "total_tool_use_tokens": 0,
+      "total_thought_tokens": 32770,
+      "initial_input_tokens": 563
+    },
+    {
+      "total_tokens": 43236,
+      "total_input_tokens": 33333,
+      "input_tokens_by_modality": [
+        {
+          "modality": "text",
+          "tokens": 33333
+        }
+      ],
+      "total_cached_tokens": 0,
+      "total_output_tokens": 3432,
+      "output_tokens_by_modality": [
+        {
+          "modality": "text",
+          "tokens": 3432
+        }
+      ],
+      "total_tool_use_tokens": 0,
+      "total_thought_tokens": 6471,
+      "initial_input_tokens": 563
+    }
+  ],
+  "script_sha256": "5bcbf426594e15a7d02b248aa2f652dee4c89c5b4aa7286fc8c63bf7290611ab",
+  "replaced_corrupt_sha256": "5bcbf426594e15a7d02b248aa2f652dee4c89c5b4aa7286fc8c63bf7290611ab",
+  "installed": true,
+  "installed_path": "benchmarks/p2b_npi_scripts/V/naive_b.py"
+}

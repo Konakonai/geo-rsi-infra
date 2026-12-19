@@ -1,7 +1,7 @@
 # Pre-Registration Deviation & Operational Protocol Ledger (`prereg/DEVIATIONS.md`)
 
 - **Repository**: `geo-rsi-infra`
-- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts)**
+- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts); Study 2b `C-B1` NPI authoring logged 2026-12-19 as `DEV-P2B-01`, §7)**
 - **Frozen Pre-Registration Tags Covered**: `e3-plan-v1` (`6902ea9`), `rq2-spec-v0`, `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`), `prereg-v1.1` (`f50a6a8bbb6783889b8ef0e74d30126e5f7d68b7`), `prereg-v2a` (`9a35025f4cf1f79c53c92b2e243b37dc6a6fb203`), `prereg-v2a.1` (pre-data analytical supplement)
 - **Policy**: Frozen artifacts listed in `docs/PREREG_V1.md` §2.1 are never silently modified. Every pre-run engineering adjustment, infrastructure incident, sensitivity imputation, and pre-rollout operational safeguard is logged transparently in this ledger.
 
@@ -201,3 +201,38 @@ Generated post-`prereg-v2a` (`9a35025`) inside `localhost/geo-rsi-sandbox:v1 --n
 1. **Bidirectional Perturbation Replay (`Q2-1`)**: Inside `localhost/geo-rsi-sandbox:v1 --network=none`, first enforce a **byte-exact reproduction gate** (re-run each attempt's final solver script on unmodified inputs; report per-arm reproduction rate and run perturbation replay strictly on reproducing trajectories). On each reproducing trajectory, perform two independent perturbations: (i) perturb `calibrated/` outputs only (raw `products/` fixed), and (ii) perturb raw `products/` DN only (`calibrated/` fixed). Classify trajectories into a **4-way functional dependency taxonomy** (`tool_output_only`, `raw_input_only`, `both`, `neither`; scripts invoking `radiometry.py` via `subprocess` classified separately) to empirically audit `used_tool_output_strict`.
 2. **Handoff Diagnostics**: Measure `post_tool_ls` (whether the agent inspects calibrated output paths after `rc=0`) and step-gap between `radiometry.py` execution and final solver write/execution.
 3. **Blinded Unfaithful Self-Report Audit (`Q2-4`)**: Alongside the pre-registered 40-trajectory blinded manual telemetry audit (`PREREG_V2A.md` §4.5), code `final_reply.txt` claims against perturbation-verified functional dependency across `a7_tf` vs `a7_active` to test whether the `"build on its outputs"` cue raises claimed compliance without matching actual output consumption.
+
+---
+
+## 7. Study 2b (`P2b`) `C-B1` Blinded NPI Script Authoring — Execution Log (`DEV-P2B-01`, Pre-Calibration, `0` Scripts Executed at Authoring Time)
+
+All items below occurred strictly **before any of the 16 naive scripts was executed, linted, or scored** (no `score_p2b_npi.py` run, no sandbox run, no `ast.parse`). None of them was conditioned on `E`, `W`, `L`, or any classification. Full per-script provenance (every decode segment, tool-call audit, usage, cost, file SHA-256) is archived in `results/p2b_npi_pred_v1/authoring_manifest.json` with the decode transcripts under `results/p2b_npi_pred_v1/authoring/`.
+
+### 7.1 Authoring Instrument: Direct Interactions v1 Calls Replace Antigravity Sub-Agent Sessions
+
+- **Planned (`docs/PREREG_V2B.md` §2.1, Stage 1)**: 16 fresh zero-tool sessions of `gemini-4-neon-high` (`naive_a`) and `gemini-4-carbon-high` (`naive_b`).
+- **What happened first**: On 2026-12-18 22:38Z the Antigravity coordinator dispatched 16 blinded sub-agents. Antigravity's quota ran out mid-run; only 7 `naive_a` drafts came back (`R, S, N4, P, V, F, H`; no `naive_b`). These 7 drafts were moved unexecuted to `runs/p2b_npi_authoring/_antigravity_draft_1218/` and are **not used** for anything (SHA-256 `R 8a61d319…`, `S 9c929a50…`, `N4 aef48ee7…`, `P 09e10389…`, `V a3c8ffdb…`, `F efad929a…`, `H 0c4fc1c5…`).
+- **Executed instead**: All 16 scripts were authored with one auditable instrument, `benchmarks/author_p2b_npi.py` (AI Studio Interactions v1, `service_tier="flex"`, `store=true`): one request per `(family, author)`, `system_instruction` = the locked `NPI_NAIVE_AUTHOR_PROMPT` verbatim (`1,272` bytes, `37abd3f4…`), `input` = verbatim `input/prompt.md` of case `#1` + sorted `find data -maxdepth 3` listing, `tools=[]`, `previous_interaction_id=None`, `thinking_level="high"`, `model = gemini-4-neon` (`a`) / `gemini-4-carbon` (`b`). Each response's `steps` were audited for tool calls: **`0` tool calls in all 16 decode chains** (`27` segments in total).
+
+### 7.2 Output-Token Budget (`max_output_tokens`) Raised Before Any Script Existed
+
+- The first live run (`runs/p2b_npi_authoring/20261219T002853Z`, `max_output_tokens = 32768`) produced only `R/naive_a`, which exhausted the total budget mid-script (`27,879` thought + `4,889` text tokens = `32,768`, `status = incomplete`, unclosed code fence → `no_code_block`). The run was stopped; its in-flight `R/naive_b` request was interrupted before any response arrived.
+- Decision (user, before any script was installed): do not cap output. All later calls used `max_output_tokens = 65536` (the largest per-request value the pipeline sends; the API's per-segment limit), raised further on continuation only when the total budget was exhausted (§7.3). The truncated `R/naive_a` response was never installed, executed, or scored; `R/naive_a` was authored by a fresh first call in the next run.
+
+### 7.3 `gemini-4-carbon` Long Decodes Resumed via `continuation_token` (Same Decode, Not a Regeneration)
+
+- With `thinking_level = high`, every `gemini-4-carbon` first call ended after one ~`32,770`-token thinking segment with `status = requires_continuation`, an opaque `continuation_token`, and **no model text yet**. `author_p2b_npi.py` recorded these as `no_code_block`.
+- These decodes were finished with `benchmarks/continue_p2b_npi.py`, which resends the **identical original request** (same model, flex tier, `system_instruction`, `input`, `tools=[]`, `generation_config`) plus `store=true`, `previous_interaction_id` = the segment that issued the token, and the token unchanged, looping while `status ∈ {requires_continuation, incomplete}`. No new user content is ever sent; the API refuses a new user turn from an unfinished decode. When a decode reached `incomplete` (total budget exhausted), `max_output_tokens` was raised by `65,536` for the next segment (`F/naive_b` → `131,072`; `N4/naive_b` → `131,072`). The script text is the byte-exact concatenation of all segments' model text, treated as the author's single response.
+- Two earlier request shapes (omitting `input`; omitting `previous_interaction_id`) were rejected with HTTP 400 before any generation (`$0`).
+- **Merge bug found and fixed before execution**: the first version of the merger joined segment texts with `"\n"`. For `F/naive_b` the segment boundary fell mid-statement (`sub_seg_list.` | `append(...)`), so the first installed file (`57b51378…`) was not the model's text. It was rebuilt from the saved segments without any API call (`--remerge`) → `f5824373…`. Re-merging `V/naive_b` and `H/naive_b` (text in one segment only) reproduced their SHA-256 exactly; all later continuations used the fixed merger.
+- Classification of these decodes as `naive_b` responses follows §2.3's "first-and-only response" rule: each is one uninterrupted decode of the one request; no script was regenerated.
+
+### 7.4 Transient `HTTP 503` (Carbon Capacity) and Parallel Execution
+
+- `gemini-4-carbon` returned `HTTP 503 service_unavailable` ("high demand") repeatedly between 01:30Z and 02:00Z. `N/naive_b` and `P/naive_b` first calls failed with no response (`api_error`) and were re-sent later as fresh first calls; continuation requests that hit 503 were re-sent with the same token. A request that returns no response cannot be a generation, so this is not a regeneration.
+- To finish within the session, families were authored by 4 parallel processes (`R,N,S` | `N4,P` | `V,F` | `H`). The `R,N,S` process was stopped right after `S/naive_b`; that stop interrupted a duplicate `N4/naive_a` request already in flight, whose response was never received or used (`N4/naive_a` came from the `N4,P` process).
+
+### 7.5 Spend and Erratum
+
+- **Estimated spend** (all paid calls, including the aborted and superseded ones, at `gemini-4-neon` Flex rates as the instrument computes them; carbon's billed rate may differ): **`$6.60`**; installed decode chains alone: `$6.36`.
+- **Erratum `docs/PREREG_V2B.md` §6.2**: the line "Fixed `NPI_NAIVE_AUTHOR_PROMPT` SHA-256 … (`1,069` bytes UTF-8)" contradicted §2.2 and the verified prompt; the prompt is **`1,272`** bytes (SHA-256 unchanged). Corrected in the same commit that records the 16 script digests.
