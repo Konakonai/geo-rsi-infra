@@ -1,7 +1,7 @@
 # Pre-Registration v2b (`prereg-v2b`): Prospective Out-of-Domain Generalization & Directional Prediction (`P2b`)
 
 - **Document Status**: `DRAFT — PRE-CALIBRATION & PRE-TAG (0 / N PILOT & 0 / N CONFIRMATORY P2B ROLLOUTS EXECUTED; LOCKED IN TWO STAGES: p2b-pred-v1 [PRE-PILOT NPI LOCK] -> prereg-v2b [POST-PILOT CONFIRMATORY FREEZE])`
-- **Status Update (2026-12-19)**: Stage 1 complete (`e3f0bc2`, 16 scripts pre-committed); Stage 2 `R/N/S` calibration **FAILED** (`0af0b97`) → fail-closed halt per §2.4.2; `p2b-pred-v1` not cut (see §6.3, `prereg/DEVIATIONS.md` §7.6). Amendment A1 (§2.5): `C-B1` attempt 2 with naive-configuration authors (`1b17248`, scripts `5539a99`); its `R/N/S` calibration also **FAILED** (`R -> pred_gt_0`, rater A correct on `R`) → final fail-closed halt; `H6` labels cannot be locked via `C-B1` NPI (§6.3, `prereg/DEVIATIONS.md` §7.8).
+- **Status Update (2026-12-19)**: Stage 1 complete (`e3f0bc2`, 16 scripts pre-committed); Stage 2 `R/N/S` calibration **FAILED** (`0af0b97`) → fail-closed halt per §2.4.2; `p2b-pred-v1` not cut (see §6.3, `prereg/DEVIATIONS.md` §7.6). Amendment A1 (§2.5): `C-B1` attempt 2 with naive-configuration authors (`1b17248`, scripts `5539a99`); its `R/N/S` calibration also **FAILED** (`R -> pred_gt_0`, rater A correct on `R`) → final fail-closed halt; `H6` labels cannot be locked via `C-B1` NPI (§6.3, `prereg/DEVIATIONS.md` §7.8). **Amendment A2 (§2.6)**: `H6` labels come from an outcome-blind tool-adoption probe on the study models (`run_rq2_p2b.py`, `benchmarks/score_p2b_adoption.py`), with a fail-closed `R/N/S` calibration; registered before any probe rollout.
 - **Repository**: `geo-rsi-infra` (NeurIPS 2027 Evaluations & Datasets Track — *Procedural Knowledge Carrier Form in Open-Weight GIS Agents*)
 - **Prepared Date**: 2026-12-19 (UTC)
 - **Branch / Base Commit**: `work/p3-p2b-prep` (immutable `main` frozen at `d68f0dc53efb7313da5fa00283125b3b119b6bcb` = `prereg-v2a.1`)
@@ -32,7 +32,7 @@ Study 1 (`prereg-v1.1`, `3,600` rollouts across `R / N / S`) demonstrated a star
 
 ### 1.2 Balanced `2v2` Family Selection Rule & Pilot Qualification Criteria
 
-1. **Outcome-Blind Pre-Pilot NPI Locking (`p2b-pred-v1`)**: Strictly **before** any model executes any P2b pilot rollout (`8200–8291`), all five candidate families (`N4`, `P`, `V`, `F`, `H`) are classified into `pred_le_0`, `pred_gt_0`, or `uncertain` using the blinded dual-author NPI protocol in §2 (`benchmarks/score_p2b_npi.py`), gated by fail-closed calibration on Study-1 `R / N / S`. Families classified `uncertain` or `invalid_script` are excluded from confirmatory `H6` (descriptive only). Predictions are frozen via annotated git tag **`p2b-pred-v1`** before any pilot rollout runs.
+1. *(Superseded by Amendment A2, §2.6: labels come from the tool-adoption probe.)* **Outcome-Blind Pre-Pilot NPI Locking (`p2b-pred-v1`)**: Strictly **before** any model executes any P2b pilot rollout (`8200–8291`), all five candidate families (`N4`, `P`, `V`, `F`, `H`) are classified into `pred_le_0`, `pred_gt_0`, or `uncertain` using the blinded dual-author NPI protocol in §2 (`benchmarks/score_p2b_npi.py`), gated by fail-closed calibration on Study-1 `R / N / S`. Families classified `uncertain` or `invalid_script` are excluded from confirmatory `H6` (descriptive only). Predictions are frozen via annotated git tag **`p2b-pred-v1`** before any pilot rollout runs.
 2. **Pilot Qualification (`12` Cases/Family in `8200–8291`, `Q4-4` Unbiased Replacement Rule)**: To avoid selecting on one arm of the primary contrast (`a5`), pilot qualification uses outcome-agnostic feasibility and manipulation checks across `{qwen4, gemma4}`:
    - **(i) Knowledge Manipulation Check**: pooled `a5 − a4 >= +10.0 pp` (confirming `K_f` carries active non-prompt conventions);
    - **(ii) Non-Ceiling Baseline**: pooled `a4 <= 60.0%` (ensuring measurable headroom above bare tool-free baseline);
@@ -160,6 +160,44 @@ Requirements:
 - **Response handling (pre-specified)**: a response that ends without completing (`status != completed` / `finish_reason != stop`), contains no fenced `python` block, or contains any tool call is not installed and is treated as `invalid_script` for that rater. A request that returns no response (transport error, `429/5xx`) is re-sent; that is not a regeneration.
 - **Disclosure**: Attempt-1 `R/N/S` outcomes were observed before this amendment. The amendment changes no threshold or rule; the new configuration follows the a-priori rater spec above (minimal or no reasoning, `T = 0`, outside the study, two vendors) and was not selected by trying models against calibration outcomes. **No candidate family (`N4/P/V/F/H`) has been scored in any attempt.** Attempt 2 is the final authoring attempt: if its calibration fails (after at most the one §2.4.2 threshold revision), `H6` family selection via NPI fails closed permanently.
 
+### 2.6 Amendment A2 (2026-12-19, Pre-Probe): Tool-Adoption Probe Replaces `C-B1` NPI as the `H6` Labelling Instrument
+
+This amendment supersedes §1.2(1), §2.1–§2.5 and Stages 1–2 of §5 as the means of assigning `H6` direction labels. Everything else in this document (families, tools, capsules, arms, pilot qualification §1.2(2), `H6`/`H7` statistics, confirmatory generation) is unchanged unless stated below.
+
+- **Trigger**: `C-B1` NPI failed `R/N/S` calibration twice (attempt 1, `0af0b97`; attempt 2 under A1, `7aa2899`; `prereg/DEVIATIONS.md` §7.6, §7.8) and is void. In both attempts the `R` naive author wrote a script that answered `R` correctly (`W = 0`). The NPI premise, that a naive `R` solution runs but is silently wrong, does not hold. NPI therefore measures something other than the cause of the Study-1 sign split. **No candidate family (`N4/P/V/F/H`) was scored by either attempt**, and no study-model rollout on any P2b family has been run.
+- **Why not demote `H6` to descriptive**: `H7` is defined on the `pred_le_0` families (§1.3). Without labels, neither confirmatory P2b hypothesis has a family set.
+- **Construct**: Study 1 Stage 6 located the sign split in the study models' voluntary use of the active tool in arm `a7_active`. Both models ran the `N` and `S` tools in `400/400` rollouts (`theta75 > 0`). On `R`, `qwen4` ran `radiometry.py` in `69/100` rollouts and `gemma4` in `38/100` (`theta75 = −23.00 pp`); non-callers passed far less often (`docs/EXPERIMENTS.md` §8.6.4). The probe measures this adoption directly, per family, for the same two study models. `H6` then tests whether **family-level voluntary tool adoption measured on pilot instances predicts the sign of `theta75` on independent sealed instances**. It no longer tests the naive-pipeline-illusion account.
+- **Instrument** (committed with this amendment, SHA-256 in §6.4):
+  - `run_rq2_p2b.py` runs rollouts only and never scores (it never opens `hidden/` and writes no pass/fail field). It builds the P2b arm policies of §1.3 from `tools_rq2/p2b_capsules.py`, and uses the frozen Study-1 policies for `R/N/S` `a7_active`. It runs under the Stage-6/P2a execution contract (`CONFIRMATORY_PROFILES`, `max_steps = 40`, `900 s`, `cmd_timeout_s = 180`, `http_timeout_s = 360`, `<= 2` attempt-level `transport_error` retries, block-randomized schedule `20261211`).
+  - `benchmarks/score_p2b_adoption.py` reads only each attempt's `log.jsonl`, the agent-written `*.py` files, and `result.json` fields `termination` and `llm_turns`. It never opens `answer.json`, `hidden/`, or a scorer (enforced by `tests/test_p2b_adoption.py`).
+- **Per-rollout metric** `adopted` is true when either of the following holds:
+  1. A logged shell command runs the family's active tool via Python with a processing subcommand. This uses the frozen Study-1 clause parser `rq2_runner._is_python_tool_exec`. `--help`, `selftest`, and reading the source do not count. Subcommands: `R` `calibrate|qa-bits`, `N` `build`, `S` `departures`, `P` `resample`, `V` `clean`, `F` `inundate`, `H` `route`; `N4` needs `>= 2` arguments.
+  2. An agent script that was executed contains the tool name, a processing subcommand, and a `subprocess`/`os.system` call.
+
+  A rollout is invalid (excluded) when `termination = transport_error` after retries, or when `llm_turns = 0`.
+- **Validation before lock**: on the archived Study-1 Stage-6 `a7_active` rollouts (`600`), the shell criterion agrees with the frozen Study-1 annotator (`invoked_active_tool`) on `600/600` rollouts. It reproduces `R` `69%`/`38%` and `N`/`S` `100%`/`100%`; no rollout was adopted via subprocess only. A non-study model (`deepseek-v4.1-flash`, Vertex AI) ran one `a7_active` rollout per P2b family on the void `dev-npi` cases (`8390–8399`), to check that the runner and sandbox execute the five new tools and that the detector reads their logs.
+- **Classification rule** (per family; pooled over `qwen4` and `gemma4`):
+  - Each model needs `>= ceil(0.8 × n_cases)` valid rollouts, otherwise the family is `uncertain`.
+  - **`pred_gt_0`**: pooled adoption `>= 0.90` **and** each model `>= 0.80`.
+  - **`pred_le_0`**: pooled adoption `<= 0.75`.
+  - **`uncertain`**: otherwise. Excluded from confirmatory `H6`, as before.
+  - Rationale: Study-1 `R` pooled `0.535`, `N`/`S` `1.000`. The cut-offs leave a margin of roughly two binomial SDs at `24` rollouts on each side.
+- **Disclosure**: the cut-offs were chosen with the Study-1 adoption rates known. The `R/N/S` calibration below therefore checks the pipeline on fresh rollouts; it is not independent validation of the rule.
+- **Fail-closed `R/N/S` calibration (before any candidate rollout)**:
+  - Run fresh, unscored `a7_active` rollouts for both models on all `rq2_rns_pilot` cases of `R` (`16`), `N` (`16`), and `S` (`16`); `R_oos` is excluded. This is `96` rollouts.
+  - Run `score_p2b_adoption.py --calibrate`. It must yield `R -> pred_le_0`, `N -> pred_gt_0`, `S -> pred_gt_0`.
+  - **No threshold revision is permitted.** If calibration fails, `H6` and `H7` are both descriptive, and P2b proceeds as a descriptive per-family `theta75` study.
+  - The calibration report (`report_sha256`) is committed before any candidate rollout.
+- **Candidate labelling inside the pilot (Stage 3, after P2a and pilot generation)**:
+  1. The pilot's `a7_active` arm (`12` cases × `5` families × `2` models = `120` rollouts) runs first, as its own block, unscored.
+  2. `score_p2b_adoption.py --label --calibration-report <committed report>` computes the labels. It refuses unless the calibration report passes and its integrity hash verifies.
+  3. The label report is committed and the annotated tag **`p2b-pred-v1`** is cut **before any other pilot arm runs and before any pilot rollout is scored**.
+  4. The remaining pilot arms then run, all pilot arms are scored, and qualification §1.2(2) applies unchanged.
+  5. Labels are never reassigned.
+- **Selection (replaces the canonical `{N4, P}` vs `{F, H}` + backup-`V` rule)**: among qualified families, take the `2` `pred_le_0` families with the lowest pooled adoption and the `2` `pred_gt_0` families with the highest; ties go to the order `N4, P, V, F, H`. `V` is no longer restricted to the `<= 0` slot. The `3v1` fallback of §1.2(3) is unchanged. `gen_p2b_families.py::resolve_confirmatory_seeds` already assigns disjoint 50-seed blocks to any 4 families.
+- **Limitation (stated in the paper)**: `a7` pass rates contain the non-adopters, so the prediction is partly mechanical. A correct sign still requires two things: (i) adoption measured on pilot instances carries over to the sealed instances, and (ii) non-adopters do worse than `a5` prose readers. Neither is guaranteed; in Study-1 `R × gemma4 × h3`, `a7` beat `a5` by `+18.9 pp`.
+- **Cost and order**: calibration (`96` rollouts) can run in the P2a G4 session; candidate labelling adds no rollouts, because the `a7_active` pilot arm was already planned. The `dev-npi` cases `8390–8399` are not used by A2.
+
 ---
 
 ## 3. Deterministic Generation, Spatial Separation, Spare Slots & Retry Rules (`B3`, `B5`, `N2`)
@@ -216,6 +254,8 @@ Identical pinned stack as `docs/PREREG_V2A.md` §3 (`qwen4`: `Qwen/Qwen4-35B-A3B
 ---
 
 ## 5. Pre-Registration Stage Gates & Tagging Sequence
+
+*Amendment A2 (§2.6): Stages 1–2 (`C-B1` NPI) are void. Replacement order: A2 `R/N/S` adoption calibration (any time before Stage 3) → Stage 3 begins with the unscored pilot `a7_active` block → adoption labels → tag `p2b-pred-v1` → remaining pilot arms, scoring, qualification → tag `prereg-v2b` → Stage 4.*
 
 1. **Stage 0 (Current — Draft `docs/PREREG_V2B.md`)**: Commit `docs/PREREG_V2B.md` with verbatim `NPI_NAIVE_AUTHOR_PROMPT` (`37abd3f41b26...`) and blinded dual-author protocol (§2).
 2. **Stage 1 (`C-B1` Script Authoring & Pre-Commit)**: Run fresh zero-tool blinded sessions of `gemini-4-neon-high` (`naive_a`) and `gemini-4-carbon-high` (`naive_b`) across `R, N, S, N4, P, V, F, H`; verify `0` tool calls per transcript; commit all 16 scripts under `benchmarks/p2b_npi_scripts/<family>/{naive_a,naive_b}.py` and record all 16 SHA-256 digests in §6.2 **before** running `score_p2b_npi.py`.
@@ -327,3 +367,16 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 | `H` | Candidate | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2 / §2.5)` | `N/A` |
 
 **Calibration outcome (2026-12-19, scripts `5539a99`)**: `R/N/S` calibration **FAILED** again (`R -> pred_gt_0`). `naive_a` returned a correct answer on all three `R` cases (`W = 0`), so no `L` threshold can yield `pred_le_0` for `R`; `naive_b` was silently wrong on every `R`, `N` and `S` case. Attempt 2 was the final authoring attempt (§2.5): the protocol halts fail-closed, no candidate family is scored, no `p2b-pred-v1` tag is cut, and `H6` family selection via `C-B1` NPI is void. Details: `prereg/DEVIATIONS.md` §7.8.
+
+### 6.4 Amendment A2 Adoption-Probe Instrument Digests (Committed Before Any Probe Rollout)
+
+| Artifact Path | Role | Full SHA-256 Digest |
+| --- | --- | --- |
+| `run_rq2_p2b.py` | P2b rollout orchestrator (execution only; P2b arm policies; `R/N/S` `a7_active` via frozen Study-1 policies) | `06becf792147d383c129f6456f2a05b9e40affc0f496702da3a09cf04cff0536` |
+| `benchmarks/score_p2b_adoption.py` | Outcome-blind adoption extractor, §2.6 rule, fail-closed `R/N/S` calibration gate, selection rule | `136387a49b7d881db39bc3245be27bb0acf0c552f9c020b8db0e2e1ddb494cef` |
+| `tests/test_p2b_adoption.py` | Detector, outcome-blindness, threshold, gate, selection and policy tests | `5b7db3a14d83ec7b0851af266eafd5c8f4029abc5a3ad13fa82d3431a9f074c8` |
+
+| Step | Report | `report_sha256` |
+| --- | --- | --- |
+| `R/N/S` calibration (`rq2_rns_pilot`, `96` rollouts) | `results/p2b_adoption/calibration.json` | `PENDING` |
+| Candidate labels (pilot `a7_active`, `120` rollouts) → tag `p2b-pred-v1` | `results/p2b_adoption/labels.json` | `PENDING` |

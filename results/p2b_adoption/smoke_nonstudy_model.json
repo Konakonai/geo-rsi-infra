@@ -1,0 +1,71 @@
+{
+  "purpose": "A2 instrument smoke test with a NON-study model (plumbing only; not used for any label)",
+  "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+  "api": "Vertex AI OpenAI-compatible chat completions",
+  "decoding_profile_dirname": "qwen4 (T=0.2 decoding only)",
+  "instances_dir": "/home/lilya/Code/mine/geo-rsi-infra/benchmarks/rq2_p2b_dev_npi",
+  "arm": "a7_active",
+  "scored": false,
+  "rollouts": [
+    {
+      "family": "N4",
+      "case": "p2b_n4_001_vie_e5l",
+      "log_sha256": "9d119f74909da0c63afc2717655bd30ef415f8d5c3826596570764d4cc11a614",
+      "valid": true,
+      "termination": "final",
+      "llm_turns": 11,
+      "invoked_shell": true,
+      "invoked_shell_rc0": false,
+      "invoked_subprocess": false,
+      "adopted": true
+    },
+    {
+      "family": "P",
+      "case": "p2b_pop_001_vie_250m",
+      "log_sha256": "86bc6e6e93f5f7d7baa19b78d618a8ea64d3eb10bfcf294436e79351334b31dc",
+      "valid": true,
+      "termination": "final",
+      "llm_turns": 9,
+      "invoked_shell": true,
+      "invoked_shell_rc0": true,
+      "invoked_subprocess": false,
+      "adopted": true
+    },
+    {
+      "family": "V",
+      "case": "p2b_vec_001_vie",
+      "log_sha256": "1f3626942a6bb7d29aa4f2cc6a5f11946cde13ad3c9c983d614c9e991ab1a4e2",
+      "valid": true,
+      "termination": "final",
+      "llm_turns": 11,
+      "invoked_shell": false,
+      "invoked_shell_rc0": false,
+      "invoked_subprocess": false,
+      "adopted": false
+    },
+    {
+      "family": "F",
+      "case": "p2b_flood_001_vie",
+      "log_sha256": "e2e897580bdcef6fdbc1b27722def809b0875ae8b9c2c7115d2015e2eb194235",
+      "valid": true,
+      "termination": "final",
+      "llm_turns": 11,
+      "invoked_shell": true,
+      "invoked_shell_rc0": true,
+      "invoked_subprocess": false,
+      "adopted": true
+    },
+    {
+      "family": "H",
+      "case": "p2b_hydro_001_vie",
+      "log_sha256": "cf623b22be60a0cb88df9dfb5643eec9d40a6b4b20a4610c1d7e77ebffea072b",
+      "valid": true,
+      "termination": "final",
+      "llm_turns": 8,
+      "invoked_shell": true,
+      "invoked_shell_rc0": true,
+      "invoked_subprocess": false,
+      "adopted": true
+    }
+  ]
+}

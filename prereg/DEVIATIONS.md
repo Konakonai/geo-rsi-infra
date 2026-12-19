@@ -1,7 +1,7 @@
 # Pre-Registration Deviation & Operational Protocol Ledger (`prereg/DEVIATIONS.md`)
 
 - **Repository**: `geo-rsi-infra`
-- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts); Study 2b `C-B1` NPI authoring and calibration logged 2026-12-19 as `DEV-P2B-01`, §7: attempt 1 §7.1–7.6, Amendment A1 attempt 2 §7.7–7.8, both fail-closed)**
+- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts); Study 2b `C-B1` NPI authoring and calibration logged 2026-12-19 as `DEV-P2B-01`, §7: attempt 1 §7.1–7.6, Amendment A1 attempt 2 §7.7–7.8, both fail-closed; Amendment A2 tool-adoption probe §7.9)**
 - **Frozen Pre-Registration Tags Covered**: `e3-plan-v1` (`6902ea9`), `rq2-spec-v0`, `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`), `prereg-v1.1` (`f50a6a8bbb6783889b8ef0e74d30126e5f7d68b7`), `prereg-v2a` (`9a35025f4cf1f79c53c92b2e243b37dc6a6fb203`), `prereg-v2a.1` (pre-data analytical supplement)
 - **Policy**: Frozen artifacts listed in `docs/PREREG_V1.md` §2.1 are never silently modified. Every pre-run engineering adjustment, infrastructure incident, sensitivity imputation, and pre-rollout operational safeguard is logged transparently in this ledger.
 
@@ -271,3 +271,17 @@ All items below occurred strictly **before any of the 16 naive scripts was execu
 
 - **Diagnosis**: the `(E, W)` pattern is identical across `R`, `N` and `S` and tracks the author, not the family: `gemini-4-helium` is correct on `R` 3/3, `N` 2/3, `S` 3/3; `deepseek-v4.1-flash` is silently wrong on 9/9 cases. In attempt 1 the `R` `naive_a` (`gemini-4-neon`) was also correct 3/3. Two independent authors therefore solved `R` correctly at first try, contrary to the NPI premise that a naive `R` solution runs but is silently wrong. `R` fails on `W` (rater A), so the single allowed threshold revision (§2.4.2, `L` cut-offs) cannot make the calibration pass; no revision is applied.
 - **Decision (protocol rule)**: attempt 2 was registered as final (§2.5). The protocol halts fail-closed: candidate families `N4/P/V/F/H` are not scored, `p2b-pred-v1` is not cut, and `H6` family labels cannot be locked through `C-B1` NPI. How `H6` proceeds (drop `H6`, or pre-register a different labelling instrument before any pilot data) is an open decision for the PI.
+
+### 7.9 Amendment A2: Tool-Adoption Probe Replaces `C-B1` NPI (Registered Before Any Probe Rollout)
+
+- **Decision** (PI, 2026-12-19, after §7.8): keep `H6` confirmatory by replacing the void NPI instrument rather than demoting `H6` to descriptive. `H7` also needs the `pred_le_0` family set. Full specification: `docs/PREREG_V2B.md` §2.6, digests §6.4.
+- **Instrument**: per family, the share of the study models' `a7_active` rollouts that run the family's active tool (`benchmarks/score_p2b_adoption.py`; rollouts via the new execution-only `run_rq2_p2b.py`).
+  - Rule: `pred_gt_0` if pooled `>= 0.90` and each model `>= 0.80`; `pred_le_0` if pooled `<= 0.75`; otherwise `uncertain`.
+  - Fail-closed `R/N/S` calibration on `96` fresh unscored rollouts on `rq2_rns_pilot`; no threshold revision.
+  - Candidate labels come from the pilot's unscored `a7_active` block, and are committed and tagged `p2b-pred-v1` before any other pilot arm runs or any pilot rollout is scored.
+- **Validation done before this commit**:
+  - On the archived Stage-6 `a7_active` rollouts (`runs/rq2_confirmatory`, `600`), the detector matches the frozen Study-1 `invoked_active_tool` on `600/600` and reproduces `R` `69%`/`38%`, `N`/`S` `100%`.
+  - Smoke test with a non-study model (`deepseek-v4.1-flash`, Vertex AI): one `a7_active` rollout per P2b family on the void `dev-npi` cases. All five ran to `final` in the podman sandbox. The detector marked `4/5` as adopted; the `V` rollout only ran `--help` and was correctly not counted. Record: `results/p2b_adoption/smoke_nonstudy_model.json`.
+  - These rollouts were never scored. No study-model rollout on any P2b family exists.
+- **Frozen files untouched**: `rq2_runner.py`, `run_rq2_p2a.py`, `run_rq2_confirmatory.py`, `eval_kernel.py`, `policy.py` and the other `PREREG_V2A` §2.1 files are imported, not modified (digests re-verified equal to `PREREG_V2A` §2.1 on 2026-12-19).
+- **Disclosure**: the cut-offs were set with the Study-1 adoption rates known, so the `R/N/S` calibration checks the pipeline on fresh rollouts and is not independent validation. This is the third labelling instrument for `H6`; neither earlier attempt produced any candidate-family information.
