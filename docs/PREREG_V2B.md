@@ -1,7 +1,7 @@
 # Pre-Registration v2b (`prereg-v2b`): Prospective Out-of-Domain Generalization & Directional Prediction (`P2b`)
 
 - **Document Status**: `DRAFT — PRE-CALIBRATION & PRE-TAG (0 / N PILOT & 0 / N CONFIRMATORY P2B ROLLOUTS EXECUTED; LOCKED IN TWO STAGES: p2b-pred-v1 [PRE-PILOT NPI LOCK] -> prereg-v2b [POST-PILOT CONFIRMATORY FREEZE])`
-- **Status Update (2026-12-19)**: Stage 1 complete (`e3f0bc2`, 16 scripts pre-committed); Stage 2 `R/N/S` calibration **FAILED** (`0af0b97`) → fail-closed halt per §2.4.2; `p2b-pred-v1` not cut (see §6.3, `prereg/DEVIATIONS.md` §7.6).
+- **Status Update (2026-12-19)**: Stage 1 complete (`e3f0bc2`, 16 scripts pre-committed); Stage 2 `R/N/S` calibration **FAILED** (`0af0b97`) → fail-closed halt per §2.4.2; `p2b-pred-v1` not cut (see §6.3, `prereg/DEVIATIONS.md` §7.6). Amendment A1 (§2.5): `C-B1` attempt 2 with naive-configuration authors, registered before generation.
 - **Repository**: `geo-rsi-infra` (NeurIPS 2027 Evaluations & Datasets Track — *Procedural Knowledge Carrier Form in Open-Weight GIS Agents*)
 - **Prepared Date**: 2026-12-19 (UTC)
 - **Branch / Base Commit**: `work/p3-p2b-prep` (immutable `main` frozen at `d68f0dc53efb7313da5fa00283125b3b119b6bcb` = `prereg-v2a.1`)
@@ -149,6 +149,17 @@ Requirements:
 3. **Integrity-Checked Candidate Scoring**: Once `R/N/S` calibration passes, record all three calibration `report_sha256` digests in §6.3 and run `score_p2b_npi.py` on each candidate family (`N4`, `P`, `V`, `F`, `H`) using `3` dev cases/family generated in `8390–8399` (`--mode dev-npi`), passing `--rns-calibration-report R=... --rns-calibration-report N=... --rns-calibration-report S=...` (which fail-closed recomputes each calibration `report_sha256` and verifies `schema_version == "p2b-npi-v2"` + threshold constants!).
 4. **Pre-Pilot Freeze Tag (`p2b-pred-v1`)**: Commit all 16 scripts, 8 NPI reports (3 calibration + 5 candidate), and updated `docs/PREREG_V2B.md` under annotated tag **`p2b-pred-v1`** strictly before generating or running any `8200–8291` pilot case.
 
+### 2.5 Amendment A1 (2026-12-19, Pre-Candidate): `C-B1` Attempt 2 With Naive-Configuration Authors
+
+- **Trigger**: Attempt 1 (§2.1 authors `gemini-4-neon-high` / `gemini-4-carbon-high`, `e3f0bc2`) failed `R/N/S` calibration (`0af0b97`, §6.3, `prereg/DEVIATIONS.md` §7.6). Root cause is an operationalization mismatch, not a threshold problem: the NPI rater specification this protocol implements (`docs/gemini-review/10-1217-p1-and-p3-p2b-review.md` §Q4: rater A = a human, not the `K` author, 30 minutes, the **shortest runnable** solution; rater B = a model **not in this study**, fixed template, **`T = 0`**) describes a hasty minimal-effort first solution, whereas thinking-high frontier authors with an uncapped output budget wrote expert-length scripts (`L ∈ [338, 688]`) and solved `R` outright.
+- **Only change — author configuration** (no human rater is available, so both raters are models from two different vendors, neither used anywhere in Study 1, P2a, P3, or attempt 1):
+  - **`naive_a`**: `gemini-4-helium`, AI Studio Interactions v1, `service_tier = "flex"`, `thinking_level = "minimal"`, `temperature = 0`, `max_output_tokens = 32768`, `tools = []`, `store = true`.
+  - **`naive_b`**: `deepseek-ai/deepseek-v4.1-flash-maas`, Vertex AI OpenAI-compatible chat completions (`location = global`), default non-thinking mode (verified: empty `reasoning_content`), `temperature = 0`, `max_tokens = 32768`, no tools.
+  - Instrument: `benchmarks/author_p2b_npi_v2.py`; scripts are installed to **`benchmarks/p2b_npi_scripts_v2/<family>/naive_{a,b}.py`** (attempt-1 scripts stay at `benchmarks/p2b_npi_scripts/` as the void attempt-1 record); transcripts `runs/p2b_npi_authoring/v2_*`, archived with reports under `results/p2b_npi_attempt2/`.
+- **Unchanged**: the locked `NPI_NAIVE_AUTHOR_PROMPT` (§2.2, `1,272` bytes, `37abd3f4…`) as the system message; the per-family task material (verbatim `input/prompt.md` of case `#1` + sorted `find data -maxdepth 3` listing; byte-identical to attempt 1) as the only user message; one request per `(family, author)`; first-and-only response; first fenced `python` block; the §2.3 one-shot pre-commit rule and its single `invalid_script` regeneration; the full rubric and all constants (`E`, `W`, `L`, `L <= 30`, `L > 45`, `2/3`, `timeout_s = 60`, sandbox); the calibration cases (first 3 sorted `rq2_rns_pilot` cases per family) and expected classes; §2.4 fail-closed gate, including its single logged threshold revision; candidate dev cases `8390–8399`.
+- **Response handling (pre-specified)**: a response that ends without completing (`status != completed` / `finish_reason != stop`), contains no fenced `python` block, or contains any tool call is not installed and is treated as `invalid_script` for that rater. A request that returns no response (transport error, `429/5xx`) is re-sent; that is not a regeneration.
+- **Disclosure**: Attempt-1 `R/N/S` outcomes were observed before this amendment. The amendment changes no threshold or rule; the new configuration follows the a-priori rater spec above (minimal or no reasoning, `T = 0`, outside the study, two vendors) and was not selected by trying models against calibration outcomes. **No candidate family (`N4/P/V/F/H`) has been scored in any attempt.** Attempt 2 is the final authoring attempt: if its calibration fails (after at most the one §2.4.2 threshold revision), `H6` family selection via NPI fails closed permanently.
+
 ---
 
 ## 3. Deterministic Generation, Spatial Separation, Spare Slots & Retry Rules (`B3`, `B5`, `N2`)
@@ -236,6 +247,8 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 
 ### 6.2 Pre-Committed Blinded NPI Naive Script Digests (`C-B1`, Populated Prior to Running `score_p2b_npi.py`)
 
+#### Attempt 1 (`e3f0bc2`) — VOID (calibration failed, §6.3; kept as record)
+
 - **Fixed `NPI_NAIVE_AUTHOR_PROMPT` SHA-256**: `37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5` (`1,272` bytes UTF-8).
 - **Authors**: `naive_a` = `gemini-4-neon-high` (`0` tool calls), `naive_b` = `gemini-4-carbon-high` (`0` tool calls), `author_mode = "blinded_dual_model_one_shot"`.
 - **Authoring record (2026-12-19 UTC)**: Authored via AI Studio Interactions v1 (`benchmarks/author_p2b_npi.py`; `gemini-4-carbon` long decodes finished with `benchmarks/continue_p2b_npi.py`), `0` tool calls across all `27` decode segments; per-script provenance in `results/p2b_npi_pred_v1/authoring_manifest.json`; execution deviations in `prereg/DEVIATIONS.md` §7 (`DEV-P2B-01`).
@@ -259,7 +272,32 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 | `H` | `benchmarks/p2b_npi_scripts/H/naive_a.py` | `6bcf2556aa5386bd17f80596e40d1e453173425764febdc198723dbf4d0041b0` |
 | `H` | `benchmarks/p2b_npi_scripts/H/naive_b.py` | `a2273b09b5cd155b4866775a8106ddadf1b568c1cf97da45c9116987d467359c` |
 
+#### Attempt 2 (Amendment A1, §2.5)
+
+- **Authors**: `naive_a` = `gemini-4-helium` (`thinking_level=minimal`, `T=0`), `naive_b` = `deepseek-ai/deepseek-v4.1-flash-maas` (non-thinking, `T=0`); same prompt and materials as attempt 1.
+
+| Family | Script Path (`naive_a.py` / `naive_b.py`) | Pre-Run SHA-256 Digest |
+| --- | --- | --- |
+| `R` *(cal)* | `benchmarks/p2b_npi_scripts_v2/R/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `R` *(cal)* | `benchmarks/p2b_npi_scripts_v2/R/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `N` *(cal)* | `benchmarks/p2b_npi_scripts_v2/N/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `N` *(cal)* | `benchmarks/p2b_npi_scripts_v2/N/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `S` *(cal)* | `benchmarks/p2b_npi_scripts_v2/S/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `S` *(cal)* | `benchmarks/p2b_npi_scripts_v2/S/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `N4` | `benchmarks/p2b_npi_scripts_v2/N4/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `N4` | `benchmarks/p2b_npi_scripts_v2/N4/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `P` | `benchmarks/p2b_npi_scripts_v2/P/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `P` | `benchmarks/p2b_npi_scripts_v2/P/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `V` | `benchmarks/p2b_npi_scripts_v2/V/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `V` | `benchmarks/p2b_npi_scripts_v2/V/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `F` | `benchmarks/p2b_npi_scripts_v2/F/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `F` | `benchmarks/p2b_npi_scripts_v2/F/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `H` | `benchmarks/p2b_npi_scripts_v2/H/naive_a.py` | `PENDING_PRE_CALIBRATION` |
+| `H` | `benchmarks/p2b_npi_scripts_v2/H/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+
 ### 6.3 NPI Calibration & Candidate Prediction Lock Table (Populated Prior to Tag `p2b-pred-v1`)
+
+#### Attempt 1 (void)
 
 | Family | Role | Dev Case Band | `naive_a (E, W, L)` | `naive_b (E, W, L)` | Locked Classification | Report `report_sha256` |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -273,3 +311,16 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 | `H` | Candidate | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2)` | `N/A` |
 
 **Calibration outcome (2026-12-19, `0af0b97`)**: `R/N/S` calibration **FAILED** (`R -> pred_gt_0`). Per §2.4.2 the protocol halts fail-closed: no candidate family is scored, no `p2b-pred-v1` tag is cut under this protocol, and `H6` family selection via `C-B1` NPI is void. Details and the decision record: `prereg/DEVIATIONS.md` §7.6.
+
+#### Attempt 2 (Amendment A1)
+
+| Family | Role | Dev Case Band | `naive_a (E, W, L)` | `naive_b (E, W, L)` | Locked Classification | Report `report_sha256` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `R` | Calibration (`pred_le_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `N` | Calibration (`pred_gt_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `S` | Calibration (`pred_gt_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `N4` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `P` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `V` | Candidate (backup) | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `F` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `H` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
