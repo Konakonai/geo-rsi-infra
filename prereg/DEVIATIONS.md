@@ -1,7 +1,7 @@
 # Pre-Registration Deviation & Operational Protocol Ledger (`prereg/DEVIATIONS.md`)
 
 - **Repository**: `geo-rsi-infra`
-- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts); Study 2b `C-B1` NPI authoring logged 2026-12-19 as `DEV-P2B-01`, §7)**
+- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts); Study 2b `C-B1` NPI authoring and calibration logged 2026-12-19 as `DEV-P2B-01`, §7: attempt 1 §7.1–7.6, Amendment A1 attempt 2 §7.7–7.8, both fail-closed)**
 - **Frozen Pre-Registration Tags Covered**: `e3-plan-v1` (`6902ea9`), `rq2-spec-v0`, `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`), `prereg-v1.1` (`f50a6a8bbb6783889b8ef0e74d30126e5f7d68b7`), `prereg-v2a` (`9a35025f4cf1f79c53c92b2e243b37dc6a6fb203`), `prereg-v2a.1` (pre-data analytical supplement)
 - **Policy**: Frozen artifacts listed in `docs/PREREG_V1.md` §2.1 are never silently modified. Every pre-run engineering adjustment, infrastructure incident, sensitivity imputation, and pre-rollout operational safeguard is logged transparently in this ledger.
 
