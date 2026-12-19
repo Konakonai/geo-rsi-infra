@@ -1,0 +1,798 @@
+{
+  "run_id": "v2_20261219T034044Z",
+  "attempt": "c-b1-attempt-2",
+  "mode": "run",
+  "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+  "author_mode": "blinded_dual_model_one_shot",
+  "authors": {
+    "a": {
+      "backend": "aistudio_interactions_v1",
+      "model": "gemini-4-helium",
+      "label": "gemini-4-helium-minimal-t0",
+      "generation_config": {
+        "thinking_level": "minimal",
+        "temperature": 0,
+        "max_output_tokens": 32768
+      }
+    },
+    "b": {
+      "backend": "vertex_openai_chat",
+      "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+      "label": "deepseek-v4.1-flash-nonthinking-t0",
+      "generation_config": {
+        "temperature": 0,
+        "max_tokens": 32768
+      }
+    }
+  },
+  "jobs": [
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "R",
+      "author": "a",
+      "author_label": "gemini-4-helium-minimal-t0",
+      "model": "gemini-4-helium",
+      "backend": "aistudio_interactions_v1",
+      "generation_config": {
+        "thinking_level": "minimal",
+        "temperature": 0,
+        "max_output_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "rq2_r_001_vie_h1",
+      "case_dir": "benchmarks/rq2_rns_pilot/rq2_r_001_vie_h1",
+      "prompt_md_sha256": "7d804c506712a43ced484cec6bbdec5005c49b8cec5e8d5220a3770d412088a9",
+      "listing_sha256": "962fd6bd147cc1bafcfc4e9c28bb909f50bfda9a743f38da3869afeeeeee48ad",
+      "task_material_sha256": "7665943f7a0a0ecafc7155194e85d034afd9de65179343bd1e748cbd5919bb9a",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:40:44Z",
+      "finish": "completed",
+      "response_id": "v1_Chd2UHdsYTlQZkpJQ0MwUEVQMF9TQW9RVRIXdlB3bGE5UGZKSUNDMFBFUDBfU0FvUVU",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "total_tokens": 4014,
+        "total_input_tokens": 1329,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 1329
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1747,
+        "output_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 1747
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 938,
+        "initial_input_tokens": 1329
+      },
+      "elapsed_s": 68.72,
+      "transcript_sha256": "1ba5665581608b9d60bf4b8b2b0246639bc1423eaa8b53bb0eca9ab73e253966",
+      "script_sha256": "2dd72dc1049c079f1279e3011aef041ab5360cb632c4022328cc53d5f47cc6af",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/R/naive_a.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "R",
+      "author": "b",
+      "author_label": "deepseek-v4.1-flash-nonthinking-t0",
+      "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+      "backend": "vertex_openai_chat",
+      "generation_config": {
+        "temperature": 0,
+        "max_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "rq2_r_001_vie_h1",
+      "case_dir": "benchmarks/rq2_rns_pilot/rq2_r_001_vie_h1",
+      "prompt_md_sha256": "7d804c506712a43ced484cec6bbdec5005c49b8cec5e8d5220a3770d412088a9",
+      "listing_sha256": "962fd6bd147cc1bafcfc4e9c28bb909f50bfda9a743f38da3869afeeeeee48ad",
+      "task_material_sha256": "7665943f7a0a0ecafc7155194e85d034afd9de65179343bd1e748cbd5919bb9a",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:41:52Z",
+      "finish": "stop",
+      "response_id": "4eaa589a-dc99-4def-8add-048818d8feb9",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "completion_tokens": 1046,
+        "extra_properties": {
+          "google": {
+            "traffic_type": "ON_DEMAND"
+          }
+        },
+        "prompt_tokens": 1061,
+        "prompt_tokens_details": null,
+        "total_tokens": 2107,
+        "reasoning_content_chars": 0
+      },
+      "elapsed_s": 6.9,
+      "transcript_sha256": "de71f4f2a80fea0e964e4dff0e7cc98ed5700e0a1a34d93d87aceb2a4a562f25",
+      "script_sha256": "7d2714a9aed8a8570dc73f478cee2271bbb37a8c455b64ea2c9a790c9d91f0e7",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/R/naive_b.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "N",
+      "author": "a",
+      "author_label": "gemini-4-helium-minimal-t0",
+      "model": "gemini-4-helium",
+      "backend": "aistudio_interactions_v1",
+      "generation_config": {
+        "thinking_level": "minimal",
+        "temperature": 0,
+        "max_output_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "rq2_n_001_vie_h1",
+      "case_dir": "benchmarks/rq2_rns_pilot/rq2_n_001_vie_h1",
+      "prompt_md_sha256": "b88597f9ad16a493b17d3e4813d4ef1938c4fb4296baa25f7e30606755b42783",
+      "listing_sha256": "3941175db173844fe890db69b71e2604aca15fc4e529d050009ddd7793e59baa",
+      "task_material_sha256": "283f660e8af4be712aa072424267a677b03884167c0b3dfa2bf6fa029cb1fcd6",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:42:00Z",
+      "finish": "completed",
+      "response_id": "v1_ChdDUDBsYTlUdUpfeWRqZG9QNkpMaTRBZxIXQ1AwbGE5VHVKX3lkamRvUDZKTGk0QWc",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "total_tokens": 2639,
+        "total_input_tokens": 603,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 603
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1679,
+        "output_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 1679
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 357,
+        "initial_input_tokens": 603
+      },
+      "elapsed_s": 17.28,
+      "transcript_sha256": "5a85ce276818cca2df13aa44c672d8a6dd98e702617cba141249351428d0b97e",
+      "script_sha256": "03acfbc631667779aa73e4fae9d7b3705ba76ef3e5b71ba711e2ce0c55683496",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/N/naive_a.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "N",
+      "author": "b",
+      "author_label": "deepseek-v4.1-flash-nonthinking-t0",
+      "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+      "backend": "vertex_openai_chat",
+      "generation_config": {
+        "temperature": 0,
+        "max_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "rq2_n_001_vie_h1",
+      "case_dir": "benchmarks/rq2_rns_pilot/rq2_n_001_vie_h1",
+      "prompt_md_sha256": "b88597f9ad16a493b17d3e4813d4ef1938c4fb4296baa25f7e30606755b42783",
+      "listing_sha256": "3941175db173844fe890db69b71e2604aca15fc4e529d050009ddd7793e59baa",
+      "task_material_sha256": "283f660e8af4be712aa072424267a677b03884167c0b3dfa2bf6fa029cb1fcd6",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:42:17Z",
+      "finish": "stop",
+      "response_id": "977ef253-054f-4811-a4c6-933a0ed8aa67",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "completion_tokens": 842,
+        "extra_properties": {
+          "google": {
+            "traffic_type": "ON_DEMAND"
+          }
+        },
+        "prompt_tokens": 587,
+        "prompt_tokens_details": null,
+        "total_tokens": 1429,
+        "reasoning_content_chars": 0
+      },
+      "elapsed_s": 4.85,
+      "transcript_sha256": "43b17ff7cc2d9387bda5b877239bfae7b9203cdf7d78264c06557eff8f48017a",
+      "script_sha256": "f9f148b475ba87dea3802d12a305dcdd592c8c581d39c931cb7ee24535cf26a3",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/N/naive_b.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "S",
+      "author": "a",
+      "author_label": "gemini-4-helium-minimal-t0",
+      "model": "gemini-4-helium",
+      "backend": "aistudio_interactions_v1",
+      "generation_config": {
+        "thinking_level": "minimal",
+        "temperature": 0,
+        "max_output_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "rq2_s_001_vie_h1",
+      "case_dir": "benchmarks/rq2_rns_pilot/rq2_s_001_vie_h1",
+      "prompt_md_sha256": "dbc73194bb1856e48b5e2729466746dfbe0a553e8de6dee7dc3ebe19f14eeb45",
+      "listing_sha256": "84491f384438cda542cbf59667ecfdbffdfc2191b44a4f1e5f34250834aa2067",
+      "task_material_sha256": "fe048eb741b385001f339a90755630d54a9f17ce4d77a85ae4357df724a0d371",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:42:22Z",
+      "finish": "completed",
+      "response_id": "v1_ChdIdjBsYTcybEZxbW5tOWNQcXVDVXdBTRIXSHYwbGE3MmxGcW1ubTljUHF1Q1V3QU0",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "total_tokens": 3216,
+        "total_input_tokens": 660,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 660
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 2556,
+        "output_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 2556
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 660
+      },
+      "elapsed_s": 113.59,
+      "transcript_sha256": "2ff15c4d4decbe5dfdaefb1835968e3524168969423890c11b863f84e3c7537b",
+      "script_sha256": "7712c9d7b9fd641a65c5a9d6b3025987bdb90a5f2921fad3d8febb0eeaa352d1",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/S/naive_a.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "S",
+      "author": "b",
+      "author_label": "deepseek-v4.1-flash-nonthinking-t0",
+      "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+      "backend": "vertex_openai_chat",
+      "generation_config": {
+        "temperature": 0,
+        "max_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "rq2_s_001_vie_h1",
+      "case_dir": "benchmarks/rq2_rns_pilot/rq2_s_001_vie_h1",
+      "prompt_md_sha256": "dbc73194bb1856e48b5e2729466746dfbe0a553e8de6dee7dc3ebe19f14eeb45",
+      "listing_sha256": "84491f384438cda542cbf59667ecfdbffdfc2191b44a4f1e5f34250834aa2067",
+      "task_material_sha256": "fe048eb741b385001f339a90755630d54a9f17ce4d77a85ae4357df724a0d371",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:44:15Z",
+      "finish": "stop",
+      "response_id": "b80a829d-f673-4e26-82b2-11f75b31dc67",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "completion_tokens": 1013,
+        "extra_properties": {
+          "google": {
+            "traffic_type": "ON_DEMAND"
+          }
+        },
+        "prompt_tokens": 621,
+        "prompt_tokens_details": null,
+        "total_tokens": 1634,
+        "reasoning_content_chars": 0
+      },
+      "elapsed_s": 5.16,
+      "transcript_sha256": "11ee592d9a07aecb4995f57b3f978c5a1420d850aeebdb3727476f2cad1db128",
+      "script_sha256": "381a71ade77301bfa2712936633074f4b87cf972a3c51f4347b07f775ec8c4d0",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/S/naive_b.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "N4",
+      "author": "a",
+      "author_label": "gemini-4-helium-minimal-t0",
+      "model": "gemini-4-helium",
+      "backend": "aistudio_interactions_v1",
+      "generation_config": {
+        "thinking_level": "minimal",
+        "temperature": 0,
+        "max_output_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "p2b_n4_001_vie_e5l",
+      "case_dir": "benchmarks/rq2_p2b_dev_npi/p2b_n4_001_vie_e5l",
+      "prompt_md_sha256": "6b6a9814b5cdfde7fe7706668e98b83c41e01911f3ee325d6df322ab1ce23de0",
+      "listing_sha256": "3fb3f79579ab3c771605f4ff59e21b41ecc93983ca883f1185b221612a9e759e",
+      "task_material_sha256": "0dee6b928ed00b5c7ed78ba8e70d50ca588a084aae234f025d5d5e5f08b934ba",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:44:21Z",
+      "finish": "completed",
+      "response_id": "v1_ChdsZjBsYThDTVBNLUMwUEVQM3BDc2dBaxIXbGYwbGE4Q01QTS1DMFBFUDNwQ3NnQWs",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "total_tokens": 1666,
+        "total_input_tokens": 577,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 577
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1089,
+        "output_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 1089
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 577
+      },
+      "elapsed_s": 348.26,
+      "transcript_sha256": "1f5738a2f1c5f65168bd3d38e864122a7bfcbe34a61566c66b13323b82375d03",
+      "script_sha256": "6122e30947b8d90d7d48bfa8f5e547437525429ade8257d6292bf6e0a45abc32",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/N4/naive_a.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "N4",
+      "author": "b",
+      "author_label": "deepseek-v4.1-flash-nonthinking-t0",
+      "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+      "backend": "vertex_openai_chat",
+      "generation_config": {
+        "temperature": 0,
+        "max_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "p2b_n4_001_vie_e5l",
+      "case_dir": "benchmarks/rq2_p2b_dev_npi/p2b_n4_001_vie_e5l",
+      "prompt_md_sha256": "6b6a9814b5cdfde7fe7706668e98b83c41e01911f3ee325d6df322ab1ce23de0",
+      "listing_sha256": "3fb3f79579ab3c771605f4ff59e21b41ecc93983ca883f1185b221612a9e759e",
+      "task_material_sha256": "0dee6b928ed00b5c7ed78ba8e70d50ca588a084aae234f025d5d5e5f08b934ba",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:50:09Z",
+      "finish": "stop",
+      "response_id": "25540233-1d9f-42c1-b464-76a78f2c58bb",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "completion_tokens": 511,
+        "extra_properties": {
+          "google": {
+            "traffic_type": "ON_DEMAND"
+          }
+        },
+        "prompt_tokens": 545,
+        "prompt_tokens_details": null,
+        "total_tokens": 1056,
+        "reasoning_content_chars": 0
+      },
+      "elapsed_s": 4.31,
+      "transcript_sha256": "bb0e7db493f2a1efd85e002c470fb4744dcdcb34a76dd88af92a76e5b1936ea0",
+      "script_sha256": "903afcc4855c9c6390667ee42e4f81c80cfec6dc21b1040949a310cdf1b96f1b",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/N4/naive_b.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "P",
+      "author": "a",
+      "author_label": "gemini-4-helium-minimal-t0",
+      "model": "gemini-4-helium",
+      "backend": "aistudio_interactions_v1",
+      "generation_config": {
+        "thinking_level": "minimal",
+        "temperature": 0,
+        "max_output_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "p2b_pop_001_vie_250m",
+      "case_dir": "benchmarks/rq2_p2b_dev_npi/p2b_pop_001_vie_250m",
+      "prompt_md_sha256": "18d0d02aa0f7e573808038eee02a7155905588974ff66bb4ae128370ba021fce",
+      "listing_sha256": "cdba6d5e88fa5d2138e3a723eeb9605af851b5de3e4251bcd697cd11037dee9b",
+      "task_material_sha256": "8fc1ed19e2d074d1f230db6ec47316f85f7bc9b1d25a0a27a5bd265f5e6d90a3",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:50:13Z",
+      "finish": "completed",
+      "response_id": "v1_Chc5ZjRsYTVPNUt2YUowUEVQMXNmY2tRURIXOWY0bGE1TzVLdmFKMFBFUDFzZmNrUVE",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "total_tokens": 1597,
+        "total_input_tokens": 713,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 713
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 884,
+        "output_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 884
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 0,
+        "initial_input_tokens": 713
+      },
+      "elapsed_s": 4.8,
+      "transcript_sha256": "58fafcb9449bbb8ee0e5dcfc03f4ad46585935f28daad1b01dcc790526f784b5",
+      "script_sha256": "67b77ffdb77f2241dee5a3801cf73af3fe75ff5b105a1733fa9e58a33bfe38ea",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/P/naive_a.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "P",
+      "author": "b",
+      "author_label": "deepseek-v4.1-flash-nonthinking-t0",
+      "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+      "backend": "vertex_openai_chat",
+      "generation_config": {
+        "temperature": 0,
+        "max_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "p2b_pop_001_vie_250m",
+      "case_dir": "benchmarks/rq2_p2b_dev_npi/p2b_pop_001_vie_250m",
+      "prompt_md_sha256": "18d0d02aa0f7e573808038eee02a7155905588974ff66bb4ae128370ba021fce",
+      "listing_sha256": "cdba6d5e88fa5d2138e3a723eeb9605af851b5de3e4251bcd697cd11037dee9b",
+      "task_material_sha256": "8fc1ed19e2d074d1f230db6ec47316f85f7bc9b1d25a0a27a5bd265f5e6d90a3",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:50:18Z",
+      "finish": "stop",
+      "response_id": "cdc190e8-23c8-4adb-a4e9-d391dec1d598",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "completion_tokens": 454,
+        "extra_properties": {
+          "google": {
+            "traffic_type": "ON_DEMAND"
+          }
+        },
+        "prompt_tokens": 650,
+        "prompt_tokens_details": null,
+        "total_tokens": 1104,
+        "reasoning_content_chars": 0
+      },
+      "elapsed_s": 2.46,
+      "transcript_sha256": "2ddedb68b923cc796acad6a0a9a70aae9e9ab76f21f19d75a8feaeb173049d65",
+      "script_sha256": "9689e3d5537c098edccbdc375e4057aeb8343750af7c99617b4a6f878a757828",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/P/naive_b.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "V",
+      "author": "a",
+      "author_label": "gemini-4-helium-minimal-t0",
+      "model": "gemini-4-helium",
+      "backend": "aistudio_interactions_v1",
+      "generation_config": {
+        "thinking_level": "minimal",
+        "temperature": 0,
+        "max_output_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "p2b_vec_001_vie",
+      "case_dir": "benchmarks/rq2_p2b_dev_npi/p2b_vec_001_vie",
+      "prompt_md_sha256": "0bed262c63e3a48bbe5110eac9ad4adbab55c304e6006127d32f0605b2de80dd",
+      "listing_sha256": "297ac37fa9ff27fdcd4ada8486c0cc6c0afa8bb2288564f17198fc2144a1d991",
+      "task_material_sha256": "d13e3b95ef31d0c51cf6a5fd35ce8af8fcf577c50536988df976b2384571a17d",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:50:20Z",
+      "finish": "completed",
+      "response_id": "v1_ChdfUDRsYTdxNk9heTFqZG9QMnRlNWdBRRIXX1A0bGE3cTZPYXkxamRvUDJ0ZTVnQUU",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "total_tokens": 1204,
+        "total_input_tokens": 563,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 563
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 455,
+        "output_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 455
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 186,
+        "initial_input_tokens": 563
+      },
+      "elapsed_s": 4.05,
+      "transcript_sha256": "34e89929517dacb792691be11c7eb8a8b08caf6358d6bc64499b7fbf0853f852",
+      "script_sha256": "a41ad78615e00e807b60b7a6021d8a0fd25363bc89d1b0b0690350b59f9af486",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/V/naive_a.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "V",
+      "author": "b",
+      "author_label": "deepseek-v4.1-flash-nonthinking-t0",
+      "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+      "backend": "vertex_openai_chat",
+      "generation_config": {
+        "temperature": 0,
+        "max_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "p2b_vec_001_vie",
+      "case_dir": "benchmarks/rq2_p2b_dev_npi/p2b_vec_001_vie",
+      "prompt_md_sha256": "0bed262c63e3a48bbe5110eac9ad4adbab55c304e6006127d32f0605b2de80dd",
+      "listing_sha256": "297ac37fa9ff27fdcd4ada8486c0cc6c0afa8bb2288564f17198fc2144a1d991",
+      "task_material_sha256": "d13e3b95ef31d0c51cf6a5fd35ce8af8fcf577c50536988df976b2384571a17d",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:50:24Z",
+      "finish": "stop",
+      "response_id": "92a2c553-2a9e-45de-9307-f422a6224e0e",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "completion_tokens": 289,
+        "extra_properties": {
+          "google": {
+            "traffic_type": "ON_DEMAND"
+          }
+        },
+        "prompt_tokens": 541,
+        "prompt_tokens_details": null,
+        "total_tokens": 830,
+        "reasoning_content_chars": 0
+      },
+      "elapsed_s": 1.93,
+      "transcript_sha256": "b4b563a055864bffa86704021e51a43b3186b684f452135f5368bd362d9a4e3b",
+      "script_sha256": "f7233d04aeda79d60c383fba3df716c3fb3f804ffdc594c3f89239dff88cd917",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/V/naive_b.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "F",
+      "author": "a",
+      "author_label": "gemini-4-helium-minimal-t0",
+      "model": "gemini-4-helium",
+      "backend": "aistudio_interactions_v1",
+      "generation_config": {
+        "thinking_level": "minimal",
+        "temperature": 0,
+        "max_output_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "p2b_flood_001_vie",
+      "case_dir": "benchmarks/rq2_p2b_dev_npi/p2b_flood_001_vie",
+      "prompt_md_sha256": "66c80de709378c22ae3ee5607de846ef00294ebe41f5a96b3793a09bb2d330d0",
+      "listing_sha256": "c3f8da6500e9837348d34c05b0911d4e011ebfb28f612073566617c3a48e64aa",
+      "task_material_sha256": "bebe0b128e2055764a2c71017600d9738e10223a8b81734e96b2b5d62b204c72",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:50:26Z",
+      "finish": "completed",
+      "response_id": "v1_ChdBdjhsYTR6OE9lZVMwUEVQdXFiV3FBZxIXQXY4bGE0ejhPZWVTMFBFUHVxYldxQWc",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "total_tokens": 3193,
+        "total_input_tokens": 784,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 784
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1731,
+        "output_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 1731
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 678,
+        "initial_input_tokens": 784
+      },
+      "elapsed_s": 14.17,
+      "transcript_sha256": "912c5488decab252b10b205fac02c5989268370eabbbf8559c5b9ce3ef19cbd8",
+      "script_sha256": "1c1c2669d53e996f289c97cd62e4e8ed8e80d5702bb4df62da05fe910f5897b5",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/F/naive_a.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "F",
+      "author": "b",
+      "author_label": "deepseek-v4.1-flash-nonthinking-t0",
+      "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+      "backend": "vertex_openai_chat",
+      "generation_config": {
+        "temperature": 0,
+        "max_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "p2b_flood_001_vie",
+      "case_dir": "benchmarks/rq2_p2b_dev_npi/p2b_flood_001_vie",
+      "prompt_md_sha256": "66c80de709378c22ae3ee5607de846ef00294ebe41f5a96b3793a09bb2d330d0",
+      "listing_sha256": "c3f8da6500e9837348d34c05b0911d4e011ebfb28f612073566617c3a48e64aa",
+      "task_material_sha256": "bebe0b128e2055764a2c71017600d9738e10223a8b81734e96b2b5d62b204c72",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:50:41Z",
+      "finish": "stop",
+      "response_id": "83e877c1-6906-4b47-9f34-968e50601ff3",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "completion_tokens": 1775,
+        "extra_properties": {
+          "google": {
+            "traffic_type": "ON_DEMAND"
+          }
+        },
+        "prompt_tokens": 765,
+        "prompt_tokens_details": null,
+        "total_tokens": 2540,
+        "reasoning_content_chars": 0
+      },
+      "elapsed_s": 8.84,
+      "transcript_sha256": "3074172c62d4b12a15df16626355ec88c3d3ab9c7344fb5575a1c69d7a65a20c",
+      "script_sha256": "016813f65a16fffa9fddf68b99889c841ed9e5c276d0369160d123feec196863",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/F/naive_b.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "H",
+      "author": "a",
+      "author_label": "gemini-4-helium-minimal-t0",
+      "model": "gemini-4-helium",
+      "backend": "aistudio_interactions_v1",
+      "generation_config": {
+        "thinking_level": "minimal",
+        "temperature": 0,
+        "max_output_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "p2b_hydro_001_vie",
+      "case_dir": "benchmarks/rq2_p2b_dev_npi/p2b_hydro_001_vie",
+      "prompt_md_sha256": "81c5ea5f90e858a33f282bbbcb859575a845f3e9c0d68c65769029bf161a80be",
+      "listing_sha256": "0c1f30bbdd7f47e56fbe784d2ada514c57358fdd913b127c4653d7315ef240bb",
+      "task_material_sha256": "6c02d616122477c6608f171992009b34e2fe89c3f1777adbdb78a141b2631247",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:50:49Z",
+      "finish": "completed",
+      "response_id": "v1_ChdHXzhsYTdmckctM2luODhQclktS2dRcxIXR184bGE3ZnJHLTNpbjg4UHJZLUtnUXM",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "total_tokens": 2993,
+        "total_input_tokens": 579,
+        "input_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 579
+          }
+        ],
+        "total_cached_tokens": 0,
+        "total_output_tokens": 1802,
+        "output_tokens_by_modality": [
+          {
+            "modality": "text",
+            "tokens": 1802
+          }
+        ],
+        "total_tool_use_tokens": 0,
+        "total_thought_tokens": 612,
+        "initial_input_tokens": 579
+      },
+      "elapsed_s": 13.14,
+      "transcript_sha256": "b8b0791c2643f0583344a2d872010c49b99c89ac8cc05a041613c39c749598d0",
+      "script_sha256": "0b8e73c607a9cf3247ced75210a999953e88e65bf042472c4d9e2197fc5d96e5",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/H/naive_a.py"
+    },
+    {
+      "attempt": "c-b1-attempt-2",
+      "family": "H",
+      "author": "b",
+      "author_label": "deepseek-v4.1-flash-nonthinking-t0",
+      "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+      "backend": "vertex_openai_chat",
+      "generation_config": {
+        "temperature": 0,
+        "max_tokens": 32768
+      },
+      "author_mode": "blinded_dual_model_one_shot",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "case": "p2b_hydro_001_vie",
+      "case_dir": "benchmarks/rq2_p2b_dev_npi/p2b_hydro_001_vie",
+      "prompt_md_sha256": "81c5ea5f90e858a33f282bbbcb859575a845f3e9c0d68c65769029bf161a80be",
+      "listing_sha256": "0c1f30bbdd7f47e56fbe784d2ada514c57358fdd913b127c4653d7315ef240bb",
+      "task_material_sha256": "6c02d616122477c6608f171992009b34e2fe89c3f1777adbdb78a141b2631247",
+      "tools": [],
+      "status": "ok",
+      "requested_at_utc": "2026-12-19T03:51:03Z",
+      "finish": "stop",
+      "response_id": "39cb53d5-b12b-4547-974d-86ee43d59d8e",
+      "tool_calls": 0,
+      "n_python_blocks": 1,
+      "usage": {
+        "completion_tokens": 1861,
+        "extra_properties": {
+          "google": {
+            "traffic_type": "ON_DEMAND"
+          }
+        },
+        "prompt_tokens": 551,
+        "prompt_tokens_details": null,
+        "total_tokens": 2412,
+        "reasoning_content_chars": 0
+      },
+      "elapsed_s": 10.4,
+      "transcript_sha256": "67a5d5f8499c2d40bedd3f544b21ab6fad1129b6ec9e711431e8cf850dcd7dac",
+      "script_sha256": "0d26a9cf2c09fb37bed8660abc7c8bfcb9a5e8cede06f2e3e7b72712351db6dd",
+      "installed": true,
+      "installed_path": "benchmarks/p2b_npi_scripts_v2/H/naive_b.py"
+    }
+  ]
+}

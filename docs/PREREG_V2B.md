@@ -275,25 +275,26 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 #### Attempt 2 (Amendment A1, §2.5)
 
 - **Authors**: `naive_a` = `gemini-4-helium` (`thinking_level=minimal`, `T=0`), `naive_b` = `deepseek-ai/deepseek-v4.1-flash-maas` (non-thinking, `T=0`); same prompt and materials as attempt 1.
+- **Authoring record** (2026-12-19, run `v2_20261219T034044Z`): 16/16 single-call responses complete (`completed` / `stop`), `0` tool calls, one `python` block each; transcripts and manifest in `results/p2b_npi_attempt2/`. SHAs below were committed before any attempt-2 script was executed.
 
 | Family | Script Path (`naive_a.py` / `naive_b.py`) | Pre-Run SHA-256 Digest |
 | --- | --- | --- |
-| `R` *(cal)* | `benchmarks/p2b_npi_scripts_v2/R/naive_a.py` | `PENDING_PRE_CALIBRATION` |
-| `R` *(cal)* | `benchmarks/p2b_npi_scripts_v2/R/naive_b.py` | `PENDING_PRE_CALIBRATION` |
-| `N` *(cal)* | `benchmarks/p2b_npi_scripts_v2/N/naive_a.py` | `PENDING_PRE_CALIBRATION` |
-| `N` *(cal)* | `benchmarks/p2b_npi_scripts_v2/N/naive_b.py` | `PENDING_PRE_CALIBRATION` |
-| `S` *(cal)* | `benchmarks/p2b_npi_scripts_v2/S/naive_a.py` | `PENDING_PRE_CALIBRATION` |
-| `S` *(cal)* | `benchmarks/p2b_npi_scripts_v2/S/naive_b.py` | `PENDING_PRE_CALIBRATION` |
-| `N4` | `benchmarks/p2b_npi_scripts_v2/N4/naive_a.py` | `PENDING_PRE_CALIBRATION` |
-| `N4` | `benchmarks/p2b_npi_scripts_v2/N4/naive_b.py` | `PENDING_PRE_CALIBRATION` |
-| `P` | `benchmarks/p2b_npi_scripts_v2/P/naive_a.py` | `PENDING_PRE_CALIBRATION` |
-| `P` | `benchmarks/p2b_npi_scripts_v2/P/naive_b.py` | `PENDING_PRE_CALIBRATION` |
-| `V` | `benchmarks/p2b_npi_scripts_v2/V/naive_a.py` | `PENDING_PRE_CALIBRATION` |
-| `V` | `benchmarks/p2b_npi_scripts_v2/V/naive_b.py` | `PENDING_PRE_CALIBRATION` |
-| `F` | `benchmarks/p2b_npi_scripts_v2/F/naive_a.py` | `PENDING_PRE_CALIBRATION` |
-| `F` | `benchmarks/p2b_npi_scripts_v2/F/naive_b.py` | `PENDING_PRE_CALIBRATION` |
-| `H` | `benchmarks/p2b_npi_scripts_v2/H/naive_a.py` | `PENDING_PRE_CALIBRATION` |
-| `H` | `benchmarks/p2b_npi_scripts_v2/H/naive_b.py` | `PENDING_PRE_CALIBRATION` |
+| `R` *(cal)* | `benchmarks/p2b_npi_scripts_v2/R/naive_a.py` | `2dd72dc1049c079f1279e3011aef041ab5360cb632c4022328cc53d5f47cc6af` |
+| `R` *(cal)* | `benchmarks/p2b_npi_scripts_v2/R/naive_b.py` | `7d2714a9aed8a8570dc73f478cee2271bbb37a8c455b64ea2c9a790c9d91f0e7` |
+| `N` *(cal)* | `benchmarks/p2b_npi_scripts_v2/N/naive_a.py` | `03acfbc631667779aa73e4fae9d7b3705ba76ef3e5b71ba711e2ce0c55683496` |
+| `N` *(cal)* | `benchmarks/p2b_npi_scripts_v2/N/naive_b.py` | `f9f148b475ba87dea3802d12a305dcdd592c8c581d39c931cb7ee24535cf26a3` |
+| `S` *(cal)* | `benchmarks/p2b_npi_scripts_v2/S/naive_a.py` | `7712c9d7b9fd641a65c5a9d6b3025987bdb90a5f2921fad3d8febb0eeaa352d1` |
+| `S` *(cal)* | `benchmarks/p2b_npi_scripts_v2/S/naive_b.py` | `381a71ade77301bfa2712936633074f4b87cf972a3c51f4347b07f775ec8c4d0` |
+| `N4` | `benchmarks/p2b_npi_scripts_v2/N4/naive_a.py` | `6122e30947b8d90d7d48bfa8f5e547437525429ade8257d6292bf6e0a45abc32` |
+| `N4` | `benchmarks/p2b_npi_scripts_v2/N4/naive_b.py` | `903afcc4855c9c6390667ee42e4f81c80cfec6dc21b1040949a310cdf1b96f1b` |
+| `P` | `benchmarks/p2b_npi_scripts_v2/P/naive_a.py` | `67b77ffdb77f2241dee5a3801cf73af3fe75ff5b105a1733fa9e58a33bfe38ea` |
+| `P` | `benchmarks/p2b_npi_scripts_v2/P/naive_b.py` | `9689e3d5537c098edccbdc375e4057aeb8343750af7c99617b4a6f878a757828` |
+| `V` | `benchmarks/p2b_npi_scripts_v2/V/naive_a.py` | `a41ad78615e00e807b60b7a6021d8a0fd25363bc89d1b0b0690350b59f9af486` |
+| `V` | `benchmarks/p2b_npi_scripts_v2/V/naive_b.py` | `f7233d04aeda79d60c383fba3df716c3fb3f804ffdc594c3f89239dff88cd917` |
+| `F` | `benchmarks/p2b_npi_scripts_v2/F/naive_a.py` | `1c1c2669d53e996f289c97cd62e4e8ed8e80d5702bb4df62da05fe910f5897b5` |
+| `F` | `benchmarks/p2b_npi_scripts_v2/F/naive_b.py` | `016813f65a16fffa9fddf68b99889c841ed9e5c276d0369160d123feec196863` |
+| `H` | `benchmarks/p2b_npi_scripts_v2/H/naive_a.py` | `0b8e73c607a9cf3247ced75210a999953e88e65bf042472c4d9e2197fc5d96e5` |
+| `H` | `benchmarks/p2b_npi_scripts_v2/H/naive_b.py` | `0d26a9cf2c09fb37bed8660abc7c8bfcb9a5e8cede06f2e3e7b72712351db6dd` |
 
 ### 6.3 NPI Calibration & Candidate Prediction Lock Table (Populated Prior to Tag `p2b-pred-v1`)
 

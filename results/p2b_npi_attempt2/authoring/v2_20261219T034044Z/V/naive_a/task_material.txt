@@ -1,0 +1,20 @@
+Task specification (`prompt.md`):
+
+The municipal parks office needs a total green-space footprint summary by planning zone from its municipal GeoPackage (`data/municipal_green.gpkg`) and planning zones (`data/zones.geojson`).
+
+Files in `data/`:
+- `municipal_green.gpkg`: municipal green-space GeoPackage.
+- `zones.geojson`: municipal planning zones (`ZONE_ID`).
+
+Task:
+For each `ZONE_ID`, compute in a metric projection across all municipal green-space parcels:
+- `green_ha`: green-space area inside the zone in hectares (rounded to 2 decimal places);
+- `green_pct`: percentage of the zone's total area covered by green space (0–100, rounded to 1 decimal place).
+
+Write `answer.json` mapping each `ZONE_ID` (string) to `{"green_ha": float, "green_pct": float}`.
+
+Relative file listing inside `./data/` (output of `find data -maxdepth 3 | sort`):
+
+data
+data/municipal_green.gpkg
+data/zones.geojson
