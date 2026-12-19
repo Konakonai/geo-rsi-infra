@@ -13,7 +13,10 @@ Amendment-A2 calibration (`docs/PREREG_V2B.md` §2.6), the Study-1 families `R`,
   `max_steps=40`, `max_attempt_seconds=900`, `cmd_timeout_s=180`, `http_timeout_s=360`,
   attempt-level `transport_error` retry (`<= 2`) with `.transport_retry_{k}` backups,
   block-randomized arm interleaving (`schedule_seed=20261211`), restart-safe skip.
-- Output layout: `<out_root>/<profile>/<family>/<arm>/<case>/`.
+- Output layout: `<out_root>/<profile>/<family>/<arm>/<case>/`. One rollout block per cell
+  directory: re-running a cell with a different block identity (arms, model, cases, contract,
+  file digests, run label) is refused, so the A2 label block and the other pilot arms must use
+  separate `--out-root`s.
 - This module never opens `hidden/`, never calls a scorer, and writes no pass/fail field.
   Scoring is a separate step so that Amendment-A2 direction labels can be computed from
   `a7_active` command logs (`benchmarks/score_p2b_adoption.py`) and locked before any
@@ -76,6 +79,7 @@ PROVENANCE_FILES: tuple[str, ...] = (
     "tools_rq2/vector_clean.py",
     "tools_rq2/gauge_datum.py",
     "tools_rq2/hydro_flow.py",
+    "benchmarks/gen_p2b_families.py",
     "rq2_runner.py",
     "run_rq2_p2a.py",
     "run_rq2_confirmatory.py",
@@ -83,6 +87,31 @@ PROVENANCE_FILES: tuple[str, ...] = (
     "policy.py",
     "sandbox_podman.py",
 )
+
+# Keys of `config.json` that identify one rollout block. A cell directory holds exactly one block:
+# re-running with any of these changed is refused (use a separate --out-root), so the provenance of
+# the Amendment-A2 label block can never be overwritten by a later pilot arm (PREREG_V2B §2.6, B5).
+RUN_IDENTITY_KEYS: tuple[str, ...] = (
+    "mode", "run_label", "profile", "model", "model_override", "family", "arms",
+    "instances_manifest_file_sha256", "cases", "schedule_seed", "max_steps", "max_attempt_seconds",
+    "cmd_timeout_s", "http_timeout_s", "max_transport_retries", "system_prompt_sha256",
+)
+
+
+def assert_same_run_identity(cell_dir: Path, new_cfg: dict[str, Any]) -> None:
+    """Refuse to reuse a cell directory for a different rollout block (restart of the same block is allowed)."""
+    cfg_path = cell_dir / "config.json"
+    if not cfg_path.exists():
+        return
+    old = json.loads(cfg_path.read_text(encoding="utf-8"))
+    diffs = [k for k in RUN_IDENTITY_KEYS if old.get(k) != new_cfg.get(k)]
+    if old.get("provenance", {}).get("file_sha256") != new_cfg.get("provenance", {}).get("file_sha256"):
+        diffs.append("provenance.file_sha256")
+    if diffs:
+        raise RuntimeError(
+            f"REFUSED: {cfg_path} belongs to a different rollout block (differs in {diffs}); "
+            "write this block to a separate --out-root"
+        )
 
 
 def make_p2b_policy(arm: str, family: str, *, system_suffix: str = "") -> AgentPolicy:
@@ -206,7 +235,7 @@ def run_cell(
     cell_dir = out_root / profile / family
     cell_dir.mkdir(parents=True, exist_ok=True)
     manifest_sha = hashlib.sha256((instances_dir / "manifest.json").read_bytes()).hexdigest()
-    (cell_dir / "config.json").write_text(json.dumps({
+    cfg = {
         "mode": "p2b_rollouts_unscored",
         "run_label": run_label,
         "profile": profile,
@@ -231,7 +260,9 @@ def run_cell(
         "api_style": api_style,
         "system_prompt_sha256": {a: hashlib.sha256(p.system_prompt.encode()).hexdigest() for a, p in policies.items()},
         "provenance": prov,
-    }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    }
+    assert_same_run_identity(cell_dir, cfg)
+    (cell_dir / "config.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     retries = PINNED_MAX_TRANSPORT_RETRIES
 

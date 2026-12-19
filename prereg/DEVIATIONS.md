@@ -1,7 +1,7 @@
 # Pre-Registration Deviation & Operational Protocol Ledger (`prereg/DEVIATIONS.md`)
 
 - **Repository**: `geo-rsi-infra`
-- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts); Study 2b `C-B1` NPI authoring and calibration logged 2026-12-19 as `DEV-P2B-01`, §7: attempt 1 §7.1–7.6, Amendment A1 attempt 2 §7.7–7.8, both fail-closed; Amendment A2 tool-adoption probe §7.9, its `R/N/S` calibration PASSED §7.10)**
+- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts); Study 2b `C-B1` NPI authoring and calibration logged 2026-12-19 as `DEV-P2B-01`, §7: attempt 1 §7.1–7.6, Amendment A1 attempt 2 §7.7–7.8, both fail-closed; Amendment A2 tool-adoption probe §7.9, its `R/N/S` calibration PASSED §7.10; external review `REQ-005` and Amendment A2.1 §7.11)**
 - **Frozen Pre-Registration Tags Covered**: `e3-plan-v1` (`6902ea9`), `rq2-spec-v0`, `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`), `prereg-v1.1` (`f50a6a8bbb6783889b8ef0e74d30126e5f7d68b7`), `prereg-v2a` (`9a35025f4cf1f79c53c92b2e243b37dc6a6fb203`), `prereg-v2a.1` (pre-data analytical supplement)
 - **Policy**: Frozen artifacts listed in `docs/PREREG_V1.md` §2.1 are never silently modified. Every pre-run engineering adjustment, infrastructure incident, sensitivity imputation, and pre-rollout operational safeguard is logged transparently in this ledger.
 
@@ -304,3 +304,48 @@ All items below occurred strictly **before any of the 16 naive scripts was execu
   - Neither incident affected any rollout.
   - Compute used: `22.61` CU (`445.73 → 423.12`), about `14` CU of it on the idle hour. The session was stopped and `colab sessions` showed none active.
 - **Next**: candidate labels come from the P2b pilot `a7_active` block (Stage 3, after P2a and pilot generation) via `score_p2b_adoption.py --label --calibration-report results/p2b_adoption/calibration.json`, then tag `p2b-pred-v1`.
+
+### 7.11 External Review `REQ-005` of Amendment A2 and Amendment A2.1 (2026-12-19, Before Any Candidate Rollout)
+
+- **Review**: `docs/gemini-review/14-1219-a2-h6-adoption-probe-review.md`, at `5b9a539`. Verdict `APPROVE_A2_CALIBRATION / BLOCK_CANDIDATE_PROBE`.
+  - The calibration reproduced from the raw trajectories, the detector matched Stage 6 on `600/600`, and the tests passed `9/9`.
+  - The pilot `a7_active` label block may not run until `B1`–`B5` are fixed.
+  - §7.6 asked for an external review before use. A2 was implemented and calibrated before this review. The reviewer accepted that because the calibration touches no candidate family. It is recorded here.
+- **Verification by the analyst**: the Stage-6 `R` decomposition behind `B1` was recomputed from `runs/rq2_confirmatory/*/R/rq2_records.json` with `adoption_from_attempt`, and it matches the review exactly.
+  - Adopters: `theta = +3.7 pp`, `n = 107`. Non-adopters: `−53.8 pp`, `n = 93`.
+  - `gemma4`: adopters contribute `+10.0`, non-adopters `−34.0`.
+  - The Fisher p-values for the between-run adoption shift (`0.150` / `0.167`) and the IUT power were recomputed as well.
+- **Amendment A2.1** (`docs/PREREG_V2B.md` §2.7, with edits to §1.2(3), §1.3, §2.6, §5, §6.1 and §6.4):
+  - `B1`: `H6` is now the intersection–union test `H6a` (`pred_gt_0` mean `> 0`) and `H6b` (`pred_le_0` mean `< 0`). `Delta_H6` is reported as the effect size. The §2.6 limitation paragraph now carries the decomposition.
+  - `B2`: an exhaustive `(L, G)` branch table, implemented and tested as `confirmatory_plan`.
+    - The run set is the selected families, then the remaining qualified families in order `N4, P, V, F, H`, up to 4.
+    - With `L = 1`, `H7` is reported as single-family.
+    - With `L = 0`, the fallback endpoint is the fixed sequence `H3-P2b` (`a5 − a4 > 0`) → `H1-P2b` (non-inferiority, `delta = 7.5 pp`).
+    - With no qualified family there is no confirmatory stage.
+  - `B3`: Holm over `{H6, H7}` at one-sided `0.025`. When only one of them is confirmatory it receives the full `0.025`.
+  - `B4`: the probe materials are frozen now.
+    - §6.1 rows filled: `p2b_capsules.py`, five tools, `gen_p2b_families.py`.
+    - `PROBE_PROVENANCE_SHA256` pins them in the scorer, with a test tripwire. The runner now records `gen_p2b_families.py`.
+    - After `p2b-pred-v1`, any byte change in a family's material removes that family from confirmatory `H6`/`H7`.
+    - These files were last changed in `38491c0` (`REQ-004`), before the A2 smoke test.
+  - `B5`: the scorer now binds labels to the label block.
+    - `--label` checks each label-block cell (`verify_probe_cell`): pinned model with no override, `a7_active` only, no other entries, suite cases and manifest, execution contract, and provenance digests.
+    - It accepts only the committed calibration report (`d842501f…bf8c`).
+    - `labels.json` stores the label block's `trajectory_tree` digest.
+    - `run_rq2_p2b.py` refuses to reuse a cell directory for a different rollout block.
+    - `--check-lock` (annotated tag, tagged file equality, unchanged tree digest) must pass before any pilot rollout is scored.
+    - The label block and the other pilot arms use separate out-roots.
+  - `N1`: Clopper–Pearson 95% intervals in `labels.json`, plus a pre-registered descriptive label-transfer check on the confirmatory `a7_active` rollouts.
+  - `N2`: extreme-group selection kept and disclosed. All five families' pilot adoption and pilot `theta75` are reported descriptively.
+  - `N4`: wall-clock guard. More than `10%` `wall_timeout` among a model's valid rollouts makes the family `uncertain`.
+  - `N5`: disclosure of the non-study-model smoke telemetry.
+  - `N6`: disclosure of the rule asymmetry.
+  - `N8`: the tag name `p2b-pred-v1` is reused.
+- **Decisions delegated by the PI to the analyst**:
+  - `L = 0` fallback: `H3-P2b` → `H1-P2b` rather than "no confirmatory endpoint", because it reuses the Study-1 `H1` estimand and margin and needs no new arm.
+  - Selection: keep the extreme-group rule of §2.6 rather than a fixed order, because under the IUT it maximises `H6a` power and is already implemented and tested.
+- **Effect on the committed calibration**: none.
+  - Under the A2.1 scorer, `--calibrate` on `runs/p2b_adoption_cal` reproduces `families`, `checks`, `rule` and `calibration_passed` byte-for-byte. Only the timestamp and provenance differ.
+  - The wall-clock guard is a no-op (`0` wall timeouts).
+  - Supplementary trajectory-tree digest of the calibration block (computed with the A2.1 scorer; `runs/` is git-ignored): `c5def2393584b85cb1f4a867477bd60563bb80474c72112c2149efbbb6debf42` (`602` files, `R/N/S` × `qwen4/gemma4`).
+- **Digests**: `docs/PREREG_V2B.md` §6.4 now holds the A2.1 digests of `run_rq2_p2b.py`, `score_p2b_adoption.py` and `test_p2b_adoption.py`. `_verify_p2b_prereg_sha_table` also parses these rows, so they are verified again at confirmatory generation. Tests: `18/18`.

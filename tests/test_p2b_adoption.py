@@ -232,6 +232,220 @@ def test_p2b_policies() -> None:
     print("test_p2b_policies PASSED")
 
 
+def test_wall_timeout_guard() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        cases = [f"c{i}" for i in range(10)]
+        for prof in A.PROFILES:
+            for i, cid in enumerate(cases):
+                if prof == "gemma4" and i < 2:  # 2/10 = 20% wall timeouts, no tool call
+                    _attempt(root / prof / "H" / "a7_active" / cid, [("ls", 0)], termination="wall_timeout", llm_turns=9)
+                elif prof == "gemma4" and i < 5:
+                    _attempt(root / prof / "H" / "a7_active" / cid, [("ls", 0)])
+                else:
+                    _attempt(root / prof / "H" / "a7_active" / cid, [("python3 /work/tools/hydro_flow.py route --dem d --out-dir o", 0)])
+        fr = A.collect_family(root, "H", cases)
+        assert fr["pooled_adoption"] == 0.75 and fr["label"] == "uncertain" and "wall_timeout" in fr["reason"]
+        tel = A.family_telemetry(fr)
+        assert tel["per_model"]["gemma4"]["n_wall_timeout"] == 2 and tel["per_model"]["qwen4"]["n_wall_timeout"] == 0
+        # one timeout in ten (10%) is not above the limit
+        _attempt(root / "gemma4" / "H" / "a7_active" / "c0", [("ls", 0)])
+        fr2 = A.collect_family(root, "H", cases)
+        assert fr2["label"] == "pred_le_0" and fr2 == A.apply_wall_timeout_guard(fr2)
+    print("test_wall_timeout_guard PASSED")
+
+
+def test_clopper_pearson() -> None:
+    lo, hi = A.clopper_pearson(0, 12)
+    assert lo == 0.0 and abs(hi - (1 - 0.025 ** (1 / 12))) < 1e-5
+    lo, hi = A.clopper_pearson(12, 12)
+    assert hi == 1.0 and abs(lo - 0.025 ** (1 / 12)) < 1e-5
+    for k, n in ((3, 16), (14, 16), (11, 24)):
+        a, b = A.clopper_pearson(k, n)
+        c, d = A.clopper_pearson(n - k, n)
+        assert abs(a - (1 - d)) < 1e-5 and abs(b - (1 - c)) < 1e-5 and a < k / n < b
+    assert A.clopper_pearson(0, 0) is None
+    print("test_clopper_pearson PASSED")
+
+
+def test_confirmatory_plan_branches() -> None:
+    fams = _fake_fams({"N4": ("pred_le_0", 0.5), "P": ("pred_le_0", 0.3), "V": ("uncertain", 0.8),
+                       "F": ("pred_gt_0", 1.0), "H": ("pred_gt_0", 0.95)})
+    allq = {"N4", "P", "V", "F", "H"}
+    p = A.confirmatory_plan(fams, allq)
+    assert (p["L"], p["G"], p["H6"], p["H7"]) == (2, 2, "confirmatory_iut", "confirmatory")
+    assert p["run_families"] == ["N4", "P", "F", "H"] and p["fallback_endpoint"] is None and "Holm" in p["alpha"]
+    p = A.confirmatory_plan(fams, {"N4", "P", "V", "F"})            # L=2, G=1
+    assert (p["H6"], p["H7"], p["run_families"], p["descriptive_only_families"]) == ("descriptive", "confirmatory", ["N4", "P", "V", "F"], ["V"])
+    assert p["alpha"] == "H7 alone at one-sided 0.025"
+    p = A.confirmatory_plan(fams, {"N4", "P", "V"})                 # L=2, G=0
+    assert (p["H6"], p["H7"], p["run_families"]) == ("not_defined", "confirmatory", ["N4", "P", "V"])
+    p = A.confirmatory_plan(fams, {"P", "V", "F", "H"})             # L=1, G=2
+    assert (p["H6"], p["H7"], p["H7_families"], p["run_families"]) == ("descriptive", "confirmatory_single_family", ["P"], ["P", "V", "F", "H"])
+    p = A.confirmatory_plan(fams, {"V", "F", "H"})                  # L=0
+    assert (p["H6"], p["H7"], p["fallback_endpoint"]) == ("not_defined", "not_defined", "H3-P2b_then_H1-P2b_fixed_sequence")
+    assert p["run_families"] == ["V", "F", "H"] and "fixed sequence" in p["alpha"]
+    p = A.confirmatory_plan(fams, set())
+    assert p["run_families"] == [] and not p["stage4_confirmatory_generation"] and p["alpha"] == "no confirmatory test"
+    five_le = _fake_fams({f: ("pred_le_0", 0.1 * i) for i, f in enumerate(A.FAMILY_ORDER)})
+    p = A.confirmatory_plan(five_le, allq)                           # extra le families fill by N4,P,V,F,H order
+    assert p["h6_pred_le_0"] == ["N4", "P"] and p["run_families"] == ["N4", "P", "V", "F"] and p["H6"] == "not_defined"
+    print("test_confirmatory_plan_branches PASSED")
+
+
+def _probe_cell(root: Path, prof: str, fam: str, cases: list[str], man_sha: str, **over) -> Path:
+    cell = root / prof / fam
+    for cid in cases:
+        _attempt(cell / "a7_active" / cid, [("ls", 0)])
+    fs = {**A.PROBE_PROVENANCE_SHA256, A.SCORER_REL: A._sha256_file(Path(A.__file__).resolve())}
+    cfg = {"mode": "p2b_rollouts_unscored", "profile": prof, "family": fam, "model": A.PINNED_MODELS[prof],
+           "model_override": None, "arms": ["a7_active"], "cases": cases, "instances_manifest_file_sha256": man_sha,
+           **A.PINNED_CONTRACT, "provenance": {"git_head": "x", "git_dirty": False, "file_sha256": fs}}
+    for k, v in over.items():
+        if k == "file_sha256":
+            cfg["provenance"]["file_sha256"] = {**fs, **v}
+        elif k == "git_dirty":
+            cfg["provenance"]["git_dirty"] = v
+        else:
+            cfg[k] = v
+    (cell / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
+    return cell
+
+
+def _refused(fn, *a) -> bool:
+    try:
+        fn(*a)
+    except SystemExit:
+        return True
+    return False
+
+
+def test_verify_probe_cell() -> None:
+    cases = ["c1", "c2"]
+    with tempfile.TemporaryDirectory() as td:
+        t = Path(td)
+        _probe_cell(t / "ok", "qwen4", "H", cases, "m")
+        (t / "ok" / "qwen4" / "H" / "a7_active" / "c1.transport_retry_0").mkdir()
+        assert A.verify_probe_cell(t / "ok", "qwen4", "H", cases, "m")["git_dirty"] is False
+        assert _refused(A.verify_probe_cell, t / "ok", "qwen4", "H", cases, "other-manifest")
+        assert _refused(A.verify_probe_cell, t / "ok", "qwen4", "H", ["c1"], "m")          # case c2 not expected
+        bad = {
+            "override": {"model_override": "deepseek"},
+            "model": {"model": "other"},
+            "arms": {"arms": ["a7_active", "a5_passive_ksys"]},
+            "contract": {"max_steps": 30},
+            "dirty": {"git_dirty": True},
+            "digest": {"file_sha256": {"tools_rq2/hydro_flow.py": "0" * 64}},
+        }
+        for name, over in bad.items():
+            _probe_cell(t / name, "qwen4", "H", cases, "m", **over)
+            assert _refused(A.verify_probe_cell, t / name, "qwen4", "H", cases, "m"), name
+        _probe_cell(t / "extra", "qwen4", "H", cases, "m")
+        (t / "extra" / "qwen4" / "H" / "a5_passive_ksys").mkdir()                          # another arm in the cell
+        assert _refused(A.verify_probe_cell, t / "extra", "qwen4", "H", cases, "m")
+        assert _refused(A.verify_probe_cell, t / "missing", "qwen4", "H", cases, "m")
+    print("test_verify_probe_cell PASSED")
+
+
+def test_trajectory_tree_digest() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        t = Path(td)
+        _probe_cell(t, "qwen4", "H", ["c1", "c2"], "m")
+        _probe_cell(t, "gemma4", "H", ["c1", "c2"], "m")
+        d1 = A.trajectory_tree_sha256(t, ["H"])
+        assert d1 == A.trajectory_tree_sha256(t, ["H"]) and d1["n_files"] == 2 * (1 + 2 * 2)
+        (t / "gemma4" / "H" / "a7_active" / "c2" / "answer.json").write_text("{}", encoding="utf-8")
+        d2 = A.trajectory_tree_sha256(t, ["H"])
+        assert d2["sha256"] != d1["sha256"] and d2["n_files"] == d1["n_files"] + 1
+        (t / "gemma4" / "H" / "a7_active" / "c2" / "answer.json").unlink()
+        assert A.trajectory_tree_sha256(t, ["H"]) == d1
+        with (t / "qwen4" / "H" / "a7_active" / "c1" / "log.jsonl").open("a", encoding="utf-8") as f:
+            f.write("\n")
+        assert A.trajectory_tree_sha256(t, ["H"])["sha256"] != d1["sha256"]
+    print("test_trajectory_tree_digest PASSED")
+
+
+def test_label_requires_committed_calibration() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        cal = Path(td) / "cal.json"
+        cal.write_text(json.dumps(_cal_report({"R": "pred_le_0", "N": "pred_gt_0", "S": "pred_gt_0"})), encoding="utf-8")
+        try:
+            A.label(Path(td), Path(td), cal)
+        except SystemExit as e:
+            assert "committed report" in str(e)
+        else:
+            raise AssertionError("label accepted an uncommitted calibration report")
+    print("test_label_requires_committed_calibration PASSED")
+
+
+def test_check_lock() -> None:
+    class _P:
+        def __init__(self, out: bytes) -> None:
+            self.stdout = out
+
+    with tempfile.TemporaryDirectory() as td:
+        t = Path(td)
+        runs = t / "runs"
+        _probe_cell(runs, "qwen4", "H", ["c1"], "m")
+        rep = A._finalize({"schema_version": A.SCHEMA_VERSION, "kind": "candidate_labels", "labels": {"H": "pred_gt_0"},
+                           "calibration_report": {"report_sha256": A.CALIBRATION_REPORT_SHA256},
+                           "trajectory_tree": A.trajectory_tree_sha256(runs, ["H"])})
+        lp = t / "labels.json"
+        lp.write_text(json.dumps(rep), encoding="utf-8")
+        orig = (A.REPO_ROOT, A._git, A.subprocess.run)
+        A.REPO_ROOT = t
+        try:
+            A._git = lambda args: ""                                            # no tag
+            assert _refused(A.assert_labels_locked, lp, runs)
+            A._git = lambda args: "tag"
+            A.subprocess.run = lambda *a, **k: _P(lp.read_bytes())
+            assert A.assert_labels_locked(lp, runs)["labels"] == {"H": "pred_gt_0"}
+            A.subprocess.run = lambda *a, **k: _P(b"{}")                         # tagged file differs
+            assert _refused(A.assert_labels_locked, lp, runs)
+            A.subprocess.run = lambda *a, **k: _P(lp.read_bytes())
+            (runs / "qwen4" / "H" / "a7_active" / "c1" / "extra.py").write_text("x", encoding="utf-8")
+            assert _refused(A.assert_labels_locked, lp, runs)                    # label block changed
+        finally:
+            A.REPO_ROOT, A._git, A.subprocess.run = orig
+    print("test_check_lock PASSED")
+
+
+def test_pinned_constants_and_frozen_digests() -> None:
+    """Tripwire: pinned models/contract equal the frozen runner; every probe file still has its frozen digest."""
+    import run_rq2_confirmatory as C
+    import run_rq2_p2b as R
+
+    assert {p: C.CONFIRMATORY_PROFILES[p]["model"] for p in A.PROFILES} == A.PINNED_MODELS
+    assert A.PINNED_CONTRACT == {
+        "schedule_seed": C.DEFAULT_SCHEDULE_SEED, "max_steps": C.PINNED_MAX_STEPS,
+        "max_attempt_seconds": C.PINNED_MAX_ATTEMPT_SECONDS, "cmd_timeout_s": C.PINNED_CMD_TIMEOUT_S,
+        "http_timeout_s": C.PINNED_HTTP_TIMEOUT_S, "max_transport_retries": C.PINNED_MAX_TRANSPORT_RETRIES,
+    }
+    assert set(R.PROVENANCE_FILES) == set(A.PROBE_PROVENANCE_SHA256) | {A.SCORER_REL}
+    for rel, sha in A.PROBE_PROVENANCE_SHA256.items():
+        assert A._sha256_file(REPO_ROOT / rel) == sha, f"{rel} changed after the A2 probe-material freeze"
+    print("test_pinned_constants_and_frozen_digests PASSED")
+
+
+def test_run_identity_guard() -> None:
+    import run_rq2_p2b as R
+
+    with tempfile.TemporaryDirectory() as td:
+        cell = Path(td)
+        cfg = {k: None for k in R.RUN_IDENTITY_KEYS} | {"arms": ["a7_active"], "provenance": {"file_sha256": {"a": "1"}}}
+        R.assert_same_run_identity(cell, cfg)                                   # no config yet
+        (cell / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
+        R.assert_same_run_identity(cell, copy.deepcopy(cfg))                    # restart of the same block
+        for change in ({"arms": ["a4_inspect", "a5_passive_ksys"]}, {"provenance": {"file_sha256": {"a": "2"}}}):
+            try:
+                R.assert_same_run_identity(cell, cfg | change)
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError(f"different block accepted: {change}")
+    print("test_run_identity_guard PASSED")
+
+
 if __name__ == "__main__":
     test_shell_invocation_detection()
     test_subprocess_invocation_requires_execution()
@@ -242,4 +456,13 @@ if __name__ == "__main__":
     test_calibration_gate()
     test_collect_family_layout()
     test_p2b_policies()
+    test_wall_timeout_guard()
+    test_clopper_pearson()
+    test_confirmatory_plan_branches()
+    test_verify_probe_cell()
+    test_trajectory_tree_digest()
+    test_label_requires_committed_calibration()
+    test_check_lock()
+    test_pinned_constants_and_frozen_digests()
+    test_run_identity_guard()
     print("ALL P2B ADOPTION TESTS PASSED!")

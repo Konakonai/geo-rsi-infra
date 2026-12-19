@@ -1,7 +1,7 @@
 # Pre-Registration v2b (`prereg-v2b`): Prospective Out-of-Domain Generalization & Directional Prediction (`P2b`)
 
 - **Document Status**: `DRAFT — PRE-CALIBRATION & PRE-TAG (0 / N PILOT & 0 / N CONFIRMATORY P2B ROLLOUTS EXECUTED; LOCKED IN TWO STAGES: p2b-pred-v1 [PRE-PILOT NPI LOCK] -> prereg-v2b [POST-PILOT CONFIRMATORY FREEZE])`
-- **Status Update (2026-12-19)**: Stage 1 complete (`e3f0bc2`, 16 scripts pre-committed); Stage 2 `R/N/S` calibration **FAILED** (`0af0b97`) → fail-closed halt per §2.4.2; `p2b-pred-v1` not cut (see §6.3, `prereg/DEVIATIONS.md` §7.6). Amendment A1 (§2.5): `C-B1` attempt 2 with naive-configuration authors (`1b17248`, scripts `5539a99`); its `R/N/S` calibration also **FAILED** (`R -> pred_gt_0`, rater A correct on `R`) → final fail-closed halt; `H6` labels cannot be locked via `C-B1` NPI (§6.3, `prereg/DEVIATIONS.md` §7.8). **Amendment A2 (§2.6)**: `H6` labels come from an outcome-blind tool-adoption probe on the study models (`run_rq2_p2b.py`, `benchmarks/score_p2b_adoption.py`), with a fail-closed `R/N/S` calibration; registered before any probe rollout. A2 `R/N/S` calibration **PASSED** (`R -> pred_le_0` at pooled `0.531`, `N`/`S -> pred_gt_0` at `1.000`; §6.4, `prereg/DEVIATIONS.md` §7.10). Candidate labelling waits for the P2b pilot (Stage 3).
+- **Status Update (2026-12-19)**: Stage 1 complete (`e3f0bc2`, 16 scripts pre-committed); Stage 2 `R/N/S` calibration **FAILED** (`0af0b97`) → fail-closed halt per §2.4.2; `p2b-pred-v1` not cut (see §6.3, `prereg/DEVIATIONS.md` §7.6). Amendment A1 (§2.5): `C-B1` attempt 2 with naive-configuration authors (`1b17248`, scripts `5539a99`); its `R/N/S` calibration also **FAILED** (`R -> pred_gt_0`, rater A correct on `R`) → final fail-closed halt; `H6` labels cannot be locked via `C-B1` NPI (§6.3, `prereg/DEVIATIONS.md` §7.8). **Amendment A2 (§2.6)**: `H6` labels come from an outcome-blind tool-adoption probe on the study models (`run_rq2_p2b.py`, `benchmarks/score_p2b_adoption.py`), with a fail-closed `R/N/S` calibration; registered before any probe rollout. A2 `R/N/S` calibration **PASSED** (`R -> pred_le_0` at pooled `0.531`, `N`/`S -> pred_gt_0` at `1.000`; §6.4, `prereg/DEVIATIONS.md` §7.10). Candidate labelling waits for the P2b pilot (Stage 3). External review `REQ-005` (`docs/gemini-review/14-1219-a2-h6-adoption-probe-review.md`) approved the A2 calibration and blocked the candidate probe pending `B1`–`B5`; **Amendment A2.1 (§2.7)** resolves them before any candidate rollout (`H6` becomes an intersection–union test; branch table, alpha, probe-material freeze, label-block binding).
 - **Repository**: `geo-rsi-infra` (NeurIPS 2027 Evaluations & Datasets Track — *Procedural Knowledge Carrier Form in Open-Weight GIS Agents*)
 - **Prepared Date**: 2026-12-19 (UTC)
 - **Branch / Base Commit**: `work/p3-p2b-prep` (immutable `main` frozen at `d68f0dc53efb7313da5fa00283125b3b119b6bcb` = `prereg-v2a.1`)
@@ -38,7 +38,7 @@ Study 1 (`prereg-v1.1`, `3,600` rollouts across `R / N / S`) demonstrated a star
    - **(ii) Non-Ceiling Baseline**: pooled `a4 <= 60.0%` (ensuring measurable headroom above bare tool-free baseline);
    - **(iii) Non-Saturated Contrast**: on at least one model, `a5` and `a7` are NOT both `>= 90.0%`;
    - **(iv) Tool Validity**: active tool satisfies O1–O6 non-Oracle contract and achieves `rc = 0` on `>= 90%` of fixture/pilot invocations.
-3. **Balanced `2v2` Selection & Mandatory Fallback**:
+3. *(Superseded by Amendment A2 §2.6 "Selection" and A2.1 §2.7 branch table: the canonical `{N4, P}` vs `{F, H}` target, the backup-`V` rule, NPI-class substitution and the `3v1` fallback below no longer apply. The fixed-family inference scope still applies.)* **Balanced `2v2` Selection & Mandatory Fallback**:
    - Select exactly **`2` qualified `pred_gt_0` families** and **`2` qualified `pred_le_0` families** (canonical target: `{N4, P}` vs `{F, H}`, with `V` serving as the pre-scored backup substitute strictly within the `pred_le_0` class if either `N4` or `P` fails pilot qualification). Substitution is permitted **strictly within the same pre-locked NPI class** (`p2b-pred-v1`); direction labels are **never** reassigned post-pilot (`B4`).
    - **Explicit `3v1` Fallback**: If fewer than `2` `pred_gt_0` families qualify under `p2b-pred-v1` + pilot, pre-register the resulting asymmetric set (e.g., `3v1`), **demote `H6` to strictly descriptive** (a single family on one side confounds class effect with single-family idiosyncrasy), and retain `H7` as confirmatory.
    - **Fixed-Family Inference Scope**: With `2` families per predicted class, confirmatory `H6` tests the conditional fixed-family difference-in-differences across the four selected families (not random-effects generalization across the infinite space of all GIS tasks); this scope condition will be stated explicitly in the paper.
@@ -58,12 +58,15 @@ Verify intermediate results before writing answer.json.
 
 - **`a1_bare`** *(optional descriptive floor on anchor subset)*: bare agent with zero tools and zero `K_f`.
 
-**Confirmatory Statistical Analysis Plan (One-Sided $\alpha = 0.025$ per Familywise Budget; Instance-Clustered Wald via Frozen `clustered_wald_from_cells`)**:
+**Confirmatory Statistical Analysis Plan (One-Sided $\alpha = 0.025$ Familywise over `{H6, H7}` via Holm, §2.7; Instance-Clustered Wald via Frozen `clustered_wald_from_cells`)**:
 - **Primary Hypothesis `H6` (Prospective Directional Difference-in-Differences, `2v2`, $N = 200$ Independent Sealed Instances `7400–7599`)**:
   Let $\hat{\theta}_{75}^{(f)}$ be the instance-clustered mean paired pass-rate difference `pass(a7_active) − pass(a5_passive_ksys)` averaged across `{qwen4, gemma4}` on family $f$'s `50` sealed instances. Define:
   $$\hat{\Delta}_{\text{H6}} = \frac{1}{2}\sum_{f \in \mathcal{F}_{>0}} \hat{\theta}_{75}^{(f)} - \frac{1}{2}\sum_{f \in \mathcal{F}_{\le 0}} \hat{\theta}_{75}^{(f)}, \qquad \widehat{\text{SE}}(\hat{\Delta}_{\text{H6}}) = \frac{1}{2}\sqrt{\sum_{f \in \mathcal{F}_{>0} \cup \mathcal{F}_{\le 0}} \widehat{\text{Var}}\!\big(\hat{\theta}_{75}^{(f)}\big)}$$
-  Test $H_{0,\text{H6}}: \Delta_{\text{H6}} \le 0$ vs $H_{1,\text{H6}}: \Delta_{\text{H6}} > 0$ at one-sided $\alpha = 0.025$ ($z > 1.95996$). At `50` instances/family × `2` models and paired discordance `0.45`, $\text{SE}(\hat{\Delta}_{\text{H6}}) \approx 6.7\text{ pp}$, yielding power $\approx 0.85$ for $\Delta_{\text{H6}} = 20\text{ pp}$. Also report per-family sign agreement ($\hat{\theta}_{75}^{(f)} > 0$ on both $\mathcal{F}_{>0}$ and $\hat{\theta}_{75}^{(f)} \le 0$ on both $\mathcal{F}_{\le 0}$), per-model (`qwen4`, `gemma4`) splits, and a **city-clustered robustness sensitivity** (`Q4-6`) across the 4 source cities.
-- **Co-Primary / Secondary Hypothesis `H7` (Out-of-Domain Tool-First Cue Replication on `pred_le_0` Families)**:
+  *(Amended by A2.1, §2.7.)* $\hat{\Delta}_{\text{H6}}$ is reported as the effect size with its 95% CI and is no longer the test. `H6` is an **intersection–union test**: reject $H_{0,\text{H6}}$ only if both
+  - **`H6a`**: $\bar{\theta}_{75}^{(>0)} = \frac{1}{2}\sum_{f \in \mathcal{F}_{>0}} \hat{\theta}_{75}^{(f)} > 0$, and
+  - **`H6b`**: $\bar{\theta}_{75}^{(\le 0)} = \frac{1}{2}\sum_{f \in \mathcal{F}_{\le 0}} \hat{\theta}_{75}^{(f)} < 0$
+  are significant in the predicted direction, each by one-sided instance-clustered Wald at the level Holm assigns to `H6` (§2.7). The `H6` p-value is $\max(p_{\text{H6a}}, p_{\text{H6b}})$; the IUT needs no further alpha split. Original Δ test (superseded): $H_{0}: \Delta_{\text{H6}} \le 0$ at one-sided $0.025$; at `50` instances/family × `2` models and paired discordance `0.45`, $\text{SE}(\hat{\Delta}_{\text{H6}}) \approx 6.7\text{ pp}$ (per-family SE $\approx 6.7$ pp, one-side mean SE $\approx 4.74$ pp). IUT power at that SE: `0.986` for $(\bar{\theta}^{(>0)}, \bar{\theta}^{(\le 0)}) = (+20, -23)$ pp (`0.972` at Holm level `0.0125`), `0.559` (`0.446`) for $(+10, -23)$, and `0.025` (`0.012`) for $(0, -23)$, where the Δ test would still reject with probability `0.93`. Also report per-family sign agreement ($\hat{\theta}_{75}^{(f)} > 0$ on both $\mathcal{F}_{>0}$ and $\hat{\theta}_{75}^{(f)} \le 0$ on both $\mathcal{F}_{\le 0}$), per-model (`qwen4`, `gemma4`) splits, and a **city-clustered robustness sensitivity** (`Q4-6`) across the 4 source cities.
+- **Co-Primary Hypothesis `H7` (Out-of-Domain Tool-First Cue Replication on `pred_le_0` Families; Holm with `H6`, §2.7)**:
   Pooled across the `pred_le_0` families (`100` sealed instances × `2` models), test $H_{0,\text{H7}}: \theta_{\text{tf}-7}^{(\le 0)} \le 0$ vs $H_{1,\text{H7}}: \theta_{\text{tf}-7}^{(\le 0)} > 0$ (and report the placebo-controlled contrast `a7_tf − a7_placebo` to separate tool-adoption steering from generic carefulness cueing, closing `Q2-7`/`Q4-7`).
 
 **Pre-Specified Tool-Encapsulation & Convention Covariate Table (`Q4-5`, `A10`, `A2`, `B4`, mirrored from `tools_rq2/p2b_capsules.py::TOOL_ENCAPSULATION_NOTES`)**:
@@ -194,9 +197,74 @@ This amendment supersedes §1.2(1), §2.1–§2.5 and Stages 1–2 of §5 as the
   3. The label report is committed and the annotated tag **`p2b-pred-v1`** is cut **before any other pilot arm runs and before any pilot rollout is scored**.
   4. The remaining pilot arms then run, all pilot arms are scored, and qualification §1.2(2) applies unchanged.
   5. Labels are never reassigned.
-- **Selection (replaces the canonical `{N4, P}` vs `{F, H}` + backup-`V` rule)**: among qualified families, take the `2` `pred_le_0` families with the lowest pooled adoption and the `2` `pred_gt_0` families with the highest; ties go to the order `N4, P, V, F, H`. `V` is no longer restricted to the `<= 0` slot. The `3v1` fallback of §1.2(3) is unchanged. `gen_p2b_families.py::resolve_confirmatory_seeds` already assigns disjoint 50-seed blocks to any 4 families.
-- **Limitation (stated in the paper)**: `a7` pass rates contain the non-adopters, so the prediction is partly mechanical. A correct sign still requires two things: (i) adoption measured on pilot instances carries over to the sealed instances, and (ii) non-adopters do worse than `a5` prose readers. Neither is guaranteed; in Study-1 `R × gemma4 × h3`, `a7` beat `a5` by `+18.9 pp`.
+- **Selection (replaces the canonical `{N4, P}` vs `{F, H}` + backup-`V` rule)**: among qualified families, take the `2` `pred_le_0` families with the lowest pooled adoption and the `2` `pred_gt_0` families with the highest; ties go to the order `N4, P, V, F, H`. `V` is no longer restricted to the `<= 0` slot. *(A2.1: the `3v1` fallback of §1.2(3) is replaced by the branch table in §2.7; this is an extreme-group design, disclosed in the paper.)* `gen_p2b_families.py::resolve_confirmatory_seeds` already assigns disjoint 50-seed blocks to any 4 families.
+- **Limitation (stated in the paper; rewritten by A2.1 per `REQ-005` `B1`)**: `a7` pass rates contain the non-adopters, so the `pred_le_0` side is largely mechanical. Study-1 Stage-6 `R` (`a7`/`a5` paired on the same case; adoption is post-treatment, so this split is descriptive): `gemma4` `theta75 = −24.0 pp` = adopters `+10.0` + non-adopters `−34.0`; `qwen4` `−22.0 pp` = adopters `−6.0` + non-adopters `−16.0`. Pooled, adopters had `theta | adopted = +3.7 pp` (`n = 107`) and non-adopters `−53.8 pp` (`n = 93`); non-adopters' `a7` pass rate equalled the tool-free `a4` rate (`gemma4` `0.129` vs `0.129`; `qwen4` `0.355` vs `0.516`). Pilot qualification (i) (`a5 − a4 >= 10 pp`) makes "non-adopters do worse than `a5`" close to guaranteed. `H6b` (`pred_le_0` mean `< 0`) is therefore nearly mechanical, and the non-trivial claim is `H6a`: where the study models adopt the tool, `a7` beats `a5` on new domains. `H6a` still requires that pilot adoption carries over to the sealed instances. (Re-computed from `runs/rq2_confirmatory/*/R/rq2_records.json` with `adoption_from_attempt`; identical to `REQ-005` §2.)
 - **Cost and order**: calibration (`96` rollouts) can run in the P2a G4 session; candidate labelling adds no rollouts, because the `a7_active` pilot arm was already planned. The `dev-npi` cases `8390–8399` are not used by A2.
+
+### 2.7 Amendment A2.1 (2026-12-19, Before Any Candidate Rollout): External Review `REQ-005` Fixes
+
+- **Trigger**: external review `REQ-005` (`docs/gemini-review/14-1219-a2-h6-adoption-probe-review.md`, at `5b9a539`) returned `APPROVE_A2_CALIBRATION / BLOCK_CANDIDATE_PROBE`. The blockers `B1`–`B5` are resolved here, together with the advisories that need pre-registration (`N1`, `N2`, `N4`–`N8`). No study model has run on any candidate family. The committed calibration is untouched: under the A2.1 scorer its `families`, `checks` and `rule` reproduce byte-for-byte.
+- **`B1` — `H6` tests the sign claim** (§1.3): `H6` is the intersection–union test `H6a` (mean `theta75` of the two `pred_gt_0` families `> 0`) **and** `H6b` (mean of the two `pred_le_0` families `< 0`). Both use one-sided instance-clustered Wald tests at the `H6` Holm level. The `H6` p-value is `max(p_H6a, p_H6b)`. `Delta_H6` is reported as the effect size only. Under "tool no better than prose when adopted" (`theta | adopted = 0`), the old Δ test rejected with probability up to `0.96`; the IUT rejects with probability `<= alpha`. `§2.6` "Limitation" now states that `H6b` is close to mechanical and that the substantive part is `H6a`.
+- **`B2` — Exhaustive branch table** (code: `score_p2b_adoption.confirmatory_plan`, tested per branch).
+  - `L` / `G` = number of selected `pred_le_0` / `pred_gt_0` families: at most `2` per class, chosen by §2.6 "Selection" among the families that pass pilot qualification §1.2(2).
+  - **Run set** (`<= 4` families, one 50-seed block each via `gen_p2b_families.resolve_confirmatory_seeds`): the selected families first, then the remaining qualified families in the order `N4, P, V, F, H`. Run families outside the selection are reported descriptively.
+
+  | `L` | `G` | `H6` | `H7` | Fallback endpoint | Alpha (one-sided, familywise `0.025`) |
+  | --- | --- | --- | --- | --- | --- |
+  | `2` | `2` | confirmatory (IUT) | confirmatory on the `2` `pred_le_0` families | — | Holm over `{H6, H7}` |
+  | `2` | `1` | descriptive | confirmatory on the `2` `pred_le_0` families | — | `H7` at `0.025` |
+  | `2` | `0` | not defined | confirmatory on the `2` `pred_le_0` families | — | `H7` at `0.025` |
+  | `1` | `>= 1` | descriptive | confirmatory on the single `pred_le_0` family (`50` sealed instances × `2` models; reported as single-family) | — | `H7` at `0.025` |
+  | `1` | `0` | not defined | as in the row above | — | `H7` at `0.025` |
+  | `0` | any (`>= 1` qualified family) | not defined | not defined | `H3-P2b` then `H1-P2b` | fixed sequence, each at `0.025` |
+  | — | no qualified family | — | — | — | no confirmatory stage; `7400–7599` is not generated |
+
+  - **Fallback endpoint (`L = 0`)**: estimated on the run families with equal weight per family, each averaged over both models.
+    - `H3-P2b`: pooled `pass(a5_passive_ksys) − pass(a4_inspect) > 0`.
+    - `H1-P2b` (tested only if `H3-P2b` rejects): pooled `theta75 > −delta`, with `delta = 7.5 pp` (Study-1 `H1` margin), `z = (theta75_hat + delta) / SE`.
+    - The ordering mirrors the Study-1 assay-sensitivity guard (`H1` is interpreted only if `H3` rejects).
+    - Chosen over "no confirmatory endpoint" (decision delegated by the PI, 2026-12-19): it reuses the Study-1 estimand and margin and needs no new arm.
+- **`B3` — Alpha**:
+  - When both `H6` and `H7` are confirmatory, Holm applies over the pair at one-sided `0.025`: the smaller p-value is tested at `0.0125`, and the other at `0.025` if the first rejects.
+  - The IUT inside `H6` needs no further split.
+  - If either hypothesis is descriptive or not defined, the other receives the full `0.025`.
+  - The label "Co-Primary / Secondary" is removed.
+- **`B4` — Probe-material freeze, before the pilot `a7_active` block**:
+  - Frozen files: `tools_rq2/p2b_capsules.py` (capsules, `format_p2b_tool_pointer`, `PLACEBO_CUE`), the five active tools, and `benchmarks/gen_p2b_families.py`. Their §6.1 rows now carry their current digests.
+  - `score_p2b_adoption.PROBE_PROVENANCE_SHA256` pins them, together with the runner and every frozen Study-1/2a file the runner imports. `run_rq2_p2b.py` now records `gen_p2b_families.py` in its provenance. A test fails if any pinned file changes.
+  - Rules:
+    - (a) Before the pilot `a7_active` block, a change requires a logged amendment that updates both tables.
+    - (b) After `p2b-pred-v1`, a change of even one byte removes the affected families from confirmatory `H6`/`H7`; they are reported descriptively. A change to `p2b_capsules.py` or `gen_p2b_families.py` affects all five families.
+    - (c) At `prereg-v2b`, these §6.1 rows must equal their values at `p2b-pred-v1`.
+  - These files were last changed in `38491c0` (`REQ-004`), before the A2 smoke test, so nothing changed after the authors saw the smoke telemetry (`N5`).
+- **`B5` — Labels bound to their rollouts; order enforced in code**:
+  - `--label` checks every `(profile, family)` cell of the label block with `verify_probe_cell` and refuses unless all of the following hold:
+    - the pinned study model, with no model override;
+    - `arms == ["a7_active"]`, and no other arm or stray entry in the cell;
+    - the suite's case list and manifest digest;
+    - the pinned execution contract;
+    - provenance digests equal to `PROBE_PROVENANCE_SHA256`, and the scorer equal to itself;
+    - `git_dirty` not true.
+  - `--label` accepts only the committed calibration report (`report_sha256 d842501f…bf8c`, pinned as a constant).
+  - `labels.json` records `trajectory_tree` and the digest of each cell's `config.json`. `trajectory_tree` is a SHA-256 over every file of the label block, sorted by path; file bytes are hashed and never decoded.
+  - `run_rq2_p2b.py` refuses to reuse a cell directory for a rollout block with a different identity (`assert_same_run_identity`).
+  - **Protocol**:
+    - The label block runs once, into its own out-root (`runs/p2b_pilot_a7_label/`). Apart from the runner's own transport retries, no attempt is deleted or re-run.
+    - The other pilot arms run into a separate out-root.
+    - Before any pilot rollout is scored, the pilot scoring step must pass `score_p2b_adoption.py --check-lock --labels results/p2b_adoption/labels.json --run-root runs/p2b_pilot_a7_label`. This check requires that the annotated tag `p2b-pred-v1` exists, that `labels.json` equals the tagged file, and that the label block's tree digest is unchanged.
+- **`N1` — Label stability**:
+  - `labels.json` reports Clopper–Pearson 95% intervals for every per-model and pooled adoption rate.
+  - **Label-transfer check (descriptive, pre-registered)**: before confirmatory outcomes are unblinded, the §2.6 rule is applied, outcome-blind, to the confirmatory `a7_active` rollouts of each run family. The report says whether each family stayed in its pilot class.
+  - The calibration showed between-run shifts in per-model adoption on `R`: `qwen4` `14/16` vs Stage-6 `69/100`, `gemma4` `3/16` vs `38/100` (Fisher `p = 0.15` / `0.17`, opposite directions). The pooled rate was stable (`0.531` vs `0.535`).
+- **`N2` — Extreme-group selection retained** (§2.6). The paper names the design and reports, descriptively, every candidate family's pilot adoption (with CP95) and pilot `theta75`.
+- **`N3`** — The calibration is a pipeline check and is not called validation.
+- **`N4` — Wall-clock guard**:
+  - A family is `uncertain` when more than `10%` of a model's valid rollouts end `wall_timeout` (`WALL_TIMEOUT_MAX_FRAC`).
+  - Per-cell termination counts are reported.
+  - The calibration had `0` wall timeouts, so the guard does not change it.
+- **`N5` — Disclosure**: the non-study-model smoke test (`results/p2b_adoption/smoke_nonstudy_model.json`) showed the authors candidate-family adoption telemetry before the freeze (`N4/P/F/H` adopted; `V` ran only `--help`). No study model was involved, and no material changed afterwards (`B4`).
+- **`N6` — Rule asymmetry**: `pred_gt_0` needs every model `>= 0.80`, but `pred_le_0` looks only at the pooled rate `<= 0.75`. A family where one model adopts in every rollout can therefore be `pred_le_0`, and per-model `theta75` splits can disagree in sign with the pooled label. Such splits are reported as observed.
+- **`N8` — Tag name**: `p2b-pred-v1` is reused for the adoption labels. The draft called it `p2b-pred-v2`, but the void NPI route never cut `p2b-pred-v1`.
 
 ---
 
@@ -255,7 +323,7 @@ Identical pinned stack as `docs/PREREG_V2A.md` §3 (`qwen4`: `Qwen/Qwen4-35B-A3B
 
 ## 5. Pre-Registration Stage Gates & Tagging Sequence
 
-*Amendment A2 (§2.6): Stages 1–2 (`C-B1` NPI) are void. Replacement order: A2 `R/N/S` adoption calibration (any time before Stage 3) → Stage 3 begins with the unscored pilot `a7_active` block → adoption labels → tag `p2b-pred-v1` → remaining pilot arms, scoring, qualification → tag `prereg-v2b` → Stage 4.*
+*Amendment A2 (§2.6): Stages 1–2 (`C-B1` NPI) are void. Replacement order: A2 `R/N/S` adoption calibration (any time before Stage 3) → Stage 3 begins with the unscored pilot `a7_active` block → adoption labels → tag `p2b-pred-v1` → remaining pilot arms, scoring, qualification → tag `prereg-v2b` → Stage 4. A2.1 (§2.7): probe materials are frozen first (§6.1, `PROBE_PROVENANCE_SHA256`). The label block runs into its own out-root. `--check-lock` must pass before any pilot rollout is scored. The confirmatory plan follows the §2.7 branch table.*
 
 1. **Stage 0 (Current — Draft `docs/PREREG_V2B.md`)**: Commit `docs/PREREG_V2B.md` with verbatim `NPI_NAIVE_AUTHOR_PROMPT` (`37abd3f41b26...`) and blinded dual-author protocol (§2).
 2. **Stage 1 (`C-B1` Script Authoring & Pre-Commit)**: Run fresh zero-tool blinded sessions of `gemini-4-neon-high` (`naive_a`) and `gemini-4-carbon-high` (`naive_b`) across `R, N, S, N4, P, V, F, H`; verify `0` tool calls per transcript; commit all 16 scripts under `benchmarks/p2b_npi_scripts/<family>/{naive_a,naive_b}.py` and record all 16 SHA-256 digests in §6.2 **before** running `score_p2b_npi.py`.
@@ -269,20 +337,20 @@ Identical pinned stack as `docs/PREREG_V2A.md` §3 (`qwen4`: `Qwen/Qwen4-35B-A3B
 
 ### 6.1 Frozen P2b Code & Ledger Table (Verified by `benchmarks/gen_p2b_families.py::_verify_p2b_prereg_sha_table`)
 
-Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` parsed fail-closed in git-less OCI containers (`PENDING_PRE_TAG_FREEZE` MUST be replaced with exact 64-hex SHA-256 digests immediately prior to `git tag -a prereg-v2b`):
+Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` parsed fail-closed in git-less OCI containers (`PENDING_PRE_TAG_FREEZE` MUST be replaced with exact 64-hex SHA-256 digests immediately prior to `git tag -a prereg-v2b`). *A2.1 (§2.7 `B4`): the rows of the probe materials (`gen_p2b_families.py`, `p2b_capsules.py`, the five active tools) were filled on 2026-12-19, before any candidate rollout. They must still hold these values at `p2b-pred-v1` and at `prereg-v2b`.*
 
 | Artifact Path | Role in Confirmatory P2b (`prereg-v2b`) | Full SHA-256 Digest |
 | --- | --- | --- |
-| `benchmarks/gen_p2b_families.py` | Parameterized 5-family P2b benchmark generator (`IoU <= 0.25`, `80` slots, `B3`/`B5`/`N2` guards) | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/gen_p2b_families.py` | Parameterized 5-family P2b benchmark generator (`IoU <= 0.25`, `80` slots, `B3`/`B5`/`N2` guards) | `587bb08ec8cdeef0aad142479833bf31cf442500f4d33cf23c9645bfaf668755` |
 | `benchmarks/score_p2b_npi.py` | Deterministic NPI pre-pilot scoring & fail-closed R/N/S calibration harness (`B6`) | `PENDING_PRE_TAG_FREEZE` |
 | `benchmarks/score.py` | Frozen five-state calibrated scorer (unchanged from `prereg-v1.1`) | `PENDING_PRE_TAG_FREEZE` |
 | `benchmarks/registry.py` | Frozen multi-ledger burned registry & seed bands (unchanged from `prereg-v2a`) | `PENDING_PRE_TAG_FREEZE` |
-| `tools_rq2/deaccumulate.py` | Frozen Family `N4` active tool (unchanged from `prereg-v1.1`) | `PENDING_PRE_TAG_FREEZE` |
-| `tools_rq2/p2b_capsules.py` | P2b capsules (`K_N4`, `K_P`, `K_V`, `K_F`, `K_H`), `PLACEBO_CUE`, `TOOL_ENCAPSULATION_NOTES` | `PENDING_PRE_TAG_FREEZE` |
-| `tools_rq2/conservative_resample.py` | Family `P` O1–O6 active non-oracle tool (exact polygon-overlap count conservation) | `PENDING_PRE_TAG_FREEZE` |
-| `tools_rq2/vector_clean.py` | Family `V` O1–O6 active non-oracle tool (multi-layer GeoPackage repair & dissolve) | `PENDING_PRE_TAG_FREEZE` |
-| `tools_rq2/gauge_datum.py` | Family `F` O1–O6 active non-oracle tool (vertical datum, river profile, 8-conn mask) | `PENDING_PRE_TAG_FREEZE` |
-| `tools_rq2/hydro_flow.py` | Family `H` O1–O6 active non-oracle tool (Barnes Priority-Flood `eps=1e-3`, ESRI D8, `flow_acc`) | `PENDING_PRE_TAG_FREEZE` |
+| `tools_rq2/deaccumulate.py` | Frozen Family `N4` active tool (unchanged from `prereg-v1.1`) | `7ae7afcaed5cd809fb4cb2d5850a7f2ac0ed2828046c7e2d8e53f4eb8010be72` |
+| `tools_rq2/p2b_capsules.py` | P2b capsules (`K_N4`, `K_P`, `K_V`, `K_F`, `K_H`), `PLACEBO_CUE`, `TOOL_ENCAPSULATION_NOTES` | `3fa3c8633afe36d3f1f368381d20d557898359ac14418baec7ac948864c14061` |
+| `tools_rq2/conservative_resample.py` | Family `P` O1–O6 active non-oracle tool (exact polygon-overlap count conservation) | `1d35b3005e44cba377e1c7bb1c55d84a1afff67d0cce3f737ba8f7f5aa8e8da3` |
+| `tools_rq2/vector_clean.py` | Family `V` O1–O6 active non-oracle tool (multi-layer GeoPackage repair & dissolve) | `235abbd3628702ce8730878bf5b7b1fa780cb5edf2862945ac439c0b07da5579` |
+| `tools_rq2/gauge_datum.py` | Family `F` O1–O6 active non-oracle tool (vertical datum, river profile, 8-conn mask) | `730667f8a5ff11e5dbd8ea87e2c3bc0af03c516e22cc1f20e4cbb4a646458f59` |
+| `tools_rq2/hydro_flow.py` | Family `H` O1–O6 active non-oracle tool (Barnes Priority-Flood `eps=1e-3`, ESRI D8, `flow_acc`) | `8990ae471185efe85d93d8e913e9be5bbc2f176affdc87bda4caa1b0fba2ff4b` |
 | `benchmarks/BURNED_REGISTRY_P2A.json` | Git-tracked P2a burned ledger (`90` confirmatory instances `7300–7389`, committed post-P2a) | `PENDING_PRE_TAG_FREEZE` |
 
 ### 6.2 Pre-Committed Blinded NPI Naive Script Digests (`C-B1`, Populated Prior to Running `score_p2b_npi.py`)
@@ -370,11 +438,13 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 
 ### 6.4 Amendment A2 Adoption-Probe Instrument Digests (Committed Before Any Probe Rollout)
 
+*A2.1 (§2.7): digests updated on 2026-12-19, after the `R/N/S` calibration and before any candidate rollout. The calibration ran under `run_rq2_p2b.py` `a71b4afe…4009`, `score_p2b_adoption.py` `136387a4…4cef` and `test_p2b_adoption.py` `5b7db3a1…74c8` (commit `56e10bc`). Under the A2.1 scorer its `families`, `checks` and `rule` reproduce byte-for-byte. `gen_p2b_families.py::_verify_p2b_prereg_sha_table` also parses these rows at confirmatory generation.*
+
 | Artifact Path | Role | Full SHA-256 Digest |
 | --- | --- | --- |
-| `run_rq2_p2b.py` | P2b rollout orchestrator (execution only; P2b arm policies; `R/N/S` `a7_active` via frozen Study-1 policies) | `a71b4afe7e5d95f69013477a2e42e658d6b145eeac330b7260b472e534244009` |
-| `benchmarks/score_p2b_adoption.py` | Outcome-blind adoption extractor, §2.6 rule, fail-closed `R/N/S` calibration gate, selection rule | `136387a49b7d881db39bc3245be27bb0acf0c552f9c020b8db0e2e1ddb494cef` |
-| `tests/test_p2b_adoption.py` | Detector, outcome-blindness, threshold, gate, selection and policy tests | `5b7db3a14d83ec7b0851af266eafd5c8f4029abc5a3ad13fa82d3431a9f074c8` |
+| `run_rq2_p2b.py` | P2b rollout orchestrator (execution only; P2b arm policies; `R/N/S` `a7_active` via frozen Study-1 policies) | `dddbf13e7d490b9ce051e1b95cd7ce2b87786c68c9bf5e8c7ec313cc3790fa7c` |
+| `benchmarks/score_p2b_adoption.py` | Outcome-blind adoption extractor, §2.6 rule, fail-closed `R/N/S` calibration gate, selection rule | `15116c47bcbafe2cd420b20608b5f28395d12e840536539de05725ecf8eca3ab` |
+| `tests/test_p2b_adoption.py` | Detector, outcome-blindness, threshold, gate, selection and policy tests | `5864e25e543176abcc40fd85d0f303d8f4b0747ed2d25b2794d42bb8518ea164` |
 
 | Step | Report | `report_sha256` |
 | --- | --- | --- |
@@ -389,4 +459,4 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 | `N` | `16/16` | `16/16` | `1.000` | `pred_gt_0` | `pred_gt_0` ✓ |
 | `S` | `16/16` | `16/16` | `1.000` | `pred_gt_0` | `pred_gt_0` ✓ |
 
-Every adoption was a logged shell call; no rollout counted through the subprocess-only clause. Serving: vLLM `0.35.0rc1.dev910+g807e9d0be` on one Colab G4 (RTX PRO 6000), `qwen4` then `gemma4` hot-swapped in place. Provenance is in `results/p2b_adoption/calibration_provenance/`.
+Every adoption was a logged shell call; no rollout counted through the subprocess-only clause. Serving: vLLM `0.35.0rc1.dev910+g807e9d0be` on one Colab G4 (RTX PRO 6000), `qwen4` then `gemma4` hot-swapped in place. Provenance is in `results/p2b_adoption/calibration_provenance/`. Supplementary trajectory-tree digest of the calibration block (A2.1 `--tree-digest`; `runs/` is git-ignored): `c5def2393584b85cb1f4a867477bd60563bb80474c72112c2149efbbb6debf42` (`602` files).
