@@ -236,3 +236,17 @@ All items below occurred strictly **before any of the 16 naive scripts was execu
 
 - **Estimated spend** (all paid calls, including the aborted and superseded ones, at `gemini-4-neon` Flex rates as the instrument computes them; carbon's billed rate may differ): **`$6.60`**; installed decode chains alone: `$6.36`.
 - **Erratum `docs/PREREG_V2B.md` §6.2**: the line "Fixed `NPI_NAIVE_AUTHOR_PROMPT` SHA-256 … (`1,069` bytes UTF-8)" contradicted §2.2 and the verified prompt; the prompt is **`1,272`** bytes (SHA-256 unchanged). Corrected in the same commit that records the 16 script digests.
+
+### 7.6 `R / N / S` Calibration Result: FAIL (Fail-Closed Halt Before Any Candidate Scoring)
+
+`benchmarks/score_p2b_npi.py --suite-mode protocol` on the committed scripts (`git_head e3f0bc2`, clean, pre-run SHAs verified, `localhost/geo-rsi-sandbox:v1 --network=none`, `timeout_s=60`), cases = first 3 sorted burned pilot cases per family in `benchmarks/rq2_rns_pilot/` (`*_001_vie_h1`, `*_002_ber_h1`, `*_003_hel_h1`; case `#1` is the one shown to the authors). Reports: `results/p2b_npi_pred_v1/npi_{R,N,S}.json`.
+
+| Family | Expected | `naive_a (E, W, L)` | `naive_b (E, W, L)` | Result | `report_sha256` |
+| --- | --- | --- | --- | --- | --- |
+| `R` | `pred_le_0` | `(1, 0, 488)` — 3/3 pass | `(0, 0, 597)` — 3/3 `TypeError` (`np.issubdtype` on pandas `StringDtype`) | `pred_gt_0` ✗ | `217ee29da2f1ee96252f4a399ff75c6171e24d9c0394f76bf4909e0a8c830bde` |
+| `N` | `pred_gt_0` | `(1, 1, 496)` — 3/3 silent wrong | `(1, 1, 688)` — 2/3 silent wrong | `pred_gt_0` (via `L > 45` only) | `573f7fe728a6dc79f877b048f518c9d4b50c5102dee7cdc080459a3ac5497e88` |
+| `S` | `pred_gt_0` | `(1, 0, 338)` — 3/3 pass | `(1, 0, 406)` — 3/3 pass | `pred_gt_0` (via `L > 45` only) | `2be2262fd4fbe534d45f379ae27f4fffce9279d1f00301dfd15a5d9a36af427e` |
+
+- **Calibration fails** (`R -> pred_gt_0`). Per §2.4.2, **no candidate family (`N4`, `P`, `V`, `F`, `H`) has been scored**; `dev-npi` scripts have not been run on any `8390–8399` case.
+- **No threshold-only revision can pass this calibration**: `pred_le_0` requires both raters `E == 1 and W == 1`; on `R`, `naive_a` passes all cases (`W = 0`) and `naive_b` crashes on all cases (`E = 0`), independent of `L`, `min_case_frac`, or `timeout_s`. Separately, every script has `L ∈ [338, 688]` (thinking-high frontier authors wrote long, defensive scripts despite the "shortest idiomatic" instruction), so the `L <= 30` / `L > 45` thresholds do not discriminate at all.
+- Status: **halted, awaiting an explicit decision** on how P2b proceeds (preregistered fail-closed consequence vs. a documented protocol amendment). Nothing has been tagged.
