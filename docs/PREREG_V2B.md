@@ -372,7 +372,7 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 
 | Artifact Path | Role | Full SHA-256 Digest |
 | --- | --- | --- |
-| `run_rq2_p2b.py` | P2b rollout orchestrator (execution only; P2b arm policies; `R/N/S` `a7_active` via frozen Study-1 policies) | `06becf792147d383c129f6456f2a05b9e40affc0f496702da3a09cf04cff0536` |
+| `run_rq2_p2b.py` | P2b rollout orchestrator (execution only; P2b arm policies; `R/N/S` `a7_active` via frozen Study-1 policies) | `a71b4afe7e5d95f69013477a2e42e658d6b145eeac330b7260b472e534244009` |
 | `benchmarks/score_p2b_adoption.py` | Outcome-blind adoption extractor, §2.6 rule, fail-closed `R/N/S` calibration gate, selection rule | `136387a49b7d881db39bc3245be27bb0acf0c552f9c020b8db0e2e1ddb494cef` |
 | `tests/test_p2b_adoption.py` | Detector, outcome-blindness, threshold, gate, selection and policy tests | `5b7db3a14d83ec7b0851af266eafd5c8f4029abc5a3ad13fa82d3431a9f074c8` |
 

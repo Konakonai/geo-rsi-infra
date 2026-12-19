@@ -165,7 +165,8 @@ def collect_provenance(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
                                    + _git("status", "--porcelain", "--", *PROVENANCE_FILES).splitlines()) if ln.strip()}
         )
     except (OSError, subprocess.SubprocessError):
-        head, dirty_files = None, ["<git unavailable>"]
+        # Git-less copies (e.g. the Colab VM): same as run_rq2_p2a.py, provenance rests on file_sha256.
+        return {"git_head": None, "git_dirty": None, "git_dirty_files": [], "file_sha256": shas}
     return {"git_head": head, "git_dirty": bool(dirty_files), "git_dirty_files": dirty_files, "file_sha256": shas}
 
 
@@ -191,7 +192,7 @@ def run_cell(
     if profile not in CONFIRMATORY_PROFILES:
         raise ValueError(f"Unknown profile {profile!r}; expected one of {sorted(CONFIRMATORY_PROFILES)}")
     prov = collect_provenance()
-    if prov["git_dirty"] and not allow_dirty:
+    if prov["git_dirty"] is True and not allow_dirty:
         raise RuntimeError(f"REFUSED: dirty git tree {prov['git_dirty_files'][:5]}; commit first or pass --allow-dirty")
 
     spec = CONFIRMATORY_PROFILES[profile]
