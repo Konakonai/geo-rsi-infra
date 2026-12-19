@@ -202,6 +202,20 @@ Generated post-`prereg-v2a` (`9a35025`) inside `localhost/geo-rsi-sandbox:v1 --n
 2. **Handoff Diagnostics**: Measure `post_tool_ls` (whether the agent inspects calibrated output paths after `rc=0`) and step-gap between `radiometry.py` execution and final solver write/execution.
 3. **Blinded Unfaithful Self-Report Audit (`Q2-4`)**: Alongside the pre-registered 40-trajectory blinded manual telemetry audit (`PREREG_V2A.md` §4.5), code `final_reply.txt` claims against perturbation-verified functional dependency across `a7_tf` vs `a7_active` to test whether the `"build on its outputs"` cue raises claimed compliance without matching actual output consumption.
 
+
+### 6.6 P2a Execution Log (`DEV-P2A-02`, Started 2026-12-19)
+
+**Pre-run witness (recorded before rollout #1):**
+- **Code**: rollouts run from a detached worktree at tag `prereg-v2a.1` (`d68f0dc`, `/home/lilya/Code/mine/geo-rsi-infra-p2a`). Every cell's `config.json` therefore records `git_head = d68f0dc` and `git_dirty = False`. All `22` digests in `docs/PREREG_V2A.md` §2.1 were re-verified on disk, and the `14` runner provenance files are byte-identical to `work/p3-p2b-prep`.
+- **Pool**: `benchmarks/rq2_p2a_confirmatory/` (the untracked post-tag pool of §6.4):
+  - `manifest.json` file SHA-256 `360d3954…3e86`; internal `manifest_sha256` `a4317199…9fca`, equal to §6.4.
+  - `90` instances (`R` `80` + `R_oos` `10`, seeds `7300–7389`), `90/90 quality_ok`.
+  - `assert_zero_overlap(require_source_meta=True)`: `0` collisions against `698` burned entries in `3` ledgers (`380 + 300` + `18` P3-dev).
+  - Pool content digest: SHA-256 over sorted `<case>\t<content_sha256>` lines = `fe5da3382a5e1fc62466c8d0738bf6edd6dbc6603ba1ac0eb66db352cb238926`.
+- **Execution**: `run_rq2_p2a.py --profile {qwen4,gemma4} --families R,R_oos --workers 12`, out-root `runs/rq2_p2a_confirmatory/`.
+  - Serving: one Colab G4, `qwen4` first, then `gemma4` hot-swapped in place (`colab/serve_model_local.sh` `dbc77729…`, template `afdbb2ab…`), with `colab/watchdog_vllm.sh` (`15 s`, `2` failures).
+  - Operational blinding (`PREREG_V2A` §5): during execution only progress, terminations, transport subtypes, watchdog health and CU are inspected. No `rq2_records.json`, `rq2_analysis.json` or pass rate is opened before `520/520` and Colab teardown.
+
 ---
 
 ## 7. Study 2b (`P2b`) `C-B1` Blinded NPI Script Authoring — Execution Log (`DEV-P2B-01`, Pre-Calibration, `0` Scripts Executed at Authoring Time)
