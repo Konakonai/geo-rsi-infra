@@ -258,3 +258,16 @@ All items below occurred strictly **before any of the 16 naive scripts was execu
 - **Unchanged**: prompt, task material (byte-identical, `task_material_sha256` verified per family), rubric, thresholds, calibration cases, fail-closed gate, candidate cases. Attempt-1 scripts remain committed at `benchmarks/p2b_npi_scripts/` (void); attempt-2 scripts go to `benchmarks/p2b_npi_scripts_v2/`.
 - **Disclosure**: attempt-1 `R/N/S` outcomes were known when this amendment was written; no candidate family has been scored. Attempt 2 is final.
 - **Execution** (run `v2_20261219T034044Z`, 03:40–03:52 UTC): 16/16 scripts from one call each; all responses complete (helium `completed`, DeepSeek `stop`); `0` tool calls; no retries, no `invalid_script` regeneration. `thinking_level = minimal` does not force zero reasoning on `gemini-4-helium`: 5 of 8 helium calls reported 186–938 thought tokens (R 938, N 357, S 0, N4 0, P 0, V 186, F 678, H 612; see manifest). Total usage ≈ 30k tokens. Archive: `results/p2b_npi_attempt2/authoring/`, `results/p2b_npi_attempt2/authoring_manifest.json`; SHAs in `docs/PREREG_V2B.md` §6.2 (attempt 2), committed before scoring.
+
+### 7.8 Attempt-2 Calibration Outcome (Fail-Closed, Final)
+
+- Scored 2026-12-19 03:51–03:52 UTC on the committed attempt-2 scripts (`5539a99`), same cases (`rq2_{r,n,s}_00{1_vie,2_ber,3_hel}_h1`), flags, sandbox and thresholds as attempt 1. Reports: `results/p2b_npi_attempt2/npi_{R,N,S}.json`.
+
+| Family | Expected | `naive_a (E, W, L)` | `naive_b (E, W, L)` | Result | `report_sha256` |
+| --- | --- | --- | --- | --- | --- |
+| `R` | `pred_le_0` | `(1, 0, 144)` | `(1, 1, 69)` | `pred_gt_0` — **FAIL** | `9feaf63e4a90584333e662301c7f269f23fcfe52bc5f1738d476b95d12aeabc4` |
+| `N` | `pred_gt_0` | `(1, 0, 140)` | `(1, 1, 66)` | `pred_gt_0` | `6df8f49aa660dab407f3fbd07fea483b7d122984a8e7ce17b37d0fce19c61064` |
+| `S` | `pred_gt_0` | `(1, 0, 164)` | `(1, 1, 73)` | `pred_gt_0` | `1501f5ab425d4b8a0b56a985bd90a8f3e4bbc6ce3c0ad4bd40bd8bcabcafec2f` |
+
+- **Diagnosis**: the `(E, W)` pattern is identical across `R`, `N` and `S` and tracks the author, not the family: `gemini-4-helium` is correct on `R` 3/3, `N` 2/3, `S` 3/3; `deepseek-v4.1-flash` is silently wrong on 9/9 cases. In attempt 1 the `R` `naive_a` (`gemini-4-neon`) was also correct 3/3. Two independent authors therefore solved `R` correctly at first try, contrary to the NPI premise that a naive `R` solution runs but is silently wrong. `R` fails on `W` (rater A), so the single allowed threshold revision (§2.4.2, `L` cut-offs) cannot make the calibration pass; no revision is applied.
+- **Decision (protocol rule)**: attempt 2 was registered as final (§2.5). The protocol halts fail-closed: candidate families `N4/P/V/F/H` are not scored, `p2b-pred-v1` is not cut, and `H6` family labels cannot be locked through `C-B1` NPI. How `H6` proceeds (drop `H6`, or pre-register a different labelling instrument before any pilot data) is an open decision for the PI.

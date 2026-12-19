@@ -1,7 +1,7 @@
 # Pre-Registration v2b (`prereg-v2b`): Prospective Out-of-Domain Generalization & Directional Prediction (`P2b`)
 
 - **Document Status**: `DRAFT — PRE-CALIBRATION & PRE-TAG (0 / N PILOT & 0 / N CONFIRMATORY P2B ROLLOUTS EXECUTED; LOCKED IN TWO STAGES: p2b-pred-v1 [PRE-PILOT NPI LOCK] -> prereg-v2b [POST-PILOT CONFIRMATORY FREEZE])`
-- **Status Update (2026-12-19)**: Stage 1 complete (`e3f0bc2`, 16 scripts pre-committed); Stage 2 `R/N/S` calibration **FAILED** (`0af0b97`) → fail-closed halt per §2.4.2; `p2b-pred-v1` not cut (see §6.3, `prereg/DEVIATIONS.md` §7.6). Amendment A1 (§2.5): `C-B1` attempt 2 with naive-configuration authors, registered before generation.
+- **Status Update (2026-12-19)**: Stage 1 complete (`e3f0bc2`, 16 scripts pre-committed); Stage 2 `R/N/S` calibration **FAILED** (`0af0b97`) → fail-closed halt per §2.4.2; `p2b-pred-v1` not cut (see §6.3, `prereg/DEVIATIONS.md` §7.6). Amendment A1 (§2.5): `C-B1` attempt 2 with naive-configuration authors (`1b17248`, scripts `5539a99`); its `R/N/S` calibration also **FAILED** (`R -> pred_gt_0`, rater A correct on `R`) → final fail-closed halt; `H6` labels cannot be locked via `C-B1` NPI (§6.3, `prereg/DEVIATIONS.md` §7.8).
 - **Repository**: `geo-rsi-infra` (NeurIPS 2027 Evaluations & Datasets Track — *Procedural Knowledge Carrier Form in Open-Weight GIS Agents*)
 - **Prepared Date**: 2026-12-19 (UTC)
 - **Branch / Base Commit**: `work/p3-p2b-prep` (immutable `main` frozen at `d68f0dc53efb7313da5fa00283125b3b119b6bcb` = `prereg-v2a.1`)
@@ -317,11 +317,13 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 
 | Family | Role | Dev Case Band | `naive_a (E, W, L)` | `naive_b (E, W, L)` | Locked Classification | Report `report_sha256` |
 | --- | --- | --- | --- | --- | --- | --- |
-| `R` | Calibration (`pred_le_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `N` | Calibration (`pred_gt_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `S` | Calibration (`pred_gt_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `N4` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `P` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `V` | Candidate (backup) | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `F` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `H` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `R` | Calibration (`pred_le_0`) | `8000–8199` | `(1, 0, 144)` | `(1, 1, 69)` | `pred_gt_0` — **CALIBRATION FAIL** (expected `pred_le_0`) | `9feaf63e4a90584333e662301c7f269f23fcfe52bc5f1738d476b95d12aeabc4` |
+| `N` | Calibration (`pred_gt_0`) | `8000–8199` | `(1, 0, 140)` | `(1, 1, 66)` | `pred_gt_0` | `6df8f49aa660dab407f3fbd07fea483b7d122984a8e7ce17b37d0fce19c61064` |
+| `S` | Calibration (`pred_gt_0`) | `8000–8199` | `(1, 0, 164)` | `(1, 1, 73)` | `pred_gt_0` | `1501f5ab425d4b8a0b56a985bd90a8f3e4bbc6ce3c0ad4bd40bd8bcabcafec2f` |
+| `N4` | Candidate | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2 / §2.5)` | `N/A` |
+| `P` | Candidate | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2 / §2.5)` | `N/A` |
+| `V` | Candidate (backup) | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2 / §2.5)` | `N/A` |
+| `F` | Candidate | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2 / §2.5)` | `N/A` |
+| `H` | Candidate | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2 / §2.5)` | `N/A` |
+
+**Calibration outcome (2026-12-19, scripts `5539a99`)**: `R/N/S` calibration **FAILED** again (`R -> pred_gt_0`). `naive_a` returned a correct answer on all three `R` cases (`W = 0`), so no `L` threshold can yield `pred_le_0` for `R`; `naive_b` was silently wrong on every `R`, `N` and `S` case. Attempt 2 was the final authoring attempt (§2.5): the protocol halts fail-closed, no candidate family is scored, no `p2b-pred-v1` tag is cut, and `H6` family selection via `C-B1` NPI is void. Details: `prereg/DEVIATIONS.md` §7.8.
