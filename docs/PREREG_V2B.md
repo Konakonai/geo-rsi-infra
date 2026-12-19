@@ -1,7 +1,7 @@
 # Pre-Registration v2b (`prereg-v2b`): Prospective Out-of-Domain Generalization & Directional Prediction (`P2b`)
 
 - **Document Status**: `DRAFT — PRE-CALIBRATION & PRE-TAG (0 / N PILOT & 0 / N CONFIRMATORY P2B ROLLOUTS EXECUTED; LOCKED IN TWO STAGES: p2b-pred-v1 [PRE-PILOT NPI LOCK] -> prereg-v2b [POST-PILOT CONFIRMATORY FREEZE])`
-- **Status Update (2026-12-19)**: Stage 1 complete (`e3f0bc2`, 16 scripts pre-committed); Stage 2 `R/N/S` calibration **FAILED** (`0af0b97`) → fail-closed halt per §2.4.2; `p2b-pred-v1` not cut (see §6.3, `prereg/DEVIATIONS.md` §7.6). Amendment A1 (§2.5): `C-B1` attempt 2 with naive-configuration authors (`1b17248`, scripts `5539a99`); its `R/N/S` calibration also **FAILED** (`R -> pred_gt_0`, rater A correct on `R`) → final fail-closed halt; `H6` labels cannot be locked via `C-B1` NPI (§6.3, `prereg/DEVIATIONS.md` §7.8). **Amendment A2 (§2.6)**: `H6` labels come from an outcome-blind tool-adoption probe on the study models (`run_rq2_p2b.py`, `benchmarks/score_p2b_adoption.py`), with a fail-closed `R/N/S` calibration; registered before any probe rollout.
+- **Status Update (2026-12-19)**: Stage 1 complete (`e3f0bc2`, 16 scripts pre-committed); Stage 2 `R/N/S` calibration **FAILED** (`0af0b97`) → fail-closed halt per §2.4.2; `p2b-pred-v1` not cut (see §6.3, `prereg/DEVIATIONS.md` §7.6). Amendment A1 (§2.5): `C-B1` attempt 2 with naive-configuration authors (`1b17248`, scripts `5539a99`); its `R/N/S` calibration also **FAILED** (`R -> pred_gt_0`, rater A correct on `R`) → final fail-closed halt; `H6` labels cannot be locked via `C-B1` NPI (§6.3, `prereg/DEVIATIONS.md` §7.8). **Amendment A2 (§2.6)**: `H6` labels come from an outcome-blind tool-adoption probe on the study models (`run_rq2_p2b.py`, `benchmarks/score_p2b_adoption.py`), with a fail-closed `R/N/S` calibration; registered before any probe rollout. A2 `R/N/S` calibration **PASSED** (`R -> pred_le_0` at pooled `0.531`, `N`/`S -> pred_gt_0` at `1.000`; §6.4, `prereg/DEVIATIONS.md` §7.10). Candidate labelling waits for the P2b pilot (Stage 3).
 - **Repository**: `geo-rsi-infra` (NeurIPS 2027 Evaluations & Datasets Track — *Procedural Knowledge Carrier Form in Open-Weight GIS Agents*)
 - **Prepared Date**: 2026-12-19 (UTC)
 - **Branch / Base Commit**: `work/p3-p2b-prep` (immutable `main` frozen at `d68f0dc53efb7313da5fa00283125b3b119b6bcb` = `prereg-v2a.1`)
@@ -378,5 +378,15 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 
 | Step | Report | `report_sha256` |
 | --- | --- | --- |
-| `R/N/S` calibration (`rq2_rns_pilot`, `96` rollouts) | `results/p2b_adoption/calibration.json` | `PENDING` |
+| `R/N/S` calibration (`rq2_rns_pilot`, `96` rollouts) | `results/p2b_adoption/calibration.json` | `d842501f821844da8d906c953bf76a6e7f690c77361e7f738d18bc642015bf8c` |
 | Candidate labels (pilot `a7_active`, `120` rollouts) → tag `p2b-pred-v1` | `results/p2b_adoption/labels.json` | `PENDING` |
+
+**A2 calibration outcome (2026-12-19, instrument at `56e10bc`)**: `R/N/S` calibration **PASSED**. `96/96` rollouts ended `final`. There were no transport errors and no invalid rollouts.
+
+| Family | `qwen4` adopted | `gemma4` adopted | Pooled | Label | Expected |
+| --- | --- | --- | --- | --- | --- |
+| `R` | `14/16` | `3/16` | `0.531` | `pred_le_0` | `pred_le_0` ✓ |
+| `N` | `16/16` | `16/16` | `1.000` | `pred_gt_0` | `pred_gt_0` ✓ |
+| `S` | `16/16` | `16/16` | `1.000` | `pred_gt_0` | `pred_gt_0` ✓ |
+
+Every adoption was a logged shell call; no rollout counted through the subprocess-only clause. Serving: vLLM `0.35.0rc1.dev910+g807e9d0be` on one Colab G4 (RTX PRO 6000), `qwen4` then `gemma4` hot-swapped in place. Provenance is in `results/p2b_adoption/calibration_provenance/`.

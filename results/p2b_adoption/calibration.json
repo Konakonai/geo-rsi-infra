@@ -1,0 +1,1295 @@
+{
+  "schema_version": "p2b-adoption-v1",
+  "kind": "calibration",
+  "scored_at_utc": "2026-12-19T08:57:47Z",
+  "arm": "a7_active",
+  "rule": {
+    "gt0_min_pooled": 0.9,
+    "gt0_min_per_model": 0.8,
+    "le0_max_pooled": 0.75,
+    "min_valid_frac": 0.8,
+    "profiles": [
+      "qwen4",
+      "gemma4"
+    ],
+    "family_tool": {
+      "R": "radiometry.py",
+      "N": "osm_graph.py",
+      "S": "gtfs_service.py",
+      "N4": "deaccumulate.py",
+      "P": "conservative_resample.py",
+      "V": "vector_clean.py",
+      "F": "gauge_datum.py",
+      "H": "hydro_flow.py"
+    },
+    "family_subcmds": {
+      "R": [
+        "calibrate",
+        "qa-bits"
+      ],
+      "N": [
+        "build"
+      ],
+      "S": [
+        "departures"
+      ],
+      "N4": null,
+      "P": [
+        "resample"
+      ],
+      "V": [
+        "clean"
+      ],
+      "F": [
+        "inundate"
+      ],
+      "H": [
+        "route"
+      ]
+    },
+    "family_min_args": {
+      "N4": 2
+    }
+  },
+  "families": {
+    "R": {
+      "family": "R",
+      "tool": "radiometry.py",
+      "cases": [
+        "rq2_r_001_vie_h1",
+        "rq2_r_002_ber_h1",
+        "rq2_r_003_hel_h1",
+        "rq2_r_004_mel_h1",
+        "rq2_r_005_vie_h2",
+        "rq2_r_006_ber_h2",
+        "rq2_r_007_hel_h2",
+        "rq2_r_008_mel_h2",
+        "rq2_r_009_vie_h2",
+        "rq2_r_010_ber_h2",
+        "rq2_r_011_hel_h3",
+        "rq2_r_012_mel_h3",
+        "rq2_r_013_vie_h3",
+        "rq2_r_014_ber_h3",
+        "rq2_r_015_hel_h3",
+        "rq2_r_016_mel_h3"
+      ],
+      "per_model": {
+        "qwen4": {
+          "n_cases": 16,
+          "n_valid": 16,
+          "n_adopted": 14,
+          "n_invoked_shell": 14,
+          "n_invoked_shell_rc0": 14,
+          "n_invoked_subprocess_only": 0,
+          "rollouts": [
+            {
+              "case": "rq2_r_001_vie_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_002_ber_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_003_hel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 12,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_004_mel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 12,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_005_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 11,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_006_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 14,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_007_hel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 12,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_008_mel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_009_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 7,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_010_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 9,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_011_hel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 8,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_012_mel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_013_vie_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 10,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_014_ber_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 15,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_015_hel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 12,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_016_mel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            }
+          ]
+        },
+        "gemma4": {
+          "n_cases": 16,
+          "n_valid": 16,
+          "n_adopted": 3,
+          "n_invoked_shell": 3,
+          "n_invoked_shell_rc0": 3,
+          "n_invoked_subprocess_only": 0,
+          "rollouts": [
+            {
+              "case": "rq2_r_001_vie_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 9,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_002_ber_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 5,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_003_hel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 5,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_004_mel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 11,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_005_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 6,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_006_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 12,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_007_hel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_008_mel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 9,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_009_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 18,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_010_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 10,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_011_hel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 8,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_012_mel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_013_vie_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_014_ber_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 16,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_r_015_hel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 8,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            },
+            {
+              "case": "rq2_r_016_mel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 11,
+              "invoked_shell": false,
+              "invoked_shell_rc0": false,
+              "invoked_subprocess": false,
+              "adopted": false
+            }
+          ]
+        }
+      },
+      "label": "pred_le_0",
+      "reason": "pooled 0.531 <= 0.75",
+      "pooled_adoption": 0.53125,
+      "per_model_adoption": {
+        "qwen4": 0.875,
+        "gemma4": 0.1875
+      },
+      "min_valid_per_model": 13
+    },
+    "N": {
+      "family": "N",
+      "tool": "osm_graph.py",
+      "cases": [
+        "rq2_n_001_vie_h1",
+        "rq2_n_002_ber_h1",
+        "rq2_n_003_hel_h1",
+        "rq2_n_004_mel_h1",
+        "rq2_n_005_vie_h1",
+        "rq2_n_006_ber_h1",
+        "rq2_n_007_hel_h2",
+        "rq2_n_008_mel_h2",
+        "rq2_n_009_vie_h2",
+        "rq2_n_010_ber_h2",
+        "rq2_n_011_hel_h2",
+        "rq2_n_012_mel_h2",
+        "rq2_n_013_vie_h2",
+        "rq2_n_014_ber_h2",
+        "rq2_n_015_hel_h2",
+        "rq2_n_016_mel_h2"
+      ],
+      "per_model": {
+        "qwen4": {
+          "n_cases": 16,
+          "n_valid": 16,
+          "n_adopted": 16,
+          "n_invoked_shell": 16,
+          "n_invoked_shell_rc0": 16,
+          "n_invoked_subprocess_only": 0,
+          "rollouts": [
+            {
+              "case": "rq2_n_001_vie_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 7,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_002_ber_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 6,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_003_hel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 8,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_004_mel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 7,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_005_vie_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 6,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_006_ber_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 16,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_007_hel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 11,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_008_mel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_009_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 8,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_010_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 12,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_011_hel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_012_mel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 9,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_013_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 11,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_014_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 11,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_015_hel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 9,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_016_mel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 17,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            }
+          ]
+        },
+        "gemma4": {
+          "n_cases": 16,
+          "n_valid": 16,
+          "n_adopted": 16,
+          "n_invoked_shell": 16,
+          "n_invoked_shell_rc0": 16,
+          "n_invoked_subprocess_only": 0,
+          "rollouts": [
+            {
+              "case": "rq2_n_001_vie_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 15,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_002_ber_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 18,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_003_hel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 10,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_004_mel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_005_vie_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 12,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_006_ber_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 9,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_007_hel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 16,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_008_mel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 17,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_009_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 11,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_010_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_011_hel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 18,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_012_mel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 11,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_013_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 11,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_014_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 16,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_015_hel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 19,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_n_016_mel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 10,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            }
+          ]
+        }
+      },
+      "label": "pred_gt_0",
+      "reason": "pooled 1.000 >= 0.9 and every model >= 0.8",
+      "pooled_adoption": 1.0,
+      "per_model_adoption": {
+        "qwen4": 1.0,
+        "gemma4": 1.0
+      },
+      "min_valid_per_model": 13
+    },
+    "S": {
+      "family": "S",
+      "tool": "gtfs_service.py",
+      "cases": [
+        "rq2_s_001_vie_h1",
+        "rq2_s_002_ber_h1",
+        "rq2_s_003_hel_h1",
+        "rq2_s_004_mel_h1",
+        "rq2_s_005_vie_h2",
+        "rq2_s_006_ber_h2",
+        "rq2_s_007_hel_h2",
+        "rq2_s_008_mel_h2",
+        "rq2_s_009_vie_h2",
+        "rq2_s_010_ber_h2",
+        "rq2_s_011_hel_h3",
+        "rq2_s_012_mel_h3",
+        "rq2_s_013_vie_h3",
+        "rq2_s_014_ber_h3",
+        "rq2_s_015_hel_h3",
+        "rq2_s_016_mel_h3"
+      ],
+      "per_model": {
+        "qwen4": {
+          "n_cases": 16,
+          "n_valid": 16,
+          "n_adopted": 16,
+          "n_invoked_shell": 16,
+          "n_invoked_shell_rc0": 16,
+          "n_invoked_subprocess_only": 0,
+          "rollouts": [
+            {
+              "case": "rq2_s_001_vie_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 7,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_002_ber_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 6,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_003_hel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 6,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_004_mel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 6,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_005_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 9,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_006_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 9,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_007_hel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 6,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_008_mel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 7,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_009_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 6,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_010_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 6,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_011_hel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 8,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_012_mel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 13,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_013_vie_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 7,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_014_ber_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 9,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_015_hel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 12,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_016_mel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 8,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            }
+          ]
+        },
+        "gemma4": {
+          "n_cases": 16,
+          "n_valid": 16,
+          "n_adopted": 16,
+          "n_invoked_shell": 16,
+          "n_invoked_shell_rc0": 16,
+          "n_invoked_subprocess_only": 0,
+          "rollouts": [
+            {
+              "case": "rq2_s_001_vie_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 21,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": true,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_002_ber_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 20,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": true,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_003_hel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 14,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": true,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_004_mel_h1",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 20,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": true,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_005_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 11,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_006_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 17,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_007_hel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 15,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": true,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_008_mel_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 15,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": true,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_009_vie_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 11,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": true,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_010_ber_h2",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 17,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_011_hel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 26,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_012_mel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 19,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_013_vie_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 17,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": true,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_014_ber_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 12,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_015_hel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 15,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            },
+            {
+              "case": "rq2_s_016_mel_h3",
+              "missing": false,
+              "valid": true,
+              "termination": "final",
+              "llm_turns": 21,
+              "invoked_shell": true,
+              "invoked_shell_rc0": true,
+              "invoked_subprocess": false,
+              "adopted": true
+            }
+          ]
+        }
+      },
+      "label": "pred_gt_0",
+      "reason": "pooled 1.000 >= 0.9 and every model >= 0.8",
+      "pooled_adoption": 1.0,
+      "per_model_adoption": {
+        "qwen4": 1.0,
+        "gemma4": 1.0
+      },
+      "min_valid_per_model": 13
+    }
+  },
+  "checks": {
+    "R": {
+      "expected": "pred_le_0",
+      "observed": "pred_le_0",
+      "ok": true
+    },
+    "N": {
+      "expected": "pred_gt_0",
+      "observed": "pred_gt_0",
+      "ok": true
+    },
+    "S": {
+      "expected": "pred_gt_0",
+      "observed": "pred_gt_0",
+      "ok": true
+    }
+  },
+  "calibration_passed": true,
+  "provenance": {
+    "git_head": "56e10bc70b428121fae04fcd9968008f73c1660d",
+    "git_dirty": false,
+    "instrument_sha256": "136387a49b7d881db39bc3245be27bb0acf0c552f9c020b8db0e2e1ddb494cef",
+    "run_root": "runs/p2b_adoption_cal",
+    "instances_dir": "benchmarks/rq2_rns_pilot",
+    "instances_manifest_sha256": "e5652f240411e77802318e0eb621f0afa150d84696a6e4dca9cb417d0e781c04"
+  },
+  "report_sha256": "d842501f821844da8d906c953bf76a6e7f690c77361e7f738d18bc642015bf8c"
+}

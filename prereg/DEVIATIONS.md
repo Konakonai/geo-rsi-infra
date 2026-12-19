@@ -1,7 +1,7 @@
 # Pre-Registration Deviation & Operational Protocol Ledger (`prereg/DEVIATIONS.md`)
 
 - **Repository**: `geo-rsi-infra`
-- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts); Study 2b `C-B1` NPI authoring and calibration logged 2026-12-19 as `DEV-P2B-01`, §7: attempt 1 §7.1–7.6, Amendment A1 attempt 2 §7.7–7.8, both fail-closed; Amendment A2 tool-adoption probe §7.9)**
+- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts); Study 2b `C-B1` NPI authoring and calibration logged 2026-12-19 as `DEV-P2B-01`, §7: attempt 1 §7.1–7.6, Amendment A1 attempt 2 §7.7–7.8, both fail-closed; Amendment A2 tool-adoption probe §7.9, its `R/N/S` calibration PASSED §7.10)**
 - **Frozen Pre-Registration Tags Covered**: `e3-plan-v1` (`6902ea9`), `rq2-spec-v0`, `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`), `prereg-v1.1` (`f50a6a8bbb6783889b8ef0e74d30126e5f7d68b7`), `prereg-v2a` (`9a35025f4cf1f79c53c92b2e243b37dc6a6fb203`), `prereg-v2a.1` (pre-data analytical supplement)
 - **Policy**: Frozen artifacts listed in `docs/PREREG_V1.md` §2.1 are never silently modified. Every pre-run engineering adjustment, infrastructure incident, sensitivity imputation, and pre-rollout operational safeguard is logged transparently in this ledger.
 
@@ -286,3 +286,21 @@ All items below occurred strictly **before any of the 16 naive scripts was execu
 - **Frozen files untouched**: `rq2_runner.py`, `run_rq2_p2a.py`, `run_rq2_confirmatory.py`, `eval_kernel.py`, `policy.py` and the other `PREREG_V2A` §2.1 files are imported, not modified (digests re-verified equal to `PREREG_V2A` §2.1 on 2026-12-19).
 - **Disclosure**: the cut-offs were set with the Study-1 adoption rates known, so the `R/N/S` calibration checks the pipeline on fresh rollouts and is not independent validation. This is the third labelling instrument for `H6`; neither earlier attempt produced any candidate-family information.
 - **Pre-probe fix** (same day, before any probe rollout): `run_rq2_p2b.py` refused to run in a git-less checkout (as on the Colab VM). It now follows `run_rq2_p2a.py`: when git is unavailable, `git_dirty = null` and provenance rests on the recorded file digests. Digest updated in `docs/PREREG_V2B.md` §6.4 (`06becf79…` → `a71b4afe…`).
+
+### 7.10 Amendment A2 `R/N/S` Calibration: PASSED (2026-12-19)
+
+- **Run**: `96` fresh unscored `a7_active` rollouts. The cases were all `48` `rq2_rns_pilot` cases of `R`, `N` and `S`, run on both study models. Settings: instrument at `56e10bc`, `run_rq2_p2b.py --run-label a2-rns-calibration`, pinned Study-1 contract (`max_steps 40`, `900 s`, schedule seed `20261211`), podman sandbox `localhost/geo-rsi-sandbox:v1`.
+  - Serving: vLLM `0.35.0rc1.dev910+g807e9d0be` on one Colab G4 (RTX PRO 6000 Blackwell). `qwen4` ran first, then `gemma4` was hot-swapped in place. The gemma template SHA-256 was `afdbb2ab…8927`, and the uploaded `serve_model_local.sh` matched the repo (`dbc77729…c270`).
+  - Results: `96/96` rollouts terminated `final`. There were `0` transport errors, `0` invalid rollouts and `0` watchdog aborts.
+- **Result** (`results/p2b_adoption/calibration.json`, `report_sha256 d842501f…bf8c`):
+  - `R`: `qwen4 14/16`, `gemma4 3/16`, pooled `0.531` → `pred_le_0`.
+  - `N` and `S`: `32/32` each → `pred_gt_0`.
+  - All three match the expected labels. Every adoption was a logged shell call with return code `0`; the subprocess-only clause did not fire.
+- **Observation (descriptive, no rule change)**: `qwen4` adopted `radiometry.py` on `R` more often than in Stage 6 (`14/16` vs `69/100`), and `gemma4` less often (`3/16` vs `38/100`). The pooled rate (`0.531`) is close to Stage 6 (`0.535`).
+- **Provenance**: `results/p2b_adoption/calibration_provenance/` (serve provenance, run logs, per-cell `config.json`). Full trajectories stay in the git-ignored `runs/p2b_adoption_cal/`.
+- **Operational incident (no data effect)**: the first `qwen4` start command killed itself. `pkill -f 'vllm serve'` matched the remote `bash -c` command line that contained it, so no server started, and the G4 sat idle for about 70 min before the readiness poll gave up.
+  - Fix: use the pattern `[v]llm serve`, and fail fast when the boot log is missing.
+  - The gemma hot-swap first failed with HTTP `429` because Colab allows one `colab ssh` connection per runtime, and the open port-forward tunnel held it. The tunnel was closed for the swap and reopened afterwards.
+  - Neither incident affected any rollout.
+  - Compute used: `22.61` CU (`445.73 → 423.12`), about `14` CU of it on the idle hour. The session was stopped and `colab sessions` showed none active.
+- **Next**: candidate labels come from the P2b pilot `a7_active` block (Stage 3, after P2a and pilot generation) via `score_p2b_adoption.py --label --calibration-report results/p2b_adoption/calibration.json`, then tag `p2b-pred-v1`.

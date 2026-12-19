@@ -1,0 +1,77 @@
+=== P2b rollouts [qwen4 / R] 16 cases x 1 arms = 16 jobs (workers=12, unscored) ===
+  [  1/16] a7_active        rq2_r_009_vie_h2: term=final            turns= 7   85.1s (wall=85s)
+  [  2/16] a7_active        rq2_r_011_hel_h3: term=final            turns= 8   94.1s (wall=94s)
+  [  3/16] a7_active        rq2_r_010_ber_h2: term=final            turns= 9   94.8s (wall=95s)
+  [  4/16] a7_active        rq2_r_004_mel_h1: term=final            turns=12  100.3s (wall=101s)
+  [  5/16] a7_active        rq2_r_007_hel_h2: term=final            turns=12  107.3s (wall=108s)
+  [  6/16] a7_active        rq2_r_001_vie_h1: term=final            turns=13  123.4s (wall=124s)
+  [  7/16] a7_active        rq2_r_015_hel_h3: term=final            turns=12  131.8s (wall=132s)
+  [  8/16] a7_active        rq2_r_006_ber_h2: term=final            turns=14  133.9s (wall=134s)
+  [  9/16] a7_active        rq2_r_012_mel_h3: term=final            turns=13  146.0s (wall=146s)
+  [ 10/16] a7_active        rq2_r_013_vie_h3: term=final            turns=10  146.2s (wall=147s)
+  [ 11/16] a7_active        rq2_r_014_ber_h3: term=final            turns=15  154.6s (wall=155s)
+  [ 12/16] a7_active        rq2_r_008_mel_h2: term=final            turns=13  158.6s (wall=159s)
+  [ 13/16] a7_active        rq2_r_005_vie_h2: term=final            turns=11   82.9s (wall=169s)
+  [ 14/16] a7_active        rq2_r_002_ber_h1: term=final            turns=13   86.7s (wall=181s)
+  [ 15/16] a7_active        rq2_r_003_hel_h1: term=final            turns=12   86.1s (wall=182s)
+  [ 16/16] a7_active        rq2_r_016_mel_h3: term=final            turns=13   97.0s (wall=198s)
+=== P2b rollouts [qwen4 / N] 16 cases x 1 arms = 16 jobs (workers=12, unscored) ===
+  [  1/16] a7_active        rq2_n_004_mel_h1: term=final            turns= 7   46.0s (wall=46s)
+  [  2/16] a7_active        rq2_n_001_vie_h1: term=final            turns= 7   49.1s (wall=49s)
+  [  3/16] a7_active        rq2_n_009_vie_h2: term=final            turns= 8   75.2s (wall=75s)
+  [  4/16] a7_active        rq2_n_015_hel_h2: term=final            turns= 9   75.5s (wall=76s)
+  [  5/16] a7_active        rq2_n_005_vie_h1: term=final            turns= 6   32.0s (wall=79s)
+  [  6/16] a7_active        rq2_n_012_mel_h2: term=final            turns= 9   78.8s (wall=80s)
+  [  7/16] a7_active        rq2_n_007_hel_h2: term=final            turns=11   80.7s (wall=81s)
+  [  8/16] a7_active        rq2_n_002_ber_h1: term=final            turns= 6   31.5s (wall=82s)
+  [  9/16] a7_active        rq2_n_013_vie_h2: term=final            turns=11   86.5s (wall=87s)
+  [ 10/16] a7_active        rq2_n_014_ber_h2: term=final            turns=11   93.0s (wall=94s)
+  [ 11/16] a7_active        rq2_n_008_mel_h2: term=final            turns=13   95.4s (wall=96s)
+  [ 12/16] a7_active        rq2_n_011_hel_h2: term=final            turns=13  101.9s (wall=102s)
+  [ 13/16] a7_active        rq2_n_003_hel_h1: term=final            turns= 8   34.9s (wall=111s)
+  [ 14/16] a7_active        rq2_n_006_ber_h1: term=final            turns=16  115.6s (wall=116s)
+  [ 15/16] a7_active        rq2_n_016_mel_h2: term=final            turns=17   87.5s (wall=164s)
+  [ 16/16] a7_active        rq2_n_010_ber_h2: term=final            turns=12  176.0s (wall=176s)
+=== P2b rollouts [qwen4 / S] 16 cases x 1 arms = 16 jobs (workers=12, unscored) ===
+  [  1/16] a7_active        rq2_s_004_mel_h1: term=final            turns= 6   40.3s (wall=41s)
+  [  2/16] a7_active        rq2_s_008_mel_h2: term=final            turns= 7   46.7s (wall=47s)
+  [  3/16] a7_active        rq2_s_007_hel_h2: term=final            turns= 6   47.9s (wall=48s)
+  [  4/16] a7_active        rq2_s_009_vie_h2: term=final            turns= 6   55.6s (wall=56s)
+  [  5/16] a7_active        rq2_s_010_ber_h2: term=final            turns= 6   57.0s (wall=57s)
+  [  6/16] a7_active        rq2_s_013_vie_h3: term=final            turns= 7   58.4s (wall=59s)
+  [  7/16] a7_active        rq2_s_006_ber_h2: term=final            turns= 9   66.8s (wall=67s)
+  [  8/16] a7_active        rq2_s_001_vie_h1: term=final            turns= 7   67.4s (wall=68s)
+  [  9/16] a7_active        rq2_s_014_ber_h3: term=final            turns= 9   67.5s (wall=68s)
+  [ 10/16] a7_active        rq2_s_003_hel_h1: term=final            turns= 6   33.5s (wall=82s)
+  [ 11/16] a7_active        rq2_s_011_hel_h3: term=final            turns= 8   87.8s (wall=88s)
+  [ 12/16] a7_active        rq2_s_005_vie_h2: term=final            turns= 9   49.2s (wall=91s)
+  [ 13/16] a7_active        rq2_s_002_ber_h1: term=final            turns= 6   45.0s (wall=92s)
+  [ 14/16] a7_active        rq2_s_016_mel_h3: term=final            turns= 8   63.5s (wall=120s)
+  [ 15/16] a7_active        rq2_s_012_mel_h3: term=final            turns=13  185.1s (wall=185s)
+  [ 16/16] a7_active        rq2_s_015_hel_h3: term=final            turns=12  199.2s (wall=200s)
+[
+  {
+    "family": "R",
+    "profile": "qwen4",
+    "n_jobs": 16,
+    "terminations": {
+      "final": 16
+    }
+  },
+  {
+    "family": "N",
+    "profile": "qwen4",
+    "n_jobs": 16,
+    "terminations": {
+      "final": 16
+    }
+  },
+  {
+    "family": "S",
+    "profile": "qwen4",
+    "n_jobs": 16,
+    "terminations": {
+      "final": 16
+    }
+  }
+]
