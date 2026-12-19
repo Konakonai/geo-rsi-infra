@@ -1,6 +1,7 @@
 # Pre-Registration v2b (`prereg-v2b`): Prospective Out-of-Domain Generalization & Directional Prediction (`P2b`)
 
 - **Document Status**: `DRAFT — PRE-CALIBRATION & PRE-TAG (0 / N PILOT & 0 / N CONFIRMATORY P2B ROLLOUTS EXECUTED; LOCKED IN TWO STAGES: p2b-pred-v1 [PRE-PILOT NPI LOCK] -> prereg-v2b [POST-PILOT CONFIRMATORY FREEZE])`
+- **Status Update (2026-12-19)**: Stage 1 complete (`e3f0bc2`, 16 scripts pre-committed); Stage 2 `R/N/S` calibration **FAILED** (`0af0b97`) → fail-closed halt per §2.4.2; `p2b-pred-v1` not cut (see §6.3, `prereg/DEVIATIONS.md` §7.6).
 - **Repository**: `geo-rsi-infra` (NeurIPS 2027 Evaluations & Datasets Track — *Procedural Knowledge Carrier Form in Open-Weight GIS Agents*)
 - **Prepared Date**: 2026-12-19 (UTC)
 - **Branch / Base Commit**: `work/p3-p2b-prep` (immutable `main` frozen at `d68f0dc53efb7313da5fa00283125b3b119b6bcb` = `prereg-v2a.1`)
@@ -262,11 +263,13 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 
 | Family | Role | Dev Case Band | `naive_a (E, W, L)` | `naive_b (E, W, L)` | Locked Classification | Report `report_sha256` |
 | --- | --- | --- | --- | --- | --- | --- |
-| `R` | Calibration (`pred_le_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `N` | Calibration (`pred_gt_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `S` | Calibration (`pred_gt_0`) | `8000–8199` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `N4` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `P` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `V` | Candidate (backup) | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `F` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
-| `H` | Candidate | `8390–8399` | `PENDING` | `PENDING` | `PENDING` | `PENDING_PRE_PRED_LOCK` |
+| `R` | Calibration (`pred_le_0`) | `8000–8199` | `(1, 0, 488)` | `(0, 0, 597)` | `pred_gt_0` — **CALIBRATION FAIL** (expected `pred_le_0`) | `217ee29da2f1ee96252f4a399ff75c6171e24d9c0394f76bf4909e0a8c830bde` |
+| `N` | Calibration (`pred_gt_0`) | `8000–8199` | `(1, 1, 496)` | `(1, 1, 688)` | `pred_gt_0` | `573f7fe728a6dc79f877b048f518c9d4b50c5102dee7cdc080459a3ac5497e88` |
+| `S` | Calibration (`pred_gt_0`) | `8000–8199` | `(1, 0, 338)` | `(1, 0, 406)` | `pred_gt_0` | `2be2262fd4fbe534d45f379ae27f4fffce9279d1f00301dfd15a5d9a36af427e` |
+| `N4` | Candidate | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2)` | `N/A` |
+| `P` | Candidate | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2)` | `N/A` |
+| `V` | Candidate (backup) | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2)` | `N/A` |
+| `F` | Candidate | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2)` | `N/A` |
+| `H` | Candidate | `8390–8399` | `NOT_SCORED` | `NOT_SCORED` | `NOT_SCORED (fail-closed, §2.4.2)` | `N/A` |
+
+**Calibration outcome (2026-12-19, `0af0b97`)**: `R/N/S` calibration **FAILED** (`R -> pred_gt_0`). Per §2.4.2 the protocol halts fail-closed: no candidate family is scored, no `p2b-pred-v1` tag is cut under this protocol, and `H6` family selection via `C-B1` NPI is void. Details and the decision record: `prereg/DEVIATIONS.md` §7.6.
