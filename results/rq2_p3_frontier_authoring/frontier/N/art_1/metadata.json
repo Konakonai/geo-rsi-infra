@@ -1,0 +1,93 @@
+{
+  "author_type": "frontier",
+  "model": "gemini-4-neon",
+  "service_tier": "flex",
+  "thinking_level": "medium",
+  "saw_human_kf": false,
+  "family": "N",
+  "tool_filename": "osm_graph.py",
+  "artifact_id": "art_1",
+  "generation_order": "text_first",
+  "generation_sequence": [
+    "text",
+    "tool"
+  ],
+  "selected_round": 1,
+  "text_F": {
+    "arm": "text_F",
+    "artifact_path": "runs/rq2_p3_artifacts/frontier/N/art_1/text_F_capsule.txt",
+    "artifact_sha256": "671cbdcaffba21f1d3840b4e2e18c283194cbe7265e518db34adc85adb1111cd",
+    "word_count": 259,
+    "soft_word_cap": 256,
+    "exceeds_soft_word_cap": true,
+    "format_report": {
+      "ok": true,
+      "errors": [],
+      "word_count": 259,
+      "soft_word_cap": 256,
+      "exceeds_soft_word_cap": true
+    },
+    "itt_retained": true
+  },
+  "tool_F": {
+    "arm": "tool_F",
+    "artifact_path": "runs/rq2_p3_artifacts/frontier/N/art_1/tool_F_artifact.py",
+    "artifact_sha256": "357089bd15cfc23a7b59f44533826f72c3e991d5e4dc2764587ed55a7f3db17b",
+    "linter_report": {
+      "ok": true,
+      "hard_errors": [],
+      "warnings": [],
+      "checks": {
+        "syntax_ok": true,
+        "has_cli_entrypoint": true,
+        "oracle_file_access": false,
+        "task_logic_leak": false,
+        "hardcoded_s2_offset": false,
+        "hardcoded_landsat_coeff": false
+      }
+    },
+    "gate2_passed": true,
+    "gate2_help_passed": true,
+    "examples_passed": null,
+    "examples_total": 6,
+    "usable_on_dev_passed": true,
+    "usable_tool": true,
+    "gate2_detail": {
+      "gate2_passed": true,
+      "gate2_help_passed": true,
+      "dev_data_probe_passed": true,
+      "help_rc": 0,
+      "syntax_rc": 0,
+      "dev_probe_rc": 0,
+      "help_seconds": 0.34,
+      "output_snippet": "usage: osm_graph.py [-h] input_path output_dir\n\nPreprocess an OSM (.osm) or GeoPackage (.gpkg) road dataset into directed\nmotor-vehicle CSV tables.\n\npositional arguments:\n  input_path  Path to input .osm or .gpkg road file.\n  output_dir  Directory where nodes.csv and edges.csv will be written.\n\noptions:\n  -h, --help  show this help message and exit",
+      "mode": "podman_oci"
+    },
+    "itt_retained": true
+  },
+  "max_rounds": 3,
+  "rounds_used": 1,
+  "authoring_tokens": {
+    "prompt_tokens": 364145,
+    "uncached_input_tokens": 263549,
+    "cached_tokens": 100596,
+    "completion_tokens": 53177,
+    "reasoning_tokens": 13269
+  },
+  "est_cost_usd": 0.801695,
+  "wall_seconds": 12510.64,
+  "round_history": [
+    {
+      "round": 1,
+      "code_extracted": true,
+      "verification_mode": "o2_lint_and_gate2_smoke",
+      "linter_ok": true,
+      "runnable_lint_ok": true,
+      "hard_errors": [],
+      "runnable_errors": [],
+      "gate2_passed": true,
+      "examples_passed": null,
+      "examples_total": 6
+    }
+  ]
+}

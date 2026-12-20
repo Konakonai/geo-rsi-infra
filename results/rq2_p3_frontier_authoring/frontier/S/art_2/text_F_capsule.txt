@@ -1,0 +1,19 @@
+GTFS Schedule UTC Departure Preprocessing Specification
+
+1. Feeds & Tables:
+Each GTFS feed directory has `feed_id` equal to its directory basename. Required files: `agency.txt`, `trips.txt`, `stop_times.txt`; optional: `routes.txt`, `calendar.txt`, `calendar_dates.txt`, `frequencies.txt`.
+
+2. Timezone Resolution:
+Resolve each trip's IANA timezone via `trips.route_id` -> `routes.agency_id` -> `agency.agency_timezone`; if `routes.txt` or `agency_id` is absent/empty, fall back to the sole (or first) agency's timezone.
+
+3. Active Services:
+For service date `D` (`YYYYMMDD`), a `service_id` is active if `calendar.txt` has `start_date <= D <= end_date` and `D`'s weekday flag equals `1`. Then apply `calendar_dates.txt` for `D`: `exception_type == 1` adds `service_id` (even without `calendar.txt`), and `exception_type == 2` removes it. Because GTFS times may exceed `24:00:00` and UTC windows cross local dates, downstream callers querying a UTC interval must preprocess adjacent service dates (`D-1`, `D`, `D+1`).
+
+4. Service Day Origin & DST:
+Compute service day origin in UTC as local `12:00:00` on date `D` in the trip's timezone, converted to UTC, minus `43200` seconds (12 hours). Parse `HH:MM:SS` (allowing `HH >= 24`) into seconds added to this origin to handle DST transitions accurately.
+
+5. Stop Times & Frequency Expansion:
+Sort each active trip's `stop_times.txt` by integer `stop_sequence`, exclude the maximum `stop_sequence` (final stop), and take `departure_time` (fallback `arrival_time`; skip if both blank). For non-frequency trips, emit each non-final stop directly. For trips in `frequencies.txt`, compute each stop's offset from the first stop's time; for each row with `headway_secs > 0`, generate starts `s = start_time + k * headway_secs` while `s < end_time`, emitting `s + offset` (never emitting the unshifted template).
+
+6. Output:
+Write CSV rows (`feed_id,service_date,trip_id,stop_id,stop_sequence,departure_utc` in ISO-8601 `Z`) without query-window filtering or hub joining.

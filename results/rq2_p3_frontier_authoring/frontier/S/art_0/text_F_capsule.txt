@@ -1,0 +1,13 @@
+GTFS Schedule Departure Expansion Specification
+
+1. Feed & Timezone Resolution: Each GTFS feed directory is identified by its directory basename (`feed_id`). Resolve each trip's IANA timezone from `agency.txt` (`agency_timezone`) via `trips.txt` -> `routes.txt` (`route_id` -> `agency_id`); if `agency_id` is omitted or absent, fall back to the first agency's timezone.
+
+2. Active Services (`YYYYMMDD`): Validate the target service date (`YYYYMMDD`). If `calendar.txt` exists, include `service_id` values where `start_date <= date <= end_date` and the weekday flag (`monday`–`sunday`) is `1`. If `calendar_dates.txt` exists, apply date-matching overrides: `exception_type=1` adds `service_id`; `exception_type=2` removes `service_id`.
+
+3. DST-Safe Service Origin: Per GTFS Schedule rules, anchor each service date in the trip's IANA timezone at local `12:00:00`, convert to UTC, and subtract 12 hours (`service_origin_utc`). Parse `HH:MM:SS` times (including `>= 24:00:00`) to elapsed seconds and add to `service_origin_utc` to obtain ISO-8601 UTC (`YYYY-MM-DDTHH:MM:SSZ`). Because overnight trips and timezone offsets cross UTC midnight, callers querying a UTC interval must combine adjacent service dates (`D-1`, `D`, `D+1`).
+
+4. Stop Times & Terminal Exclusion: For each active trip, sort `stop_times.txt` by integer `stop_sequence` ascending and exclude the final stop (highest `stop_sequence`). Use `departure_time`, falling back to `arrival_time` if blank; skip rows where both are blank.
+
+5. Frequencies Expansion: If `frequencies.txt` contains rows for an active trip, replace its template schedule with headway expansions: for each row (`headway_secs > 0`), iterate trip start times `t` from `start_time` in steps of `headway_secs` while `t < end_time`, shifting each non-final stop by its offset relative to the trip's first stop time.
+
+6. Output: Emit CSV rows (`feed_id,service_date,trip_id,stop_id,stop_sequence,departure_utc`) without window filtering or hub aggregation.

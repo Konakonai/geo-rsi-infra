@@ -1,0 +1,13 @@
+**Surface-Reflectance Radiometry & Quality Preprocessing**
+
+1. **Detection & Validation**: Accept Sentinel-2 Level-2A (`MTD_MSIL2A.xml`, `*SCL*.tif`, `B*.tif`) or Landsat Collection 2 Level-2 (`*MTL.xml`, `*QA_PIXEL.tif`, `*_SR_B*.tif`) scene directories directly or within parent directories. Fail on missing XML metadata, calibration parameters, or quality rasters.
+
+2. **Sensing-Date Filtering**: Filter optional inclusive UTC date windows using sensing dates (`DATATAKE_SENSING_START` or `PRODUCT_START_TIME` for Sentinel-2; `DATE_ACQUIRED` for Landsat), never generation timestamps.
+
+3. **Deduplication**: Unless disabled, deduplicate by acquisition ID (`DATATAKE_IDENTIFIER` for Sentinel-2; `LANDSAT_SCENE_ID` or `LANDSAT_PRODUCT_ID` for Landsat), retaining the product with highest `PROCESSING_BASELINE`, then latest generation timestamp.
+
+4. **Radiometric Calibration**: Set `DN == 0` and declared nodata to `NaN` before scaling.
+   - *Sentinel-2 L2A*: `SR = (DN + BOA_ADD_OFFSET) / BOA_QUANTIFICATION_VALUE`, resolving `BOA_ADD_OFFSET` via `band_id` (`0`–`12` or band name) and defaulting to `0` when absent.
+   - *Landsat C2 L2*: `SR = DN * REFLECTANCE_MULT_BAND_n + REFLECTANCE_ADD_BAND_n` per band `n`.
+
+5. **Quality Masking & Grid Alignment**: Align to an optional target grid (else the first SR band's grid) using nearest-neighbor resampling for categorical quality rasters and bilinear resampling for continuous SR bands when grids differ. Retain Sentinel-2 SCL classes `{4, 5, 6}` (vegetation, bare soil, water) and exclude Landsat `QA_PIXEL` bits 0 (fill), 1 (dilated cloud), 3 (cloud), and 4 (cloud shadow). Intersect the clear mask with finite SR across all bands, mask invalid pixels to `NaN`, and write float32 SR GeoTIFFs, uint8 `valid_mask.tif`, and `manifest.json`.

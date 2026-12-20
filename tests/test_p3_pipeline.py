@@ -1286,9 +1286,18 @@ def test_req002_de_domainized_contracts_guards_c13_and_best_round() -> None:
             raise AssertionError(f"Should refuse unsafe overwrite target {bad_target}")
         except ValueError as exc:
             assert "REFUSED" in str(exc)
-    # Strict A9 allowlist MUST permit /tmp/... and benchmarks/rq2_p3_*!
+    # Strict A9 allowlist MUST permit /tmp/... and unregistered benchmarks/rq2_p3_*,
+    # while refusing benchmarks/rq2_p3_author_dev once registered in BURNED_REGISTRY_P3DEV.json!
     gp3._assert_safe_overwrite_target(Path("/tmp/p3_ok_test_dir"), repo_root=REPO_ROOT)
-    gp3._assert_safe_overwrite_target(REPO_ROOT / "benchmarks" / "rq2_p3_author_dev", repo_root=REPO_ROOT)
+    gp3._assert_safe_overwrite_target(REPO_ROOT / "benchmarks" / "rq2_p3_unregistered_tmp", repo_root=REPO_ROOT)
+    if (REPO_ROOT / "benchmarks" / "BURNED_REGISTRY_P3DEV.json").is_file():
+        try:
+            gp3._assert_safe_overwrite_target(REPO_ROOT / "benchmarks" / "rq2_p3_author_dev", repo_root=REPO_ROOT)
+            raise AssertionError("Should refuse overwriting registered rq2_p3_author_dev")
+        except ValueError as exc:
+            assert "registered" in str(exc).lower()
+    else:
+        gp3._assert_safe_overwrite_target(REPO_ROOT / "benchmarks" / "rq2_p3_author_dev", repo_root=REPO_ROOT)
 
     # 5. REQ-003 residuals:
     #    - B2 empty-code tie-break (non-empty failing code outranks code-less round!)

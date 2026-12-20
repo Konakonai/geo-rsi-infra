@@ -1,0 +1,93 @@
+{
+  "author_type": "frontier",
+  "model": "gemini-4-neon",
+  "service_tier": "flex",
+  "thinking_level": "medium",
+  "saw_human_kf": false,
+  "family": "R",
+  "tool_filename": "radiometry.py",
+  "artifact_id": "art_1",
+  "generation_order": "tool_first",
+  "generation_sequence": [
+    "tool",
+    "text"
+  ],
+  "selected_round": 1,
+  "text_F": {
+    "arm": "text_F",
+    "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_1/text_F_capsule.txt",
+    "artifact_sha256": "7ac0397b3492d9ed1d444619e8ed39e6357ebad780d3d8d3d15c3188627cffe2",
+    "word_count": 227,
+    "soft_word_cap": 261,
+    "exceeds_soft_word_cap": false,
+    "format_report": {
+      "ok": true,
+      "errors": [],
+      "word_count": 227,
+      "soft_word_cap": 261,
+      "exceeds_soft_word_cap": false
+    },
+    "itt_retained": true
+  },
+  "tool_F": {
+    "arm": "tool_F",
+    "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_1/tool_F_artifact.py",
+    "artifact_sha256": "75b90e42f5a8980dc126a398497fc985faf1c860348d1224ee240667a00fbe99",
+    "linter_report": {
+      "ok": true,
+      "hard_errors": [],
+      "warnings": [],
+      "checks": {
+        "syntax_ok": true,
+        "has_cli_entrypoint": true,
+        "oracle_file_access": false,
+        "task_logic_leak": false,
+        "hardcoded_s2_offset": false,
+        "hardcoded_landsat_coeff": false
+      }
+    },
+    "gate2_passed": true,
+    "gate2_help_passed": true,
+    "examples_passed": null,
+    "examples_total": 6,
+    "usable_on_dev_passed": true,
+    "usable_tool": true,
+    "gate2_detail": {
+      "gate2_passed": true,
+      "gate2_help_passed": true,
+      "dev_data_probe_passed": true,
+      "help_rc": 0,
+      "syntax_rc": 0,
+      "dev_probe_rc": 0,
+      "help_seconds": 0.58,
+      "output_snippet": "usage: radiometry.py [-h] -o OUTPUT_DIR [--target-grid TARGET_GRID]\n                     [--start-date START_DATE] [--end-date END_DATE]\n                     [--no-deduplicate]\n                     inputs [inputs ...]\n\nCalibrate surface reflectance, apply quality masks, and optionally align to a\ntarget grid.\n\npositional arguments:\n  inputs                Input scene directory(ies) or parent directory\n                        containing scene folders.\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT_DIR, --output-dir OUTPUT_DIR\n                        Output directory for GeoTIFFs.\n  --target-grid TARGET_GRID\n                        Optional reference GeoTIFF grid.\n  --start-date START_DATE\n                        Inclusive UTC start date (YYYY-MM-DD).\n  --end-date END_DATE   Inclusive UTC end date (YYYY-MM-DD).\n  --no-deduplicate      Disable deduplication across folders sharing the same\n                        acquisition identifier.",
+      "mode": "podman_oci"
+    },
+    "itt_retained": true
+  },
+  "max_rounds": 3,
+  "rounds_used": 1,
+  "authoring_tokens": {
+    "prompt_tokens": 649070,
+    "uncached_input_tokens": 370136,
+    "cached_tokens": 278934,
+    "completion_tokens": 70056,
+    "reasoning_tokens": 31405
+  },
+  "est_cost_usd": 1.101544,
+  "wall_seconds": 2472.9,
+  "round_history": [
+    {
+      "round": 1,
+      "code_extracted": true,
+      "verification_mode": "o2_lint_and_gate2_smoke",
+      "linter_ok": true,
+      "runnable_lint_ok": true,
+      "hard_errors": [],
+      "runnable_errors": [],
+      "gate2_passed": true,
+      "examples_passed": null,
+      "examples_total": 6
+    }
+  ]
+}

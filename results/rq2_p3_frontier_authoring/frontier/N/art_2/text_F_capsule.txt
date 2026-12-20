@@ -1,0 +1,21 @@
+Legal Motor-Vehicle OSM Road-Network Preprocessing Specification
+
+1. Input & Tag Normalization
+Parse road ways from an OpenStreetMap XML (`.osm`) or GeoPackage (`.gpkg` line layer) source. Normalize tag values by trimming whitespace and lowercasing; for `.gpkg` layers, also unpack hstore `other_tags` entries when direct attribute columns are absent.
+
+2. Drivable Highway Filter
+Retain a way only if its `highway` tag is one of `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `unclassified`, `residential`, `living_street`, `service`, or their `_link` variants. Exclude all other `highway` classes.
+
+3. Access Restriction Filter
+Exclude any way where `access`, `motor_vehicle`, or `motorcar` is in `{no, private, military, customers}`.
+
+4. Directionality Resolution
+Evaluate travel direction for each retained way in strict precedence order:
+- `oneway` in `{yes, true, 1}`: forward only (`u -> v` along digitised vertex order).
+- `oneway` in `{-1, reverse}`: reverse only (`v -> u` against digitised vertex order).
+- `oneway = no`: bidirectional (`u -> v` and `v -> u`), overriding junction defaults.
+- Otherwise, if `junction` is in `{roundabout, circular}`: forward only (`u -> v`).
+- Otherwise: bidirectional (`u -> v` and `v -> u`).
+
+5. Geometry, Length & Output Tables
+Skip consecutive duplicate vertices (`u == v`) and unresolved node references; deduplicate `.gpkg` vertices at 7 decimal places of `(lon, lat)`. Compute each directed edge's `length_m` using great-circle Haversine distance with mean Earth radius `6371008.8` m. Retain only routable nodes incident to at least one emitted edge, writing `nodes.csv` (`node_id,lon,lat`) and `edges.csv` (`u,v,length_m,way_id,highway,oneway_dir`).
