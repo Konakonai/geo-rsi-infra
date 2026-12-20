@@ -8,16 +8,16 @@
 
 ---
 
-## Current Project Snapshot (`2026-12-17`)
+## Current Project Snapshot (`2026-12-20`)
 
 | Milestone | Status | Verified Artifact / Commit / Tag |
 | --- | --- | --- |
 | **E3 Stage-1 Fork Pilot** | **Locked Plan A** (`STOP_FUTILITY -> PLAN_A`, 1,170 rollouts; `evolve-tools +2.78 pp`, `evolve-prompt -16.66 pp` raw / `-12.50 pp` P1-imputed) | [results/e3_stage1_plan_a/](results/e3_stage1_plan_a/), [prereg/DEVIATIONS.md](prereg/DEVIATIONS.md) §1 (`b134ff1`) |
 | **RQ2 Pre-Registration Pilots** | **Complete** (Pilot v0 `264` + Retry v1 `624` + Retry v2 `364` = `1,252` rollouts; `380` burned pilot instances; Model 2 locked to `gemma-4-26B-A4B` at `80.4 rph` after `Muse-30B` failed §4.4 at `27.8 rph`) | [results/rq2_pilot_v0_qwen4/](results/rq2_pilot_v0_qwen4/), [results/rq2_pilot_retry_v1/](results/rq2_pilot_retry_v1/), [results/rq2_pilot_retry_v2/](results/rq2_pilot_retry_v2/) |
 | **Pre-Tag Audit & Freeze** | **`APPROVE_PREREG_V1`** (`opus-gate` / Claude Opus 5.5); `prereg-v1` tagged prior to generating 300 sealed `7000–7299` instances (`df450f9`); pre-data `prereg-v1.1` (`f50a6a8`) raised solely `http_timeout_s: 180s -> 360s` at `0/3,600` | [docs/PREREG_V1.md](docs/PREREG_V1.md) (`prereg-v1` `2d0ad41`, `prereg-v1.1` `f50a6a8`) |
-| **Stage 6 Confirmatory RQ2** | **COMPLETE (`3,600 / 3,600` rollouts, `0` `transport_error`s, `319.22 CU` spent, `445.73 CU` remaining)**: **All 4 confirmatory hypotheses rejected at $p < 10^{-16}$** conditional on `R/N/S × Qwen4/Gemma-4` (`H1 +17.67 pp` [`N +45.00`, `S +31.00`, `R -23.00 pp`], `H2 -52.18%` completion tokens, `H3 +41.50 pp`, `H4 +23.83 pp`) | [results/rq2_confirmatory/confirmatory_report.json](results/rq2_confirmatory/confirmatory_report.json) (`8c2d4ad`) |
-| **Stage 7 Frontier Calibration** | **COMPLETE (`gemini-4-neon` AI Studio Flex `pilot12` + `bare36`, 45 runs, `$11.42` total; Colab `445.73 CU` untouched)**: `a1_bare` (no $K_f$) scores **`30/36 = 83.3%`** (`R 12/12`, `S 12/12` [95% CP `[73.54%, 100.0%]`], `N 6/12` `near_miss` -> `12/12` under `K_N`, **`0/36` `trap_*`**) vs. matched `a1_bare` `qwen4` **`19.4%`** & `gemma4` **`8.3%`** (permissive OSM rescore shifts 30B `N` by `<= +2.5 pp`, `>= 96%` 30B `N` failures unchanged) | [results/rq2_gemini_ceiling/](results/rq2_gemini_ceiling/), [run_rq2_gemini_ceiling.py](run_rq2_gemini_ceiling.py) (`7c37070`) |
-| **Active Roadmap (`P1 → P2a → P3 → P2b`)** | **`P1` Hardening & `prereg-v2a` Prep in Progress** (multi-ledger `680`-instance zero-overlap guard; `a7_tf` adoption-cue arm & `used_tool_output` / `read_raw_after_tool` telemetry; 23k-rollout descriptive RQ1 & `2027-01-15` `GISAgentBench` gate cancelled in favor of **`P2a` `prereg-v2a` [`~46 CU`] → `P3` Author/Self-Compile Ladder [`~107 CU`] → `P2b` `prereg-v2b` [`~180–220 CU`]**) | [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md), [prereg/DEVIATIONS.md](prereg/DEVIATIONS.md) |
+| **Stage 6 Confirmatory RQ2** | **COMPLETE (`3,600 / 3,600` rollouts, `0` `transport_error`s, `319.22 CU` spent)**: **All 4 confirmatory hypotheses rejected at $p < 10^{-16}$** conditional on `R/N/S × Qwen4/Gemma-4` (`H1 +17.67 pp` [`N +45.00`, `S +31.00`, `R -23.00 pp`], `H2 -52.18%` completion tokens, `H3 +41.50 pp`, `H4 +23.83 pp`) | [results/rq2_confirmatory/confirmatory_report.json](results/rq2_confirmatory/confirmatory_report.json) (`8c2d4ad`) |
+| **Stage 7 Frontier Calibration** | **COMPLETE (`gemini-4-neon` AI Studio Flex `pilot12` + `bare36`, 45 runs, `$11.42` total)**: `a1_bare` (no $K_f$) scores **`30/36 = 83.3%`** (`R 12/12`, `S 12/12` [95% CP `[73.54%, 100.0%]`], `N 6/12` `near_miss` -> `12/12` under `K_N`, **`0/36` `trap_*`**) vs. matched `a1_bare` `qwen4` **`19.4%`** & `gemma4` **`8.3%`** (permissive OSM rescore shifts 30B `N` by `<= +2.5 pp`, `>= 96%` 30B `N` failures unchanged) | [results/rq2_gemini_ceiling/](results/rq2_gemini_ceiling/), [run_rq2_gemini_ceiling.py](run_rq2_gemini_ceiling.py) (`7c37070`) |
+| **Stage 8: `P2a` Freeze, `P2b` A2/A2.1 & `P3` Frontier** | **`P2a`** frozen on `main @ d68f0dc` (`prereg-v2a.1`, `90` sealed cases `7300–7389`, `0/698` collisions; `0/520` pending Colab G4 capacity, `422.06 CU` left). **`P2b`** pivoted after two fail-closed NPI halts to outcome-blind tool-adoption probe (Amendment A2 `96/96` calibration PASS: `R 0.531`, `N/S 1.000`; Amendment A2.1 resolved external review `B1–B5`, `0` candidate rollouts). **`P3`** Frontier authoring **`9/9` complete** (`$9.7402`, all Round-1 Gate-2 & O2 PASS) and archived in git. | [docs/PREREG_V2A.md](docs/PREREG_V2A.md), [docs/PREREG_V2B.md](docs/PREREG_V2B.md), [results/p2b_adoption/calibration.json](results/p2b_adoption/calibration.json), [results/rq2_p3_frontier_authoring/](results/rq2_p3_frontier_authoring/), [prereg/DEVIATIONS.md](prereg/DEVIATIONS.md) |
 
 ---
 
@@ -91,16 +91,18 @@ flowchart LR
   - [tools_rq2/](tools_rq2/) — Frozen knowledge capsules (`capsules.py`), active non-oracle tools (`radiometry.py`, `osm_graph.py`, `gtfs_service.py`, backup `deaccumulate.py`), and construct-validity anchors (`opaque_pack.py`, `decoy_stats.py`).
   - [rq2_runner.py](rq2_runner.py) — RQ2 policy builder (`a1`–`a8`, plus `P2a` adoption-cue arm `a7_tf`) and comment-safe trajectory mechanism annotator (`invoked_active_tool`, `used_tool_output`, `read_raw_after_tool`, `used_tool_output_strict`).
   - [run_rq2_confirmatory.py](run_rq2_confirmatory.py) & [analyze_rq2_confirmatory.py](analyze_rq2_confirmatory.py) — Immutable Stage-6 (`prereg-v1.1`) 9-arm interleaved runner, 18-file SHA-256 provenance guard, clustered Wald inference, and Bretz graphical weighted Holm SAP.
-  - [run_rq2_p2a.py](run_rq2_p2a.py) & [analyze_rq2_p2a.py](analyze_rq2_p2a.py) — `P2a` (`prereg-v2a`) Family-`R` adoption-manipulation confirmatory runner (`a5_passive_ksys`, `a7_active`, `a7_tf` + `R_oos` controls) and fixed-sequence `H5 -> H5b` gatekeeper SAP.
-- **Frontier Ceiling Runner, Evolution & Benchmarks**:
+  - [run_rq2_p2a.py](run_rq2_p2a.py), [analyze_rq2_p2a.py](analyze_rq2_p2a.py), & [analyze_rq2_p2a_telemetry.py](analyze_rq2_p2a_telemetry.py) — `P2a` (`prereg-v2a.1`) Family-`R` adoption-manipulation confirmatory runner (`a5_passive_ksys`, `a7_active`, `a7_tf` + `R_oos` controls), fixed-sequence `H5 -> H5b` SAP, and standalone telemetry/perturbation analyzer.
+  - [run_rq2_p2b.py](run_rq2_p2b.py), [benchmarks/score_p2b_adoption.py](benchmarks/score_p2b_adoption.py), [benchmarks/gen_p2b_families.py](benchmarks/gen_p2b_families.py), & [tools_rq2/p2b_capsules.py](tools_rq2/p2b_capsules.py) — `P2b` (`prereg-v2b` A2.1) outcome-blind adoption probe, IUT `H6`/`H7` scorer with `--check-lock`, 5 new-family generators (`N4, P, V, F, H`), and frozen P2b tools ([tools_rq2/](tools_rq2/)).
+- **Frontier Calibration, P3 Author Ladder, Evolution & Benchmarks**:
+  - [run_p3_authoring.py](run_p3_authoring.py), [run_rq2_p3.py](run_rq2_p3.py), [analyze_rq2_p3.py](analyze_rq2_p3.py), & [results/rq2_p3_frontier_authoring/](results/rq2_p3_frontier_authoring/) — `P3` counterbalanced Frontier authoring (`9/9` archived pairs) and 6-arm Author & Self-Compilation Ladder runner/analyzer.
   - [run_rq2_gemini_ceiling.py](run_rq2_gemini_ceiling.py) & [tests/test_gemini_ceiling.py](tests/test_gemini_ceiling.py) — Standalone Google AI Studio Interactions v1 (`gemini-4-neon`, `service_tier="flex"`) frontier calibration runner (`pilot12`, `bare36`, hard USD fuse).
   - [evolve.py](evolve.py) & [run_e3_stage.py](run_e3_stage.py) — Controlled `evolve-tools` vs. `evolve-prompt` RSI loop with P2 transport-dropout guards and P5 same-city/cross-city split support ([tests/test_post_stage6_prep.py](tests/test_post_stage6_prep.py)).
-  - [benchmarks/gen_rq2_rns.py](benchmarks/gen_rq2_rns.py), [benchmarks/score.py](benchmarks/score.py), [benchmarks/registry.py](benchmarks/registry.py) — Parameterized 4-city generator, 5-state threshold scorer, and zero-overlap enforcer.
-  - [benchmarks/BURNED_REGISTRY.json](benchmarks/BURNED_REGISTRY.json) & [benchmarks/BURNED_REGISTRY_POSTPREG.json](benchmarks/BURNED_REGISTRY_POSTPREG.json) — Frozen 380-instance pilot ledger + 300-instance post-confirmatory ledger (`680` protected instances total).
-  - [results/rq2_confirmatory/](results/rq2_confirmatory/) & [results/rq2_gemini_ceiling/](results/rq2_gemini_ceiling/) — Reproducible Stage-6 confirmatory records (`confirmatory_report.json`) and Stage-7 `gemini-4-neon` `bare36` summary.
-- **Colab Serving, Specifications & Learning Notes**:
+  - [benchmarks/gen_rq2_rns.py](benchmarks/gen_rq2_rns.py), [benchmarks/score.py](benchmarks/score.py), [benchmarks/registry.py](benchmarks/registry.py) — Parameterized 4-city generator, 5-state threshold scorer, and multi-ledger zero-overlap enforcer (`698` protected entries across [BURNED_REGISTRY.json](benchmarks/BURNED_REGISTRY.json), [BURNED_REGISTRY_POSTPREG.json](benchmarks/BURNED_REGISTRY_POSTPREG.json), and [BURNED_REGISTRY_P3DEV.json](benchmarks/BURNED_REGISTRY_P3DEV.json)).
+  - [results/rq2_confirmatory/](results/rq2_confirmatory/), [results/rq2_gemini_ceiling/](results/rq2_gemini_ceiling/), & [results/p2b_adoption/](results/p2b_adoption/) — Archived Stage-6 confirmatory report, Stage-7 `bare36` summary, and Stage-8 P2b adoption calibration.
+- **Colab Serving, Repo Guards, Specifications & Learning Notes**:
+  - [scripts/check_repo.py](scripts/check_repo.py) & [scripts/repo_ops.py](scripts/repo_ops.py) — Automated frozen-digest, git-hygiene, ops-safety, doc-link, and CLI-drift guards, unified host+OCI test runner, and operational CLI helpers.
   - [colab/serve_model_local.sh](colab/serve_model_local.sh), [colab/tool_chat_template_gemma4.jinja](colab/tool_chat_template_gemma4.jinja), [colab/watchdog_vllm.sh](colab/watchdog_vllm.sh) — Pinned vLLM G4 server, Gemma-4 template, and `/v1/models` tunnel watchdog.
-  - [docs/PREREG_V1.md](docs/PREREG_V1.md), [docs/PREREG_V2A.md](docs/PREREG_V2A.md), [prereg/DEVIATIONS.md](prereg/DEVIATIONS.md), [docs/RQ2_SPEC_V0.md](docs/RQ2_SPEC_V0.md), [docs/E3_PLAN_V1.md](docs/E3_PLAN_V1.md) — Pre-registration contracts (`prereg-v1.1` & `prereg-v2a`) and live deviation/completion log.
+  - [docs/PREREG_V1.md](docs/PREREG_V1.md), [docs/PREREG_V2A.md](docs/PREREG_V2A.md), [docs/PREREG_V2B.md](docs/PREREG_V2B.md), [docs/P3_PLAN_V1.md](docs/P3_PLAN_V1.md), [prereg/DEVIATIONS.md](prereg/DEVIATIONS.md), [docs/RQ2_SPEC_V0.md](docs/RQ2_SPEC_V0.md), [docs/E3_PLAN_V1.md](docs/E3_PLAN_V1.md) — Pre-registration contracts (`prereg-v1.1`, `prereg-v2a.1`, `prereg-v2b`) and live deviation log.
   - [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md), [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md), [docs/TOOLING_QUICKREF.md](docs/TOOLING_QUICKREF.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md).
   - [docs/learning-notes/](docs/learning-notes/) — Chinese ELI15 stage-by-stage research notes:
     - [stage-01-e3-plan-a-and-rq2-pilot-v0.md](docs/learning-notes/stage-01-e3-plan-a-and-rq2-pilot-v0.md)
@@ -110,22 +112,21 @@ flowchart LR
     - [stage-05-opus-gate-and-prereg-v1.md](docs/learning-notes/stage-05-opus-gate-and-prereg-v1.md)
     - [stage-06-confirmatory-rq2-unblinded.md](docs/learning-notes/stage-06-confirmatory-rq2-unblinded.md)
     - [stage-07-gemini4-neon-bare36-probe.md](docs/learning-notes/stage-07-gemini4-neon-bare36-probe.md)
+    - [stage-08-p2a-prep-p2b-adoption-and-p3-frontier.md](docs/learning-notes/stage-08-p2a-prep-p2b-adoption-and-p3-frontier.md)
 
 ---
 
 ## Quick Start (`fish` shell)
 
-See [docs/TOOLING_QUICKREF.md](docs/TOOLING_QUICKREF.md) for Colab G4 provisioning, warm-VM model hot-swap, SSH proxy-mode port forwarding, and watchdog recipes.
+See [docs/TOOLING_QUICKREF.md](docs/TOOLING_QUICKREF.md) for Colab G4 operational gotchas, warm-VM model hot-swap, and external API notes.
 
 ```fish
-# 1. Run all local regression & integrity test suites (Nix GIS Python)
-set -gx NIX_GIS_PY /nix/store/hpmkh1724akn227hdb88g842kjqsdzh9-python3-3.14.10-env/bin/python3
-for t in tests/test_*.py
-    timeout 120 $NIX_GIS_PY $t; or break
-end
+# 1. Run all repo guards (frozen SHAs, git hygiene, ops/doc/CLI lints) + all 17 test suites (host + OCI)
+python3 scripts/check_repo.py --run-tests
 
 # 2. Reproduce the unblinded Stage-6 confirmatory statistical report directly from archived records
-$NIX_GIS_PY run_rq2_confirmatory.py --out-root results/rq2_confirmatory --analyze-confirmatory
+set -l GIS_PY (python3 scripts/repo_ops.py find-gis-python)
+$GIS_PY run_rq2_confirmatory.py --out-root results/rq2_confirmatory --analyze-confirmatory
 ```
 
 ## License
