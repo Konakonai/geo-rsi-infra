@@ -369,6 +369,19 @@ All items below occurred strictly **before any of the 16 naive scripts was execu
   - Supplementary trajectory-tree digest of the calibration block (computed with the A2.1 scorer; `runs/` is git-ignored): `c5def2393584b85cb1f4a867477bd60563bb80474c72112c2149efbbb6debf42` (`602` files, `R/N/S` × `qwen4/gemma4`).
 - **Digests**: `docs/PREREG_V2B.md` §6.4 now holds the A2.1 digests of `run_rq2_p2b.py`, `score_p2b_adoption.py` and `test_p2b_adoption.py`. `_verify_p2b_prereg_sha_table` also parses these rows, so they are verified again at confirmatory generation. Tests: `18/18`.
 
+### 7.12 External Review `REQ-006` Sign-Off (2026-12-20, `APPROVE_CANDIDATE_PROBE / APPROVE_P3_FRONTIER_ARCHIVE`)
+
+- **Review**: `docs/gemini-review/15-1220-a21-and-p3-frontier-signoff.md` (audited `work/p3-p2b-prep @ 8272396`, strictly read-only, cloud bit-exact tree `d3ad53fe…31e`).
+- **Verdicts**:
+  - **Gate P2b-Probe (Amendment A2.1)**: **`APPROVE_CANDIDATE_PROBE`** — all `REQ-005` blockers `B1–B5` verified closed (`7,776/7,776` exhaustive `(L, G)` plan check, `18/18` `PROBE_PROVENANCE_SHA256`, `18/18` tests, exact `runs/p2b_adoption_cal` reproduction, `0` candidate study-model rollouts). Candidate label block still waits for P2a completion → `BURNED_REGISTRY_P2A.json` → pilot `8200–8291`.
+  - **Gate P3-Frontier-Archive**: **`APPROVE_P3_FRONTIER_ARCHIVE`** — `30/30` archived files byte-identical to `runs/rq2_p3_artifacts/`, `$9.740153` spend reconciled (`$9.5122` across 9 sessions + `$0.228` pre-reboot `S/art_0`), `9/9` `saw_human_kf == False` and Round-1 pass.
+- **Immediate condition & polish closures (zero edits to any SHA-pinned §6.1/§6.4 file)**:
+  - **`C2` (closed pre-probe)**: Added the pre-declared partial-attempt resume rule in `docs/PREREG_V2B.md` §2.7 (`B5` protocol): before resuming an interrupted label-block cell, move any incomplete attempt dir lacking `result.json` outside `runs/p2b_pilot_a7_label/` verbatim and log the count here.
+  - **`N-a` (closed)**: Updated residual `"Co-Primary Hypothesis H7"` (§1.3) and `"select balanced 2v2 families"` (§5 Stage 3) wording in `docs/PREREG_V2B.md`.
+  - **`N-d` (closed)**: Added standalone end-to-end compatibility test `tests/test_p2b_e2e_compat.py` verifying that `run_rq2_p2b.run_cell` output passes `score_p2b_adoption.verify_probe_cell` directly (leaving pinned `run_rq2_p2b.py`, `score_p2b_adoption.py`, and `test_p2b_adoption.py` byte-identical to `REQ-006`).
+  - **`C1` (tracked for pilot scorer)**: When `analyze_rq2_p2b.py` is written (strictly before any pilot rollout is scored), it will call `score_p2b_adoption.assert_labels_locked(labels.json, runs/p2b_pilot_a7_label)` in-process before reading any pilot outcome, with a dedicated unit test.
+  - **`N-c` (deferred)**: `score_p2b_adoption.py` kept byte-identical to `REQ-006` (`15116c47…`); `--plan` will only be invoked after `--check-lock` with verified `CANDIDATE_FAMILIES`.
+
 ---
 
 ## 8. Study 4 (`P3`) Frontier Authoring — Operational Log (`OPS-P3-01`)

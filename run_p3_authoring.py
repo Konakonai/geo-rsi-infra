@@ -52,6 +52,7 @@ import tempfile
 import threading
 import time
 import tokenize
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable
 
@@ -726,6 +727,7 @@ def author_self_compile_session(
     llm_call_fn: Callable[[list[dict[str, Any]], int], dict[str, Any]] | None = None,
     verify_examples_fn: Callable[[str, list[dict[str, Any]], int], list[dict[str, Any]]] | None = None,
     smoke_fn: Callable[[str, str, Path | None], dict[str, Any]] | None = None,
+    verify_workers: int = 1,
 ) -> dict[str, Any]:
     """Compile frozen `K_f` offline into an O1-O6 CLI tool using 30B model + 6-example pass/fail loop."""
     if profile not in LOCAL_AUTHOR_PROFILES:
@@ -834,6 +836,7 @@ def author_self_compile_session(
                     api_base_url=api_base_url,
                     api_style=api_style,
                     round_dir=out_dir / f"verify_round_{rnd}",
+                    verify_workers=verify_workers,
                 )
 
         for er in ex_results:
@@ -942,6 +945,7 @@ def author_self_refine_session(
     model_override: str | None = None,
     llm_call_fn: Callable[[list[dict[str, Any]], int], dict[str, Any]] | None = None,
     verify_examples_fn: Callable[[str, list[dict[str, Any]], int], list[dict[str, Any]]] | None = None,
+    verify_workers: int = 1,
 ) -> dict[str, Any]:
     """Revise prose `K_f` using the EXACT same 30B model, 6 examples, and 3-round pass/fail loop (`Q3-2`, GPT §11)."""
     if profile not in LOCAL_AUTHOR_PROFILES:
@@ -1018,6 +1022,7 @@ def author_self_refine_session(
                 api_base_url=api_base_url,
                 api_style=api_style,
                 round_dir=out_dir / f"verify_round_{rnd}",
+                verify_workers=verify_workers,
             )
 
         for er in ex_results:
@@ -1099,6 +1104,37 @@ def author_self_refine_session(
     return meta
 
 
+def _score_examples_with_policy(
+    *,
+    policy: Any,
+    examples: list[dict[str, Any]],
+    model: str,
+    profile_spec: dict[str, Any],
+    api_base_url: str,
+    api_style: str,
+    work_root: Path,
+    round_dir: Path,
+    verify_workers: int = 1,
+) -> list[dict[str, Any]]:
+    def _one(ex: dict[str, Any]) -> dict[str, Any]:
+        return _default_score_case_with_policy(
+            policy=policy,
+            example=ex,
+            model=model,
+            profile_spec=profile_spec,
+            api_base_url=api_base_url,
+            api_style=api_style,
+            work_root=work_root,
+            attempt_dir=round_dir / ex["case"],
+        )
+
+    eff_workers = max(1, min(int(verify_workers), max(1, len(examples))))
+    if eff_workers <= 1:
+        return [_one(ex) for ex in examples]
+    with ThreadPoolExecutor(max_workers=eff_workers) as pool:
+        return list(pool.map(_one, examples))
+
+
 def _verify_tool_on_examples_default(
     *,
     code: str,
@@ -1109,6 +1145,7 @@ def _verify_tool_on_examples_default(
     api_base_url: str,
     api_style: str,
     round_dir: Path,
+    verify_workers: int = 1,
 ) -> list[dict[str, Any]]:
     from policy import BASE_SYSTEM_PROMPT, AgentPolicy  # noqa: E402
     from rq2_runner import RQ2_INSPECT_GEO_PY, WORK_ROOT  # noqa: E402
@@ -1121,19 +1158,17 @@ def _verify_tool_on_examples_default(
         system_prompt=BASE_SYSTEM_PROMPT + format_tool_pointer(["inspect_geo.py", tool_name]) + suffix,
         workspace_tools={"inspect_geo.py": RQ2_INSPECT_GEO_PY, tool_name: code},
     )
-    return [
-        _default_score_case_with_policy(
-            policy=pol,
-            example=ex,
-            model=model,
-            profile_spec=profile_spec,
-            api_base_url=api_base_url,
-            api_style=api_style,
-            work_root=WORK_ROOT,
-            attempt_dir=round_dir / ex["case"],
-        )
-        for ex in examples
-    ]
+    return _score_examples_with_policy(
+        policy=pol,
+        examples=examples,
+        model=model,
+        profile_spec=profile_spec,
+        api_base_url=api_base_url,
+        api_style=api_style,
+        work_root=WORK_ROOT,
+        round_dir=round_dir,
+        verify_workers=verify_workers,
+    )
 
 
 def _verify_capsule_on_examples_default(
@@ -1145,6 +1180,7 @@ def _verify_capsule_on_examples_default(
     api_base_url: str,
     api_style: str,
     round_dir: Path,
+    verify_workers: int = 1,
 ) -> list[dict[str, Any]]:
     from policy import BASE_SYSTEM_PROMPT, AgentPolicy  # noqa: E402
     from rq2_runner import RQ2_INSPECT_GEO_PY, WORK_ROOT  # noqa: E402
@@ -1161,19 +1197,17 @@ def _verify_capsule_on_examples_default(
         ),
         workspace_tools={"inspect_geo.py": RQ2_INSPECT_GEO_PY},
     )
-    return [
-        _default_score_case_with_policy(
-            policy=pol,
-            example=ex,
-            model=model,
-            profile_spec=profile_spec,
-            api_base_url=api_base_url,
-            api_style=api_style,
-            work_root=WORK_ROOT,
-            attempt_dir=round_dir / ex["case"],
-        )
-        for ex in examples
-    ]
+    return _score_examples_with_policy(
+        policy=pol,
+        examples=examples,
+        model=model,
+        profile_spec=profile_spec,
+        api_base_url=api_base_url,
+        api_style=api_style,
+        work_root=WORK_ROOT,
+        round_dir=round_dir,
+        verify_workers=verify_workers,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1849,6 +1883,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--model", default=None, help="Optional served model override")
     ap.add_argument("--max-rounds", type=int, default=DEFAULT_MAX_ROUNDS)
     ap.add_argument("--max-examples", type=int, default=6, help="Max dev examples per family (default 6; A8 fallback knob)")
+    ap.add_argument(
+        "--verify-workers",
+        type=int,
+        default=1,
+        help="Parallel worker count for scoring dev verification examples per round (default 1; recommend 6 on Colab G4)",
+    )
     ap.add_argument("--api-base-url", default=DEFAULT_VLLM_URL)
     ap.add_argument("--api-style", default="vllm")
     ap.add_argument("--key-path", default=str(DEFAULT_KEY_PATH))
@@ -1954,6 +1994,7 @@ def main(argv: list[str] | None = None) -> int:
                             api_base_url=args.api_base_url,
                             api_style=args.api_style,
                             model_override=args.model,
+                            verify_workers=args.verify_workers,
                         )
                         _flush()
                 if args.mode in ("self-refine", "self-both"):
@@ -1975,6 +2016,7 @@ def main(argv: list[str] | None = None) -> int:
                             api_base_url=args.api_base_url,
                             api_style=args.api_style,
                             model_override=args.model,
+                            verify_workers=args.verify_workers,
                         )
                         _flush()
     finally:

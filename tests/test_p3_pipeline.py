@@ -1463,6 +1463,69 @@ def test_zero_edits_to_frozen_study1_p2a_files() -> str | None:
     return None
 
 
+def test_parallel_verify_workers_order_and_concurrency() -> None:
+    import threading
+    import time
+    from unittest import mock
+
+    import run_p3_authoring
+
+    examples = [{"case": f"case_{i:02d}"} for i in range(6)]
+    lock = threading.Lock()
+    active = 0
+    peak = 0
+
+    def fake_score(*, example, attempt_dir, **kwargs):
+        nonlocal active, peak
+        idx = int(example["case"].split("_")[1])
+        with lock:
+            active += 1
+            if active > peak:
+                peak = active
+        # Reverse delay so later cases finish first if parallel; order must stay preserved.
+        time.sleep(0.05 * (6 - idx) * 0.25)
+        with lock:
+            active -= 1
+        return {"case": example["case"], "passed": (idx % 2 == 0), "attempt_dir": str(attempt_dir)}
+
+    with tempfile.TemporaryDirectory() as td:
+        rd = Path(td)
+        with mock.patch.object(run_p3_authoring, "_default_score_case_with_policy", side_effect=fake_score):
+            res_serial = run_p3_authoring._score_examples_with_policy(
+                policy=object(),
+                examples=examples,
+                model="m",
+                profile_spec={},
+                api_base_url="http://127.0.0.1:18000",
+                api_style="vllm",
+                work_root=rd,
+                round_dir=rd / "serial",
+                verify_workers=1,
+            )
+            assert [r["case"] for r in res_serial] == [e["case"] for e in examples]
+            assert peak == 1, f"Expected serial peak=1, got {peak}"
+
+            peak = 0
+            res_par = run_p3_authoring._score_examples_with_policy(
+                policy=object(),
+                examples=examples,
+                model="m",
+                profile_spec={},
+                api_base_url="http://127.0.0.1:18000",
+                api_style="vllm",
+                work_root=rd,
+                round_dir=rd / "parallel",
+                verify_workers=4,
+            )
+            assert [r["case"] for r in res_par] == [e["case"] for e in examples]
+            assert peak >= 2, f"Expected concurrent execution (peak>=2), got {peak}"
+
+        parsed = run_p3_authoring.build_arg_parser().parse_args(
+            ["--mode", "self-both", "--profile", "qwen4", "--verify-workers", "6"]
+        )
+        assert parsed.verify_workers == 6
+
+
 def main() -> int:
     tests = (
         test_frontier_counterbalanced_order_and_zero_dollar_guard,
@@ -1477,6 +1540,7 @@ def main() -> int:
         test_req002_de_domainized_contracts_guards_c13_and_best_round,
         test_live_podman_gate2_smoke_test,
         test_zero_edits_to_frozen_study1_p2a_files,
+        test_parallel_verify_workers_order_and_concurrency,
     )
     n_passed = 0
     n_skipped = 0
