@@ -99,8 +99,11 @@ P3_MODEL_PROFILES: dict[str, dict[str, Any]] = {
 P3_PROVENANCE_FILES: tuple[str, ...] = (
     "docs/P3_PLAN_V1.md",
     "benchmarks/gen_p3_eval.py",
+    "benchmarks/gen_rq2_rns.py",
     "benchmarks/registry.py",
     "benchmarks/score.py",
+    "benchmarks/BURNED_REGISTRY_P2A.json",
+    "benchmarks/BURNED_REGISTRY_P3DEV.json",
     "policy.py",
     "sandbox_podman.py",
     "eval_kernel.py",
@@ -112,6 +115,13 @@ P3_PROVENANCE_FILES: tuple[str, ...] = (
     "run_p3_authoring.py",
     "run_rq2_p3.py",
     "analyze_rq2_p3.py",
+)
+
+P3_OPTIONAL_PROVENANCE_FILES: frozenset[str] = frozenset(
+    {
+        "benchmarks/BURNED_REGISTRY_P2A.json",
+        "benchmarks/BURNED_REGISTRY_P3DEV.json",
+    }
 )
 
 # Clean non-truncating inspector script (loaded lazily from rq2_runner when available,
@@ -132,11 +142,15 @@ def _sha256_text(text: str) -> str:
 def collect_p3_code_integrity_provenance(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     """Collect git HEAD, dirty status, and exact SHA-256 digests of P3 & frozen infrastructure files."""
     file_shas: dict[str, str] = {}
+    present_files: list[str] = []
     for rel in P3_PROVENANCE_FILES:
         fp = repo_root / rel
         if not fp.is_file():
+            if rel in P3_OPTIONAL_PROVENANCE_FILES:
+                continue
             raise FileNotFoundError(f"Missing P3 provenance file: {fp}")
         file_shas[rel] = hashlib.sha256(fp.read_bytes()).hexdigest()
+        present_files.append(rel)
 
     git_head: str | None = None
     git_dirty: bool | None = None
@@ -151,7 +165,7 @@ def collect_p3_code_integrity_provenance(repo_root: Path = REPO_ROOT) -> dict[st
         )
         git_head = head_proc.stdout.strip()
         st_proc = subprocess.run(
-            ["git", "-C", str(repo_root), "status", "--porcelain", "--", *P3_PROVENANCE_FILES],
+            ["git", "-C", str(repo_root), "status", "--porcelain", "--", *present_files],
             capture_output=True,
             text=True,
             timeout=10,
@@ -171,6 +185,164 @@ def collect_p3_code_integrity_provenance(repo_root: Path = REPO_ROOT) -> dict[st
         "git_dirty_files": git_dirty_files,
         "file_shas": file_shas,
     }
+
+
+def _derive_models_url(api_base_url: str) -> str:
+    """Derive OpenAI/vLLM `/v1/models` URL from a chat-completions or base URL."""
+    url = (api_base_url or "").strip().rstrip("/")
+    if url.endswith("/chat/completions"):
+        return url[: -len("/chat/completions")] + "/models"
+    if url.endswith("/v1/models") or url.endswith("/models"):
+        return url
+    if url.endswith("/v1"):
+        return url + "/models"
+    return url + "/v1/models"
+
+
+def preflight_live_p3_runtime(
+    *,
+    api_base_url: str,
+    allow_non_podman: bool = False,
+    sandbox_mode: str | None = None,
+    api_key: str | None = None,
+    http_get_fn: Callable[..., Any] | None = None,
+    timeout_s: float = 15.0,
+) -> dict[str, Any]:
+    """Fail-closed live preflight guard for P3 evaluation (`P3-4`).
+
+    Verifies:
+      1. `eval_kernel.SANDBOX_MODE == "podman"` unless `allow_non_podman=True`.
+      2. A single authenticated `GET /v1/models` probe succeeds (HTTP 2xx) using
+         `eval_kernel.load_api_key(api_base_url)` before launching worker threads.
+    """
+    eff_sandbox = sandbox_mode
+    eff_key = api_key
+    if eff_sandbox is None or eff_key is None:
+        import eval_kernel  # noqa: E402
+
+        if eff_sandbox is None:
+            eff_sandbox = str(eval_kernel.SANDBOX_MODE)
+        if eff_key is None:
+            eff_key = eval_kernel.load_api_key(api_base_url)
+            if eff_key == "__GCLOUD_ADC__":
+                eff_key = eval_kernel._get_gcloud_access_token()
+
+    if eff_sandbox != "podman" and not allow_non_podman:
+        raise RuntimeError(
+            f"REFUSED: live P3 evaluation requires GEO_RSI_SANDBOX_MODE=podman "
+            f"(got {eff_sandbox!r}). Export GEO_RSI_SANDBOX_MODE=podman or pass "
+            f"--allow-non-podman explicitly for tests."
+        )
+
+    models_url = _derive_models_url(api_base_url)
+    headers = {"Authorization": f"Bearer {eff_key}"} if eff_key else {}
+
+    try:
+        if http_get_fn is not None:
+            resp = http_get_fn(models_url, headers=headers, timeout=timeout_s)
+        else:
+            import httpx  # noqa: E402
+
+            with httpx.Client(timeout=httpx.Timeout(timeout_s, connect=min(10.0, timeout_s))) as client:
+                resp = client.get(models_url, headers=headers)
+    except Exception as exc:
+        raise RuntimeError(
+            f"REFUSED: preflight `/v1/models` probe failed on {models_url}: "
+            f"{type(exc).__name__}: {exc}"
+        ) from exc
+
+    status_code = int(getattr(resp, "status_code", 0))
+    if status_code in (401, 403):
+        raise RuntimeError(
+            f"REFUSED: preflight `/v1/models` auth rejected (HTTP {status_code}) on {models_url}. "
+            "Check GEO_RSI_API_KEY before launching live P3 evaluation."
+        )
+    if not (200 <= status_code < 300):
+        snippet = str(getattr(resp, "text", "") or "")[:200]
+        raise RuntimeError(
+            f"REFUSED: preflight `/v1/models` probe returned HTTP {status_code} on {models_url}: {snippet}"
+        )
+
+    return {
+        "sandbox_mode": eff_sandbox,
+        "allow_non_podman": bool(allow_non_podman),
+        "models_url": models_url,
+        "status_code": status_code,
+    }
+
+
+def _resolve_and_read_p3_artifact_text(
+    artifact_path_str: str,
+    *,
+    expected_sha256: str | None,
+    arm: str,
+    profile: str,
+    family: str,
+    artifact_id: str,
+    repo_root: Path = REPO_ROOT,
+) -> tuple[Path, str, str]:
+    """Load an authored artifact fail-closed, with SHA-verified fallback to git-archived frontier files (`P3-4`)."""
+    raw = str(artifact_path_str or "").strip()
+    if not raw:
+        raise FileNotFoundError(
+            f"Empty artifact_path in manifest for {arm}/{profile}/{family}/{artifact_id}"
+        )
+
+    p = Path(raw)
+    primary_cands: list[Path] = [p]
+    if not p.is_absolute():
+        primary_cands.append(repo_root / p)
+
+    for cand in primary_cands:
+        if cand.is_file():
+            content = cand.read_text(encoding="utf-8")
+            live_sha = _sha256_text(content)
+            if expected_sha256 and live_sha != expected_sha256:
+                raise ValueError(
+                    f"Artifact SHA mismatch for {arm}/{profile}/{family}/{artifact_id}: "
+                    f"disk={live_sha[:12]} != manifest={expected_sha256[:12]}"
+                )
+            return cand, content, live_sha
+
+    if arm in ("text_F", "tool_F"):
+        archive_root = repo_root / "results" / "rq2_p3_frontier_authoring"
+        fb_cands: list[Path] = [archive_root / "frontier" / family / artifact_id / p.name]
+        if "frontier" in p.parts:
+            idx = p.parts.index("frontier")
+            fb_cands.append(archive_root / Path(*p.parts[idx:]))
+        seen_fb: set[Path] = set()
+        for fb in fb_cands:
+            if fb in seen_fb:
+                continue
+            seen_fb.add(fb)
+            if fb.is_file():
+                if not expected_sha256:
+                    raise ValueError(
+                        f"REFUSED: frontier fallback {fb} for {arm}/{family}/{artifact_id} "
+                        "requires manifest artifact_sha256 verification."
+                    )
+                content = fb.read_text(encoding="utf-8")
+                live_sha = _sha256_text(content)
+                if live_sha != expected_sha256:
+                    raise ValueError(
+                        f"Frontier fallback SHA mismatch for {arm}/{profile}/{family}/{artifact_id} ({fb}): "
+                        f"disk={live_sha[:12]} != manifest={expected_sha256[:12]}"
+                    )
+                return fb, content, live_sha
+
+    raise FileNotFoundError(
+        f"Artifact file not found for {arm}/{profile}/{family}/{artifact_id}: {artifact_path_str}"
+    )
+
+
+def _is_resumable_cache_hit(cached_res: dict[str, Any], *, max_transport_retries: int) -> bool:
+    """Return True iff an on-disk `result.json` should be reused on resume (`P3-4`)."""
+    term = cached_res.get("termination")
+    if term == "transport_error" and int(cached_res.get("attempt_retries_used", 0)) < max_transport_retries:
+        return False
+    if term == "api_error" and int(cached_res.get("llm_turns", 0) or 0) == 0:
+        return False
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -393,6 +565,7 @@ def make_p3_policy(
             "artifact_slot": artifact_id,
             "artifact_sha256": _sha256_text(cap),
             "gate2_passed": None,
+            "usable_tool": None,
             "generation_order": None,
             "word_count": len(cap.split()),
         }
@@ -412,6 +585,7 @@ def make_p3_policy(
             "artifact_slot": artifact_id,
             "artifact_sha256": _sha256_text(tsrc),
             "gate2_passed": True,
+            "usable_tool": True,
             "generation_order": None,
             "word_count": None,
         }
@@ -422,15 +596,16 @@ def make_p3_policy(
     entry = _resolve_artifact_entry(
         artifacts_manifest, arm=arm, profile=profile, family=family, artifact_id=artifact_id
     )
-    art_path = Path(entry["artifact_path"])
-    art_content = art_path.read_text(encoding="utf-8")
-    live_sha = _sha256_text(art_content)
     expected_sha = entry.get("artifact_sha256")
-    if expected_sha and live_sha != expected_sha:
-        raise ValueError(
-            f"Artifact SHA mismatch for {arm}/{profile}/{family}/{artifact_id}: "
-            f"disk={live_sha[:12]} != manifest={expected_sha[:12]}"
-        )
+    _, art_content, live_sha = _resolve_and_read_p3_artifact_text(
+        entry.get("artifact_path", ""),
+        expected_sha256=expected_sha,
+        arm=arm,
+        profile=profile,
+        family=family,
+        artifact_id=artifact_id,
+        repo_root=repo_root,
+    )
 
     if arm in ("text_SelfRefine", "text_F"):
         pol = AgentPolicy(
@@ -450,6 +625,7 @@ def make_p3_policy(
             "artifact_slot": artifact_id,
             "artifact_sha256": live_sha,
             "gate2_passed": None,
+            "usable_tool": None,
             "generation_order": entry.get("generation_order"),
             "word_count": len(art_content.split()),
         }
@@ -816,6 +992,7 @@ def enrich_p3_records(
                 r.setdefault("artifact_id", art_prov["artifact_id"])
                 r.setdefault("artifact_sha256", art_prov["artifact_sha256"])
                 r.setdefault("gate2_passed", art_prov["gate2_passed"])
+                r.setdefault("usable_tool", art_prov.get("usable_tool"))
                 r.setdefault("generation_order", art_prov["generation_order"])
             if arm in ("a7_H", "tool_SelfCompile", "tool_F"):
                 # Preserve frozen Study-1 annotator outputs explicitly before agnostic enrichment (`A4`)
@@ -919,6 +1096,7 @@ def run_p3_family(
     http_timeout_s: float = PINNED_HTTP_TIMEOUT_S,
     max_transport_retries: int = PINNED_MAX_TRANSPORT_RETRIES,
     allow_dirty: bool = False,
+    allow_non_podman: bool = False,
     repo_root: Path = REPO_ROOT,
     evaluate_fn: Callable[..., dict[str, Any]] | None = None,
     analyze_fn: Callable[..., dict[str, Any]] | None = None,
@@ -962,6 +1140,12 @@ def run_p3_family(
                 system_suffix=spec["system_suffix"],
                 repo_root=repo_root,
             )
+
+    if evaluate_fn is None:
+        preflight_live_p3_runtime(
+            api_base_url=api_base_url,
+            allow_non_podman=allow_non_podman,
+        )
 
     jobs = build_p3_schedule(case_ids, arms_list, schedule_seed=schedule_seed)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1029,10 +1213,13 @@ def run_p3_family(
         rf = adir / "result.json"
         if rf.exists():
             cached_res = json.loads(rf.read_text(encoding="utf-8"))
-            if cached_res.get("termination") != "transport_error" or int(
-                cached_res.get("attempt_retries_used", 0)
-            ) >= max_transport_retries:
+            if _is_resumable_cache_hit(cached_res, max_transport_retries=max_transport_retries):
                 return arm, cid, cached_res, True
+
+        # Clean partial/stale attempt directory (e.g., SIGTERM after answer.json, before result.json,
+        # or uncacheable transport_error / zero-turn api_error) before re-running (`P3-2`, `P3-4`).
+        if adir.exists():
+            shutil.rmtree(adir, ignore_errors=True)
 
         cdir = instances_dir / cid
         prompt = (cdir / "input" / "prompt.md").read_text(encoding="utf-8")
@@ -1082,6 +1269,7 @@ def run_p3_family(
             res["artifact_id"] = art_prov["artifact_id"]
             res["artifact_sha256"] = art_prov["artifact_sha256"]
             res["gate2_passed"] = art_prov["gate2_passed"]
+            res["usable_tool"] = art_prov.get("usable_tool")
             res["generation_order"] = art_prov["generation_order"]
             (adir / "result.json").write_text(
                 json.dumps(res, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -1150,6 +1338,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--api-base-url", default="http://127.0.0.1:18000/v1/chat/completions")
     ap.add_argument("--api-style", default="vllm")
     ap.add_argument("--allow-dirty", action="store_true", help="Override clean-tree guard explicitly")
+    ap.add_argument(
+        "--allow-non-podman",
+        action="store_true",
+        help="Allow live P3 evaluation when GEO_RSI_SANDBOX_MODE != podman (tests only)",
+    )
     return ap
 
 
@@ -1173,6 +1366,7 @@ def main(argv: list[str] | None = None) -> int:
             partition_seed=args.partition_seed,
             schedule_seed=args.schedule_seed,
             allow_dirty=args.allow_dirty,
+            allow_non_podman=args.allow_non_podman,
         )
     return 0
 

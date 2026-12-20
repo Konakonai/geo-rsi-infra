@@ -1526,6 +1526,558 @@ def test_parallel_verify_workers_order_and_concurrency() -> None:
         assert parsed.verify_workers == 6
 
 
+# ---------------------------------------------------------------------------
+# 13. Pre-`p3-plan-v1` Hardening Tests (P3-1, P3-2, P3-3, P3-4 & Provenance)
+# ---------------------------------------------------------------------------
+def test_p3_1_authoring_transport_retry_and_fail_closed() -> None:
+    with tempfile.TemporaryDirectory(prefix="p3_1_") as td:
+        root = Path(td)
+        exs = _make_fake_examples(root, "R", n=1)
+        ex = exs[0]
+        (ex["case_dir"] / "hidden").mkdir(parents=True, exist_ok=True)
+        (ex["case_dir"] / "hidden" / "truth.json").write_text(
+            json.dumps({"case": ex["case"], "tolerance": {"type": "abs", "value": 0.05}, "answer": {"Z01": 0.5}}),
+            encoding="utf-8",
+        )
+        prof_spec = p3a.LOCAL_AUTHOR_PROFILES["qwen4"]
+
+        # A. 2 transient transport_error retries then success on 3rd attempt (with attempt_dir cleaned)
+        adir_a = root / "attempt_a"
+        adir_a.mkdir()
+        (adir_a / "stale_marker.txt").write_text("stale", encoding="utf-8")
+        calls_a = {"n": 0}
+        sleeps_a: list[float] = []
+
+        def _eval_recover(**kwargs):
+            calls_a["n"] += 1
+            ad = kwargs["attempt_dir"]
+            assert not (ad / "stale_marker.txt").exists(), "attempt_dir not cleaned before attempt"
+            ad.mkdir(parents=True, exist_ok=True)
+            if calls_a["n"] <= 2:
+                (ad / "stale_marker.txt").write_text("from_failed_try", encoding="utf-8")
+                return {"termination": "transport_error", "llm_turns": 0, "has_answer": False, "error": "tunnel drop"}
+            (ad / "answer.json").write_text(json.dumps({"Z01": 0.5}), encoding="utf-8")
+            return {"termination": "final", "llm_turns": 2, "has_answer": True, "completion_tokens": 120}
+
+        res_a = p3a._default_score_case_with_policy(
+            policy=object(),
+            example=ex,
+            model="qwen4-35b-a3b",
+            profile_spec=prof_spec,
+            api_base_url="http://127.0.0.1:18000/v1/chat/completions",
+            api_style="vllm",
+            work_root=root / "work",
+            attempt_dir=adir_a,
+            evaluate_fn=_eval_recover,
+            sleep_fn=sleeps_a.append,
+        )
+        assert calls_a["n"] == 3
+        assert sleeps_a == [5.0, 10.0]
+        assert res_a["passed"] is True
+        assert res_a["attempt_retries_used"] == 2
+
+        # B. Persistent transport_error raises RuntimeError after 2 retries -> prevents poisoned metadata.json!
+        calls_b = {"n": 0}
+        sleeps_b: list[float] = []
+
+        def _eval_always_transport(**kwargs):
+            calls_b["n"] += 1
+            return {"termination": "transport_error", "llm_turns": 0, "has_answer": False, "error": "conn reset"}
+
+        sc_out = root / "sc_poison_guard"
+        try:
+            p3a.author_self_compile_session(
+                profile="qwen4",
+                family="R",
+                artifact_idx=0,
+                examples=exs,
+                out_dir=sc_out,
+                max_rounds=1,
+                llm_call_fn=lambda msgs, rnd: {"content": f"```python\n{VALID_R_TOOL_SRC}```"},
+                smoke_fn=lambda code, fam, dd: {"gate2_passed": True, "help_rc": 0, "output_snippet": "ok"},
+                verify_examples_fn=lambda code, es, rnd: [
+                    p3a._default_score_case_with_policy(
+                        policy=object(),
+                        example=e,
+                        model="qwen4-35b-a3b",
+                        profile_spec=prof_spec,
+                        api_base_url="http://127.0.0.1:18000/v1/chat/completions",
+                        api_style="vllm",
+                        work_root=root / "work",
+                        attempt_dir=sc_out / f"verify_round_{rnd}" / e["case"],
+                        evaluate_fn=_eval_always_transport,
+                        sleep_fn=sleeps_b.append,
+                    )
+                    for e in es
+                ],
+            )
+            raise AssertionError("Expected RuntimeError on persistent transport_error")
+        except RuntimeError as exc:
+            assert "transport_error" in str(exc)
+        assert calls_b["n"] == 3
+        assert sleeps_b == [5.0, 10.0]
+        assert not (sc_out / "metadata.json").exists(), "metadata.json MUST NOT be written after transport_error"
+
+        # C. infra_error & zero-turn api_error raise RuntimeError immediately (zero retries)
+        for bad_term, turns in (("infra_error", 0), ("api_error", 0)):
+            n_calls = {"n": 0}
+
+            def _eval_bad(**kwargs):
+                n_calls["n"] += 1
+                return {"termination": bad_term, "llm_turns": turns, "has_answer": False, "error": "HTTP 401"}
+
+            try:
+                p3a._default_score_case_with_policy(
+                    policy=object(),
+                    example=ex,
+                    model="qwen4-35b-a3b",
+                    profile_spec=prof_spec,
+                    api_base_url="http://127.0.0.1:18000/v1/chat/completions",
+                    api_style="vllm",
+                    work_root=root / "work",
+                    attempt_dir=root / f"bad_{bad_term}",
+                    evaluate_fn=_eval_bad,
+                    sleep_fn=lambda _: None,
+                )
+                raise AssertionError(f"Expected RuntimeError for {bad_term} (llm_turns={turns})")
+            except RuntimeError as exc:
+                assert bad_term in str(exc)
+            assert n_calls["n"] == 1
+
+        # D. Non-zero-turn api_error (llm_turns > 0) returns scored dict without raising
+        res_nz = p3a._default_score_case_with_policy(
+            policy=object(),
+            example=ex,
+            model="qwen4-35b-a3b",
+            profile_spec=prof_spec,
+            api_base_url="http://127.0.0.1:18000/v1/chat/completions",
+            api_style="vllm",
+            work_root=root / "work",
+            attempt_dir=root / "nz_api_err",
+            evaluate_fn=lambda **kw: {"termination": "api_error", "llm_turns": 2, "has_answer": False},
+            sleep_fn=lambda _: None,
+        )
+        assert res_nz["termination"] == "api_error" and res_nz["passed"] is False
+
+
+def test_p3_2_stale_verify_round_and_partial_attempt_cleanup() -> None:
+    with tempfile.TemporaryDirectory(prefix="p3_2_") as td:
+        root = Path(td)
+        exs = _make_fake_examples(root, "R", n=2)
+        for ex in exs:
+            (ex["case_dir"] / "hidden").mkdir(parents=True, exist_ok=True)
+            (ex["case_dir"] / "hidden" / "truth.json").write_text(
+                json.dumps({"case": ex["case"], "tolerance": {"type": "abs", "value": 0.05}, "answer": {"Z01": 0.5}}),
+                encoding="utf-8",
+            )
+
+        # 1. Stale verify_round_{1,2,3} cleaned at start of author_self_compile_session & author_self_refine_session
+        for kind in ("sc", "sr"):
+            sdir = root / f"stale_{kind}"
+            for r in (1, 2, 3):
+                stale_ans = sdir / f"verify_round_{r}" / exs[0]["case"] / "answer.json"
+                stale_ans.parent.mkdir(parents=True, exist_ok=True)
+                stale_ans.write_text('{"Z01": 0.5}\n', encoding="utf-8")
+
+            def _check_clean_then_pass(code_or_cap, es, rnd, _sdir=sdir):
+                for rr in (1, 2, 3):
+                    assert not (_sdir / f"verify_round_{rr}").exists(), f"Stale verify_round_{rr} survived"
+                return [{"case": e["case"], "passed": True, "has_answer": True, "termination": "final"} for e in es]
+
+            if kind == "sc":
+                p3a.author_self_compile_session(
+                    profile="qwen4",
+                    family="R",
+                    artifact_idx=0,
+                    examples=exs,
+                    out_dir=sdir,
+                    max_rounds=1,
+                    llm_call_fn=lambda msgs, rnd: {"content": f"```python\n{VALID_R_TOOL_SRC}```"},
+                    smoke_fn=lambda code, fam, dd: {"gate2_passed": True, "help_rc": 0, "output_snippet": "ok"},
+                    verify_examples_fn=_check_clean_then_pass,
+                )
+            else:
+                p3a.author_self_refine_session(
+                    profile="qwen4",
+                    family="R",
+                    artifact_idx=0,
+                    examples=exs,
+                    out_dir=sdir,
+                    max_rounds=1,
+                    llm_call_fn=lambda msgs, rnd: {"content": "<capsule>Clean rules.</capsule>"},
+                    verify_examples_fn=_check_clean_then_pass,
+                )
+
+        # 2. _default_score_case_with_policy cleans stale answer.json so a failing attempt isn't falsely scored PASS
+        stale_adir = root / "stale_attempt"
+        stale_adir.mkdir()
+        (stale_adir / "answer.json").write_text(json.dumps({"Z01": 0.5}), encoding="utf-8")
+        res_clean = p3a._default_score_case_with_policy(
+            policy=object(),
+            example=exs[0],
+            model="qwen4-35b-a3b",
+            profile_spec=p3a.LOCAL_AUTHOR_PROFILES["qwen4"],
+            api_base_url="http://127.0.0.1:18000/v1/chat/completions",
+            api_style="vllm",
+            work_root=root / "work",
+            attempt_dir=stale_adir,
+            evaluate_fn=lambda **kw: (kw["attempt_dir"].mkdir(parents=True, exist_ok=True) or {
+                "termination": "max_steps", "llm_turns": 40, "has_answer": False
+            }),
+            sleep_fn=lambda _: None,
+        )
+        assert res_clean["passed"] is False, "Stale answer.json contaminated new failing attempt"
+
+        # 3. run_rq2_p3 cleans partial attempt dir lacking result.json before launching attempt
+        inst_dir = root / "insts"
+        inst_meta = []
+        for i in range(1, 4):
+            cid = f"rq2_r_{i:03d}_{rp3.CITIES_ORDER[(i - 1) % 4][:3]}_h1"
+            (inst_dir / cid / "input" / "data").mkdir(parents=True)
+            (inst_dir / cid / "input" / "prompt.md").write_text("Task\n", encoding="utf-8")
+            inst_meta.append({"case": cid, "rq2_family": "R", "city": rp3.CITIES_ORDER[(i - 1) % 4], "difficulty_h": 1})
+        (inst_dir / "manifest.json").write_text(json.dumps({"instances": inst_meta}), encoding="utf-8")
+        man_p = root / "empty_arts.json"
+        man_p.write_text(json.dumps({}), encoding="utf-8")
+        out_dir = root / "p3_out"
+        partial_dir = out_dir / "a5_H" / inst_meta[0]["case"]
+        partial_dir.mkdir(parents=True)
+        (partial_dir / "answer.json").write_text('{"Z01": 0.5}\n', encoding="utf-8")
+        # Intentionally NO result.json in partial_dir!
+
+        saw_clean = {"checked": False}
+
+        def _fake_eval_check_clean(**kwargs):
+            ad = kwargs["attempt_dir"]
+            if ad == partial_dir:
+                assert not (ad / "answer.json").exists(), "Partial attempt dir with stale answer.json was NOT cleaned"
+                saw_clean["checked"] = True
+            ad.mkdir(parents=True, exist_ok=True)
+            return {"termination": "final", "llm_turns": 2, "seconds": 0.5, "has_answer": False}
+
+        rp3.run_p3_family(
+            inst_dir,
+            man_p,
+            out_dir,
+            family="R",
+            profile="qwen4",
+            arms=["a5_H"],
+            workers=1,
+            allow_dirty=True,
+            evaluate_fn=_fake_eval_check_clean,
+            analyze_fn=lambda *a, **kw: {"ok": True},
+        )
+        assert saw_clean["checked"] is True
+
+
+def test_p3_3_usable_tool_persisted_and_classified_accurately() -> None:
+    with tempfile.TemporaryDirectory(prefix="p3_3_") as td:
+        root = Path(td)
+        art_dir = root / "arts"
+        art_dir.mkdir()
+        sc_p = art_dir / "sc.py"
+        tf_p = art_dir / "tf.py"
+        sr_p = art_dir / "sr.txt"
+        cf_p = art_dir / "cf.txt"
+        sc_p.write_text(VALID_R_TOOL_SRC, encoding="utf-8")
+        tf_p.write_text(VALID_R_TOOL_SRC, encoding="utf-8")
+        sr_p.write_text("Refined prose.\n", encoding="utf-8")
+        cf_p.write_text("Frontier prose.\n", encoding="utf-8")
+
+        # Crucial P3-3 trap case: gate2_passed=True, examples_passed=0 -> usable_tool=False!
+        art_man = {
+            "tool_SelfCompile": {
+                "qwen4": {
+                    "R": {
+                        aid: {
+                            "artifact_path": str(sc_p),
+                            "artifact_sha256": p3a.sha256_text(VALID_R_TOOL_SRC),
+                            "gate2_passed": True,
+                            "examples_passed": 0,
+                            "usable_tool": False,
+                        }
+                        for aid in rp3.P3_ARTIFACT_IDS
+                    }
+                }
+            },
+            "text_SelfRefine": {
+                "qwen4": {"R": {aid: {"artifact_path": str(sr_p), "artifact_sha256": p3a.sha256_text(sr_p.read_text())} for aid in rp3.P3_ARTIFACT_IDS}}
+            },
+            "frontier": {
+                "R": {
+                    aid: {
+                        "generation_order": p3a.get_frontier_generation_order("R", i),
+                        "text_F": {"artifact_path": str(cf_p), "artifact_sha256": p3a.sha256_text(cf_p.read_text())},
+                        "tool_F": {
+                            "artifact_path": str(tf_p),
+                            "artifact_sha256": p3a.sha256_text(VALID_R_TOOL_SRC),
+                            "gate2_passed": True,
+                            "examples_passed": 5,
+                            "usable_tool": True,
+                        },
+                    }
+                    for i, aid in enumerate(rp3.P3_ARTIFACT_IDS)
+                }
+            },
+        }
+        expected_usable = {
+            "a5_H": None,
+            "a7_H": True,
+            "tool_SelfCompile": False,
+            "text_SelfRefine": None,
+            "text_F": None,
+            "tool_F": True,
+        }
+        policy_cache: dict[tuple[str, str], tuple[Any, dict[str, Any]]] = {}
+        for arm, exp_u in expected_usable.items():
+            for aid in rp3.P3_ARTIFACT_IDS:
+                pol, prov = rp3.make_p3_policy(
+                    arm, "R", profile="qwen4", artifact_id=aid, artifacts_manifest=art_man
+                )
+                assert prov["usable_tool"] is exp_u, f"{arm}: expected usable_tool={exp_u}, got {prov['usable_tool']}"
+                policy_cache[(arm, aid)] = (pol, prov)
+
+        inst_dir = root / "insts"
+        inst_meta = []
+        for i in range(1, 4):
+            cid = f"rq2_r_{i:03d}_{rp3.CITIES_ORDER[(i - 1) % 4][:3]}_h1"
+            (inst_dir / cid / "input" / "data").mkdir(parents=True)
+            (inst_dir / cid / "input" / "prompt.md").write_text("Task\n", encoding="utf-8")
+            inst_meta.append({"case": cid, "rq2_family": "R", "city": rp3.CITIES_ORDER[(i - 1) % 4], "difficulty_h": 1})
+        (inst_dir / "manifest.json").write_text(json.dumps({"instances": inst_meta}), encoding="utf-8")
+        man_p = root / "art_man.json"
+        man_p.write_text(json.dumps(art_man), encoding="utf-8")
+        out_dir = root / "out"
+
+        def _fake_eval(**kw):
+            kw["attempt_dir"].mkdir(parents=True, exist_ok=True)
+            return {"termination": "final", "llm_turns": 2, "seconds": 0.5, "has_answer": True}
+
+        rp3.run_p3_family(
+            inst_dir,
+            man_p,
+            out_dir,
+            family="R",
+            profile="qwen4",
+            workers=1,
+            allow_dirty=True,
+            evaluate_fn=_fake_eval,
+            analyze_fn=lambda *a, **kw: {"ok": True},
+        )
+        # Verify result.json has exact usable_tool on every arm!
+        for arm, exp_u in expected_usable.items():
+            rf = out_dir / arm / inst_meta[0]["case"] / "result.json"
+            rdata = json.loads(rf.read_text(encoding="utf-8"))
+            assert "usable_tool" in rdata and rdata["usable_tool"] is exp_u
+
+        # Verify enrich_p3_records propagates usable_tool=False (preventing analyze_rq2_p3 fallback to gate2_passed=True!)
+        part = json.loads((out_dir / "artifact_partition.json").read_text(encoding="utf-8"))
+        base_recs = {
+            arm: {m["case"]: {"case": m["case"], "pass": True, "termination": "final"} for m in inst_meta}
+            for arm in rp3.P3_ARMS
+        }
+        (out_dir / "rq2_records.json").write_text(json.dumps(base_recs), encoding="utf-8")
+        enriched = rp3.enrich_p3_records(
+            out_dir,
+            family="R",
+            arms=list(rp3.P3_ARMS),
+            case_to_art=part["case_to_artifact"],
+            policy_cache=policy_cache,
+        )
+        assert enriched is not None
+        for arm, exp_u in expected_usable.items():
+            for m in inst_meta:
+                assert enriched[arm][m["case"]]["usable_tool"] is exp_u
+
+        # End-to-end check with analyze_rq2_p3.summarize_usable_tool_yield
+        yld = ap3.summarize_usable_tool_yield(None, {"R": {"qwen4": enriched}})
+        sc_itt = yld["itt_vs_conditional"]["tool_SelfCompile"]
+        assert sc_itt["conditional_gate2_passed"]["n"] == 3
+        assert sc_itt["conditional_usable_tool_passed"]["n"] == 0
+        assert sc_itt["conditional_usable_tool_failed"]["n"] == 3
+
+
+def test_p3_4_preflight_zero_turn_api_cache_frontier_fallback_and_provenance() -> None:
+    # 1. Podman + /v1/models auth preflight guards in BOTH run_rq2_p3 and run_p3_authoring
+    class _FakeResp:
+        def __init__(self, status_code: int, text: str = ""):
+            self.status_code = status_code
+            self.text = text
+
+    for fn_name, fn in (
+        ("run_rq2_p3", rp3.preflight_live_p3_runtime),
+        ("run_p3_authoring", p3a.preflight_live_authoring_runtime),
+    ):
+        # Non-podman refused without allow_non_podman
+        try:
+            fn(
+                api_base_url="http://127.0.0.1:18000/v1/chat/completions",
+                allow_non_podman=False,
+                sandbox_mode="bwrap",
+                api_key="tok",
+                http_get_fn=lambda url, **kw: _FakeResp(200, '{"data":[]}'),
+            )
+            raise AssertionError(f"{fn_name} should refuse non-podman sandbox")
+        except RuntimeError as exc:
+            assert "GEO_RSI_SANDBOX_MODE=podman" in str(exc)
+
+        # HTTP 401 refused fail-closed
+        try:
+            fn(
+                api_base_url="http://127.0.0.1:18000/v1/chat/completions",
+                allow_non_podman=False,
+                sandbox_mode="podman",
+                api_key="bad-key",
+                http_get_fn=lambda url, **kw: _FakeResp(401, "Unauthorized"),
+            )
+            raise AssertionError(f"{fn_name} should refuse HTTP 401")
+        except RuntimeError as exc:
+            assert "401" in str(exc)
+
+        # Podman + 200 succeeds and probes /v1/models with Bearer header
+        seen: dict[str, Any] = {}
+
+        def _ok_get(url: str, *, headers: dict[str, str], timeout: float):
+            seen["url"] = url
+            seen["headers"] = headers
+            return _FakeResp(200, '{"data":[{"id":"qwen4"}]}')
+
+        rep = fn(
+            api_base_url="http://127.0.0.1:18000/v1/chat/completions",
+            allow_non_podman=True,
+            sandbox_mode="bwrap",
+            api_key="secret-test-tok",
+            http_get_fn=_ok_get,
+        )
+        assert rep["status_code"] == 200
+        assert seen["url"] == "http://127.0.0.1:18000/v1/models"
+        assert seen["headers"].get("Authorization") == "Bearer secret-test-tok"
+
+    assert rp3.build_arg_parser().parse_args(["--profile", "qwen4", "--allow-non-podman"]).allow_non_podman is True
+    assert p3a.build_arg_parser().parse_args(["--mode", "self-both", "--profile", "qwen4", "--allow-non-podman"]).allow_non_podman is True
+
+    # 2. Zero-turn api_error excluded from resume cache hit while non-zero-turn api_error stays cached
+    with tempfile.TemporaryDirectory(prefix="p3_4_cache_") as td:
+        root = Path(td)
+        inst_dir = root / "insts"
+        inst_meta = []
+        for i in range(1, 4):
+            cid = f"rq2_r_{i:03d}_{rp3.CITIES_ORDER[(i - 1) % 4][:3]}_h1"
+            (inst_dir / cid / "input" / "data").mkdir(parents=True)
+            (inst_dir / cid / "input" / "prompt.md").write_text("Task\n", encoding="utf-8")
+            inst_meta.append({"case": cid, "rq2_family": "R", "city": rp3.CITIES_ORDER[(i - 1) % 4], "difficulty_h": 1})
+        (inst_dir / "manifest.json").write_text(json.dumps({"instances": inst_meta}), encoding="utf-8")
+        man_p = root / "man.json"
+        man_p.write_text(json.dumps({}), encoding="utf-8")
+        out_dir = root / "out"
+
+        c_zero, c_nonzero, c_ok = inst_meta[0]["case"], inst_meta[1]["case"], inst_meta[2]["case"]
+        for cid, rec in (
+            (c_zero, {"termination": "api_error", "llm_turns": 0, "has_answer": False}),
+            (c_nonzero, {"termination": "api_error", "llm_turns": 2, "has_answer": False}),
+            (c_ok, {"termination": "final", "llm_turns": 3, "has_answer": True}),
+        ):
+            d = out_dir / "a5_H" / cid
+            d.mkdir(parents=True)
+            (d / "result.json").write_text(json.dumps(rec), encoding="utf-8")
+
+        executed_cids: list[str] = []
+
+        def _fake_eval(**kw):
+            ad = kw["attempt_dir"]
+            executed_cids.append(ad.name)
+            ad.mkdir(parents=True, exist_ok=True)
+            return {"termination": "final", "llm_turns": 2, "seconds": 0.5, "has_answer": True}
+
+        rp3.run_p3_family(
+            inst_dir,
+            man_p,
+            out_dir,
+            family="R",
+            profile="qwen4",
+            arms=["a5_H"],
+            workers=1,
+            allow_dirty=True,
+            evaluate_fn=_fake_eval,
+            analyze_fn=lambda *a, **kw: {"ok": True},
+        )
+        assert executed_cids == [c_zero], f"Expected ONLY zero-turn api_error to re-run, got {executed_cids}"
+
+    # 3. Frontier artifact fail-closed & SHA-verified fallback in BOTH run_rq2_p3 and run_p3_authoring
+    with tempfile.TemporaryDirectory(prefix="p3_4_fb_") as td:
+        fake_repo = Path(td)
+        fb_dir = fake_repo / "results" / "rq2_p3_frontier_authoring" / "frontier" / "R" / "art_0"
+        fb_dir.mkdir(parents=True)
+        txt_body = "Read BOA_ADD_OFFSET dynamically. Mask QA bits.\n"
+        (fb_dir / "text_F_capsule.txt").write_text(txt_body, encoding="utf-8")
+        (fb_dir / "tool_F_artifact.py").write_text(VALID_R_TOOL_SRC, encoding="utf-8")
+
+        # Manifest points to git-ignored runs/rq2_p3_artifacts/frontier/... which does NOT exist in fake_repo!
+        f_man = {
+            "frontier": {
+                "R": {
+                    "art_0": {
+                        "generation_order": "text_first",
+                        "model": "gemini-4-neon",
+                        "text_F": {
+                            "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_0/text_F_capsule.txt",
+                            "artifact_sha256": p3a.sha256_text(txt_body),
+                            "word_count": 7,
+                            "soft_word_cap": 261,
+                        },
+                        "tool_F": {
+                            "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_0/tool_F_artifact.py",
+                            "artifact_sha256": p3a.sha256_text(VALID_R_TOOL_SRC),
+                            "linter_report": p3a.lint_tool_o2_compliance(VALID_R_TOOL_SRC, "R"),
+                            "gate2_passed": True,
+                            "usable_tool": True,
+                        },
+                    }
+                }
+            }
+        }
+        # Fallback resolves cleanly with exact SHA verification
+        pol_t, prov_t = rp3.make_p3_policy("text_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)
+        assert "BOA_ADD_OFFSET" in pol_t.system_prompt and prov_t["artifact_sha256"] == p3a.sha256_text(txt_body)
+        pol_c, prov_c = rp3.make_p3_policy("tool_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)
+        assert pol_c.workspace_tools["radiometry.py"] == VALID_R_TOOL_SRC and prov_c["usable_tool"] is True
+        tpl = p3a.generate_clause_branch_audit_template(f_man, repo_root=fake_repo)
+        assert tpl["n_pairs"] == 1 and len(tpl["pairs"][0]["prose_clauses"]) >= 2 and len(tpl["pairs"][0]["tool_branches"]) >= 2
+
+        # Tampered fallback SHA -> fail closed with ValueError in BOTH modules
+        (fb_dir / "text_F_capsule.txt").write_text("TAMPERED\n", encoding="utf-8")
+        for label, call in (
+            ("rp3", lambda: rp3.make_p3_policy("text_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)),
+            ("p3a", lambda: p3a.generate_clause_branch_audit_template(f_man, repo_root=fake_repo)),
+        ):
+            try:
+                call()
+                raise AssertionError(f"{label} should reject tampered frontier fallback SHA")
+            except ValueError as exc:
+                assert "SHA mismatch" in str(exc)
+
+        # Missing both primary and fallback -> fail closed with FileNotFoundError (never silent "")
+        (fb_dir / "text_F_capsule.txt").unlink()
+        for label, call in (
+            ("rp3", lambda: rp3.make_p3_policy("text_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)),
+            ("p3a", lambda: p3a.generate_clause_branch_audit_template(f_man, repo_root=fake_repo)),
+        ):
+            try:
+                call()
+                raise AssertionError(f"{label} should fail closed on missing frontier artifact")
+            except FileNotFoundError:
+                pass
+
+    # 4. P3_PROVENANCE_FILES includes gen_rq2_rns.py and burned ledgers (handled gracefully when optional ledgers exist)
+    assert "benchmarks/gen_rq2_rns.py" in rp3.P3_PROVENANCE_FILES
+    assert "benchmarks/BURNED_REGISTRY_P2A.json" in rp3.P3_PROVENANCE_FILES
+    assert "benchmarks/BURNED_REGISTRY_P3DEV.json" in rp3.P3_PROVENANCE_FILES
+    prov = rp3.collect_p3_code_integrity_provenance(REPO_ROOT)
+    assert "benchmarks/gen_rq2_rns.py" in prov["file_shas"]
+    if (REPO_ROOT / "benchmarks" / "BURNED_REGISTRY_P3DEV.json").is_file():
+        assert "benchmarks/BURNED_REGISTRY_P3DEV.json" in prov["file_shas"]
+
+
 def main() -> int:
     tests = (
         test_frontier_counterbalanced_order_and_zero_dollar_guard,
@@ -1541,6 +2093,10 @@ def main() -> int:
         test_live_podman_gate2_smoke_test,
         test_zero_edits_to_frozen_study1_p2a_files,
         test_parallel_verify_workers_order_and_concurrency,
+        test_p3_1_authoring_transport_retry_and_fail_closed,
+        test_p3_2_stale_verify_round_and_partial_attempt_cleanup,
+        test_p3_3_usable_tool_persisted_and_classified_accurately,
+        test_p3_4_preflight_zero_turn_api_cache_frontier_fallback_and_provenance,
     )
     n_passed = 0
     n_skipped = 0

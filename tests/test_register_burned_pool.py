@@ -152,6 +152,11 @@ def test_parse_helpers() -> None:
     assert rbp.parse_expected_counts("RQ2_R:80, RQ2_R_oos:10") == {"RQ2_R": 80, "RQ2_R_oos": 10}
     assert rbp.parse_seed_range("7300..7389") == (7300, 7389)
     assert rbp.parse_seed_range("7300-7389") == (7300, 7389)
+    assert rbp.parse_seed_ranges("8200..8211,8220..8231,8390..8399") == [
+        (8200, 8211),
+        (8220, 8231),
+        (8390, 8399),
+    ]
 
     for bad in ("", "RQ2_R", "RQ2_R=-1", "RQ2_R=1,RQ2_R=2"):
         try:
@@ -191,6 +196,7 @@ def test_synthetic_p2a_passes_both_p3_and_p2b_guards() -> None:
                 "7300..7389",
                 "--bench-root",
                 str(bench_dir),
+                "--allow-empty-bench-root",
             ]
         )
         assert rc == 0, f"Expected rc=0, got {rc}"
@@ -198,6 +204,8 @@ def test_synthetic_p2a_passes_both_p3_and_p2b_guards() -> None:
 
         data = json.loads(out_ledger.read_text(encoding="utf-8"))
         assert data["schema_version"] == 2
+        assert data["suite"] == "rq2_p2a_confirmatory"
+        assert data["seed_bands"] == ["p2a_conf"]
         assert data["n_burned"] == 90
         assert data["suites"] == ["rq2_p2a_confirmatory"]
         assert len(data["entries"]) == 90
@@ -308,6 +316,7 @@ def test_dry_run_and_overwrite_refusal_and_force() -> None:
                 "RQ2_R=80,RQ2_R_oos=10",
                 "--bench-root",
                 str(bench_dir),
+                "--allow-empty-bench-root",
                 "--dry-run",
                 "--json",
             ]
@@ -318,7 +327,9 @@ def test_dry_run_and_overwrite_refusal_and_force() -> None:
 
         # 2. Write real ledger into bench_dir
         target = bench_dir / "BURNED_REGISTRY_P2A.json"
-        res1 = rbp.register_burned_pool(suite_dir, target, bench_root=bench_dir)
+        res1 = rbp.register_burned_pool(
+            suite_dir, target, bench_root=bench_dir, allow_empty_bench_root=True
+        )
         assert res1["written"] is True
         sentinel = '{"sentinel": true}\n'
         target.write_text(sentinel, encoding="utf-8")
@@ -332,6 +343,7 @@ def test_dry_run_and_overwrite_refusal_and_force() -> None:
                 str(target),
                 "--bench-root",
                 str(bench_dir),
+                "--allow-empty-bench-root",
             ]
         )
         assert rc_refuse == 1
@@ -346,6 +358,7 @@ def test_dry_run_and_overwrite_refusal_and_force() -> None:
                 str(target),
                 "--bench-root",
                 str(bench_dir),
+                "--allow-empty-bench-root",
                 "--force",
             ]
         )
@@ -369,6 +382,7 @@ def test_fail_closed_counts_seeds_metadata_and_collisions() -> None:
                 out_path,
                 expected_counts={"RQ2_R": 79, "RQ2_R_oos": 11},
                 bench_root=bench_dir,
+                allow_empty_bench_root=True,
             )
             raise AssertionError("Expected ValueError on count mismatch")
         except ValueError as exc:
@@ -382,6 +396,7 @@ def test_fail_closed_counts_seeds_metadata_and_collisions() -> None:
                 out_path,
                 expected_seed_range=(7300, 7390),
                 bench_root=bench_dir,
+                allow_empty_bench_root=True,
             )
             raise AssertionError("Expected ValueError on seed range mismatch")
         except ValueError as exc:
@@ -390,7 +405,9 @@ def test_fail_closed_counts_seeds_metadata_and_collisions() -> None:
 
         # 3. Cross-ledger collision -> fail closed
         existing_ledger = bench_dir / "BURNED_REGISTRY_EXISTING.json"
-        rbp.register_burned_pool(suite_dir, existing_ledger, bench_root=bench_dir)
+        rbp.register_burned_pool(
+            suite_dir, existing_ledger, bench_root=bench_dir, allow_empty_bench_root=True
+        )
         try:
             rbp.register_burned_pool(suite_dir, out_path, bench_root=bench_dir)
             raise AssertionError("Expected AssertionError on cross-ledger collision")
@@ -406,7 +423,9 @@ def test_fail_closed_counts_seeds_metadata_and_collisions() -> None:
         del bad_man["instances"][0]["source_id"]
         man_path.write_text(json.dumps(bad_man, indent=2) + "\n", encoding="utf-8")
         try:
-            rbp.register_burned_pool(suite_dir, out_path, bench_root=bench_dir)
+            rbp.register_burned_pool(
+                suite_dir, out_path, bench_root=bench_dir, allow_empty_bench_root=True
+            )
             raise AssertionError("Expected ValueError when source_id is missing")
         except ValueError as exc:
             assert "source_id" in str(exc)
@@ -418,11 +437,325 @@ def test_fail_closed_counts_seeds_metadata_and_collisions() -> None:
         (stray / "input").mkdir(parents=True)
         (stray / "input" / "prompt.md").write_text("stray\n", encoding="utf-8")
         try:
-            rbp.register_burned_pool(suite_dir, out_path, bench_root=bench_dir)
+            rbp.register_burned_pool(
+                suite_dir, out_path, bench_root=bench_dir, allow_empty_bench_root=True
+            )
             raise AssertionError("Expected ValueError on stray case directory")
         except ValueError as exc:
             assert "do not match manifest.json" in str(exc) or "source_id" in str(exc)
         assert not out_path.exists()
+
+
+def _write_mock_case(
+    suite_dir: Path,
+    *,
+    cid: str,
+    family: str,
+    seed: int | None,
+    city: str,
+    source_id: str,
+    window: list[Any],
+    prompt_body: str | None = None,
+) -> dict[str, Any]:
+    cdir = suite_dir / cid
+    (cdir / "input" / "data").mkdir(parents=True, exist_ok=True)
+    (cdir / "hidden").mkdir(parents=True, exist_ok=True)
+    (cdir / "input" / "prompt.md").write_text(
+        prompt_body if prompt_body is not None else f"# Mock {cid} fam={family} seed={seed}\n",
+        encoding="utf-8",
+    )
+    (cdir / "input" / "data" / "payload.txt").write_text(f"{cid}:{family}:{seed}:{source_id}\n", encoding="utf-8")
+    (cdir / "hidden" / "truth.json").write_text(
+        json.dumps({"case": cid, "seed": seed, "family": family}) + "\n", encoding="utf-8"
+    )
+    inst: dict[str, Any] = {
+        "case": cid,
+        "family": family,
+        "city": city,
+        "source_id": source_id,
+        "window": window,
+        "provenance": "synthetic_test",
+    }
+    if seed is not None:
+        inst["seed"] = seed
+    return inst
+
+
+def test_req007_empty_bench_root_and_seed_band_fail_closed() -> None:
+    with tempfile.TemporaryDirectory(prefix="test_reg_req007_") as td:
+        root = Path(td)
+        empty_bench = root / "empty_benchmarks"
+        empty_bench.mkdir()
+        suite_dir = root / "mini_suite"
+        suite_dir.mkdir()
+        insts = [
+            _write_mock_case(
+                suite_dir,
+                cid=f"p2b_n4_{i:03d}_vie",
+                family="P2B_N4",
+                seed=8200 + i,
+                city="vienna",
+                source_id=f"src_n4_{i}",
+                window=[16.0 + i * 0.01, 48.0, 16.1 + i * 0.01, 48.1],
+            )
+            for i in range(3)
+        ]
+        man_path = suite_dir / "manifest.json"
+        base_man = {"suite": "mini_suite", "seed_band": "p2_pilot", "instances": insts}
+        man_path.write_text(json.dumps(base_man, indent=2) + "\n", encoding="utf-8")
+        out_path = root / "out.json"
+
+        # 1. Empty bench_root rejected fail-closed without allow_empty_bench_root=True
+        try:
+            rbp.register_burned_pool(suite_dir, out_path, bench_root=empty_bench)
+            raise AssertionError("Expected FileNotFoundError for empty bench_root")
+        except FileNotFoundError as exc:
+            assert "allow-empty-bench-root" in str(exc)
+        assert not out_path.exists()
+
+        # 2. Missing manifest["seed_band"] rejected fail-closed unless allow_unbanded=True
+        man_no_band = {k: v for k, v in base_man.items() if k != "seed_band"}
+        man_path.write_text(json.dumps(man_no_band, indent=2) + "\n", encoding="utf-8")
+        try:
+            rbp.register_burned_pool(
+                suite_dir, out_path, bench_root=empty_bench, allow_empty_bench_root=True
+            )
+            raise AssertionError("Expected ValueError for missing seed_band")
+        except ValueError as exc:
+            assert "seed_band" in str(exc)
+        res_unb = rbp.register_burned_pool(
+            suite_dir,
+            out_path,
+            bench_root=empty_bench,
+            allow_empty_bench_root=True,
+            allow_unbanded=True,
+            dry_run=True,
+        )
+        assert res_unb["n_entries"] == 3 and res_unb["seed_bands"] == []
+
+        # 3. Unknown manifest["seed_band"] rejected fail-closed
+        man_bad_band = {**base_man, "seed_band": "nonexistent_band_xyz"}
+        man_path.write_text(json.dumps(man_bad_band, indent=2) + "\n", encoding="utf-8")
+        try:
+            rbp.register_burned_pool(
+                suite_dir, out_path, bench_root=empty_bench, allow_empty_bench_root=True
+            )
+            raise AssertionError("Expected ValueError for unknown seed_band")
+        except ValueError as exc:
+            assert "seed_band" in str(exc)
+
+        # 4. Out-of-band seed rejected fail-closed
+        man_oob = json.loads(json.dumps(base_man))
+        man_oob["instances"][0]["seed"] = 9999
+        man_path.write_text(json.dumps(man_oob, indent=2) + "\n", encoding="utf-8")
+        try:
+            rbp.register_burned_pool(
+                suite_dir, out_path, bench_root=empty_bench, allow_empty_bench_root=True
+            )
+            raise AssertionError("Expected ValueError for out-of-band seed")
+        except ValueError as exc:
+            assert "outside reserved band" in str(exc)
+
+        # 5. Missing instance["seed"] rejected fail-closed (even with allow_unbanded=True)
+        man_no_seed = json.loads(json.dumps(base_man))
+        del man_no_seed["instances"][1]["seed"]
+        man_path.write_text(json.dumps(man_no_seed, indent=2) + "\n", encoding="utf-8")
+        try:
+            rbp.register_burned_pool(
+                suite_dir,
+                out_path,
+                bench_root=empty_bench,
+                allow_empty_bench_root=True,
+                allow_unbanded=True,
+            )
+            raise AssertionError("Expected ValueError for missing instance seed")
+        except ValueError as exc:
+            assert "integer 'seed'" in str(exc)
+
+
+def test_multi_suite_merge_shared_seeds_and_cross_suite_collisions() -> None:
+    with tempfile.TemporaryDirectory(prefix="test_reg_multisuite_") as td:
+        root = Path(td)
+        bench_dir = root / "benchmarks"
+        bench_dir.mkdir()
+        cities = ("vienna", "berlin", "helsinki", "melbourne")
+
+        # Suite 1: mock rq2_p2b_dev_npi (15 cases, seeds 8390..8399 with 5 seeds shared across F and H)
+        dev_dir = bench_dir / "rq2_p2b_dev_npi"
+        dev_dir.mkdir()
+        dev_specs = [
+            ("P2B_N4", [8390, 8391, 8392]),
+            ("P2B_P", [8393, 8394, 8395]),
+            ("P2B_V", [8396, 8397, 8398]),
+            ("P2B_F", [8395, 8396, 8397]),  # Shares 3 seeds with P/V
+            ("P2B_H", [8397, 8398, 8399]),  # Shares 2 seeds with V/F -> 15 entries, 10 distinct seeds (8390..8399)
+        ]
+        dev_insts: list[dict[str, Any]] = []
+        idx = 0
+        for fam, seeds in dev_specs:
+            for k, sd in enumerate(seeds, 1):
+                idx += 1
+                city = cities[idx % 4]
+                dev_insts.append(
+                    _write_mock_case(
+                        dev_dir,
+                        cid=f"dev_{fam.lower()}_{k:02d}",
+                        family=fam,
+                        seed=sd,
+                        city=city,
+                        source_id=f"dev_src_{fam}_{k}",
+                        window=[10.0 + idx * 0.1, 40.0, 10.05 + idx * 0.1, 40.05],
+                    )
+                )
+        (dev_dir / "manifest.json").write_text(
+            json.dumps({"suite": "rq2_p2b_dev_npi", "seed_band": "p2_pilot", "instances": dev_insts}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+        # Suite 2: mock rq2_p2b_pilot (60 cases across 5 spans 8200..8211, 8220..8231, 8240..8251, 8260..8271, 8280..8291)
+        pilot_dir = bench_dir / "rq2_p2b_pilot"
+        pilot_dir.mkdir()
+        pilot_spans = [
+            ("P2B_N4", range(8200, 8212)),
+            ("P2B_P", range(8220, 8232)),
+            ("P2B_V", range(8240, 8252)),
+            ("P2B_F", range(8260, 8272)),
+            ("P2B_H", range(8280, 8292)),
+        ]
+        pilot_insts: list[dict[str, Any]] = []
+        pidx = 0
+        for fam, rng in pilot_spans:
+            for k, sd in enumerate(rng, 1):
+                pidx += 1
+                city = cities[pidx % 4]
+                pilot_insts.append(
+                    _write_mock_case(
+                        pilot_dir,
+                        cid=f"pilot_{fam.lower()}_{k:02d}",
+                        family=fam,
+                        seed=sd,
+                        city=city,
+                        source_id=f"pilot_src_{fam}_{k}",
+                        window=[20.0 + pidx * 0.1, 50.0, 20.05 + pidx * 0.1, 50.05],
+                    )
+                )
+        (pilot_dir / "manifest.json").write_text(
+            json.dumps({"suite": "rq2_p2b_pilot", "seed_band": "p2_pilot", "instances": pilot_insts}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+        out_ledger = bench_dir / "BURNED_REGISTRY_P2B_PILOT.json"
+        seed_spec = "8200..8211,8220..8231,8240..8251,8260..8271,8280..8291,8390..8399"
+
+        # 1. Without --allow-shared-seeds -> refused fail-closed!
+        rc_no_shared = rbp.main(
+            [
+                "--suite-dir",
+                str(dev_dir),
+                "--suite-dir",
+                str(pilot_dir),
+                "--out",
+                str(out_ledger),
+                "--expected-count",
+                "75",
+                "--expected-seed-range",
+                seed_spec,
+                "--bench-root",
+                str(bench_dir),
+                "--allow-empty-bench-root",
+            ]
+        )
+        assert rc_no_shared == 1
+        assert not out_ledger.exists()
+
+        # 2. With --allow-shared-seeds -> succeeds cleanly!
+        rc_ok = rbp.main(
+            [
+                "--suite-dir",
+                str(dev_dir),
+                "--suite-dir",
+                str(pilot_dir),
+                "--out",
+                str(out_ledger),
+                "--expected-count",
+                "75",
+                "--expected-seed-range",
+                seed_spec,
+                "--allow-shared-seeds",
+                "--bench-root",
+                str(bench_dir),
+                "--allow-empty-bench-root",
+            ]
+        )
+        assert rc_ok == 0
+        assert out_ledger.is_file()
+        data = json.loads(out_ledger.read_text(encoding="utf-8"))
+        assert data["schema_version"] == 2
+        assert data["suite"] == "rq2_p2b_dev_npi+rq2_p2b_pilot"
+        assert data["suites"] == ["rq2_p2b_dev_npi", "rq2_p2b_pilot"]
+        assert data["seed_bands"] == ["p2_pilot"]
+        assert data["n_burned"] == 75
+        assert len(data["entries"]) == 75
+        assert len({int(e["seed"]) for e in data["entries"]}) == 70
+
+        # 3. Inline DIR=NAME + mismatched --suite-name count + duplicate resolved suite_name checks
+        _, sum_inline = rbp.build_burned_pool_ledger(
+            [(dev_dir, "custom_dev"), (pilot_dir, "custom_pilot")],
+            bench_root=bench_dir,
+            exclude_ledger_path=out_ledger,
+            allow_empty_bench_root=True,
+            allow_shared_seeds=True,
+        )
+        assert sum_inline["suites"] == ["custom_dev", "custom_pilot"]
+        assert sum_inline["suite_name"] == "custom_dev+custom_pilot"
+
+        try:
+            rbp.build_burned_pool_ledger(
+                [dev_dir, pilot_dir],
+                suite_name=["only_one_name"],
+                bench_root=bench_dir,
+                exclude_ledger_path=out_ledger,
+                allow_empty_bench_root=True,
+                allow_shared_seeds=True,
+            )
+            raise AssertionError("Expected ValueError on mismatched suite_name count")
+        except ValueError as exc:
+            assert "must be 0 or match" in str(exc)
+
+        try:
+            rbp.build_burned_pool_ledger(
+                [dev_dir, pilot_dir],
+                suite_name=["same_name", "same_name"],
+                bench_root=bench_dir,
+                exclude_ledger_path=out_ledger,
+                allow_empty_bench_root=True,
+                allow_shared_seeds=True,
+            )
+            raise AssertionError("Expected ValueError on duplicate resolved suite_name")
+        except ValueError as exc:
+            assert "Duplicate resolved suite_name" in str(exc)
+
+        # 4. Cross-suite struct_key collision (different prompt/content_sha256, identical family/city/source_id/window) -> fail closed!
+        dup_pilot_insts = json.loads(json.dumps(pilot_insts))
+        dup_pilot_insts[0]["family"] = dev_insts[0]["family"]
+        dup_pilot_insts[0]["city"] = dev_insts[0]["city"]
+        dup_pilot_insts[0]["source_id"] = dev_insts[0]["source_id"]
+        dup_pilot_insts[0]["window"] = dev_insts[0]["window"]
+        (pilot_dir / "manifest.json").write_text(
+            json.dumps({"suite": "rq2_p2b_pilot", "seed_band": "p2_pilot", "instances": dup_pilot_insts}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        try:
+            rbp.build_burned_pool_ledger(
+                [dev_dir, pilot_dir],
+                bench_root=bench_dir,
+                exclude_ledger_path=out_ledger,
+                allow_empty_bench_root=True,
+                allow_shared_seeds=True,
+            )
+            raise AssertionError("Expected ValueError on cross-suite struct_key collision")
+        except ValueError as exc:
+            assert "struct_key collision" in str(exc)
 
 
 def main() -> int:
@@ -432,6 +765,8 @@ def main() -> int:
         test_real_p2a_suite_in_temp_repo_passes_both_guards,
         test_dry_run_and_overwrite_refusal_and_force,
         test_fail_closed_counts_seeds_metadata_and_collisions,
+        test_req007_empty_bench_root_and_seed_band_fail_closed,
+        test_multi_suite_merge_shared_seeds_and_cross_suite_collisions,
     ]
     for fn in tests:
         fn()

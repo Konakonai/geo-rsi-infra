@@ -614,6 +614,152 @@ def _format_examples_brief(examples: list[dict[str, Any]]) -> str:
     return "\n\n".join(chunks)
 
 
+def _derive_models_url(api_base_url: str) -> str:
+    """Derive the OpenAI/vLLM `/v1/models` probe URL from a chat-completions or base URL."""
+    url = (api_base_url or "").strip().rstrip("/")
+    if url.endswith("/chat/completions"):
+        return url[: -len("/chat/completions")] + "/models"
+    if url.endswith("/v1/models") or url.endswith("/models"):
+        return url
+    if url.endswith("/v1"):
+        return url + "/models"
+    return url + "/v1/models"
+
+
+def preflight_live_authoring_runtime(
+    *,
+    api_base_url: str,
+    allow_non_podman: bool = False,
+    sandbox_mode: str | None = None,
+    api_key: str | None = None,
+    http_get_fn: Callable[..., Any] | None = None,
+    timeout_s: float = 15.0,
+) -> dict[str, Any]:
+    """Fail-closed preflight guard for live P3 self-authoring (`P3-4`).
+
+    Verifies:
+      1. `eval_kernel.SANDBOX_MODE == "podman"` unless `allow_non_podman=True`.
+      2. A single authenticated `GET /v1/models` probe succeeds (HTTP 2xx) using
+         `eval_kernel.load_api_key(api_base_url)` before launching any authoring loop.
+    """
+    eff_sandbox = sandbox_mode
+    eff_key = api_key
+    if eff_sandbox is None or eff_key is None:
+        import eval_kernel  # noqa: E402
+
+        if eff_sandbox is None:
+            eff_sandbox = str(eval_kernel.SANDBOX_MODE)
+        if eff_key is None:
+            eff_key = eval_kernel.load_api_key(api_base_url)
+            if eff_key == "__GCLOUD_ADC__":
+                eff_key = eval_kernel._get_gcloud_access_token()
+
+    if eff_sandbox != "podman" and not allow_non_podman:
+        raise RuntimeError(
+            f"REFUSED: live P3 self-authoring requires GEO_RSI_SANDBOX_MODE=podman "
+            f"(got {eff_sandbox!r}). Export GEO_RSI_SANDBOX_MODE=podman or pass "
+            f"--allow-non-podman explicitly for tests."
+        )
+
+    models_url = _derive_models_url(api_base_url)
+    headers = {"Authorization": f"Bearer {eff_key}"} if eff_key else {}
+
+    try:
+        if http_get_fn is not None:
+            resp = http_get_fn(models_url, headers=headers, timeout=timeout_s)
+        else:
+            import httpx  # noqa: E402
+
+            with httpx.Client(timeout=httpx.Timeout(timeout_s, connect=min(10.0, timeout_s))) as client:
+                resp = client.get(models_url, headers=headers)
+    except Exception as exc:
+        raise RuntimeError(
+            f"REFUSED: preflight `/v1/models` probe failed on {models_url}: "
+            f"{type(exc).__name__}: {exc}"
+        ) from exc
+
+    status_code = int(getattr(resp, "status_code", 0))
+    if status_code in (401, 403):
+        raise RuntimeError(
+            f"REFUSED: preflight `/v1/models` auth rejected (HTTP {status_code}) on {models_url}. "
+            "Check GEO_RSI_API_KEY before launching live self-authoring."
+        )
+    if not (200 <= status_code < 300):
+        snippet = str(getattr(resp, "text", "") or "")[:200]
+        raise RuntimeError(
+            f"REFUSED: preflight `/v1/models` probe returned HTTP {status_code} on {models_url}: {snippet}"
+        )
+
+    return {
+        "sandbox_mode": eff_sandbox,
+        "allow_non_podman": bool(allow_non_podman),
+        "models_url": models_url,
+        "status_code": status_code,
+    }
+
+
+def _resolve_and_read_artifact_text(
+    artifact_path_str: str,
+    *,
+    expected_sha256: str | None = None,
+    family: str | None = None,
+    artifact_id: str | None = None,
+    is_frontier: bool = False,
+    repo_root: Path = REPO_ROOT,
+) -> tuple[Path, str, str]:
+    """Read an artifact file fail-closed, with SHA-verified fallback for git-archived frontier files (`P3-4`)."""
+    raw = str(artifact_path_str or "").strip()
+    if not raw:
+        raise FileNotFoundError("Artifact path is empty in artifacts_manifest.json.")
+
+    p = Path(raw)
+    primary_cands: list[Path] = [p]
+    if not p.is_absolute():
+        primary_cands.append(repo_root / p)
+
+    for cand in primary_cands:
+        if cand.is_file():
+            text = cand.read_text(encoding="utf-8")
+            live_sha = sha256_text(text)
+            if expected_sha256 and live_sha != expected_sha256:
+                raise ValueError(
+                    f"Artifact SHA mismatch for {cand}: disk={live_sha[:12]} != manifest={expected_sha256[:12]}"
+                )
+            return cand, text, live_sha
+
+    if is_frontier:
+        fb_cands: list[Path] = []
+        archive_root = repo_root / "results" / "rq2_p3_frontier_authoring"
+        if family and artifact_id:
+            fb_cands.append(archive_root / "frontier" / family / artifact_id / p.name)
+        if "frontier" in p.parts:
+            idx = p.parts.index("frontier")
+            fb_cands.append(archive_root / Path(*p.parts[idx:]))
+        seen_fb: set[Path] = set()
+        for fb in fb_cands:
+            if fb in seen_fb:
+                continue
+            seen_fb.add(fb)
+            if fb.is_file():
+                if not expected_sha256:
+                    raise ValueError(
+                        f"REFUSED: frontier fallback {fb} requires manifest artifact_sha256 verification."
+                    )
+                text = fb.read_text(encoding="utf-8")
+                live_sha = sha256_text(text)
+                if live_sha != expected_sha256:
+                    raise ValueError(
+                        f"Frontier fallback SHA mismatch for {fb}: "
+                        f"disk={live_sha[:12]} != manifest={expected_sha256[:12]}"
+                    )
+                return fb, text, live_sha
+
+    raise FileNotFoundError(
+        f"Artifact file not found: {artifact_path_str} "
+        f"(is_frontier={is_frontier}, repo_root={repo_root})"
+    )
+
+
 def _default_score_case_with_policy(
     *,
     policy: Any,
@@ -624,29 +770,68 @@ def _default_score_case_with_policy(
     api_style: str,
     work_root: Path,
     attempt_dir: Path,
+    max_transport_retries: int = 2,
+    retry_backoff_s: float = 5.0,
+    evaluate_fn: Callable[..., dict[str, Any]] | None = None,
+    sleep_fn: Callable[[float], None] | None = None,
 ) -> dict[str, Any]:
-    """Run one authoring-example verification rollout and return strictly zero-leak result."""
-    from benchmarks.score import score_answer  # noqa: E402
-    from eval_kernel import evaluate_attempt  # noqa: E402
+    """Run one authoring-example verification rollout and return strictly zero-leak result.
 
-    res = evaluate_attempt(
-        policy=policy,
-        task_prompt=example["prompt"],
-        input_data_dir=example["data_dir"],
-        attempt_dir=attempt_dir,
-        work_root=work_root,
-        model=model,
-        max_steps=40,
-        cmd_timeout_s=180,
-        max_attempt_seconds=900.0,
-        http_timeout_s=360.0,
-        temperature=profile_spec["temperature"],
-        top_p=profile_spec["top_p"],
-        top_k=profile_spec["top_k"],
-        seed=None,
-        api_base_url=api_base_url,
-        api_style=api_style,
-    )
+    Retries transient `transport_error` up to `max_transport_retries` (<=2) times with
+    linear backoff, cleaning `attempt_dir` before each attempt (`P3-1` / `P3-2`), and
+    raises `RuntimeError` on unresolved `transport_error`, `infra_error`, or zero-turn
+    `api_error` so `metadata.json` is never poisoned.
+    """
+    from benchmarks.score import score_answer  # noqa: E402
+
+    if evaluate_fn is None:
+        from eval_kernel import evaluate_attempt  # noqa: E402
+
+        eff_eval_fn = evaluate_attempt
+    else:
+        eff_eval_fn = evaluate_fn
+    eff_sleep = sleep_fn if sleep_fn is not None else time.sleep
+
+    res: dict[str, Any] = {}
+    term = "unknown"
+    llm_turns = 0
+    retries_used = 0
+    for retry_idx in range(max_transport_retries + 1):
+        retries_used = retry_idx
+        # Clean stale attempt_dir (including any prior answer.json) before each attempt (`P3-2`)
+        if attempt_dir.exists():
+            shutil.rmtree(attempt_dir, ignore_errors=True)
+        res = eff_eval_fn(
+            policy=policy,
+            task_prompt=example["prompt"],
+            input_data_dir=example["data_dir"],
+            attempt_dir=attempt_dir,
+            work_root=work_root,
+            model=model,
+            max_steps=40,
+            cmd_timeout_s=180,
+            max_attempt_seconds=900.0,
+            http_timeout_s=360.0,
+            temperature=profile_spec["temperature"],
+            top_p=profile_spec["top_p"],
+            top_k=profile_spec["top_k"],
+            seed=None,
+            api_base_url=api_base_url,
+            api_style=api_style,
+        )
+        term = str(res.get("termination") or "unknown")
+        llm_turns = int(res.get("llm_turns") or 0)
+        if term == "transport_error" and retry_idx < max_transport_retries:
+            eff_sleep(retry_backoff_s * (retry_idx + 1))
+            continue
+        break
+
+    if term in ("transport_error", "infra_error") or (term == "api_error" and llm_turns == 0):
+        raise RuntimeError(
+            f"Authoring verification failed due to {term} on {example['case']} "
+            f"(llm_turns={llm_turns}, retries={retries_used}): {res.get('error', '')}"
+        )
+
     truth = json.loads((example["case_dir"] / "hidden" / "truth.json").read_text(encoding="utf-8"))
     passed = False
     try:
@@ -660,7 +845,9 @@ def _default_score_case_with_policy(
         "case": example["case"],
         "passed": passed,
         "has_answer": bool(res.get("has_answer")),
-        "termination": str(res.get("termination") or "unknown"),
+        "termination": term,
+        "llm_turns": llm_turns,
+        "attempt_retries_used": retries_used,
         "prompt_tokens": int(res.get("prompt_tokens") or 0),
         "completion_tokens": int(res.get("completion_tokens") or 0),
         "reasoning_tokens": int(res.get("reasoning_tokens") or 0),
@@ -739,6 +926,8 @@ def author_self_compile_session(
     capsule_k = CAPSULES[family]
 
     out_dir.mkdir(parents=True, exist_ok=True)
+    for r in range(1, max(3, int(max_rounds)) + 1):
+        shutil.rmtree(out_dir / f"verify_round_{r}", ignore_errors=True)
     t0 = time.time()
 
     sys_prompt = (
@@ -957,6 +1146,8 @@ def author_self_refine_session(
     cap_words = soft_word_cap_for_family(family)
 
     out_dir.mkdir(parents=True, exist_ok=True)
+    for r in range(1, max(3, int(max_rounds)) + 1):
+        shutil.rmtree(out_dir / f"verify_round_{r}", ignore_errors=True)
     t0 = time.time()
 
     sys_prompt = (
@@ -1667,6 +1858,7 @@ def generate_clause_branch_audit_template(
     artifacts_manifest: dict[str, Any],
     *,
     out_path: Path | None = None,
+    repo_root: Path = REPO_ROOT,
 ) -> dict[str, Any]:
     """Generate blinded clause-to-branch bijection audit table for BOTH `(text_F, tool_F)` and `(K_f, tool_SelfCompile)` (`Q3-3`)."""
     pairs: list[dict[str, Any]] = []
@@ -1674,10 +1866,22 @@ def generate_clause_branch_audit_template(
     # 1. Frontier pairs: (text_F, tool_F)
     for fam, art_map in sorted((artifacts_manifest.get("frontier") or {}).items()):
         for art_id, meta in sorted(art_map.items()):
-            tp = Path(meta["text_F"]["artifact_path"])
-            cp = Path(meta["tool_F"]["artifact_path"])
-            text_src = tp.read_text(encoding="utf-8") if tp.is_file() else ""
-            tool_src = cp.read_text(encoding="utf-8") if cp.is_file() else ""
+            _, text_src, _ = _resolve_and_read_artifact_text(
+                meta["text_F"]["artifact_path"],
+                expected_sha256=meta["text_F"].get("artifact_sha256"),
+                family=fam,
+                artifact_id=art_id,
+                is_frontier=True,
+                repo_root=repo_root,
+            )
+            _, tool_src, _ = _resolve_and_read_artifact_text(
+                meta["tool_F"]["artifact_path"],
+                expected_sha256=meta["tool_F"].get("artifact_sha256"),
+                family=fam,
+                artifact_id=art_id,
+                is_frontier=True,
+                repo_root=repo_root,
+            )
             blind_id = "audit_" + hashlib.sha256(f"F:{fam}:{art_id}".encode()).hexdigest()[:10]
             pairs.append(
                 {
@@ -1708,8 +1912,14 @@ def generate_clause_branch_audit_template(
             kf_text = CAPSULES[fam]
             kf_sha = sha256_text(kf_text)
             for art_id, meta in sorted(art_map.items()):
-                cp = Path(meta["artifact_path"])
-                tool_src = cp.read_text(encoding="utf-8") if cp.is_file() else ""
+                _, tool_src, _ = _resolve_and_read_artifact_text(
+                    meta["artifact_path"],
+                    expected_sha256=meta.get("artifact_sha256"),
+                    family=fam,
+                    artifact_id=art_id,
+                    is_frontier=False,
+                    repo_root=repo_root,
+                )
                 blind_id = "audit_" + hashlib.sha256(f"SC:{profile}:{fam}:{art_id}".encode()).hexdigest()[:10]
                 pairs.append(
                     {
@@ -1788,11 +1998,12 @@ def build_artifacts_manifest(
     frontier_metas: dict[str, dict[str, dict[str, Any]]] | None = None,
     self_compile_metas: dict[str, dict[str, dict[str, dict[str, Any]]]] | None = None,
     self_refine_metas: dict[str, dict[str, dict[str, dict[str, Any]]]] | None = None,
+    repo_root: Path = REPO_ROOT,
 ) -> dict[str, Any]:
     """Assemble and persist `artifacts_manifest.json` + `clause_branch_audit_template.json`."""
     manifest = {
         "schema_version": 2,
-        "provenance": _collect_authoring_provenance(),
+        "provenance": _collect_authoring_provenance(repo_root=repo_root),
         "families": list(P3_FAMILIES),
         "artifact_ids": list(P3_ARTIFACT_IDS),
         "frontier_order_schedule": {k: list(v) for k, v in FRONTIER_ORDER_SCHEDULE.items()},
@@ -1805,7 +2016,7 @@ def build_artifacts_manifest(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     generate_clause_branch_audit_template(
-        manifest, out_path=artifacts_root / "clause_branch_audit_template.json"
+        manifest, out_path=artifacts_root / "clause_branch_audit_template.json", repo_root=repo_root
     )
     return manifest
 
@@ -1903,6 +2114,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Required explicit safety flag before spending USD on Google AI Studio",
     )
+    ap.add_argument(
+        "--allow-non-podman",
+        action="store_true",
+        help="Allow live local self-authoring when GEO_RSI_SANDBOX_MODE != podman (tests only)",
+    )
     return ap
 
 
@@ -1929,6 +2145,14 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"Wrote clause-to-branch audit template with {tpl['n_pairs']} pairs.")
         return 0
+
+    if args.mode in ("self-compile", "self-refine", "self-both"):
+        if not args.profile:
+            raise SystemExit("ERROR: --profile is required for local self-authoring modes.")
+        preflight_live_authoring_runtime(
+            api_base_url=args.api_base_url,
+            allow_non_podman=bool(args.allow_non_podman),
+        )
 
     def _flush() -> None:
         build_artifacts_manifest(
@@ -1970,8 +2194,6 @@ def main(argv: list[str] | None = None) -> int:
                     frontier_metas[fam][art_id] = meta
                     _flush()
         else:
-            if not args.profile:
-                raise SystemExit("ERROR: --profile is required for local self-authoring modes.")
             prof = args.profile
             for fam in fams:
                 examples = _load_author_examples(dev_dir, fam)[: max(1, args.max_examples)]
