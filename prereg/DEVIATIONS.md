@@ -1,7 +1,7 @@
 # Pre-Registration Deviation & Operational Protocol Ledger (`prereg/DEVIATIONS.md`)
 
 - **Repository**: `geo-rsi-infra`
-- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts); Study 2b `C-B1` NPI authoring and calibration logged 2026-12-19 as `DEV-P2B-01`, §7: attempt 1 §7.1–7.6, Amendment A1 attempt 2 §7.7–7.8, both fail-closed; Amendment A2 tool-adoption probe §7.9, its `R/N/S` calibration PASSED §7.10; external review `REQ-005` and Amendment A2.1 §7.11)**
+- **Maintained From**: 2026-12-15 (UTC, at `0 / 3,600` Study-1 rollouts) through **2026-12-18 (Study 1 COMPLETE `3,600 / 3,600`; Study 2 `prereg-v2a` frozen at `9a35025` + pre-data analytical supplement `prereg-v2a.1` at `0 / 520` P2a rollouts); Study 2b `C-B1` NPI authoring and calibration logged 2026-12-19 as `DEV-P2B-01`, §7: attempt 1 §7.1–7.6, Amendment A1 attempt 2 §7.7–7.8, both fail-closed; Amendment A2 tool-adoption probe §7.9, its `R/N/S` calibration PASSED §7.10; external review `REQ-005` and Amendment A2.1 §7.11; P2a G4 allocation outage §6.6; P3 frontier reboot/resume `OPS-P3-01` §8)**
 - **Frozen Pre-Registration Tags Covered**: `e3-plan-v1` (`6902ea9`), `rq2-spec-v0`, `prereg-v1` (`2d0ad4190dbeab1592313ba40aeedd2cd0bd14b6` → `cdeeeef2bbe9bcccab98b07f66461b3b97f22ca3`), `prereg-v1.1` (`f50a6a8bbb6783889b8ef0e74d30126e5f7d68b7`), `prereg-v2a` (`9a35025f4cf1f79c53c92b2e243b37dc6a6fb203`), `prereg-v2a.1` (pre-data analytical supplement)
 - **Policy**: Frozen artifacts listed in `docs/PREREG_V1.md` §2.1 are never silently modified. Every pre-run engineering adjustment, infrastructure incident, sensitivity imputation, and pre-rollout operational safeguard is logged transparently in this ledger.
 
@@ -216,6 +216,11 @@ Generated post-`prereg-v2a` (`9a35025`) inside `localhost/geo-rsi-sandbox:v1 --n
   - Serving: one Colab G4, `qwen4` first, then `gemma4` hot-swapped in place (`colab/serve_model_local.sh` `dbc77729…`, template `afdbb2ab…`), with `colab/watchdog_vllm.sh` (`15 s`, `2` failures).
   - Operational blinding (`PREREG_V2A` §5): during execution only progress, terminations, transport subtypes, watchdog health and CU are inspected. No `rq2_records.json`, `rq2_analysis.json` or pass rate is opened before `520/520` and Colab teardown.
 
+**G4 allocation outage (pre-rollout, still `0 / 520`):**
+- From 2026-12-19 ~10:10 UTC, every `colab new --gpu G4` request was refused: 54 attempts were cut by a `120 s` client timeout (the assign POST is held open for 80–200 s before the backend answers), then `>260` further attempts with `COLAB_CLI_REQUEST_TIMEOUT=900` all returned `HTTP 503` (capacity) through 2026-12-20 06:20 UTC.
+- 2026-12-20 ~06:25 UTC: a diagnostic `T4` request was assigned in `4.8 s` and stopped immediately (`0` CU charged; balance unchanged at `422.06 CU`). The account and entitlement are therefore intact; the refusals are G4 capacity.
+- Decision (user, 2026-12-19): P2a stays on G4 (RTX PRO 6000), the hardware of every earlier stage and of `serve_provenance_*.json`. No other accelerator is used; allocation retries continue. No rollout, serve or tunnel was started during the outage, so blinding and the pre-run witness above are unaffected.
+
 ---
 
 ## 7. Study 2b (`P2b`) `C-B1` Blinded NPI Script Authoring — Execution Log (`DEV-P2B-01`, Pre-Calibration, `0` Scripts Executed at Authoring Time)
@@ -363,3 +368,14 @@ All items below occurred strictly **before any of the 16 naive scripts was execu
   - The wall-clock guard is a no-op (`0` wall timeouts).
   - Supplementary trajectory-tree digest of the calibration block (computed with the A2.1 scorer; `runs/` is git-ignored): `c5def2393584b85cb1f4a867477bd60563bb80474c72112c2149efbbb6debf42` (`602` files, `R/N/S` × `qwen4/gemma4`).
 - **Digests**: `docs/PREREG_V2B.md` §6.4 now holds the A2.1 digests of `run_rq2_p2b.py`, `score_p2b_adoption.py` and `test_p2b_adoption.py`. `_verify_p2b_prereg_sha_table` also parses these rows, so they are verified again at confirmatory generation. Tests: `18/18`.
+
+---
+
+## 8. Study 4 (`P3`) Frontier Authoring — Operational Log (`OPS-P3-01`)
+
+- **Host reboot interrupted session `S/art_0`** (2026-12-19 ~22:33 local / 14:33 UTC). The running `run_p3_authoring.py --mode frontier --allow-live-aistudio` process died with the host. At that point `R/art_0–2` and `N/art_0–2` were complete (on-disk `metadata.json`), and `S/art_0` held only bare trajectories `rq2_s_001…005` plus a partial `rq2_s_006` log (no `metadata.json`).
+- **Action**: the partial directory was moved unmodified to `runs/rq2_p3_artifacts_interrupted/S_art_0_reboot_20261219T2233/` (not deleted), because `evaluate_gemini_attempt` does not reuse prior attempts and a stale `answer.json` could otherwise be scored against a new attempt. The runner was restarted with the same command and defaults (`--families R,N,S`, `max_rounds = 3`, global fuse `$20.00`, `GEO_RSI_SANDBOX_MODE=podman`, image `localhost/geo-rsi-sandbox:v1`). By its built-in resume (`A6`, `docs/P3_PLAN_V1.md`) it skipped the 6 completed sessions and re-ran `S/art_0` from its first bare trajectory; the `GlobalBudgetFuse` was initialized from prior on-disk spend (`$7.0678`), so the cap was not reset.
+- **Outcome**: `9/9` frontier sessions complete (2026-12-20 08:49 local), all with `rounds_used = 1`. `S/art_0–2` est. cost `$0.777`, `$1.065`, `$0.831`; wall `3.0–3.9 h` each.
+- **Spend**: `frontier_spend.jsonl` cumulative `$9.7402`; sum of the `9` session `metadata.json` costs `$9.5122`. The `$0.228` difference is the abandoned partial `S/art_0` attempt, which is counted against the fuse but belongs to no artifact.
+- **Impact**: none on the P3 artifacts. The abandoned attempt's trajectories were never shown to the author (the session died before the authoring step), and the archived directory is excluded from `artifacts_manifest.json`.
+
