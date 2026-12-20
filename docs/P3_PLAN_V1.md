@@ -1,6 +1,6 @@
 # Lightweight Pre-Registration (`p3-plan-v1`): P3 Author & Self-Compilation Ladder
 
-- **Document Status**: `PRE-TAG DRAFT — ZERO P3 AUTHORING API CALLS & ZERO P3 EVAL ROLLOUTS EXECUTED (PENDING BURNED_REGISTRY_P2A.json COMMIT & git tag p3-plan-v1)`
+- **Document Status**: `PRE-TAG DRAFT — FRONTIER 9/9 AUTHORING & Q3-3 AUDIT ARCHIVED (REQ-006 / REQ-007 APPROVED); ZERO 30B SELF-AUTHORING & ZERO P3 EVAL ROLLOUTS EXECUTED (PENDING BURNED_REGISTRY_P2A.json COMMIT & git tag p3-plan-v1)`
 - **Repository**: `geo-rsi-infra` (NeurIPS 2027 Evaluations & Datasets Track — *Procedural Knowledge Carrier Form in Open-Weight GIS Agents*)
 - **Study Scope & Statistical Status**: **Descriptive / Mechanism Generalization Study** — does **NOT** spend confirmatory Type-I error ($\alpha$) from Study 1 (`prereg-v1.1`, `7000–7299`) or Study 2 (`prereg-v2a`, `7300–7389`). All P3 contrasts are reported with two-level (`artifact × task`) descriptive confidence intervals, per-artifact dispersion, and usable-tool yield rates.
 - **Predecessor Immutable Freeze Tags**: `rq2-spec-v0`, `e3-plan-v1` (`6902ea9`), `prereg-v1` (`cdeeeef2`), `prereg-v1.1` (`f50a6a8b` → Study 1 archived at `8c2d4ad`), `prereg-v2a.1` (`d68f0dc`).
@@ -78,7 +78,7 @@ To prevent order bias when `gemini-4-neon` authors both `text_F` and `tool_F` in
 
 ### 3.1 Clause-to-Branch Bijection Audit (`Q3-3`) & O2 Hardcoded-Constant Linter
 
-- **Primary Parity Control (Blinded Clause-to-Branch Bijection Audit)**: Before running P3 evaluation, `run_p3_authoring.py` generates a blinded audit JSON template (`clause_branch_audit_template.json`) enumerating prose clauses alongside tool AST functions/branches for **both** `(text_F, tool_F)` **and** `(K_f, tool_SelfCompile)`. An independent clause-to-branch audit verifies information parity (`prose clause ↔ executable branch`) and flags any extra domain rule present in only one carrier.
+- **Primary Parity Control (Blinded Clause-to-Branch Bijection Audit)**: Before running P3 evaluation, `run_p3_authoring.py` generates a blinded audit JSON template (`clause_branch_audit_template.json`) enumerating prose clauses alongside tool AST functions/branches for **both** `(text_F, tool_F)` **and** `(K_f, tool_SelfCompile)`. An independent clause-to-branch audit verifies information parity (`prose clause ↔ executable branch`) and flags any extra domain rule present in only one carrier. *(Status: Frontier `9/9` `(text_F, tool_F)` bijection audit completed and archived in `results/rq2_p3_frontier_authoring/{clause_branch_audit_completed.json,Q3_3_AUDIT_SUMMARY.md}`; `18/18` `(K_f, tool_SelfCompile)` pairs will be audited via the same blinded protocol after 30B self-authoring and before `run_rq2_p3.py` evaluation.)*
 - **Automated O2 Non-Oracle & Hardcoded-Constant Linter (`run_p3_authoring.py::lint_tool_o2_compliance`)**:
   - Rejects/flags any tool accessing `prompt.md`, `hidden/`, `truth.json`, `audit.json`, or writing `answer.json`, or embedding task-level oracle solvers (NDVI/ΔNDVI zonal stats, Dijkstra shortest-path routing, hub departure counting).
   - **Explicit O2 Hardcoded-Constant Check**: Flags/rejects Family-R tools that hardcode Sentinel-2 `-1000` offset (either without XML parsing or as a fallback default when `BOA_ADD_OFFSET` is absent in PB03.01 XML!) or hardcode Landsat `2.75e-5` / `-0.2` without reading `*_MTL.xml`/`*_MTL.txt`.
@@ -97,7 +97,7 @@ To prevent order bias when `gemini-4-neon` authors both `text_F` and `tool_F` in
   1. Primary **ITT** pass rates and two-level contrasts (including broken/non-usable tools);
   2. Explicit **usable-tool yield rate** (`k / 9` per model for `tool_SelfCompile`, `k / 9` for `tool_F`, alongside apples-to-apples `gate2_help_yield_rate`);
   3. Conditional diagnostic pass rates (`pass | gate2_passed` vs `pass | gate2_failed`).
-- **Cross-Run Persistent Global AI Studio Budget Fuse (`A6`)**: All 9 frontier authoring sessions share a single global `GlobalBudgetFuse` (default **`$20.00`**; realistic AI Studio Flex authoring estimate **`$15–$20`**) initialized from prior on-disk spend across restarts, skipping completed sessions by default (`--no-resume` to force rerun) and flushing `artifacts_manifest.json` incrementally after every session and in `finally:`.
+- **Cross-Run Persistent Global AI Studio Budget Fuse (`A6`)**: All 9 frontier authoring sessions share a single global `GlobalBudgetFuse` (default **`$20.00`**; realistic AI Studio Flex authoring estimate **`$15–$20`**, completed at **`$9.7402 / $20.00`** including `$0.2280` pre-reboot partial `S/art_0`, archived in `results/rq2_p3_frontier_authoring/`) initialized from prior on-disk spend across restarts, skipping completed sessions by default (`--no-resume` to force rerun) and flushing `artifacts_manifest.json` incrementally after every session and in `finally:`.
 
 ### 3.3 Train/Eval Family-N Convention Parity, Cross-Study Distinctness & `struct_key` Invariance (`Q3-4`, `Q3-11`, `N1`, `A14`)
 
@@ -157,9 +157,9 @@ For any paired contrast $D_{k,i} = Y_{k,i}(A) - Y_{k,i}(B)$ across $K = 3$ indep
 
 - **Full Post-Study-1 Program Compute Ledger**:
   - Study 2 (`P2a` confirmatory, `520` runs): `~46 CU`
-  - Study 3 (`P2b` pilot + confirmatory balanced 2v2, `~2,680` runs): `~240–250 CU`
-  - Study 4 (`P3` authoring 30B verification + `1,440` eval runs): `~157–167 CU` (`~128 CU` eval + `~29–39 CU` 30B authoring verification) + **`$15–$20`** Google AI Studio Flex USD (global fuse `$20.00`)
-  - **Total Program Demand**: **`~453 CU`** vs available **`445.73 CU` (Dec) + `1,000 CU` (Jan refresh) = `1,445.73 CU`** (`~3.2×` headroom once Jan refresh lands; tight against Dec-only balance).
+  - Study 3 (`P2b` remaining candidate pilot + confirmatory balanced 2v2, up to `~2,584` remaining runs after `96`-run R/N/S calibration): `~180–227 CU` remaining (`22.61 CU` calibration already spent)
+  - Study 4 (`P3` authoring 30B verification + `1,440` eval runs): `~157–167 CU` (`~128 CU` eval + `~29–39 CU` 30B authoring verification) + **`$9.7402 / $20.00`** Google AI Studio Flex USD (completed, `$0` remaining)
+  - **Remaining Program Demand**: **`~383–440 CU`** vs available **`422.06 CU` (Dec) + `1,000 CU` (Jan refresh) = `1,422.06 CU`** (`~3.2–3.7×` headroom once Jan refresh lands; tight against Dec-only balance).
 - **Pre-Specified Graceful Reduction Order (if Jan CU refresh is delayed)**:
   1. Execute `P2a` (`~46 CU`) and `P2b` pilot (`~65 CU`) first under Dec budget;
   2. Defer optional exploratory `Q3-10` cross-pairing completely;
@@ -178,7 +178,7 @@ For any paired contrast $D_{k,i} = Y_{k,i}(A) - Y_{k,i}(B)$ across $K = 3$ indep
 
 | Artifact Path | Role in P3 (`p3-plan-v1`) | SHA-256 Digest |
 | --- | --- | --- |
-| `docs/P3_PLAN_V1.md` | Lightweight preregistration specification (this document) | `PENDING_PRE_TAG_FREEZE` |
+| `docs/P3_PLAN_V1.md` | Lightweight preregistration specification (this document) | `SELF_VERIFIED_BY_GIT_TAG_p3-plan-v1` |
 | `benchmarks/gen_p3_eval.py` | Standalone P3 eval (`7700–7819`) & author-dev (`8360–8377`) generator | `PENDING_PRE_TAG_FREEZE` |
 | `benchmarks/gen_rq2_rns.py` | Frozen Study-1 R/N/S builder module wrapped read-only by `gen_p3_eval.py` | `PENDING_PRE_TAG_FREEZE` |
 | `benchmarks/registry.py` | Multi-ledger burned registry & seed-band enforcement | `PENDING_PRE_TAG_FREEZE` |

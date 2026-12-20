@@ -392,3 +392,14 @@ All items below occurred strictly **before any of the 16 naive scripts was execu
 - **Spend**: `frontier_spend.jsonl` cumulative `$9.7402`; sum of the `9` session `metadata.json` costs `$9.5122`. The `$0.228` difference is the abandoned partial `S/art_0` attempt, which is counted against the fuse but belongs to no artifact.
 - **Impact**: none on the P3 artifacts. The abandoned attempt's trajectories were never shown to the author (the session died before the authoring step), and the archived directory is excluded from `artifacts_manifest.json`.
 
+
+---
+
+### 7.13 Post-`REQ-006` Closure (`C1`, `N-c`, `G1`) & Independent Audits (`REQ-007`, `REQ-008A`) (2026-12-20, Append-Only Continuation of §7)
+
+- **`REQ-007` audit (`f130d09..37df1b1`, `APPROVE`)**: Independent fresh-context audit verified the `Q3-3` `9/9` frontier clause-to-branch bijection audit (`results/rq2_p3_frontier_authoring/{clause_branch_audit_completed.json,Q3_3_AUDIT_SUMMARY.md}`), `scripts/register_burned_pool.py`, and closure of `REQ-006` `C2`, `N-a`, and `N-d` (`0` blockers, `0` frozen files modified).
+- **`REQ-006` Condition `C1`, `N-c`, and `G1` closed (`e5a24d5`, `REQ-008A` `APPROVE`)**:
+  - **`C1` (closed pre-probe)**: Implemented `analyze_rq2_p2b.py` (`--mode pilot` and `--mode confirmatory`) and `tests/test_analyze_rq2_p2b.py` (`8/8` test suites). `analyze_rq2_p2b.py` calls `score_p2b_adoption.assert_labels_locked(labels_path, label_block_root)` strictly in-process before opening any manifest, truth, audit, result, or answer file, failing closed on missing tags, modified `labels.json`, or label-block trajectory-tree drift.
+  - **`N-c` (closed without touching frozen §6.4 files)**: `analyze_rq2_p2b.py` validates candidate family keys strictly against `CANDIDATE_FAMILIES` (`P2B_N4`, `P2B_P`, `P2B_V`, `P2B_F`, `P2B_H`) before invoking `score_p2b_adoption.confirmatory_plan`, leaving `benchmarks/score_p2b_adoption.py` (`15116c47…`) byte-identical to `REQ-006`.
+  - **`G1` (guard parity)**: Extended `scripts/check_repo.py` (`check_frozen_digests`) so `results/p2b_adoption/labels.json` (once populated post-`p2b-pred-v1`) is verified via `report_sha256` alongside `calibration.json`.
+  - **Independent audit (`REQ-008A`)**: Fresh-context verification of `e5a24d5` returned `APPROVE` (`0` blockers; all §2.1 and §6.1/§6.4 frozen files untouched; `0` candidate study-model rollouts executed).

@@ -14,7 +14,7 @@
 ## 2. Local Verification & Ops Commands
 
 ```fish
-# Run all repo guards (frozen SHAs, git hygiene, ops lint, doc links, CLI drift) + all 17 tests
+# Run all repo guards (frozen SHAs, git hygiene, ops lint, doc links, CLI drift) + all 20 tests
 python3 scripts/check_repo.py --run-tests
 
 # Resolve host GIS Python dynamically (from GEO_RSI_GIS_PYTHON or .nix-env; never hardcode /nix/store hashes)
@@ -39,7 +39,7 @@ python3 scripts/repo_ops.py extract-serve-provenance .work/serve_ready_tmp.json 
   timeout 30 colab ssh -s $SESS -- 'pkill -f "[v]llm serve" || true; sleep 3; nvidia-smi --query-gpu=memory.used --format=csv,noheader' </dev/null
   ```
 - **Single `colab ssh` connection cap (`HTTP 429`)**: Colab allows one active SSH connection per runtime. Temporarily stop the local `:18000` port-forward tunnel before running `colab ssh` hot-swap commands, then reopen it.
-- **24 h hard VM reclaim & tunnel teardown order**: Colab Pro+ reclaims VMs at the 24 h mark. Pair confirmatory runners with [colab/watchdog_vllm.sh](../colab/watchdog_vllm.sh) so tunnel drops halt the runner cleanly (`exit 10`, `0` transport errors). **Kill any local SSH reconnect loop BEFORE `colab stop`**—otherwise `colab ssh --proxy-mode -s <sess>` auto-creates an orphan CPU VM. Always verify zero residual runtimes with `colab sessions </dev/null`.
+- **24 h hard VM reclaim & tunnel teardown order**: Colab Pro+ reclaims VMs at the 24 h mark. Pair confirmatory runners with [colab/watchdog_vllm.sh](../colab/watchdog_vllm.sh) so tunnel drops halt the runner cleanly (`exit 10`, `0` transport errors); after any `exit 10` `SIGTERM` abort, reap idle `geo-rsi-*` containers (`podman ps -aq --filter 'name=^geo-rsi-' | xargs -r podman rm -f`) before resuming. **Kill any local SSH reconnect loop BEFORE `colab stop`**—otherwise `colab ssh --proxy-mode -s <sess>` auto-creates an orphan CPU VM. Always verify zero residual runtimes with `colab sessions </dev/null`.
 - **G4/H100 shared quota & retry jitter**: G4 and H100 share the same upstream pool (switching to H100 does not bypass G4 HTTP 503). Space retries with `120–300 s` random jitter to avoid `outcome=5` cooldowns; distinguish quota exhaustion from account issues via `colab test-public-api </dev/null` or a brief T4/CPU probe stopped immediately.
 
 ## 4. External APIs & `mihomo`
