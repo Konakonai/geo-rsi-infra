@@ -51,9 +51,13 @@ def test_multi_ledger_discovery_and_merge_680():
     assert "BURNED_REGISTRY_POSTPREG.json" in names
 
     merged = registry.load_registry()
-    assert merged["n_burned"] == 680, f"Expected 680 merged burned entries (380+300), got {merged['n_burned']}"
+    expected_total = sum(registry.load_registry(p)["n_burned"] for p in paths)
+    assert merged["n_burned"] >= 680, f"Expected >= 680 merged burned entries, got {merged['n_burned']}"
+    assert merged["n_burned"] == expected_total, (
+        f"Merged count {merged['n_burned']} != sum of discovered ledgers {expected_total}"
+    )
     assert "rq2_rns_confirmatory_7000" in merged["suites"]
-    assert len(merged["registry_paths"]) >= 2
+    assert len(merged["registry_paths"]) == len(paths) and len(paths) >= 2
 
     # Explicit single-path overrides must load ONLY that requested ledger
     pre_only = registry.load_registry(registry.DEFAULT_REGISTRY_PATH)
@@ -151,7 +155,7 @@ def test_zero_overlap_rejects_stage6_7000_7299_collisions():
             except AssertionError as e:
                 assert "CONTENT_SHA collision" in str(e) and "rq2_rns_confirmatory_7000" in str(e), str(e)
 
-        # 3. Clean disjoint candidate passes against ALL 680 entries across both ledgers
+        # 3. Clean disjoint candidate passes against ALL discovered burned ledgers
         cand_clean = root / "cand_clean"
         _write_minimal_case(
             cand_clean,
@@ -166,8 +170,9 @@ def test_zero_overlap_rejects_stage6_7000_7299_collisions():
             },
         )
         ok_all = registry.assert_zero_overlap(cand_clean, require_source_meta=True)
+        expected_burned = registry.load_registry()["n_burned"]
         assert ok_all["checked"] == 1
-        assert ok_all["burned_compared"] == 680
+        assert ok_all["burned_compared"] == expected_burned and expected_burned >= 680
         assert ok_all["ledgers_checked"] >= 2
         assert ok_all["collisions"] == 0
 
@@ -205,9 +210,13 @@ def test_seed_bands_disjoint_and_registered():
 def test_load_burned_windows_covers_pilot_and_stage6():
     r_all, n_all = gen_rq2_rns._load_burned_windows()
     r_pre, n_pre = gen_rq2_rns._load_burned_windows(registry.DEFAULT_REGISTRY_PATH)
-    # Stage 6 adds 100 R windows and 100 N windows beyond pre-prereg BURNED_REGISTRY.json
-    assert len(r_all) - len(r_pre) == 100, f"Expected +100 Stage-6 R windows, got {len(r_all)} vs {len(r_pre)}"
-    assert len(n_all) - len(n_pre) == 100, f"Expected +100 Stage-6 N windows, got {len(n_all)} vs {len(n_pre)}"
+    r_post, n_post = gen_rq2_rns._load_burned_windows(registry.BENCH_ROOT / "BURNED_REGISTRY_POSTPREG.json")
+    assert len(r_post) == 100, f"Expected 100 Stage-6 R windows, got {len(r_post)}"
+    assert len(n_post) == 100, f"Expected 100 Stage-6 N windows, got {len(n_post)}"
+    assert r_pre <= r_all and r_post <= r_all, "Merged R windows missing pilot or Stage-6 entries"
+    assert n_pre <= n_all and n_post <= n_all, "Merged N windows missing pilot or Stage-6 entries"
+    assert len(r_all) - len(r_pre) >= 100, f"Expected >= +100 R windows beyond pilot, got {len(r_all)} vs {len(r_pre)}"
+    assert len(n_all) - len(n_pre) >= 100, f"Expected >= +100 N windows beyond pilot, got {len(n_all)} vs {len(n_pre)}"
 
 
 def test_p2a_confirmatory_fail_closed_before_prereg_v2a_tag():
