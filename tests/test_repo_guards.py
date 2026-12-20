@@ -280,6 +280,61 @@ def test_repo_ops_transport_audit_and_serve_provenance():
             assert "chat_template_sha256 mismatch" in str(exc)
 
 
+def test_frozen_digests_labels_and_calibration_use_report_sha256():
+    import hashlib
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        (root / "docs").mkdir(parents=True)
+        (root / "results/p2b_adoption").mkdir(parents=True)
+        (root / "tools").mkdir(parents=True)
+
+        dummy_py = root / "tools/dummy.py"
+        dummy_py.write_text("x = 1\n", encoding="utf-8")
+        dummy_sha = hashlib.sha256(dummy_py.read_bytes()).hexdigest()
+
+        raw_json = root / "results/other.json"
+        raw_json.write_text('{"k": 1}\n', encoding="utf-8")
+        raw_json_sha = hashlib.sha256(raw_json.read_bytes()).hexdigest()
+
+        cal_report_sha = "a" * 64
+        labels_report_sha = "b" * 64
+        cal_path = root / "results/p2b_adoption/calibration.json"
+        labels_path = root / "results/p2b_adoption/labels.json"
+        cal_path.write_text(json.dumps({"report_sha256": cal_report_sha, "kind": "calibration"}), encoding="utf-8")
+        labels_path.write_text(json.dumps({"report_sha256": labels_report_sha, "kind": "candidate_labels"}), encoding="utf-8")
+        # Confirm raw file SHAs differ from report_sha256 so this genuinely tests report_sha256 verification.
+        assert hashlib.sha256(cal_path.read_bytes()).hexdigest() != cal_report_sha
+        assert hashlib.sha256(labels_path.read_bytes()).hexdigest() != labels_report_sha
+
+        (root / "docs/PREREG_V2A.md").write_text(
+            f"## 2.1 Frozen\n| `tools/dummy.py` | `{dummy_sha}` |\n## 2.2 Next\n",
+            encoding="utf-8",
+        )
+        (root / "docs/PREREG_V2B.md").write_text(
+            "\n".join(
+                [
+                    "### 6.1 Code",
+                    f"| `tools/dummy.py` | dummy | `{dummy_sha}` |",
+                    f"| `results/other.json` | raw json | `{raw_json_sha}` |",
+                    "### 6.2 Other",
+                    "### 6.4 Adoption",
+                    f"| cal | `results/p2b_adoption/calibration.json` | `{cal_report_sha}` |",
+                    f"| lbl | `results/p2b_adoption/labels.json` | `{labels_report_sha}` |",
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        assert check_repo.check_frozen_digests(root) == []
+
+        # Tampering labels.json's report_sha256 must fail closed.
+        labels_path.write_text(json.dumps({"report_sha256": "c" * 64, "kind": "candidate_labels"}), encoding="utf-8")
+        viols = check_repo.check_frozen_digests(root)
+        assert len(viols) == 1, f"Expected 1 violation for tampered labels.json, got: {viols}"
+        assert viols[0].path == "results/p2b_adoption/labels.json" and "§6.4" in viols[0].message
+
+
 def test_live_repo_frozen_and_hygiene_checks_pass():
     assert check_repo.check_frozen_digests(REPO_ROOT) == []
     assert check_repo.check_git_hygiene(REPO_ROOT) == []
@@ -293,8 +348,9 @@ def main() -> int:
     test_cli_flag_drift_positive_negative_and_prerelease_values()
     test_git_hygiene_positive_and_negative()
     test_repo_ops_transport_audit_and_serve_provenance()
+    test_frozen_digests_labels_and_calibration_use_report_sha256()
     test_live_repo_frozen_and_hygiene_checks_pass()
-    print("ALL REPO GUARD & OPS TESTS PASSED (8/8)")
+    print("ALL REPO GUARD & OPS TESTS PASSED (9/9)")
     return 0
 
 

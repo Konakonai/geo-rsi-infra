@@ -182,7 +182,7 @@ def check_frozen_digests(repo_root: Path) -> list[Violation]:
                 if not fp.is_file():
                     violations.append(Violation("frozen", rel, 0, f"Pinned PREREG_V2B {label} file missing"))
                     continue
-                if rel.endswith("calibration.json"):
+                if rel.endswith(("calibration.json", "labels.json")):
                     rep = json.loads(fp.read_text(encoding="utf-8"))
                     actual = str(rep.get("report_sha256") or "")
                 else:
