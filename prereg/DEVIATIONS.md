@@ -422,3 +422,24 @@ All items below occurred strictly **before any of the 16 naive scripts was execu
     - `report_sha256`: `74f83c22d60e0096a7c9271cbb628604f3409f8fe47683e5b169cbae83b8a4ad` (recorded in `docs/PREREG_V2B.md` §6.4).
     - `trajectory_tree`: `c9bdb9a6f2ddbcbc6a13c4010e01ad2ae87d7e396855adee4ac15da574e3aefa` (`762` files).
     - Locked §2.6 classifications: **`V -> pred_le_0`** (`0.0000`; `qwen4 0/12`, `gemma4 0/12`), **`F -> pred_le_0`** (`0.5417`; `qwen4 12/12`, `gemma4 1/12`), **`H -> pred_gt_0`** (`1.0000`; `qwen4 12/12`, `gemma4 12/12`), **`N4 -> uncertain`** (`0.7917`; `qwen4 10/12`, `gemma4 9/12`), **`P -> uncertain`** (`0.7917`; `qwen4 12/12`, `gemma4 7/12`).
+
+---
+
+### 7.15 `P2b` Stage-3 Pilot Qualification, Multi-Suite Burned Ledger & Pre-`prereg-v2b` §6.1 Freeze (`T2`) (2026-12-21, Append-Only Continuation of §7)
+
+- **Label-Lock Audit & Tag (`REQ-010` `APPROVE`, `p2b-pred-v1 @ 629d664`)**: Fresh-context audit verified `629d664`, annotated tag `p2b-pred-v1` was cut prior to any non-label pilot arm rollout, and `score_p2b_adoption.py --check-lock` returned `LOCK OK`.
+- **Remaining Pilot Arms (`runs/p2b_pilot_arms`, `240/240` complete)**: Executed `a4_inspect` and `a5_passive_ksys` across `N4, P, V, F, H` (`qwen4` `120/120` -> in-place hot-swap -> `gemma4` `120/120`; `0` `transport_error`/`api_error` across all 10 cells, `0` watchdog aborts; hash-locked `runs/p2b_pilot_a7_label/` untouched; `350.58 CU` remaining).
+- **Pilot Qualification & Branch Selection (`results/p2b_pilot/p2b_pilot_report.json`, `REQ-006 C1` in-process `assert_labels_locked` verified)**:
+  - `report_sha256`: `b71691d5ee54db6c84d7bb3a4d7e63d49020106343001a56b4a76ea200135227` (file SHA-256 `e2babeb73c447807360090b8b2114b9dd6bb53c4b33733c78c6632ef1bb8a2f8`).
+  - **5-Family §1.2(2) Qualification & `N2` Descriptive Summary**:
+    - **`N4`** (`uncertain`, `adopt = 0.7917`): `a4 = 4.17%`, `a5 = 91.67%`, `a7 = 91.67%`, `a5 - a4 = +87.50 pp`, `theta75 = +0.00 pp` -> **DISQUALIFIED** (`tool_validity_ok = False`: `fixture_rc0 = 12/12`, `pilot_rc0 = 15/19`, `combined_rc0_rate = 27/31 = 0.8710 < 0.90`).
+    - **`P`** (`uncertain`, `adopt = 0.7917`): `a4 = 33.33%`, `a5 = 75.00%`, `a7 = 83.33%`, `a5 - a4 = +41.67 pp`, `theta75 = +8.33 pp`, `combined_rc0_rate = 31/31 = 1.000` -> **QUALIFIED** (`descriptive_only`).
+    - **`V`** (`pred_le_0`, `adopt = 0.0000`): `a4 = 79.17%`, `a5 = 62.50%`, `a7 = 54.17%`, `a5 - a4 = -16.67 pp`, `theta75 = -8.33 pp` -> **DISQUALIFIED** (`non_ceiling_a4_le_60pct = False` at `79.17% > 60%`, `knowledge_manipulation_ge_10pp = False` at `-16.67 pp < +10 pp`).
+    - **`F`** (`pred_le_0`, `adopt = 0.5417`): `a4 = 0.00%`, `a5 = 41.67%`, `a7 = 54.17%`, `a5 - a4 = +41.67 pp`, `theta75 = +12.50 pp`, `combined_rc0_rate = 24/25 = 0.960` -> **QUALIFIED** (`h6_pred_le_0`, `H7_families`).
+    - **`H`** (`pred_gt_0`, `adopt = 1.0000`): `a4 = 0.00%`, `a5 = 41.67%`, `a7 = 50.00%`, `a5 - a4 = +41.67 pp`, `theta75 = +8.33 pp`, `combined_rc0_rate = 36/36 = 1.000` -> **QUALIFIED** (`h6_pred_gt_0`).
+  - **Pre-Registered `(L = 1, G = 1)` Confirmatory Plan (`confirmatory_plan`)**:
+    - `qualified = ["P", "F", "H"]`, `run_families = ["P", "F", "H"]` (`P: 7450–7499`, `F: 7500–7549`, `H: 7550–7599`), `descriptive_only_families = ["P"]`.
+    - `H7 = "confirmatory_single_family"` on `H7_families = ["F"]` at full one-sided $\alpha = 0.025$ (`5` arms on `F`: `a4_inspect, a5_passive_ksys, a7_active, a7_tf, a7_placebo` = `500` runs across 2 models); `H6 = "descriptive"` (`H` vs `F`, `4` arms on `P` and `H`: `a4_inspect, a5_passive_ksys, a7_active, a7_tf` = `800` runs across 2 models); Stage-4 confirmatory total = **`1,300` runs**.
+- **Multi-Suite Pilot Burned Ledger & §6.1 Freeze**:
+  - Registered `benchmarks/BURNED_REGISTRY_P2B_PILOT.json` (`75` entries = `15` `rq2_p2b_dev_npi` + `60` `rq2_p2b_pilot`, seeds `8200–8399`, `0` collisions vs `788` prior burned entries across 4 ledgers -> **`863` cumulative burned entries**, file SHA-256 `16f9bef38cd88102add27e47abb0f0434d33772ff0ea72902a11fb5343f0a4d4`).
+  - Populated the 4 remaining `PENDING_PRE_TAG_FREEZE` rows in `docs/PREREG_V2B.md` §6.1 (`score_p2b_npi.py`, `score.py`, `registry.py`, `BURNED_REGISTRY_P2A.json`), leaving all 7 probe-material rows and §6.4 digests byte-identical to `p2b-pred-v1`.

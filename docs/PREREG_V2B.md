@@ -342,16 +342,16 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 | Artifact Path | Role in Confirmatory P2b (`prereg-v2b`) | Full SHA-256 Digest |
 | --- | --- | --- |
 | `benchmarks/gen_p2b_families.py` | Parameterized 5-family P2b benchmark generator (`IoU <= 0.25`, `80` slots, `B3`/`B5`/`N2` guards) | `587bb08ec8cdeef0aad142479833bf31cf442500f4d33cf23c9645bfaf668755` |
-| `benchmarks/score_p2b_npi.py` | Deterministic NPI pre-pilot scoring & fail-closed R/N/S calibration harness (`B6`) | `PENDING_PRE_TAG_FREEZE` |
-| `benchmarks/score.py` | Frozen five-state calibrated scorer (unchanged from `prereg-v1.1`) | `PENDING_PRE_TAG_FREEZE` |
-| `benchmarks/registry.py` | Frozen multi-ledger burned registry & seed bands (unchanged from `prereg-v2a`) | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/score_p2b_npi.py` | Deterministic NPI pre-pilot scoring & fail-closed R/N/S calibration harness (`B6`) | `7c9876f1e6a86daf5bee351972e77e2f16205ffd2e8d70f3057c08d7c2a2788d` |
+| `benchmarks/score.py` | Frozen five-state calibrated scorer (unchanged from `prereg-v1.1`) | `ef1d95591613b967497c2b2e4241bbdba5ff2ed2d29e15970be60a8c7bb642da` |
+| `benchmarks/registry.py` | Frozen multi-ledger burned registry & seed bands (unchanged from `prereg-v2a`) | `9258e176172dda00e84bb5a6fdc093571ee8bf111edee4af5a435202e90325b6` |
 | `tools_rq2/deaccumulate.py` | Frozen Family `N4` active tool (unchanged from `prereg-v1.1`) | `7ae7afcaed5cd809fb4cb2d5850a7f2ac0ed2828046c7e2d8e53f4eb8010be72` |
 | `tools_rq2/p2b_capsules.py` | P2b capsules (`K_N4`, `K_P`, `K_V`, `K_F`, `K_H`), `PLACEBO_CUE`, `TOOL_ENCAPSULATION_NOTES` | `3fa3c8633afe36d3f1f368381d20d557898359ac14418baec7ac948864c14061` |
 | `tools_rq2/conservative_resample.py` | Family `P` O1–O6 active non-oracle tool (exact polygon-overlap count conservation) | `1d35b3005e44cba377e1c7bb1c55d84a1afff67d0cce3f737ba8f7f5aa8e8da3` |
 | `tools_rq2/vector_clean.py` | Family `V` O1–O6 active non-oracle tool (multi-layer GeoPackage repair & dissolve) | `235abbd3628702ce8730878bf5b7b1fa780cb5edf2862945ac439c0b07da5579` |
 | `tools_rq2/gauge_datum.py` | Family `F` O1–O6 active non-oracle tool (vertical datum, river profile, 8-conn mask) | `730667f8a5ff11e5dbd8ea87e2c3bc0af03c516e22cc1f20e4cbb4a646458f59` |
 | `tools_rq2/hydro_flow.py` | Family `H` O1–O6 active non-oracle tool (Barnes Priority-Flood `eps=1e-3`, ESRI D8, `flow_acc`) | `8990ae471185efe85d93d8e913e9be5bbc2f176affdc87bda4caa1b0fba2ff4b` |
-| `benchmarks/BURNED_REGISTRY_P2A.json` | Git-tracked P2a burned ledger (`90` confirmatory instances `7300–7389`, committed post-P2a) | `PENDING_PRE_TAG_FREEZE` |
+| `benchmarks/BURNED_REGISTRY_P2A.json` | Git-tracked P2a burned ledger (`90` confirmatory instances `7300–7389`, committed post-P2a) | `7d6ae28155895cbdd7f73455874184631e491bf5428e5d497fa2fe4bf87be6ea` |
 
 ### 6.2 Pre-Committed Blinded NPI Naive Script Digests (`C-B1`, Populated Prior to Running `score_p2b_npi.py`)
 
