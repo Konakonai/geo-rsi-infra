@@ -633,12 +633,14 @@ def preflight_live_authoring_runtime(
     sandbox_mode: str | None = None,
     api_key: str | None = None,
     http_get_fn: Callable[..., Any] | None = None,
+    which_fn: Callable[[str], str | None] | None = None,
     timeout_s: float = 15.0,
 ) -> dict[str, Any]:
     """Fail-closed preflight guard for live P3 self-authoring (`P3-4`).
 
     Verifies:
-      1. `eval_kernel.SANDBOX_MODE == "podman"` unless `allow_non_podman=True`.
+      1. `eval_kernel.SANDBOX_MODE == "podman"` unless `allow_non_podman=True`, and `podman`
+         is on `PATH` when `eff_sandbox == "podman"`.
       2. A single authenticated `GET /v1/models` probe succeeds (HTTP 2xx) using
          `eval_kernel.load_api_key(api_base_url)` before launching any authoring loop.
     """
@@ -659,6 +661,11 @@ def preflight_live_authoring_runtime(
             f"REFUSED: live P3 self-authoring requires GEO_RSI_SANDBOX_MODE=podman "
             f"(got {eff_sandbox!r}). Export GEO_RSI_SANDBOX_MODE=podman or pass "
             f"--allow-non-podman explicitly for tests."
+        )
+    eff_which = which_fn if which_fn is not None else shutil.which
+    if eff_sandbox == "podman" and eff_which("podman") is None:
+        raise RuntimeError(
+            "REFUSED: GEO_RSI_SANDBOX_MODE=podman is set, but `podman` binary was not found on PATH."
         )
 
     models_url = _derive_models_url(api_base_url)
@@ -698,6 +705,14 @@ def preflight_live_authoring_runtime(
     }
 
 
+def _format_stored_artifact_path(path: Path, *, repo_root: Path = REPO_ROOT) -> str:
+    """Store repo-relative POSIX path whenever `path` lies inside `repo_root`, else absolute/string path (`NB-1`)."""
+    try:
+        return path.resolve().relative_to(repo_root.resolve()).as_posix()
+    except ValueError:
+        return str(path)
+
+
 def _resolve_and_read_artifact_text(
     artifact_path_str: str,
     *,
@@ -713,9 +728,7 @@ def _resolve_and_read_artifact_text(
         raise FileNotFoundError("Artifact path is empty in artifacts_manifest.json.")
 
     p = Path(raw)
-    primary_cands: list[Path] = [p]
-    if not p.is_absolute():
-        primary_cands.append(repo_root / p)
+    primary_cands: list[Path] = [p] if p.is_absolute() else [repo_root / p]
 
     for cand in primary_cands:
         if cand.is_file():
@@ -1097,7 +1110,7 @@ def author_self_compile_session(
         "family": family,
         "tool_filename": tool_name,
         "artifact_id": art_id,
-        "artifact_path": str(artifact_path),
+        "artifact_path": _format_stored_artifact_path(artifact_path),
         "artifact_sha256": art_sha,
         "max_rounds": max_rounds,
         "rounds_used": len(round_history),
@@ -1272,7 +1285,7 @@ def author_self_refine_session(
         "model": eff_model,
         "family": family,
         "artifact_id": art_id,
-        "artifact_path": str(cap_path),
+        "artifact_path": _format_stored_artifact_path(cap_path),
         "artifact_sha256": sha256_text(best_capsule.strip() + "\n"),
         "word_count": wc_final,
         "base_kf_word_count": word_count(capsule_k),
@@ -1787,7 +1800,7 @@ def author_frontier_session(
             "selected_round": best_round,
             "text_F": {
                 "arm": "text_F",
-                "artifact_path": str(text_path),
+                "artifact_path": _format_stored_artifact_path(text_path),
                 "artifact_sha256": sha256_text(text_clean),
                 "word_count": wc_f,
                 "soft_word_cap": cap_words,
@@ -1797,7 +1810,7 @@ def author_frontier_session(
             },
             "tool_F": {
                 "arm": "tool_F",
-                "artifact_path": str(tool_path),
+                "artifact_path": _format_stored_artifact_path(tool_path),
                 "artifact_sha256": sha256_text(best_tool_f),
                 "linter_report": best_lint,
                 "gate2_passed": best_gate2,
@@ -2063,7 +2076,28 @@ def compute_existing_frontier_spent_usd(
     return round(max(meta_total, log_total), 6)
 
 
-def _load_completed_session_meta(session_dir: Path, *, is_frontier: bool = False) -> dict[str, Any] | None:
+def _artifact_file_exists_for_session(
+    artifact_path_str: str,
+    *,
+    session_dir: Path,
+    repo_root: Path = REPO_ROOT,
+) -> bool:
+    """Resolve `artifact_path` without depending on process CWD (`NB-1`)."""
+    raw = str(artifact_path_str or "").strip()
+    if not raw:
+        return False
+    p = Path(raw)
+    if p.is_absolute():
+        return p.is_file()
+    return (repo_root / p).is_file() or (session_dir / p.name).is_file()
+
+
+def _load_completed_session_meta(
+    session_dir: Path,
+    *,
+    is_frontier: bool = False,
+    repo_root: Path = REPO_ROOT,
+) -> dict[str, Any] | None:
     """Return existing `metadata.json` iff the session completed and its artifact file(s) exist on disk."""
     mp = session_dir / "metadata.json"
     if not mp.is_file():
@@ -2073,11 +2107,39 @@ def _load_completed_session_meta(session_dir: Path, *, is_frontier: bool = False
     except (OSError, ValueError):
         return None
     if is_frontier:
-        tp = Path((meta.get("text_F") or {}).get("artifact_path") or "")
-        cp = Path((meta.get("tool_F") or {}).get("artifact_path") or "")
-        return meta if (tp.is_file() and cp.is_file()) else None
-    ap = Path(meta.get("artifact_path") or "")
-    return meta if ap.is_file() else None
+        tp_s = (meta.get("text_F") or {}).get("artifact_path") or ""
+        cp_s = (meta.get("tool_F") or {}).get("artifact_path") or ""
+        return (
+            meta
+            if (
+                _artifact_file_exists_for_session(tp_s, session_dir=session_dir, repo_root=repo_root)
+                and _artifact_file_exists_for_session(cp_s, session_dir=session_dir, repo_root=repo_root)
+            )
+            else None
+        )
+    ap_s = meta.get("artifact_path") or ""
+    return meta if _artifact_file_exists_for_session(ap_s, session_dir=session_dir, repo_root=repo_root) else None
+
+
+def _load_initial_artifacts_manifest(
+    artifacts_root: Path,
+    *,
+    repo_root: Path = REPO_ROOT,
+) -> dict[str, Any]:
+    """Load `artifacts_root/artifacts_manifest.json`, seeding `frontier` from git archive on clean checkout (`NB-1`)."""
+    man_path = artifacts_root / "artifacts_manifest.json"
+    if man_path.is_file():
+        return json.loads(man_path.read_text(encoding="utf-8"))
+    seeded: dict[str, Any] = {"frontier": {}, "tool_SelfCompile": {}, "text_SelfRefine": {}}
+    archive_man = repo_root / "results" / "rq2_p3_frontier_authoring" / "artifacts_manifest.json"
+    if archive_man.is_file():
+        try:
+            arc_data = json.loads(archive_man.read_text(encoding="utf-8"))
+            if isinstance(arc_data, dict) and isinstance(arc_data.get("frontier"), dict):
+                seeded["frontier"] = arc_data["frontier"]
+        except (OSError, ValueError):
+            pass
+    return seeded
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -2129,12 +2191,7 @@ def main(argv: list[str] | None = None) -> int:
     fams = [f.strip() for f in args.families.split(",") if f.strip()]
     resume = not args.no_resume
 
-    man_path = artifacts_root / "artifacts_manifest.json"
-    existing = (
-        json.loads(man_path.read_text(encoding="utf-8"))
-        if man_path.is_file()
-        else {"frontier": {}, "tool_SelfCompile": {}, "text_SelfRefine": {}}
-    )
+    existing = _load_initial_artifacts_manifest(artifacts_root, repo_root=REPO_ROOT)
     frontier_metas = existing.get("frontier") or {}
     sc_metas = existing.get("tool_SelfCompile") or {}
     sr_metas = existing.get("text_SelfRefine") or {}

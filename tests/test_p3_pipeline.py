@@ -27,6 +27,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -1871,9 +1872,13 @@ def test_p3_3_usable_tool_persisted_and_classified_accurately() -> None:
             assert "usable_tool" in rdata and rdata["usable_tool"] is exp_u
 
         # Verify enrich_p3_records propagates usable_tool=False (preventing analyze_rq2_p3 fallback to gate2_passed=True!)
+        # Also verify NB-3: pre-existing `"usable_tool": None` in rq2_records.json is upgraded to the true boolean!
         part = json.loads((out_dir / "artifact_partition.json").read_text(encoding="utf-8"))
         base_recs = {
-            arm: {m["case"]: {"case": m["case"], "pass": True, "termination": "final"} for m in inst_meta}
+            arm: {
+                m["case"]: {"case": m["case"], "pass": True, "termination": "final", "usable_tool": None}
+                for m in inst_meta
+            }
             for arm in rp3.P3_ARMS
         }
         (out_dir / "rq2_records.json").write_text(json.dumps(base_recs), encoding="utf-8")
@@ -1921,6 +1926,20 @@ def test_p3_4_preflight_zero_turn_api_cache_frontier_fallback_and_provenance() -
         except RuntimeError as exc:
             assert "GEO_RSI_SANDBOX_MODE=podman" in str(exc)
 
+        # Missing podman binary refused fail-closed when sandbox_mode == "podman" (`NB-2`)
+        try:
+            fn(
+                api_base_url="http://127.0.0.1:18000/v1/chat/completions",
+                allow_non_podman=False,
+                sandbox_mode="podman",
+                api_key="tok",
+                http_get_fn=lambda url, **kw: _FakeResp(200, '{"data":[]}'),
+                which_fn=lambda _: None,
+            )
+            raise AssertionError(f"{fn_name} should refuse missing podman binary")
+        except RuntimeError as exc:
+            assert "podman" in str(exc) and "PATH" in str(exc)
+
         # HTTP 401 refused fail-closed
         try:
             fn(
@@ -1929,6 +1948,7 @@ def test_p3_4_preflight_zero_turn_api_cache_frontier_fallback_and_provenance() -
                 sandbox_mode="podman",
                 api_key="bad-key",
                 http_get_fn=lambda url, **kw: _FakeResp(401, "Unauthorized"),
+                which_fn=lambda _: "/usr/bin/podman",
             )
             raise AssertionError(f"{fn_name} should refuse HTTP 401")
         except RuntimeError as exc:
@@ -1956,12 +1976,12 @@ def test_p3_4_preflight_zero_turn_api_cache_frontier_fallback_and_provenance() -
     assert rp3.build_arg_parser().parse_args(["--profile", "qwen4", "--allow-non-podman"]).allow_non_podman is True
     assert p3a.build_arg_parser().parse_args(["--mode", "self-both", "--profile", "qwen4", "--allow-non-podman"]).allow_non_podman is True
 
-    # 2. Zero-turn api_error excluded from resume cache hit while non-zero-turn api_error stays cached
+    # 2. Zero-turn api_error AND zero-turn infra_error excluded from resume cache hit while non-zero-turn api_error stays cached (`P3-4` / `NB-2`)
     with tempfile.TemporaryDirectory(prefix="p3_4_cache_") as td:
         root = Path(td)
         inst_dir = root / "insts"
         inst_meta = []
-        for i in range(1, 4):
+        for i in range(1, 5):
             cid = f"rq2_r_{i:03d}_{rp3.CITIES_ORDER[(i - 1) % 4][:3]}_h1"
             (inst_dir / cid / "input" / "data").mkdir(parents=True)
             (inst_dir / cid / "input" / "prompt.md").write_text("Task\n", encoding="utf-8")
@@ -1971,10 +1991,11 @@ def test_p3_4_preflight_zero_turn_api_cache_frontier_fallback_and_provenance() -
         man_p.write_text(json.dumps({}), encoding="utf-8")
         out_dir = root / "out"
 
-        c_zero, c_nonzero, c_ok = inst_meta[0]["case"], inst_meta[1]["case"], inst_meta[2]["case"]
+        c_zero_api, c_zero_infra, c_nonzero_api, c_ok = [m["case"] for m in inst_meta]
         for cid, rec in (
-            (c_zero, {"termination": "api_error", "llm_turns": 0, "has_answer": False}),
-            (c_nonzero, {"termination": "api_error", "llm_turns": 2, "has_answer": False}),
+            (c_zero_api, {"termination": "api_error", "llm_turns": 0, "has_answer": False}),
+            (c_zero_infra, {"termination": "infra_error", "llm_turns": 0, "has_answer": False}),
+            (c_nonzero_api, {"termination": "api_error", "llm_turns": 2, "has_answer": False}),
             (c_ok, {"termination": "final", "llm_turns": 3, "has_answer": True}),
         ):
             d = out_dir / "a5_H" / cid
@@ -2001,16 +2022,25 @@ def test_p3_4_preflight_zero_turn_api_cache_frontier_fallback_and_provenance() -
             evaluate_fn=_fake_eval,
             analyze_fn=lambda *a, **kw: {"ok": True},
         )
-        assert executed_cids == [c_zero], f"Expected ONLY zero-turn api_error to re-run, got {executed_cids}"
+        assert set(executed_cids) == {c_zero_api, c_zero_infra}, (
+            f"Expected ONLY zero-turn api_error & infra_error to re-run, got {executed_cids}"
+        )
 
-    # 3. Frontier artifact fail-closed & SHA-verified fallback in BOTH run_rq2_p3 and run_p3_authoring
+    # 3. Frontier artifact fail-closed & SHA-verified fallback (with CWD isolation regression test for B1!)
     with tempfile.TemporaryDirectory(prefix="p3_4_fb_") as td:
-        fake_repo = Path(td)
+        base_tmp = Path(td)
+        fake_repo = base_tmp / "fake_repo"
+        decoy_cwd = base_tmp / "decoy_cwd"
         fb_dir = fake_repo / "results" / "rq2_p3_frontier_authoring" / "frontier" / "R" / "art_0"
         fb_dir.mkdir(parents=True)
         txt_body = "Read BOA_ADD_OFFSET dynamically. Mask QA bits.\n"
         (fb_dir / "text_F_capsule.txt").write_text(txt_body, encoding="utf-8")
         (fb_dir / "tool_F_artifact.py").write_text(VALID_R_TOOL_SRC, encoding="utf-8")
+
+        # Decoy file at the SAME relative path inside os.getcwd() — MUST NEVER be consulted when repo_root=fake_repo (B1)!
+        decoy_art = decoy_cwd / "runs" / "rq2_p3_artifacts" / "frontier" / "R" / "art_0" / "text_F_capsule.txt"
+        decoy_art.parent.mkdir(parents=True)
+        decoy_art.write_text("DECOY FROM CWD THAT MUST BE IGNORED\n", encoding="utf-8")
 
         # Manifest points to git-ignored runs/rq2_p3_artifacts/frontier/... which does NOT exist in fake_repo!
         f_man = {
@@ -2036,37 +2066,61 @@ def test_p3_4_preflight_zero_turn_api_cache_frontier_fallback_and_provenance() -
                 }
             }
         }
-        # Fallback resolves cleanly with exact SHA verification
-        pol_t, prov_t = rp3.make_p3_policy("text_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)
-        assert "BOA_ADD_OFFSET" in pol_t.system_prompt and prov_t["artifact_sha256"] == p3a.sha256_text(txt_body)
-        pol_c, prov_c = rp3.make_p3_policy("tool_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)
-        assert pol_c.workspace_tools["radiometry.py"] == VALID_R_TOOL_SRC and prov_c["usable_tool"] is True
-        tpl = p3a.generate_clause_branch_audit_template(f_man, repo_root=fake_repo)
-        assert tpl["n_pairs"] == 1 and len(tpl["pairs"][0]["prose_clauses"]) >= 2 and len(tpl["pairs"][0]["tool_branches"]) >= 2
+        orig_cwd = os.getcwd()
+        try:
+            os.chdir(decoy_cwd)
+            # Fallback resolves cleanly from fake_repo with exact SHA verification, ignoring decoy_cwd!
+            pol_t, prov_t = rp3.make_p3_policy("text_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)
+            assert "BOA_ADD_OFFSET" in pol_t.system_prompt and "DECOY" not in pol_t.system_prompt
+            assert prov_t["artifact_sha256"] == p3a.sha256_text(txt_body)
+            pol_c, prov_c = rp3.make_p3_policy("tool_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)
+            assert pol_c.workspace_tools["radiometry.py"] == VALID_R_TOOL_SRC and prov_c["usable_tool"] is True
+            tpl = p3a.generate_clause_branch_audit_template(f_man, repo_root=fake_repo)
+            assert tpl["n_pairs"] == 1 and len(tpl["pairs"][0]["prose_clauses"]) >= 2 and len(tpl["pairs"][0]["tool_branches"]) >= 2
 
-        # Tampered fallback SHA -> fail closed with ValueError in BOTH modules
-        (fb_dir / "text_F_capsule.txt").write_text("TAMPERED\n", encoding="utf-8")
-        for label, call in (
-            ("rp3", lambda: rp3.make_p3_policy("text_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)),
-            ("p3a", lambda: p3a.generate_clause_branch_audit_template(f_man, repo_root=fake_repo)),
-        ):
-            try:
-                call()
-                raise AssertionError(f"{label} should reject tampered frontier fallback SHA")
-            except ValueError as exc:
-                assert "SHA mismatch" in str(exc)
+            # Tampered fallback SHA -> fail closed with ValueError in BOTH modules
+            (fb_dir / "text_F_capsule.txt").write_text("TAMPERED\n", encoding="utf-8")
+            for label, call in (
+                ("rp3", lambda: rp3.make_p3_policy("text_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)),
+                ("p3a", lambda: p3a.generate_clause_branch_audit_template(f_man, repo_root=fake_repo)),
+            ):
+                try:
+                    call()
+                    raise AssertionError(f"{label} should reject tampered frontier fallback SHA")
+                except ValueError as exc:
+                    assert "SHA mismatch" in str(exc)
 
-        # Missing both primary and fallback -> fail closed with FileNotFoundError (never silent "")
-        (fb_dir / "text_F_capsule.txt").unlink()
-        for label, call in (
-            ("rp3", lambda: rp3.make_p3_policy("text_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)),
-            ("p3a", lambda: p3a.generate_clause_branch_audit_template(f_man, repo_root=fake_repo)),
-        ):
-            try:
-                call()
-                raise AssertionError(f"{label} should fail closed on missing frontier artifact")
-            except FileNotFoundError:
-                pass
+            # Missing both primary and fallback -> fail closed with FileNotFoundError (never silent "" and never decoy_cwd!)
+            (fb_dir / "text_F_capsule.txt").unlink()
+            for label, call in (
+                ("rp3", lambda: rp3.make_p3_policy("text_F", "R", profile="qwen4", artifact_id="art_0", artifacts_manifest=f_man, repo_root=fake_repo)),
+                ("p3a", lambda: p3a.generate_clause_branch_audit_template(f_man, repo_root=fake_repo)),
+            ):
+                try:
+                    call()
+                    raise AssertionError(f"{label} should fail closed on missing frontier artifact")
+                except FileNotFoundError:
+                    pass
+
+            # NB-1 checks: repo-relative path formatting, CWD-independent _load_completed_session_meta,
+            # and clean-checkout frontier manifest seeding!
+            rel_stored = p3a._format_stored_artifact_path(
+                fake_repo / "runs" / "rq2_p3_artifacts" / "tool_SelfCompile" / "qwen4" / "R" / "art_0" / "artifact.py",
+                repo_root=fake_repo,
+            )
+            assert rel_stored == "runs/rq2_p3_artifacts/tool_SelfCompile/qwen4/R/art_0/artifact.py"
+            sess_dir = fake_repo / "runs" / "rq2_p3_artifacts" / "tool_SelfCompile" / "qwen4" / "R" / "art_0"
+            sess_dir.mkdir(parents=True)
+            (sess_dir / "artifact.py").write_text(VALID_R_TOOL_SRC, encoding="utf-8")
+            (sess_dir / "metadata.json").write_text(json.dumps({"artifact_path": rel_stored}), encoding="utf-8")
+            assert p3a._load_completed_session_meta(sess_dir, is_frontier=False, repo_root=fake_repo) is not None
+
+            archive_man = fake_repo / "results" / "rq2_p3_frontier_authoring" / "artifacts_manifest.json"
+            archive_man.write_text(json.dumps(f_man), encoding="utf-8")
+            seeded = p3a._load_initial_artifacts_manifest(fake_repo / "runs" / "rq2_p3_artifacts", repo_root=fake_repo)
+            assert "R" in seeded["frontier"] and "art_0" in seeded["frontier"]["R"]
+        finally:
+            os.chdir(orig_cwd)
 
     # 4. P3_PROVENANCE_FILES includes gen_rq2_rns.py and burned ledgers (handled gracefully when optional ledgers exist)
     assert "benchmarks/gen_rq2_rns.py" in rp3.P3_PROVENANCE_FILES

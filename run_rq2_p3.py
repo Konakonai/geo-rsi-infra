@@ -206,12 +206,14 @@ def preflight_live_p3_runtime(
     sandbox_mode: str | None = None,
     api_key: str | None = None,
     http_get_fn: Callable[..., Any] | None = None,
+    which_fn: Callable[[str], str | None] | None = None,
     timeout_s: float = 15.0,
 ) -> dict[str, Any]:
     """Fail-closed live preflight guard for P3 evaluation (`P3-4`).
 
     Verifies:
-      1. `eval_kernel.SANDBOX_MODE == "podman"` unless `allow_non_podman=True`.
+      1. `eval_kernel.SANDBOX_MODE == "podman"` unless `allow_non_podman=True`, and `podman`
+         is on `PATH` when `eff_sandbox == "podman"`.
       2. A single authenticated `GET /v1/models` probe succeeds (HTTP 2xx) using
          `eval_kernel.load_api_key(api_base_url)` before launching worker threads.
     """
@@ -232,6 +234,11 @@ def preflight_live_p3_runtime(
             f"REFUSED: live P3 evaluation requires GEO_RSI_SANDBOX_MODE=podman "
             f"(got {eff_sandbox!r}). Export GEO_RSI_SANDBOX_MODE=podman or pass "
             f"--allow-non-podman explicitly for tests."
+        )
+    eff_which = which_fn if which_fn is not None else shutil.which
+    if eff_sandbox == "podman" and eff_which("podman") is None:
+        raise RuntimeError(
+            "REFUSED: GEO_RSI_SANDBOX_MODE=podman is set, but `podman` binary was not found on PATH."
         )
 
     models_url = _derive_models_url(api_base_url)
@@ -289,9 +296,7 @@ def _resolve_and_read_p3_artifact_text(
         )
 
     p = Path(raw)
-    primary_cands: list[Path] = [p]
-    if not p.is_absolute():
-        primary_cands.append(repo_root / p)
+    primary_cands: list[Path] = [p] if p.is_absolute() else [repo_root / p]
 
     for cand in primary_cands:
         if cand.is_file():
@@ -336,11 +341,11 @@ def _resolve_and_read_p3_artifact_text(
 
 
 def _is_resumable_cache_hit(cached_res: dict[str, Any], *, max_transport_retries: int) -> bool:
-    """Return True iff an on-disk `result.json` should be reused on resume (`P3-4`)."""
+    """Return True iff an on-disk `result.json` should be reused on resume (`P3-4` / `NB-2`)."""
     term = cached_res.get("termination")
     if term == "transport_error" and int(cached_res.get("attempt_retries_used", 0)) < max_transport_retries:
         return False
-    if term == "api_error" and int(cached_res.get("llm_turns", 0) or 0) == 0:
+    if term in ("api_error", "infra_error") and int(cached_res.get("llm_turns", 0) or 0) == 0:
         return False
     return True
 
@@ -992,7 +997,9 @@ def enrich_p3_records(
                 r.setdefault("artifact_id", art_prov["artifact_id"])
                 r.setdefault("artifact_sha256", art_prov["artifact_sha256"])
                 r.setdefault("gate2_passed", art_prov["gate2_passed"])
-                r.setdefault("usable_tool", art_prov.get("usable_tool"))
+                r.setdefault("usable_tool", None)
+                if r.get("usable_tool") is None and art_prov.get("usable_tool") is not None:
+                    r["usable_tool"] = art_prov["usable_tool"]
                 r.setdefault("generation_order", art_prov["generation_order"])
             if arm in ("a7_H", "tool_SelfCompile", "tool_F"):
                 # Preserve frozen Study-1 annotator outputs explicitly before agnostic enrichment (`A4`)
