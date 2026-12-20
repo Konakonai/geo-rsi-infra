@@ -403,3 +403,22 @@ All items below occurred strictly **before any of the 16 naive scripts was execu
   - **`N-c` (closed without touching frozen §6.4 files)**: `analyze_rq2_p2b.py` validates candidate family keys strictly against `CANDIDATE_FAMILIES` (`P2B_N4`, `P2B_P`, `P2B_V`, `P2B_F`, `P2B_H`) before invoking `score_p2b_adoption.confirmatory_plan`, leaving `benchmarks/score_p2b_adoption.py` (`15116c47…`) byte-identical to `REQ-006`.
   - **`G1` (guard parity)**: Extended `scripts/check_repo.py` (`check_frozen_digests`) so `results/p2b_adoption/labels.json` (once populated post-`p2b-pred-v1`) is verified via `report_sha256` alongside `calibration.json`.
   - **Independent audit (`REQ-008A`)**: Fresh-context verification of `e5a24d5` returned `APPROVE` (`0` blockers; all §2.1 and §6.1/§6.4 frozen files untouched; `0` candidate study-model rollouts executed).
+
+---
+
+### 7.14 Study 2 (`P2a`) Execution Closure (`DEV-P2A-02` / `REQ-009`) & `P2b` Stage-3 Outcome-Blind Label Block (`T1`, Pre-`p2b-pred-v1`) (2026-12-21, Append-Only Continuation of §6.6 / §7)
+
+- **P2a Confirmatory Execution & Unblinding Closure (`DEV-P2A-02`, `2e6a88f`, `REQ-009` `APPROVE`)**:
+  - **Execution (`2026-12-20T16:23Z–19:24Z`)**: Executed from frozen detached worktree `prereg-v2a.1 @ d68f0dc` on a single Colab G4 (`37.53 CU` spent; `384.53 CU` remaining). `520/520` rollouts completed with **`0` canonical `transport_error`**, `0` zero-token completions, and `0` leaked attempts. `15` `.transport_retry_*` backup directories occurred across `13` `qwen4/R` jobs (`15/15` caused by rootless Podman 10 s PID-reaper `TimeoutExpired` under 12-worker host contention; every affected attempt auto-recovered cleanly within `max_transport_retries = 2`).
+  - **Confirmatory & B1 Telemetry Outcomes**:
+    - **`H5` (`a7_tf > a7_active`)**: **REJECTED** — $\hat{\theta} = +23.75\text{ pp}$, 95% CI $[+13.44, +34.06]\text{ pp}$, $z = 4.515$, $p_{\text{onesided}} = 3.17 \times 10^{-6}$ (`gemma4 +32.50 pp`, `qwen4 +15.00 pp`).
+    - **`H5b` (`a7_tf` non-inferiority vs `a5_passive_ksys`, margin `-7.5 pp`)**: **NOT REJECTED** — $\hat{\theta} = -2.50\text{ pp}$, 95% CI $[-12.35, +7.35]\text{ pp}$, $z = 0.9953$, $p_{\text{onesided}} = 0.1598$ (`gemma4 +11.25 pp`, `qwen4 -16.25 pp`). Pooled `R` pass rates: `a5 = 73.12% (117/160)`, `a7_active = 46.88% (75/160)`, `a7_tf = 70.63% (113/160)`.
+    - **§4.4 / `B1` Telemetry & `R_oos`**: Selected row `ROW_2_H5_ONLY_INV_RISES` (`h5_only_inv_rises_with_persistent_h3_overwrite`: `invoked_rises = True` `51.88% -> 86.88%`, `strict_rises = True` `41.88% -> 66.25%`, `persistent_harmful_overwrite = True` on `h3`, `oos_safety_flagged = False` with `R_oos` $\Delta\text{pass} = 0.00\text{ pp}$ and `0` spurious `radiometry.py` invocations).
+    - **Archived Digests (`2e6a88f`)**: `results/rq2_p2a/p2a_confirmatory_report.json` (`501c4256…49e5`), `results/rq2_p2a/p2a_telemetry_report.json` (`765eae36…292e`), `benchmarks/BURNED_REGISTRY_P2A.json` (`90` entries `7300–7389`, file SHA-256 `7d6ae281…e6ea`, `pool_digest = fe5da338…8926`).
+- **P2b Stage-3 Outcome-Blind Label Block (`T1`, Pre-`p2b-pred-v1`)**:
+  - **Pilot Pool**: Generated `benchmarks/rq2_p2b_pilot` in offline OCI (`60` instances across `N4, P, V, F, H`, seeds `8200–8291`, `manifest_sha256 = 72b31abf6069…`, `observed_max_iou = 0.2346 <= 0.25`, `0/788` collisions across 4 burned ledgers; directory kept untracked).
+  - **Label-Block Rollouts (`runs/p2b_pilot_a7_label`)**: Executed `120/120` `a7_active` rollouts on the same Colab G4 (`gemma4` `60/60` -> in-place hot-swap -> `qwen4` `60/60`; `374.25 CU` balance remaining). `0` `transport_error`/`api_error` across all 10 cells, **`0` `REQ-006 C2` partial-attempt directory moves**, and live `REQ-006 N-d` `verify_probe_cell` check passed immediately after `gemma4/N4`. Zero `answer.json` files were scored or inspected.
+  - **Locked Candidate Labels (`results/p2b_adoption/labels.json`)**:
+    - `report_sha256`: `74f83c22d60e0096a7c9271cbb628604f3409f8fe47683e5b169cbae83b8a4ad` (recorded in `docs/PREREG_V2B.md` §6.4).
+    - `trajectory_tree`: `c9bdb9a6f2ddbcbc6a13c4010e01ad2ae87d7e396855adee4ac15da574e3aefa` (`762` files).
+    - Locked §2.6 classifications: **`V -> pred_le_0`** (`0.0000`; `qwen4 0/12`, `gemma4 0/12`), **`F -> pred_le_0`** (`0.5417`; `qwen4 12/12`, `gemma4 1/12`), **`H -> pred_gt_0`** (`1.0000`; `qwen4 12/12`, `gemma4 12/12`), **`N4 -> uncertain`** (`0.7917`; `qwen4 10/12`, `gemma4 9/12`), **`P -> uncertain`** (`0.7917`; `qwen4 12/12`, `gemma4 7/12`).

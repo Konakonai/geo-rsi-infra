@@ -449,7 +449,7 @@ Exact 3-column table format ``| `<rel/path>` | <role> | `<64-hex sha256>` |`` pa
 | Step | Report | `report_sha256` |
 | --- | --- | --- |
 | `R/N/S` calibration (`rq2_rns_pilot`, `96` rollouts) | `results/p2b_adoption/calibration.json` | `d842501f821844da8d906c953bf76a6e7f690c77361e7f738d18bc642015bf8c` |
-| Candidate labels (pilot `a7_active`, `120` rollouts) → tag `p2b-pred-v1` | `results/p2b_adoption/labels.json` | `PENDING` |
+| Candidate labels (pilot `a7_active`, `120` rollouts) → tag `p2b-pred-v1` | `results/p2b_adoption/labels.json` | `74f83c22d60e0096a7c9271cbb628604f3409f8fe47683e5b169cbae83b8a4ad` |
 
 **A2 calibration outcome (2026-12-19, instrument at `56e10bc`)**: `R/N/S` calibration **PASSED**. `96/96` rollouts ended `final`. There were no transport errors and no invalid rollouts.
 

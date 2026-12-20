@@ -1,0 +1,77 @@
+{
+  "mode": "p2b_rollouts_unscored",
+  "run_label": "",
+  "profile": "gemma4",
+  "model_spec": {
+    "model": "gemma4-26b-a4b-fp8",
+    "repo": "RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic",
+    "revision": "24225d6fc3613bb4367d1b48953d2c35722c9135",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 64,
+    "system_suffix": "",
+    "vllm_max_num_seqs": 24
+  },
+  "model": "gemma4-26b-a4b-fp8",
+  "model_override": null,
+  "family": "F",
+  "arms": [
+    "a7_active"
+  ],
+  "instances_dir": "/home/lilya/Code/mine/geo-rsi-infra/benchmarks/rq2_p2b_pilot",
+  "instances_manifest_file_sha256": "b6423fec55b2a3c37c32c6b0da8ff7e61769714767eface17cfe7712836501e1",
+  "cases": [
+    "p2b_flood_001_mel",
+    "p2b_flood_002_vie",
+    "p2b_flood_003_ber",
+    "p2b_flood_004_hel",
+    "p2b_flood_005_mel",
+    "p2b_flood_006_vie",
+    "p2b_flood_007_ber",
+    "p2b_flood_008_hel",
+    "p2b_flood_009_mel",
+    "p2b_flood_010_vie",
+    "p2b_flood_011_ber",
+    "p2b_flood_012_hel"
+  ],
+  "seed": null,
+  "schedule_seed": 20261211,
+  "max_steps": 40,
+  "max_attempt_seconds": 900.0,
+  "cmd_timeout_s": 180,
+  "http_timeout_s": 360.0,
+  "max_transport_retries": 2,
+  "workers": 12,
+  "memory_max": "4G",
+  "api_base_url": "http://127.0.0.1:18000/v1/chat/completions",
+  "api_style": "vllm",
+  "system_prompt_sha256": {
+    "a7_active": "6dccdea2cb221c971edcf9e32e94b29e5c3731ca851d9942c4db691ea0328826"
+  },
+  "provenance": {
+    "git_head": "2e6a88fdf7f1aeef89971cd931d5b96a0351aa8c",
+    "git_dirty": false,
+    "git_dirty_files": [],
+    "file_sha256": {
+      "run_rq2_p2b.py": "dddbf13e7d490b9ce051e1b95cd7ce2b87786c68c9bf5e8c7ec313cc3790fa7c",
+      "benchmarks/score_p2b_adoption.py": "15116c47bcbafe2cd420b20608b5f28395d12e840536539de05725ecf8eca3ab",
+      "tools_rq2/p2b_capsules.py": "3fa3c8633afe36d3f1f368381d20d557898359ac14418baec7ac948864c14061",
+      "tools_rq2/capsules.py": "4c4e8e036c7a551011f336e1c41f363694cb79866d870d51d0a875f1176c85bb",
+      "tools_rq2/radiometry.py": "452b0ac5c57c280b35909a0298f4d87be7e7e6426cf8d696f37d61e86bdb010f",
+      "tools_rq2/osm_graph.py": "b06f6602f8589b7b8a9b1e8d577dd87dccb33d07fdd97e2ab7a63a9ab4ae86ec",
+      "tools_rq2/gtfs_service.py": "4b9c490e6838c6b3e5c9fdfbdac6a6f2e3f647cc933c3584750d31443ee2039e",
+      "tools_rq2/deaccumulate.py": "7ae7afcaed5cd809fb4cb2d5850a7f2ac0ed2828046c7e2d8e53f4eb8010be72",
+      "tools_rq2/conservative_resample.py": "1d35b3005e44cba377e1c7bb1c55d84a1afff67d0cce3f737ba8f7f5aa8e8da3",
+      "tools_rq2/vector_clean.py": "235abbd3628702ce8730878bf5b7b1fa780cb5edf2862945ac439c0b07da5579",
+      "tools_rq2/gauge_datum.py": "730667f8a5ff11e5dbd8ea87e2c3bc0af03c516e22cc1f20e4cbb4a646458f59",
+      "tools_rq2/hydro_flow.py": "8990ae471185efe85d93d8e913e9be5bbc2f176affdc87bda4caa1b0fba2ff4b",
+      "benchmarks/gen_p2b_families.py": "587bb08ec8cdeef0aad142479833bf31cf442500f4d33cf23c9645bfaf668755",
+      "rq2_runner.py": "b162700df144d919023ea6bf3b118388601e6ae71b8c707dd51f656aa08c3b1a",
+      "run_rq2_p2a.py": "c99852fdcdb4d0dd9c47949a1028a6dfeefc8f5e9141fb3cc23c0d0b68e58784",
+      "run_rq2_confirmatory.py": "d684715cbc493d24a25ae882fc3d4b2eb32ddb1fc09e553612613916a9cf8b17",
+      "eval_kernel.py": "b1e59971280fafa1790c42e6578740f7270aea2c0e27527b10c98af4364eef42",
+      "policy.py": "45b5af845f11f549bcafb62addaea158ade23f9a365eac0be463089db3da897c",
+      "sandbox_podman.py": "e7f638bb9c0418ace74eff6ab5f9b311ce8e4d5fe11a06946878cb4df26bab78"
+    }
+  }
+}
