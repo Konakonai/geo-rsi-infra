@@ -260,14 +260,26 @@ def test_real_p2a_suite_in_temp_repo_passes_both_guards() -> None:
         git_base = _init_temp_git_repo(tmp_repo)
         out_ledger = tmp_repo / "benchmarks" / "BURNED_REGISTRY_P2A.json"
 
-        # Register into temp repo while validating zero-overlap against REAL repo benchmarks/ ledgers (698 entries)
+        # Stage ONLY the 3 pre-P2a ledgers (698 entries) in a temp bench_root so this test remains
+        # valid after BURNED_REGISTRY_P2A.json is committed to REPO_ROOT/benchmarks/.
+        pre_p2a_bench = tmp_repo / "_pre_p2a_benchmarks"
+        pre_p2a_bench.mkdir(parents=True, exist_ok=True)
+        for name in (
+            "BURNED_REGISTRY.json",
+            "BURNED_REGISTRY_POSTPREG.json",
+            "BURNED_REGISTRY_P3DEV.json",
+        ):
+            src = REPO_ROOT / "benchmarks" / name
+            assert src.is_file(), f"Missing pre-P2a ledger {src}"
+            shutil.copy2(src, pre_p2a_bench / name)
+
         res = rbp.register_burned_pool(
             suite_dir=real_p2a,
             out_path=out_ledger,
             suite_name="rq2_p2a_confirmatory",
             expected_counts={"RQ2_R": 80, "RQ2_R_oos": 10},
             expected_seed_range=(7300, 7389),
-            bench_root=REPO_ROOT / "benchmarks",
+            bench_root=pre_p2a_bench,
             dry_run=False,
             force=False,
         )
@@ -279,6 +291,28 @@ def test_real_p2a_suite_in_temp_repo_passes_both_guards() -> None:
         assert res["overlap_check"]["burned_compared"] == 698
         assert res["overlap_check"]["ledgers_checked"] == 3
         assert res["pool_content_digest"] == EXPECTED_P2A_POOL_DIGEST
+
+        committed_p2a = REPO_ROOT / "benchmarks" / "BURNED_REGISTRY_P2A.json"
+        if committed_p2a.is_file():
+            # Verify rebuilt entries & pool digest match the committed BURNED_REGISTRY_P2A.json
+            rebuilt = json.loads(out_ledger.read_text(encoding="utf-8"))
+            committed = json.loads(committed_p2a.read_text(encoding="utf-8"))
+            assert rebuilt["entries"] == committed["entries"]
+            assert rebuilt["n_burned"] == committed["n_burned"] == 90
+            # Verify registering against full REPO_ROOT/benchmarks/ fails closed on self-overlap
+            try:
+                rbp.register_burned_pool(
+                    suite_dir=real_p2a,
+                    out_path=tmp_repo / "unused.json",
+                    suite_name="rq2_p2a_confirmatory",
+                    expected_counts={"RQ2_R": 80, "RQ2_R_oos": 10},
+                    expected_seed_range=(7300, 7389),
+                    bench_root=REPO_ROOT / "benchmarks",
+                    dry_run=True,
+                )
+                raise AssertionError("Expected self-overlap failure against committed BURNED_REGISTRY_P2A.json")
+            except AssertionError as exc:
+                assert "Zero-overlap violation" in str(exc), f"Unexpected error: {exc}"
 
         if git_base is not None:
             subprocess.run([*git_base, "add", "benchmarks/BURNED_REGISTRY_P2A.json"], check=True)

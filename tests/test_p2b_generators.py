@@ -12,6 +12,7 @@ Zero persistent pools are written to `benchmarks/`; all generation runs inside
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import shutil
@@ -118,14 +119,34 @@ def _make_valid_p2a_entries(*, include_seeds: bool = True) -> list[dict[str, Any
     return entries
 
 
+@contextlib.contextmanager
+def _allow_self_overlap(*suites: str):
+    """Allow self-suite entries when regenerating burned P2b fixtures in test tempdirs,
+    while still verifying zero overlap against every other burned suite."""
+    import benchmarks.gen_p2b_families as gpf
+
+    orig_assert_zero_overlap = gpf.assert_zero_overlap
+
+    def _wrapped(candidate_dir: Path, **kwargs: Any) -> dict[str, Any]:
+        kwargs.setdefault("allow_suites", tuple(suites))
+        return orig_assert_zero_overlap(candidate_dir, **kwargs)
+
+    gpf.assert_zero_overlap = _wrapped  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        gpf.assert_zero_overlap = orig_assert_zero_overlap  # type: ignore[assignment]
+
+
 def _make_dev_npi_pool(td: str) -> tuple[Path, dict[str, Any]]:
     out_dir = Path(td) / "p2b_dev_npi"
-    manifest = generate_p2b_pool(
-        mode="dev-npi",
-        out_dir=out_dir,
-        families=ALL_FAMILIES,
-        verify_tools=True,
-    )
+    with _allow_self_overlap("rq2_p2b_dev_npi"):
+        manifest = generate_p2b_pool(
+            mode="dev-npi",
+            out_dir=out_dir,
+            families=ALL_FAMILIES,
+            verify_tools=True,
+        )
     return out_dir, manifest
 
 
@@ -278,14 +299,15 @@ def test_80_window_spatial_iou_disjoint_spares_and_retry_advance():
     gp2b.build_n4_case = _flaky_n4
     try:
         with tempfile.TemporaryDirectory(prefix="test_b5_retry_") as td:
-            man = generate_p2b_pool(
-                mode="pilot",
-                out_dir=Path(td) / "pilot_retry",
-                families=("N4",),
-                limit_per_family=1,
-                skip_p2a_ledger_check=True,
-                verify_tools=True,
-            )
+            with _allow_self_overlap("rq2_p2b_pilot"):
+                man = generate_p2b_pool(
+                    mode="pilot",
+                    out_dir=Path(td) / "pilot_retry",
+                    families=("N4",),
+                    limit_per_family=1,
+                    skip_p2a_ledger_check=True,
+                    verify_tools=True,
+                )
             assert man["instances"][0]["retry_index"] == 2
             # Retry 0 = base slot (3), Retry 1 = first spare in [65..69] for same city (67 -> melbourne),
             # Retry 2 = next spare (or base if only 1 melbourne spare in 65..69); verify slot_idx changed on retry 1!
@@ -455,9 +477,16 @@ def test_a9_strict_allowlist_overwrite_guard_and_sibling_safety():
         except ValueError:
             pass
 
-    # Strict A9 allowlist PERMITS direct `benchmarks/rq2_p2b_*` and paths strictly outside REPO_ROOT
-    assert_safe_overwrite_target(REPO_ROOT / "benchmarks" / "rq2_p2b_pilot", repo_root=REPO_ROOT)
+    # Strict A9 allowlist PERMITS unregistered direct `benchmarks/rq2_p2b_*` and paths strictly outside REPO_ROOT;
+    # once BURNED_REGISTRY_P2B_PILOT.json is committed, `rq2_p2b_pilot` itself must be REFUSED as registered.
+    assert_safe_overwrite_target(REPO_ROOT / "benchmarks" / "rq2_p2b_scratch_test", repo_root=REPO_ROOT)
     assert_safe_overwrite_target(Path("/tmp/p2b_external_test_dir"), repo_root=REPO_ROOT)
+    if (REPO_ROOT / "benchmarks" / "BURNED_REGISTRY_P2B_PILOT.json").is_file():
+        try:
+            assert_safe_overwrite_target(REPO_ROOT / "benchmarks" / "rq2_p2b_pilot", repo_root=REPO_ROOT)
+            raise AssertionError("Expected ValueError refusing registered rq2_p2b_pilot overwrite")
+        except ValueError as exc:
+            assert "A9 registered suite" in str(exc)
 
     with tempfile.TemporaryDirectory(prefix="test_p2b_safe_") as td:
         root = Path(td)
@@ -477,13 +506,14 @@ def test_a9_strict_allowlist_overwrite_guard_and_sibling_safety():
             pass
         assert sentinel.read_text(encoding="utf-8") == "do not delete"
 
-        manifest = generate_p2b_pool(
-            mode="dev-npi",
-            out_dir=target,
-            families=("N4",),
-            limit_per_family=1,
-            overwrite_out_dir=True,
-        )
+        with _allow_self_overlap("rq2_p2b_dev_npi"):
+            manifest = generate_p2b_pool(
+                mode="dev-npi",
+                out_dir=target,
+                families=("N4",),
+                limit_per_family=1,
+                overwrite_out_dir=True,
+            )
         assert manifest["n_instances"] == 1
         assert sentinel.read_text(encoding="utf-8") == "do not delete"
 
