@@ -2130,6 +2130,8 @@ def test_p3_4_preflight_zero_turn_api_cache_frontier_fallback_and_provenance() -
     assert "benchmarks/gen_rq2_rns.py" in prov["file_shas"]
     if (REPO_ROOT / "benchmarks" / "BURNED_REGISTRY_P3DEV.json").is_file():
         assert "benchmarks/BURNED_REGISTRY_P3DEV.json" in prov["file_shas"]
+    # 5. Pre-eval p3-plan-v1.1 fix: local 30B self-authoring budget raised 12288 -> 32768
+    assert p3a.LOCAL_SELF_AUTHOR_MAX_TOKENS == 32768
 
 
 def main() -> int:

@@ -187,7 +187,7 @@ For any paired contrast $D_{k,i} = Y_{k,i}(A) - Y_{k,i}(B)$ across $K = 3$ indep
 | `tools_rq2/radiometry.py` | Frozen Study-1 human R active tool (`a7_H`) | `452b0ac5c57c280b35909a0298f4d87be7e7e6426cf8d696f37d61e86bdb010f` |
 | `tools_rq2/osm_graph.py` | Frozen Study-1 human N active tool (`a7_H`) | `b06f6602f8589b7b8a9b1e8d577dd87dccb33d07fdd97e2ab7a63a9ab4ae86ec` |
 | `tools_rq2/gtfs_service.py` | Frozen Study-1 human S active tool (`a7_H`) | `4b9c490e6838c6b3e5c9fdfbdac6a6f2e3f647cc933c3584750d31443ee2039e` |
-| `run_p3_authoring.py` | Frontier `F` + local 30B `SelfCompile`/`text_SelfRefine` authoring orchestrator | `f0018bfc17ce574d29bf4b6b8a2c10b8cdcebddcfbb44fbef9c2c1f8295d84fa` |
+| `run_p3_authoring.py` | Frontier `F` + local 30B `SelfCompile`/`text_SelfRefine` authoring orchestrator | `e5a4d8fc6569040e02fa02583c2fccaedaa8a867e5123f437f1d5252dd102bd2` |
 | `run_rq2_p3.py` | Balanced `13/13/14` partitioner & 6-arm interleaved P3 eval runner | `07a7ca45882e2e5f857fb975f2d09e48a667161c2dbac64042d6e018b3b53937` |
 | `analyze_rq2_p3.py` | Two-level `artifact × task` descriptive analyzer + ITT yield & budget reporter | `fe254a4814deaa88cd36cc160c7d5c944f8dd31c3fedc60d4a00f35f0b009603` |
 | `benchmarks/BURNED_REGISTRY_P2A.json` | 90-entry P2a confirmatory burned ledger (`7300–7389`, committed post-P2a) | `7d6ae28155895cbdd7f73455874184631e491bf5428e5d497fa2fe4bf87be6ea` |

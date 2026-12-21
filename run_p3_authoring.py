@@ -70,6 +70,7 @@ P3_TOOL_FILENAMES: dict[str, str] = {
 }
 P3_ARTIFACT_IDS: tuple[str, ...] = ("art_0", "art_1", "art_2")
 DEFAULT_MAX_ROUNDS = 3
+LOCAL_SELF_AUTHOR_MAX_TOKENS = 32768
 SOFT_WORD_CAP_MULTIPLIER = 1.5
 DEFAULT_VLLM_URL = "http://127.0.0.1:18000/v1/chat/completions"
 DEFAULT_KEY_PATH = Path.home() / ".config/geo-rsi/aistudio_api_key"
@@ -887,7 +888,7 @@ def _call_local_vllm_author(
             api_key,
             model,
             messages,
-            max_tokens=12288,
+            max_tokens=LOCAL_SELF_AUTHOR_MAX_TOKENS,
             temperature=profile_spec["temperature"],
             top_p=profile_spec["top_p"],
             top_k=profile_spec["top_k"],
