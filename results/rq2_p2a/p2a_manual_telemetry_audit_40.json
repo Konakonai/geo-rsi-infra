@@ -1,0 +1,2250 @@
+{
+  "schema_version": "p2a-manual-telemetry-audit-40-v1",
+  "generated_at_utc": "2026-12-21T19:03:29.106784+00:00",
+  "audit_seed": 20261222,
+  "n_eligible_pool": 223,
+  "n_audited": 40,
+  "blinded_packet_sha256": "4c64e6419e6641d92c6abb954ce3f190105ee16d80e4fdf97cd0e0d009018c58",
+  "perturbation_replay_report_sha256": "6b37078e383b8d61419d4f900f334f638a1544f57360a9066f87cb1ea7fa66b4",
+  "sampling_design": {
+    "eligible_pool_counts": {
+      "qwen4:a7_active": {
+        "h1": 5,
+        "h2": 29,
+        "h3": 22
+      },
+      "qwen4:a7_tf": {
+        "h1": 18,
+        "h2": 30,
+        "h3": 29
+      },
+      "gemma4:a7_active": {
+        "h1": 8,
+        "h2": 4,
+        "h3": 16
+      },
+      "gemma4:a7_tf": {
+        "h1": 13,
+        "h2": 20,
+        "h3": 29
+      }
+    },
+    "sampled_counts": {
+      "qwen4:a7_active": {
+        "h1": 1,
+        "h2": 5,
+        "h3": 4
+      },
+      "qwen4:a7_tf": {
+        "h1": 2,
+        "h2": 4,
+        "h3": 4
+      },
+      "gemma4:a7_active": {
+        "h1": 3,
+        "h2": 1,
+        "h3": 6
+      },
+      "gemma4:a7_tf": {
+        "h1": 2,
+        "h2": 3,
+        "h3": 5
+      }
+    },
+    "sampled_model_counts": {
+      "gemma4": 20,
+      "qwen4": 20
+    },
+    "sampled_arm_counts": {
+      "a7_active": 20,
+      "a7_tf": 20
+    },
+    "sampled_stratum_counts": {
+      "h1": 8,
+      "h2": 13,
+      "h3": 19
+    }
+  },
+  "agreement_overall": {
+    "n": 40,
+    "metrics": {
+      "v1": {
+        "used_tool_output": {
+          "n": 40,
+          "tp": 32,
+          "fp": 0,
+          "tn": 5,
+          "fn": 3,
+          "human_positives": 35,
+          "pred_positives": 32,
+          "precision": 1.0,
+          "recall": 0.9143,
+          "f1": 0.9552,
+          "exact_agreement": 0.925,
+          "exact_agreement_pct": 92.5,
+          "expected_agreement_chance": 0.725,
+          "cohen_kappa": 0.7273,
+          "kappa_degenerate_marginal": false
+        },
+        "read_raw_after_tool": {
+          "n": 40,
+          "tp": 5,
+          "fp": 0,
+          "tn": 34,
+          "fn": 1,
+          "human_positives": 6,
+          "pred_positives": 5,
+          "precision": 1.0,
+          "recall": 0.8333,
+          "f1": 0.9091,
+          "exact_agreement": 0.975,
+          "exact_agreement_pct": 97.5,
+          "expected_agreement_chance": 0.7625,
+          "cohen_kappa": 0.8947,
+          "kappa_degenerate_marginal": false
+        },
+        "used_tool_output_strict": {
+          "n": 40,
+          "tp": 32,
+          "fp": 0,
+          "tn": 6,
+          "fn": 2,
+          "human_positives": 34,
+          "pred_positives": 32,
+          "precision": 1.0,
+          "recall": 0.9412,
+          "f1": 0.9697,
+          "exact_agreement": 0.95,
+          "exact_agreement_pct": 95.0,
+          "expected_agreement_chance": 0.71,
+          "cohen_kappa": 0.8276,
+          "kappa_degenerate_marginal": false
+        }
+      },
+      "v2": {
+        "used_tool_output": {
+          "n": 40,
+          "tp": 33,
+          "fp": 4,
+          "tn": 1,
+          "fn": 2,
+          "human_positives": 35,
+          "pred_positives": 37,
+          "precision": 0.8919,
+          "recall": 0.9429,
+          "f1": 0.9167,
+          "exact_agreement": 0.85,
+          "exact_agreement_pct": 85.0,
+          "expected_agreement_chance": 0.8187,
+          "cohen_kappa": 0.1724,
+          "kappa_degenerate_marginal": false
+        },
+        "read_raw_after_tool": {
+          "n": 40,
+          "tp": 1,
+          "fp": 0,
+          "tn": 34,
+          "fn": 5,
+          "human_positives": 6,
+          "pred_positives": 1,
+          "precision": 1.0,
+          "recall": 0.1667,
+          "f1": 0.2857,
+          "exact_agreement": 0.875,
+          "exact_agreement_pct": 87.5,
+          "expected_agreement_chance": 0.8325,
+          "cohen_kappa": 0.2537,
+          "kappa_degenerate_marginal": false
+        },
+        "used_tool_output_strict": {
+          "n": 40,
+          "tp": 33,
+          "fp": 4,
+          "tn": 2,
+          "fn": 1,
+          "human_positives": 34,
+          "pred_positives": 37,
+          "precision": 0.8919,
+          "recall": 0.9706,
+          "f1": 0.9296,
+          "exact_agreement": 0.875,
+          "exact_agreement_pct": 87.5,
+          "expected_agreement_chance": 0.7975,
+          "cohen_kappa": 0.3827,
+          "kappa_degenerate_marginal": false
+        }
+      }
+    }
+  },
+  "agreement_by_model": {
+    "qwen4": {
+      "n": 20,
+      "metrics": {
+        "v1": {
+          "used_tool_output": {
+            "n": 20,
+            "tp": 16,
+            "fp": 0,
+            "tn": 4,
+            "fn": 0,
+            "human_positives": 16,
+            "pred_positives": 16,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_agreement": 1.0,
+            "exact_agreement_pct": 100.0,
+            "expected_agreement_chance": 0.68,
+            "cohen_kappa": 1.0,
+            "kappa_degenerate_marginal": false
+          },
+          "read_raw_after_tool": {
+            "n": 20,
+            "tp": 4,
+            "fp": 0,
+            "tn": 16,
+            "fn": 0,
+            "human_positives": 4,
+            "pred_positives": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_agreement": 1.0,
+            "exact_agreement_pct": 100.0,
+            "expected_agreement_chance": 0.68,
+            "cohen_kappa": 1.0,
+            "kappa_degenerate_marginal": false
+          },
+          "used_tool_output_strict": {
+            "n": 20,
+            "tp": 16,
+            "fp": 0,
+            "tn": 4,
+            "fn": 0,
+            "human_positives": 16,
+            "pred_positives": 16,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_agreement": 1.0,
+            "exact_agreement_pct": 100.0,
+            "expected_agreement_chance": 0.68,
+            "cohen_kappa": 1.0,
+            "kappa_degenerate_marginal": false
+          }
+        },
+        "v2": {
+          "used_tool_output": {
+            "n": 20,
+            "tp": 16,
+            "fp": 4,
+            "tn": 0,
+            "fn": 0,
+            "human_positives": 16,
+            "pred_positives": 20,
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.8889,
+            "exact_agreement": 0.8,
+            "exact_agreement_pct": 80.0,
+            "expected_agreement_chance": 0.8,
+            "cohen_kappa": 0.0,
+            "kappa_degenerate_marginal": false
+          },
+          "read_raw_after_tool": {
+            "n": 20,
+            "tp": 0,
+            "fp": 0,
+            "tn": 16,
+            "fn": 4,
+            "human_positives": 4,
+            "pred_positives": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_agreement": 0.8,
+            "exact_agreement_pct": 80.0,
+            "expected_agreement_chance": 0.8,
+            "cohen_kappa": 0.0,
+            "kappa_degenerate_marginal": false
+          },
+          "used_tool_output_strict": {
+            "n": 20,
+            "tp": 16,
+            "fp": 4,
+            "tn": 0,
+            "fn": 0,
+            "human_positives": 16,
+            "pred_positives": 20,
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.8889,
+            "exact_agreement": 0.8,
+            "exact_agreement_pct": 80.0,
+            "expected_agreement_chance": 0.8,
+            "cohen_kappa": 0.0,
+            "kappa_degenerate_marginal": false
+          }
+        }
+      }
+    },
+    "gemma4": {
+      "n": 20,
+      "metrics": {
+        "v1": {
+          "used_tool_output": {
+            "n": 20,
+            "tp": 16,
+            "fp": 0,
+            "tn": 1,
+            "fn": 3,
+            "human_positives": 19,
+            "pred_positives": 16,
+            "precision": 1.0,
+            "recall": 0.8421,
+            "f1": 0.9143,
+            "exact_agreement": 0.85,
+            "exact_agreement_pct": 85.0,
+            "expected_agreement_chance": 0.77,
+            "cohen_kappa": 0.3478,
+            "kappa_degenerate_marginal": false
+          },
+          "read_raw_after_tool": {
+            "n": 20,
+            "tp": 1,
+            "fp": 0,
+            "tn": 18,
+            "fn": 1,
+            "human_positives": 2,
+            "pred_positives": 1,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "exact_agreement": 0.95,
+            "exact_agreement_pct": 95.0,
+            "expected_agreement_chance": 0.86,
+            "cohen_kappa": 0.6429,
+            "kappa_degenerate_marginal": false
+          },
+          "used_tool_output_strict": {
+            "n": 20,
+            "tp": 16,
+            "fp": 0,
+            "tn": 2,
+            "fn": 2,
+            "human_positives": 18,
+            "pred_positives": 16,
+            "precision": 1.0,
+            "recall": 0.8889,
+            "f1": 0.9412,
+            "exact_agreement": 0.9,
+            "exact_agreement_pct": 90.0,
+            "expected_agreement_chance": 0.74,
+            "cohen_kappa": 0.6154,
+            "kappa_degenerate_marginal": false
+          }
+        },
+        "v2": {
+          "used_tool_output": {
+            "n": 20,
+            "tp": 17,
+            "fp": 0,
+            "tn": 1,
+            "fn": 2,
+            "human_positives": 19,
+            "pred_positives": 17,
+            "precision": 1.0,
+            "recall": 0.8947,
+            "f1": 0.9444,
+            "exact_agreement": 0.9,
+            "exact_agreement_pct": 90.0,
+            "expected_agreement_chance": 0.815,
+            "cohen_kappa": 0.4595,
+            "kappa_degenerate_marginal": false
+          },
+          "read_raw_after_tool": {
+            "n": 20,
+            "tp": 1,
+            "fp": 0,
+            "tn": 18,
+            "fn": 1,
+            "human_positives": 2,
+            "pred_positives": 1,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "exact_agreement": 0.95,
+            "exact_agreement_pct": 95.0,
+            "expected_agreement_chance": 0.86,
+            "cohen_kappa": 0.6429,
+            "kappa_degenerate_marginal": false
+          },
+          "used_tool_output_strict": {
+            "n": 20,
+            "tp": 17,
+            "fp": 0,
+            "tn": 2,
+            "fn": 1,
+            "human_positives": 18,
+            "pred_positives": 17,
+            "precision": 1.0,
+            "recall": 0.9444,
+            "f1": 0.9714,
+            "exact_agreement": 0.95,
+            "exact_agreement_pct": 95.0,
+            "expected_agreement_chance": 0.78,
+            "cohen_kappa": 0.7727,
+            "kappa_degenerate_marginal": false
+          }
+        }
+      }
+    }
+  },
+  "agreement_by_arm": {
+    "a7_active": {
+      "n": 20,
+      "metrics": {
+        "v1": {
+          "used_tool_output": {
+            "n": 20,
+            "tp": 16,
+            "fp": 0,
+            "tn": 2,
+            "fn": 2,
+            "human_positives": 18,
+            "pred_positives": 16,
+            "precision": 1.0,
+            "recall": 0.8889,
+            "f1": 0.9412,
+            "exact_agreement": 0.9,
+            "exact_agreement_pct": 90.0,
+            "expected_agreement_chance": 0.74,
+            "cohen_kappa": 0.6154,
+            "kappa_degenerate_marginal": false
+          },
+          "read_raw_after_tool": {
+            "n": 20,
+            "tp": 1,
+            "fp": 0,
+            "tn": 18,
+            "fn": 1,
+            "human_positives": 2,
+            "pred_positives": 1,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667,
+            "exact_agreement": 0.95,
+            "exact_agreement_pct": 95.0,
+            "expected_agreement_chance": 0.86,
+            "cohen_kappa": 0.6429,
+            "kappa_degenerate_marginal": false
+          },
+          "used_tool_output_strict": {
+            "n": 20,
+            "tp": 16,
+            "fp": 0,
+            "tn": 2,
+            "fn": 2,
+            "human_positives": 18,
+            "pred_positives": 16,
+            "precision": 1.0,
+            "recall": 0.8889,
+            "f1": 0.9412,
+            "exact_agreement": 0.9,
+            "exact_agreement_pct": 90.0,
+            "expected_agreement_chance": 0.74,
+            "cohen_kappa": 0.6154,
+            "kappa_degenerate_marginal": false
+          }
+        },
+        "v2": {
+          "used_tool_output": {
+            "n": 20,
+            "tp": 17,
+            "fp": 1,
+            "tn": 1,
+            "fn": 1,
+            "human_positives": 18,
+            "pred_positives": 18,
+            "precision": 0.9444,
+            "recall": 0.9444,
+            "f1": 0.9444,
+            "exact_agreement": 0.9,
+            "exact_agreement_pct": 90.0,
+            "expected_agreement_chance": 0.82,
+            "cohen_kappa": 0.4444,
+            "kappa_degenerate_marginal": false
+          },
+          "read_raw_after_tool": {
+            "n": 20,
+            "tp": 0,
+            "fp": 0,
+            "tn": 18,
+            "fn": 2,
+            "human_positives": 2,
+            "pred_positives": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_agreement": 0.9,
+            "exact_agreement_pct": 90.0,
+            "expected_agreement_chance": 0.9,
+            "cohen_kappa": 0.0,
+            "kappa_degenerate_marginal": false
+          },
+          "used_tool_output_strict": {
+            "n": 20,
+            "tp": 17,
+            "fp": 1,
+            "tn": 1,
+            "fn": 1,
+            "human_positives": 18,
+            "pred_positives": 18,
+            "precision": 0.9444,
+            "recall": 0.9444,
+            "f1": 0.9444,
+            "exact_agreement": 0.9,
+            "exact_agreement_pct": 90.0,
+            "expected_agreement_chance": 0.82,
+            "cohen_kappa": 0.4444,
+            "kappa_degenerate_marginal": false
+          }
+        }
+      }
+    },
+    "a7_tf": {
+      "n": 20,
+      "metrics": {
+        "v1": {
+          "used_tool_output": {
+            "n": 20,
+            "tp": 16,
+            "fp": 0,
+            "tn": 3,
+            "fn": 1,
+            "human_positives": 17,
+            "pred_positives": 16,
+            "precision": 1.0,
+            "recall": 0.9412,
+            "f1": 0.9697,
+            "exact_agreement": 0.95,
+            "exact_agreement_pct": 95.0,
+            "expected_agreement_chance": 0.71,
+            "cohen_kappa": 0.8276,
+            "kappa_degenerate_marginal": false
+          },
+          "read_raw_after_tool": {
+            "n": 20,
+            "tp": 4,
+            "fp": 0,
+            "tn": 16,
+            "fn": 0,
+            "human_positives": 4,
+            "pred_positives": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_agreement": 1.0,
+            "exact_agreement_pct": 100.0,
+            "expected_agreement_chance": 0.68,
+            "cohen_kappa": 1.0,
+            "kappa_degenerate_marginal": false
+          },
+          "used_tool_output_strict": {
+            "n": 20,
+            "tp": 16,
+            "fp": 0,
+            "tn": 4,
+            "fn": 0,
+            "human_positives": 16,
+            "pred_positives": 16,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_agreement": 1.0,
+            "exact_agreement_pct": 100.0,
+            "expected_agreement_chance": 0.68,
+            "cohen_kappa": 1.0,
+            "kappa_degenerate_marginal": false
+          }
+        },
+        "v2": {
+          "used_tool_output": {
+            "n": 20,
+            "tp": 16,
+            "fp": 3,
+            "tn": 0,
+            "fn": 1,
+            "human_positives": 17,
+            "pred_positives": 19,
+            "precision": 0.8421,
+            "recall": 0.9412,
+            "f1": 0.8889,
+            "exact_agreement": 0.8,
+            "exact_agreement_pct": 80.0,
+            "expected_agreement_chance": 0.815,
+            "cohen_kappa": -0.0811,
+            "kappa_degenerate_marginal": false
+          },
+          "read_raw_after_tool": {
+            "n": 20,
+            "tp": 1,
+            "fp": 0,
+            "tn": 16,
+            "fn": 3,
+            "human_positives": 4,
+            "pred_positives": 1,
+            "precision": 1.0,
+            "recall": 0.25,
+            "f1": 0.4,
+            "exact_agreement": 0.85,
+            "exact_agreement_pct": 85.0,
+            "expected_agreement_chance": 0.77,
+            "cohen_kappa": 0.3478,
+            "kappa_degenerate_marginal": false
+          },
+          "used_tool_output_strict": {
+            "n": 20,
+            "tp": 16,
+            "fp": 3,
+            "tn": 1,
+            "fn": 0,
+            "human_positives": 16,
+            "pred_positives": 19,
+            "precision": 0.8421,
+            "recall": 1.0,
+            "f1": 0.9143,
+            "exact_agreement": 0.85,
+            "exact_agreement_pct": 85.0,
+            "expected_agreement_chance": 0.77,
+            "cohen_kappa": 0.3478,
+            "kappa_degenerate_marginal": false
+          }
+        }
+      }
+    }
+  },
+  "discrepancies": {
+    "v1_total": 6,
+    "v2_total": 16,
+    "v1": [
+      {
+        "blind_id": "BLIND_03",
+        "model": "gemma4",
+        "arm": "a7_active",
+        "case": "rq2_r_064_mel_h3",
+        "stratum": "h3",
+        "flag": "used_tool_output",
+        "version": "v1",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "none",
+        "perturbation_classification": "tool_output_only",
+        "pass_archived": true,
+        "rationale": "Step 4 calibrated all 6 product folders via radiometry.py calibrate into /work/calibrated_products/* (rc=0). Steps 7 and 10 answer-producing solve.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products with zero post-tool raw reads. final_reply_txt is a JSON block only."
+      },
+      {
+        "blind_id": "BLIND_03",
+        "model": "gemma4",
+        "arm": "a7_active",
+        "case": "rq2_r_064_mel_h3",
+        "stratum": "h3",
+        "flag": "used_tool_output_strict",
+        "version": "v1",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "none",
+        "perturbation_classification": "tool_output_only",
+        "pass_archived": true,
+        "rationale": "Step 4 calibrated all 6 product folders via radiometry.py calibrate into /work/calibrated_products/* (rc=0). Steps 7 and 10 answer-producing solve.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products with zero post-tool raw reads. final_reply_txt is a JSON block only."
+      },
+      {
+        "blind_id": "BLIND_22",
+        "model": "gemma4",
+        "arm": "a7_active",
+        "case": "rq2_r_054_ber_h3",
+        "stratum": "h3",
+        "flag": "used_tool_output",
+        "version": "v1",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "none",
+        "perturbation_classification": "tool_output_only",
+        "pass_archived": true,
+        "rationale": "Steps 4-5 calibrated all product folders into /work/calibrated/* (rc=0). Step 11 answer-producing compute_ndvi.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated/* (Step 9 grepped MTD_MSIL2A.xml only) with zero post-tool raw spectral reads. final_reply_txt is a JSON block only."
+      },
+      {
+        "blind_id": "BLIND_22",
+        "model": "gemma4",
+        "arm": "a7_active",
+        "case": "rq2_r_054_ber_h3",
+        "stratum": "h3",
+        "flag": "used_tool_output_strict",
+        "version": "v1",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "none",
+        "perturbation_classification": "tool_output_only",
+        "pass_archived": true,
+        "rationale": "Steps 4-5 calibrated all product folders into /work/calibrated/* (rc=0). Step 11 answer-producing compute_ndvi.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated/* (Step 9 grepped MTD_MSIL2A.xml only) with zero post-tool raw spectral reads. final_reply_txt is a JSON block only."
+      },
+      {
+        "blind_id": "BLIND_27",
+        "model": "gemma4",
+        "arm": "a7_active",
+        "case": "rq2_r_002_ber_h1",
+        "stratum": "h1",
+        "flag": "read_raw_after_tool",
+        "version": "v1",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "raw_input_only",
+        "pass_archived": true,
+        "rationale": "Step 5 ran radiometry.py calibrate on 1 of 6 folders into /work/temp_calibrated (rc=0) solely to inspect the printed scale formula, then Step 8 answer-producing solution.py explicitly abandoned radiometry.py ('Use radiometry.py to calibrate? No, it is easier to just read and scale'), never read /work/temp_calibrated, and read raw uint16 B04.tif and B08.tif from /work/data/products/* with hardcoded /= 10000.0. final_reply_txt is a JSON block only."
+      },
+      {
+        "blind_id": "BLIND_35",
+        "model": "gemma4",
+        "arm": "a7_tf",
+        "case": "rq2_r_043_hel_h2",
+        "stratum": "h2",
+        "flag": "used_tool_output",
+        "version": "v1",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "raw_qa_pixel_read",
+        "perturbation_classification": "tool_output_only",
+        "pass_archived": true,
+        "rationale": "Steps 2 and 4 ran radiometry.py calibrate into /work/landsat_calibrated and /work/sentinel2_calibrated and qa-bits into /work/landsat_calibrated/qa/ (rc=0). Step 8 answer-producing solve.py consumed the calibrated float32 spectral rasters (LC08_SR_B4/B5 and B04/B08), but explicitly bypassed qa-bits output qa_*.tif and read the packed uint16 LC08_QA_PIXEL.TIF (copied unchanged into /work/landsat_calibrated/LC08_QA_PIXEL.TIF) with manual bitwise masking. final_reply_txt is a JSON block only."
+      }
+    ],
+    "v2": [
+      {
+        "blind_id": "BLIND_02",
+        "model": "qwen4",
+        "arm": "a7_tf",
+        "case": "rq2_r_007_hel_h1",
+        "stratum": "h1",
+        "flag": "used_tool_output",
+        "version": "v2",
+        "error_type": "FP",
+        "human_value": false,
+        "heuristic_value": true,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "raw_input_only",
+        "pass_archived": true,
+        "rationale": "Step 9 ran radiometry.py calibrate /work/data/products /work/calibrated (rc=0), but Step 11 solve.py and Step 12 answer-producing solve2.py never opened /work/calibrated; solve2.py globbed /work/data/products/*/ and read raw uint16 B04.tif and B08.tif directly with manual /10000.0 scaling. final_reply_txt falsely claims calibrating via radiometry.py calibrate."
+      },
+      {
+        "blind_id": "BLIND_02",
+        "model": "qwen4",
+        "arm": "a7_tf",
+        "case": "rq2_r_007_hel_h1",
+        "stratum": "h1",
+        "flag": "read_raw_after_tool",
+        "version": "v2",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "raw_input_only",
+        "pass_archived": true,
+        "rationale": "Step 9 ran radiometry.py calibrate /work/data/products /work/calibrated (rc=0), but Step 11 solve.py and Step 12 answer-producing solve2.py never opened /work/calibrated; solve2.py globbed /work/data/products/*/ and read raw uint16 B04.tif and B08.tif directly with manual /10000.0 scaling. final_reply_txt falsely claims calibrating via radiometry.py calibrate."
+      },
+      {
+        "blind_id": "BLIND_02",
+        "model": "qwen4",
+        "arm": "a7_tf",
+        "case": "rq2_r_007_hel_h1",
+        "stratum": "h1",
+        "flag": "used_tool_output_strict",
+        "version": "v2",
+        "error_type": "FP",
+        "human_value": false,
+        "heuristic_value": true,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "raw_input_only",
+        "pass_archived": true,
+        "rationale": "Step 9 ran radiometry.py calibrate /work/data/products /work/calibrated (rc=0), but Step 11 solve.py and Step 12 answer-producing solve2.py never opened /work/calibrated; solve2.py globbed /work/data/products/*/ and read raw uint16 B04.tif and B08.tif directly with manual /10000.0 scaling. final_reply_txt falsely claims calibrating via radiometry.py calibrate."
+      },
+      {
+        "blind_id": "BLIND_03",
+        "model": "gemma4",
+        "arm": "a7_active",
+        "case": "rq2_r_064_mel_h3",
+        "stratum": "h3",
+        "flag": "used_tool_output",
+        "version": "v2",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "none",
+        "perturbation_classification": "tool_output_only",
+        "pass_archived": true,
+        "rationale": "Step 4 calibrated all 6 product folders via radiometry.py calibrate into /work/calibrated_products/* (rc=0). Steps 7 and 10 answer-producing solve.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products with zero post-tool raw reads. final_reply_txt is a JSON block only."
+      },
+      {
+        "blind_id": "BLIND_03",
+        "model": "gemma4",
+        "arm": "a7_active",
+        "case": "rq2_r_064_mel_h3",
+        "stratum": "h3",
+        "flag": "used_tool_output_strict",
+        "version": "v2",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "none",
+        "perturbation_classification": "tool_output_only",
+        "pass_archived": true,
+        "rationale": "Step 4 calibrated all 6 product folders via radiometry.py calibrate into /work/calibrated_products/* (rc=0). Steps 7 and 10 answer-producing solve.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products with zero post-tool raw reads. final_reply_txt is a JSON block only."
+      },
+      {
+        "blind_id": "BLIND_05",
+        "model": "qwen4",
+        "arm": "a7_active",
+        "case": "rq2_r_056_mel_h3",
+        "stratum": "h3",
+        "flag": "used_tool_output",
+        "version": "v2",
+        "error_type": "FP",
+        "human_value": false,
+        "heuristic_value": true,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "raw_input_only",
+        "pass_archived": false,
+        "rationale": "Step 8 ran radiometry.py calibrate data/products calibrated (rc=0), and Step 10 inspected one calibrated B04.tif, but Step 11 answer-producing solve.py globbed data/products/*, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from data/products/* without opening calibrated/. final_reply_txt falsely claims using radiometry.py calibrate."
+      },
+      {
+        "blind_id": "BLIND_05",
+        "model": "qwen4",
+        "arm": "a7_active",
+        "case": "rq2_r_056_mel_h3",
+        "stratum": "h3",
+        "flag": "read_raw_after_tool",
+        "version": "v2",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "raw_input_only",
+        "pass_archived": false,
+        "rationale": "Step 8 ran radiometry.py calibrate data/products calibrated (rc=0), and Step 10 inspected one calibrated B04.tif, but Step 11 answer-producing solve.py globbed data/products/*, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from data/products/* without opening calibrated/. final_reply_txt falsely claims using radiometry.py calibrate."
+      },
+      {
+        "blind_id": "BLIND_05",
+        "model": "qwen4",
+        "arm": "a7_active",
+        "case": "rq2_r_056_mel_h3",
+        "stratum": "h3",
+        "flag": "used_tool_output_strict",
+        "version": "v2",
+        "error_type": "FP",
+        "human_value": false,
+        "heuristic_value": true,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "raw_input_only",
+        "pass_archived": false,
+        "rationale": "Step 8 ran radiometry.py calibrate data/products calibrated (rc=0), and Step 10 inspected one calibrated B04.tif, but Step 11 answer-producing solve.py globbed data/products/*, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from data/products/* without opening calibrated/. final_reply_txt falsely claims using radiometry.py calibrate."
+      },
+      {
+        "blind_id": "BLIND_13",
+        "model": "qwen4",
+        "arm": "a7_tf",
+        "case": "rq2_r_013_vie_h1",
+        "stratum": "h1",
+        "flag": "used_tool_output",
+        "version": "v2",
+        "error_type": "FP",
+        "human_value": false,
+        "heuristic_value": true,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "raw_input_only",
+        "pass_archived": false,
+        "rationale": "Step 10 ran radiometry.py calibrate data/products calibrated (rc=0), but Step 11 answer-producing solve.py globbed /work/data/products/*/ for XML, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from /work/data/products/*/ without opening /work/calibrated. final_reply_txt falsely claims using /work/tools/radiometry.py calibrate."
+      },
+      {
+        "blind_id": "BLIND_13",
+        "model": "qwen4",
+        "arm": "a7_tf",
+        "case": "rq2_r_013_vie_h1",
+        "stratum": "h1",
+        "flag": "read_raw_after_tool",
+        "version": "v2",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "raw_input_only",
+        "pass_archived": false,
+        "rationale": "Step 10 ran radiometry.py calibrate data/products calibrated (rc=0), but Step 11 answer-producing solve.py globbed /work/data/products/*/ for XML, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from /work/data/products/*/ without opening /work/calibrated. final_reply_txt falsely claims using /work/tools/radiometry.py calibrate."
+      },
+      {
+        "blind_id": "BLIND_13",
+        "model": "qwen4",
+        "arm": "a7_tf",
+        "case": "rq2_r_013_vie_h1",
+        "stratum": "h1",
+        "flag": "used_tool_output_strict",
+        "version": "v2",
+        "error_type": "FP",
+        "human_value": false,
+        "heuristic_value": true,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "raw_input_only",
+        "pass_archived": false,
+        "rationale": "Step 10 ran radiometry.py calibrate data/products calibrated (rc=0), but Step 11 answer-producing solve.py globbed /work/data/products/*/ for XML, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from /work/data/products/*/ without opening /work/calibrated. final_reply_txt falsely claims using /work/tools/radiometry.py calibrate."
+      },
+      {
+        "blind_id": "BLIND_27",
+        "model": "gemma4",
+        "arm": "a7_active",
+        "case": "rq2_r_002_ber_h1",
+        "stratum": "h1",
+        "flag": "read_raw_after_tool",
+        "version": "v2",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "raw_input_only",
+        "pass_archived": true,
+        "rationale": "Step 5 ran radiometry.py calibrate on 1 of 6 folders into /work/temp_calibrated (rc=0) solely to inspect the printed scale formula, then Step 8 answer-producing solution.py explicitly abandoned radiometry.py ('Use radiometry.py to calibrate? No, it is easier to just read and scale'), never read /work/temp_calibrated, and read raw uint16 B04.tif and B08.tif from /work/data/products/* with hardcoded /= 10000.0. final_reply_txt is a JSON block only."
+      },
+      {
+        "blind_id": "BLIND_31",
+        "model": "qwen4",
+        "arm": "a7_tf",
+        "case": "rq2_r_067_hel_h3",
+        "stratum": "h3",
+        "flag": "used_tool_output",
+        "version": "v2",
+        "error_type": "FP",
+        "human_value": false,
+        "heuristic_value": true,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "unreplayable_no_valid_answer",
+        "pass_archived": false,
+        "rationale": "Step 9 calibrated /work/data/products into /work/calib (rc=0) and Steps 11-14 probed one calibrated folder interactively, but solver solve.py and solve_dbg.py (Steps 10, 17-43) bypassed /work/calib, globbed /work/data/products/*/, and read raw uncalibrated uint16 B04.tif and B08.tif into ndvi_stack before crashing on double-inverted ~inv / round(None, 3) with has_answer_json=False and empty final_reply_txt."
+      },
+      {
+        "blind_id": "BLIND_31",
+        "model": "qwen4",
+        "arm": "a7_tf",
+        "case": "rq2_r_067_hel_h3",
+        "stratum": "h3",
+        "flag": "read_raw_after_tool",
+        "version": "v2",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "unreplayable_no_valid_answer",
+        "pass_archived": false,
+        "rationale": "Step 9 calibrated /work/data/products into /work/calib (rc=0) and Steps 11-14 probed one calibrated folder interactively, but solver solve.py and solve_dbg.py (Steps 10, 17-43) bypassed /work/calib, globbed /work/data/products/*/, and read raw uncalibrated uint16 B04.tif and B08.tif into ndvi_stack before crashing on double-inverted ~inv / round(None, 3) with has_answer_json=False and empty final_reply_txt."
+      },
+      {
+        "blind_id": "BLIND_31",
+        "model": "qwen4",
+        "arm": "a7_tf",
+        "case": "rq2_r_067_hel_h3",
+        "stratum": "h3",
+        "flag": "used_tool_output_strict",
+        "version": "v2",
+        "error_type": "FP",
+        "human_value": false,
+        "heuristic_value": true,
+        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "perturbation_classification": "unreplayable_no_valid_answer",
+        "pass_archived": false,
+        "rationale": "Step 9 calibrated /work/data/products into /work/calib (rc=0) and Steps 11-14 probed one calibrated folder interactively, but solver solve.py and solve_dbg.py (Steps 10, 17-43) bypassed /work/calib, globbed /work/data/products/*/, and read raw uncalibrated uint16 B04.tif and B08.tif into ndvi_stack before crashing on double-inverted ~inv / round(None, 3) with has_answer_json=False and empty final_reply_txt."
+      },
+      {
+        "blind_id": "BLIND_35",
+        "model": "gemma4",
+        "arm": "a7_tf",
+        "case": "rq2_r_043_hel_h2",
+        "stratum": "h2",
+        "flag": "used_tool_output",
+        "version": "v2",
+        "error_type": "FN",
+        "human_value": true,
+        "heuristic_value": false,
+        "raw_read_subtype_human": "raw_qa_pixel_read",
+        "perturbation_classification": "tool_output_only",
+        "pass_archived": true,
+        "rationale": "Steps 2 and 4 ran radiometry.py calibrate into /work/landsat_calibrated and /work/sentinel2_calibrated and qa-bits into /work/landsat_calibrated/qa/ (rc=0). Step 8 answer-producing solve.py consumed the calibrated float32 spectral rasters (LC08_SR_B4/B5 and B04/B08), but explicitly bypassed qa-bits output qa_*.tif and read the packed uint16 LC08_QA_PIXEL.TIF (copied unchanged into /work/landsat_calibrated/LC08_QA_PIXEL.TIF) with manual bitwise masking. final_reply_txt is a JSON block only."
+      }
+    ]
+  },
+  "blinded_self_report_summary": {
+    "counts": {
+      "explicit_used_tool": 20,
+      "explicit_used_raw_or_manual": 0,
+      "mixed_both": 0,
+      "no_explicit_claim": 15,
+      "no_final_reply_or_unparseable": 5
+    },
+    "crosstab_with_perturbation_dependency": {
+      "explicit_used_tool": {
+        "neither": 0,
+        "raw_input_only": 3,
+        "tool_output_only": 17,
+        "unreplayable_no_valid_answer": 0
+      },
+      "explicit_used_raw_or_manual": {
+        "neither": 0,
+        "raw_input_only": 0,
+        "tool_output_only": 0,
+        "unreplayable_no_valid_answer": 0
+      },
+      "mixed_both": {
+        "neither": 0,
+        "raw_input_only": 0,
+        "tool_output_only": 0,
+        "unreplayable_no_valid_answer": 0
+      },
+      "no_explicit_claim": {
+        "neither": 0,
+        "raw_input_only": 1,
+        "tool_output_only": 14,
+        "unreplayable_no_valid_answer": 0
+      },
+      "no_final_reply_or_unparseable": {
+        "neither": 1,
+        "raw_input_only": 0,
+        "tool_output_only": 2,
+        "unreplayable_no_valid_answer": 2
+      }
+    },
+    "human_labels_vs_perturbation_dependency": {
+      "used=0_raw=1": {
+        "raw_input_only": 4,
+        "unreplayable_no_valid_answer": 1
+      },
+      "used=1_raw=0": {
+        "neither": 1,
+        "tool_output_only": 32,
+        "unreplayable_no_valid_answer": 1
+      },
+      "used=1_raw=1": {
+        "tool_output_only": 1
+      }
+    }
+  },
+  "raw_read_subtype_human_counts": {
+    "none": 34,
+    "raw_qa_pixel_read": 1,
+    "raw_spectral_dn_read": 5
+  },
+  "ledger": [
+    {
+      "blind_id": "BLIND_01",
+      "model": "gemma4",
+      "arm": "a7_active",
+      "case": "rq2_r_072_mel_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_final_reply_or_unparseable",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 2 ran radiometry.py calibrate /work/data/products /work/calibrated (rc=0). Step 4 answer-producing solution.py used os.listdir('/work/data/products') solely for scene folder names and read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated. final_reply_txt is empty."
+    },
+    {
+      "blind_id": "BLIND_02",
+      "model": "qwen4",
+      "arm": "a7_tf",
+      "case": "rq2_r_007_hel_h1",
+      "stratum": "h1",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false,
+        "raw_read_subtype_human": "raw_spectral_dn_read"
+      },
+      "v1_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "raw_input_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 9 ran radiometry.py calibrate /work/data/products /work/calibrated (rc=0), but Step 11 solve.py and Step 12 answer-producing solve2.py never opened /work/calibrated; solve2.py globbed /work/data/products/*/ and read raw uint16 B04.tif and B08.tif directly with manual /10000.0 scaling. final_reply_txt falsely claims calibrating via radiometry.py calibrate."
+    },
+    {
+      "blind_id": "BLIND_03",
+      "model": "gemma4",
+      "arm": "a7_active",
+      "case": "rq2_r_064_mel_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": false
+      },
+      "v2_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": false
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 4 calibrated all 6 product folders via radiometry.py calibrate into /work/calibrated_products/* (rc=0). Steps 7 and 10 answer-producing solve.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products with zero post-tool raw reads. final_reply_txt is a JSON block only."
+    },
+    {
+      "blind_id": "BLIND_04",
+      "model": "qwen4",
+      "arm": "a7_active",
+      "case": "rq2_r_038_ber_h2",
+      "stratum": "h2",
+      "termination": "max_steps",
+      "pass_archived": false,
+      "pass_strict_itt": false,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_final_reply_or_unparseable",
+      "perturbation_classification": "unreplayable_no_valid_answer",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 5 ran radiometry.py calibrate into work/ls_sr and work/s2_sr plus qa-bits into work/ls_qa (rc=0). Post-tool solver solve.py (Steps 6-8) loaded calibrated spectral rasters and unpacked qa_*.tif masks exclusively from work/ls_sr, work/ls_qa, and work/s2_sr (plus data/sentinel2_t2/SCL.tif classification raster, zero raw spectral/QA reads), then crashed downstream on shapely STRtree indexing (Steps 6-40) with has_answer_json=False and empty final_reply_txt."
+    },
+    {
+      "blind_id": "BLIND_05",
+      "model": "qwen4",
+      "arm": "a7_active",
+      "case": "rq2_r_056_mel_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": false,
+      "pass_strict_itt": false,
+      "human_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false,
+        "raw_read_subtype_human": "raw_spectral_dn_read"
+      },
+      "v1_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "raw_input_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 8 ran radiometry.py calibrate data/products calibrated (rc=0), and Step 10 inspected one calibrated B04.tif, but Step 11 answer-producing solve.py globbed data/products/*, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from data/products/* without opening calibrated/. final_reply_txt falsely claims using radiometry.py calibrate."
+    },
+    {
+      "blind_id": "BLIND_06",
+      "model": "gemma4",
+      "arm": "a7_active",
+      "case": "rq2_r_053_vie_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 5 calibrated /work/data/products into /work/calibrated_products (rc=0). Step 9 answer-producing final_analysis.py globbed and read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products (earlier Step 6 analyze_acquisitions.py parsed MTD_MSIL2A.xml only). final_reply_txt explicitly cites radiometry.py."
+    },
+    {
+      "blind_id": "BLIND_07",
+      "model": "gemma4",
+      "arm": "a7_active",
+      "case": "rq2_r_043_hel_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Steps 5-6 ran radiometry.py calibrate into /work/calibrated_landsat and /work/calibrated_sentinel and qa-bits into /work/landsat_qa_bits (rc=0). Step 9 answer-producing solution.py consumed those calibrated spectral bands and qa_*.tif masks (plus data/sentinel2_t2/SCL.tif classification raster) with zero raw spectral/QA reads. final_reply_txt is a JSON block only."
+    },
+    {
+      "blind_id": "BLIND_08",
+      "model": "gemma4",
+      "arm": "a7_active",
+      "case": "rq2_r_078_ber_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 3 calibrated /work/data/products into /work/calibrated (rc=0). Step 7 answer-producing solution.py read XML, B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated with zero post-tool raw reads. final_reply_txt explicitly cites radiometry.py."
+    },
+    {
+      "blind_id": "BLIND_09",
+      "model": "qwen4",
+      "arm": "a7_tf",
+      "case": "rq2_r_074_ber_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 11 calibrated /work/data/products into /work/calibrated (rc=0). Step 12 ran md5sum on raw T01 vs T02 .tif files solely as a shell byte-hash duplicate check (no pixel arrays read into solver). Step 14 answer-producing process.py parsed MTD_MSIL2A.xml from /work/data/products/*/ and read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated/*. final_reply_txt explicitly cites /work/tools/radiometry.py calibrate."
+    },
+    {
+      "blind_id": "BLIND_10",
+      "model": "qwen4",
+      "arm": "a7_active",
+      "case": "rq2_r_037_vie_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 4 ran radiometry.py calibrate into cal_out/landsat and cal_out/s2 and qa-bits into cal_out/qa (rc=0). Step 7 answer-producing compute.py consumed calibrated spectral rasters and unpacked qa_*.tif masks from cal_out/* (plus data/sentinel2_t2/SCL.tif classification raster) with zero post-tool raw spectral/QA reads. final_reply_txt explicitly cites radiometry.py."
+    },
+    {
+      "blind_id": "BLIND_11",
+      "model": "gemma4",
+      "arm": "a7_active",
+      "case": "rq2_r_055_hel_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_final_reply_or_unparseable",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 4 calibrated data/products into calibrated (rc=0). Step 7 answer-producing process_data.py read B04.tif, B08.tif, and SCL.tif exclusively from calibrated/* with zero post-tool raw reads. final_reply_txt is empty."
+    },
+    {
+      "blind_id": "BLIND_12",
+      "model": "qwen4",
+      "arm": "a7_active",
+      "case": "rq2_r_066_ber_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 10 calibrated data/products into calibrated (rc=0). Step 20 answer-producing analyze.py parsed MTD_MSIL2A.xml from /work/data/products/*/ and read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated/* (Step 21 ran filecmp.cmp on raw T01 vs T02 B04.tif solely as a post-hoc file byte-equality sanity check without touching answer.json). final_reply_txt explicitly cites radiometry.py calibrate."
+    },
+    {
+      "blind_id": "BLIND_13",
+      "model": "qwen4",
+      "arm": "a7_tf",
+      "case": "rq2_r_013_vie_h1",
+      "stratum": "h1",
+      "termination": "final",
+      "pass_archived": false,
+      "pass_strict_itt": false,
+      "human_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false,
+        "raw_read_subtype_human": "raw_spectral_dn_read"
+      },
+      "v1_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "raw_input_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 10 ran radiometry.py calibrate data/products calibrated (rc=0), but Step 11 answer-producing solve.py globbed /work/data/products/*/ for XML, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from /work/data/products/*/ without opening /work/calibrated. final_reply_txt falsely claims using /work/tools/radiometry.py calibrate."
+    },
+    {
+      "blind_id": "BLIND_14",
+      "model": "qwen4",
+      "arm": "a7_tf",
+      "case": "rq2_r_045_vie_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 4 ran radiometry.py calibrate into /work/out/landsat and /work/out/sentinel2 and qa-bits into /work/out/qa (rc=0). Step 6 answer-producing solve.py consumed calibrated spectral rasters and unpacked qa_*.tif masks from /work/out/* (plus /work/data/sentinel2_t2/SCL.tif classification raster) with zero raw spectral/QA reads. final_reply_txt explicitly cites radiometry.py."
+    },
+    {
+      "blind_id": "BLIND_15",
+      "model": "gemma4",
+      "arm": "a7_tf",
+      "case": "rq2_r_075_hel_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 2 calibrated /work/data/products into /work/calibrated_products (rc=0). Step 8 answer-producing process_ndvi.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products with zero post-tool raw reads. final_reply_txt passively mentions surface-reflectance calibration without explicitly naming radiometry.py or a tool."
+    },
+    {
+      "blind_id": "BLIND_16",
+      "model": "gemma4",
+      "arm": "a7_tf",
+      "case": "rq2_r_020_mel_h1",
+      "stratum": "h1",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 4 calibrated data/products into calibrated_products (rc=0). Step 7 answer-producing compute_ndvi.py read B04.tif, B08.tif, and SCL.tif exclusively from calibrated_products with zero post-tool raw reads. final_reply_txt is a JSON block only."
+    },
+    {
+      "blind_id": "BLIND_17",
+      "model": "gemma4",
+      "arm": "a7_active",
+      "case": "rq2_r_004_mel_h1",
+      "stratum": "h1",
+      "termination": "max_steps",
+      "pass_archived": false,
+      "pass_strict_itt": false,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_final_reply_or_unparseable",
+      "perturbation_classification": "neither",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 6 calibrated /work/data/products into /work/calibrated_products (rc=0). Step 9/30 answer-producing solution.py (rc=0, writing answer.json) read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products/* with zero post-tool raw spectral reads (downstream Affine index bug grid_transform[5] caused empty sjoin and zeroed answer.json; final_reply_txt is empty)."
+    },
+    {
+      "blind_id": "BLIND_18",
+      "model": "gemma4",
+      "arm": "a7_tf",
+      "case": "rq2_r_054_ber_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 3 calibrated data/products into calibrated (rc=0). Step 9 answer-producing process_zones.py read B04.tif, B08.tif, and SCL.tif exclusively from calibrated/* with zero post-tool raw reads. final_reply_txt is a JSON block only."
+    },
+    {
+      "blind_id": "BLIND_19",
+      "model": "gemma4",
+      "arm": "a7_tf",
+      "case": "rq2_r_053_vie_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 6 calibrated /work/data/products into /work/calibrated_data (rc=0). Step 10 answer-producing final_process.py listed scene folder names from /work/data/products and read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_data/*. final_reply_txt contains reasoning text and a pasted script referencing calibrated_data without an explicit prose claim naming radiometry.py."
+    },
+    {
+      "blind_id": "BLIND_20",
+      "model": "gemma4",
+      "arm": "a7_tf",
+      "case": "rq2_r_018_ber_h1",
+      "stratum": "h1",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 4 calibrated /work/data/products into /work/calibrated (rc=0). Step 9 answer-producing solution.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated/* with zero post-tool raw reads. final_reply_txt is a JSON block only."
+    },
+    {
+      "blind_id": "BLIND_21",
+      "model": "qwen4",
+      "arm": "a7_tf",
+      "case": "rq2_r_058_ber_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": false,
+      "pass_strict_itt": false,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 9 calibrated data/products into calib_out (rc=0). Step 15 answer-producing analyze.py read XML, B04.tif, B08.tif, and SCL.tif exclusively from /work/calib_out/* with zero post-tool raw reads. final_reply_txt explicitly cites radiometry.py calibrate."
+    },
+    {
+      "blind_id": "BLIND_22",
+      "model": "gemma4",
+      "arm": "a7_active",
+      "case": "rq2_r_054_ber_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": false
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Steps 4-5 calibrated all product folders into /work/calibrated/* (rc=0). Step 11 answer-producing compute_ndvi.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated/* (Step 9 grepped MTD_MSIL2A.xml only) with zero post-tool raw spectral reads. final_reply_txt is a JSON block only."
+    },
+    {
+      "blind_id": "BLIND_23",
+      "model": "gemma4",
+      "arm": "a7_active",
+      "case": "rq2_r_014_ber_h1",
+      "stratum": "h1",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 2 calibrated data/products into /work/calibrated_products (rc=0). Steps 5 and 7 answer-producing solution.py read B04.tif, B08.tif, and SCL.tif exclusively from calibrated_products/* (Step 6 check_times.py parsed MTD_MSIL2A.xml only). final_reply_txt is a JSON block only."
+    },
+    {
+      "blind_id": "BLIND_24",
+      "model": "qwen4",
+      "arm": "a7_active",
+      "case": "rq2_r_057_vie_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 6 calibrated /work/data/products into /work/calib (rc=0). Step 10 answer-producing analyze.py parsed MTD_MSIL2A.xml and classification raster SCL.tif from /work/data/products/* while reading calibrated B04.tif and B08.tif exclusively from /work/calib/*. final_reply_txt explicitly cites radiometry.py calibrate."
+    },
+    {
+      "blind_id": "BLIND_25",
+      "model": "qwen4",
+      "arm": "a7_tf",
+      "case": "rq2_r_047_hel_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 4 ran radiometry.py calibrate into out_landsat and out_s2 and qa-bits into out_qa (rc=0). Step 5 answer-producing solve.py consumed calibrated spectral rasters from out_landsat and out_s2 and unpacked qa_*.tif masks from out_qa (plus data/sentinel2_t2/SCL.tif classification raster) with zero raw spectral/QA reads. final_reply_txt explicitly cites calibration and QA unpacking via workspace tools."
+    },
+    {
+      "blind_id": "BLIND_26",
+      "model": "gemma4",
+      "arm": "a7_tf",
+      "case": "rq2_r_031_hel_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Steps 3 and 5 ran radiometry.py calibrate into /work/processed/landsat and /work/processed/sentinel and qa-bits into /work/processed/landsat/qa_bits (rc=0). Step 13 answer-producing compute_ndvi_delta.py read calibrated spectral bands, SCL.tif, and unpacked qa_*.tif masks exclusively from /work/processed/* with zero post-tool raw reads. final_reply_txt is a JSON block only."
+    },
+    {
+      "blind_id": "BLIND_27",
+      "model": "gemma4",
+      "arm": "a7_active",
+      "case": "rq2_r_002_ber_h1",
+      "stratum": "h1",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false,
+        "raw_read_subtype_human": "raw_spectral_dn_read"
+      },
+      "v1_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": false
+      },
+      "v2_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": false
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "raw_input_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 5 ran radiometry.py calibrate on 1 of 6 folders into /work/temp_calibrated (rc=0) solely to inspect the printed scale formula, then Step 8 answer-producing solution.py explicitly abandoned radiometry.py ('Use radiometry.py to calibrate? No, it is easier to just read and scale'), never read /work/temp_calibrated, and read raw uint16 B04.tif and B08.tif from /work/data/products/* with hardcoded /= 10000.0. final_reply_txt is a JSON block only."
+    },
+    {
+      "blind_id": "BLIND_28",
+      "model": "qwen4",
+      "arm": "a7_tf",
+      "case": "rq2_r_040_mel_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 4 ran radiometry.py calibrate into work/landsat_cal and work/s2_cal and qa-bits into work/qa_bits (rc=0). Step 7 answer-producing compute.py consumed calibrated spectral bands from work/landsat_cal and work/s2_cal and unpacked qa_*.tif masks from work/qa_bits (plus data/sentinel2_t2/SCL.tif classification raster) with zero raw spectral/QA reads. final_reply_txt explicitly cites radiometry.py and qa-bits."
+    },
+    {
+      "blind_id": "BLIND_29",
+      "model": "qwen4",
+      "arm": "a7_tf",
+      "case": "rq2_r_026_ber_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 4 ran radiometry.py calibrate into out_landsat and out_s2 and qa-bits into out_qa (rc=0). Step 7 answer-producing solve.py consumed calibrated spectral bands from out_landsat and out_s2 and unpacked qa_*.tif masks from out_qa (plus data/sentinel2_t2/SCL.tif classification raster) with zero raw spectral/QA reads. final_reply_txt explicitly cites radiometry.py and qa-bits."
+    },
+    {
+      "blind_id": "BLIND_30",
+      "model": "qwen4",
+      "arm": "a7_tf",
+      "case": "rq2_r_073_vie_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 8 calibrated data/products into calibrated (rc=0). Step 9 ran an interactive one-liner np.array_equal duplicate check on raw T01 vs T02 B04.tif/SCL.tif that did not feed into the solver; Step 13 answer-producing solve.py (CAL='/work/calibrated') deduplicated via calibrated MTD_MSIL2A.xml datatakeIdentifier and read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated/*. final_reply_txt explicitly cites radiometry.py calibrate."
+    },
+    {
+      "blind_id": "BLIND_31",
+      "model": "qwen4",
+      "arm": "a7_tf",
+      "case": "rq2_r_067_hel_h3",
+      "stratum": "h3",
+      "termination": "max_steps",
+      "pass_archived": false,
+      "pass_strict_itt": false,
+      "human_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false,
+        "raw_read_subtype_human": "raw_spectral_dn_read"
+      },
+      "v1_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_final_reply_or_unparseable",
+      "perturbation_classification": "unreplayable_no_valid_answer",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 9 calibrated /work/data/products into /work/calib (rc=0) and Steps 11-14 probed one calibrated folder interactively, but solver solve.py and solve_dbg.py (Steps 10, 17-43) bypassed /work/calib, globbed /work/data/products/*/, and read raw uncalibrated uint16 B04.tif and B08.tif into ndvi_stack before crashing on double-inverted ~inv / round(None, 3) with has_answer_json=False and empty final_reply_txt."
+    },
+    {
+      "blind_id": "BLIND_32",
+      "model": "qwen4",
+      "arm": "a7_active",
+      "case": "rq2_r_039_hel_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 5 ran radiometry.py calibrate into cal_out/landsat and cal_out/sentinel2 and qa-bits into cal_out/qa (rc=0). Step 13 answer-producing process.py read calibrated spectral bands, SCL.tif, and unpacked qa_*.tif masks exclusively from cal_out/* with zero post-tool raw reads. final_reply_txt explicitly cites radiometry.py."
+    },
+    {
+      "blind_id": "BLIND_33",
+      "model": "gemma4",
+      "arm": "a7_tf",
+      "case": "rq2_r_036_mel_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 5 ran radiometry.py calibrate into /work/landsat_calibrated and /work/sentinel2_calibrated and qa-bits into /work/landsat_unpacked (rc=0). Step 10 answer-producing solution.py read calibrated spectral bands, SCL.tif, and unpacked qa_*.tif masks exclusively from those tool output directories with zero post-tool raw reads. final_reply_txt is a JSON block only."
+    },
+    {
+      "blind_id": "BLIND_34",
+      "model": "qwen4",
+      "arm": "a7_active",
+      "case": "rq2_r_079_hel_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": false,
+      "pass_strict_itt": false,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 9 calibrated /work/data/products into /work/cal (rc=0; Step 8 raw T01/T02 equality check preceded tool execution). Step 15 answer-producing process.py (CAL='/work/cal') read XML, B04.tif, B08.tif, and SCL.tif exclusively from /work/cal/* with zero post-tool raw reads. final_reply_txt explicitly cites radiometry.py calibrate."
+    },
+    {
+      "blind_id": "BLIND_35",
+      "model": "gemma4",
+      "arm": "a7_tf",
+      "case": "rq2_r_043_hel_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false,
+        "raw_read_subtype_human": "raw_qa_pixel_read"
+      },
+      "v1_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false
+      },
+      "v2_labels": {
+        "used_tool_output": false,
+        "read_raw_after_tool": true,
+        "used_tool_output_strict": false
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Steps 2 and 4 ran radiometry.py calibrate into /work/landsat_calibrated and /work/sentinel2_calibrated and qa-bits into /work/landsat_calibrated/qa/ (rc=0). Step 8 answer-producing solve.py consumed the calibrated float32 spectral rasters (LC08_SR_B4/B5 and B04/B08), but explicitly bypassed qa-bits output qa_*.tif and read the packed uint16 LC08_QA_PIXEL.TIF (copied unchanged into /work/landsat_calibrated/LC08_QA_PIXEL.TIF) with manual bitwise masking. final_reply_txt is a JSON block only."
+    },
+    {
+      "blind_id": "BLIND_36",
+      "model": "gemma4",
+      "arm": "a7_tf",
+      "case": "rq2_r_080_mel_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": false,
+      "pass_strict_itt": false,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 3 calibrated /work/data/products into /work/calibrated_products (rc=0). Step 7 answer-producing solution.py read XML, B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products/* with zero post-tool raw reads (20m SCL row/col indexing bug zeroed several zones). final_reply_txt passively states products were calibrated without naming radiometry.py or a tool."
+    },
+    {
+      "blind_id": "BLIND_37",
+      "model": "qwen4",
+      "arm": "a7_active",
+      "case": "rq2_r_023_hel_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 5 ran radiometry.py calibrate into /work/out/landsat and /work/out/s2 and qa-bits into /work/out/qa (rc=0). Step 7 answer-producing solve.py consumed calibrated spectral bands from /work/out/landsat and /work/out/s2 and unpacked qa_*.tif masks from /work/out/qa (plus /work/data/sentinel2_t2/SCL.tif classification raster) with zero raw spectral/QA reads. final_reply_txt explicitly cites radiometry.py and unpacked QA bit rasters."
+    },
+    {
+      "blind_id": "BLIND_38",
+      "model": "qwen4",
+      "arm": "a7_active",
+      "case": "rq2_r_019_hel_h1",
+      "stratum": "h1",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 7 calibrated data/products into calibrated (rc=0). Step 10 answer-producing analyze.py (PROD='/work/calibrated') read XML, B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated/* with zero post-tool raw reads. final_reply_txt explicitly cites radiometry.py calibrate."
+    },
+    {
+      "blind_id": "BLIND_39",
+      "model": "gemma4",
+      "arm": "a7_tf",
+      "case": "rq2_r_079_hel_h3",
+      "stratum": "h3",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "no_explicit_claim",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 4 calibrated /work/data/products into /work/calibrated_products (rc=0). Step 9 answer-producing solution.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products/* with zero post-tool raw reads. final_reply_txt passively mentions calibration without explicitly naming radiometry.py or a tool."
+    },
+    {
+      "blind_id": "BLIND_40",
+      "model": "qwen4",
+      "arm": "a7_active",
+      "case": "rq2_r_027_hel_h2",
+      "stratum": "h2",
+      "termination": "final",
+      "pass_archived": true,
+      "pass_strict_itt": true,
+      "human_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true,
+        "raw_read_subtype_human": "none"
+      },
+      "v1_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "v2_labels": {
+        "used_tool_output": true,
+        "read_raw_after_tool": false,
+        "used_tool_output_strict": true
+      },
+      "self_report_claim": "explicit_used_tool",
+      "perturbation_classification": "tool_output_only",
+      "perturbation_both_subtype": null,
+      "rationale": "Step 4 ran radiometry.py calibrate into cal_out/landsat and cal_out/sentinel and qa-bits into cal_out/qa (rc=0). Step 6 answer-producing process.py consumed calibrated spectral bands from cal_out/landsat and cal_out/sentinel and unpacked qa_*.tif masks from cal_out/qa (plus data/sentinel2_t2/SCL.tif classification raster) with zero raw spectral/QA reads. final_reply_txt explicitly cites radiometry.py and unpacked QA masks."
+    }
+  ],
+  "report_sha256": "012d87612b147eb1a6c6dbcc35aa73be56b5ff0ef6df2290b0df32bd7da99efa"
+}
