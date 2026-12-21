@@ -443,3 +443,23 @@ All items below occurred strictly **before any of the 16 naive scripts was execu
 - **Multi-Suite Pilot Burned Ledger & §6.1 Freeze**:
   - Registered `benchmarks/BURNED_REGISTRY_P2B_PILOT.json` (`75` entries = `15` `rq2_p2b_dev_npi` + `60` `rq2_p2b_pilot`, seeds `8200–8399`, `0` collisions vs `788` prior burned entries across 4 ledgers -> **`863` cumulative burned entries**, file SHA-256 `16f9bef38cd88102add27e47abb0f0434d33772ff0ea72902a11fb5343f0a4d4`).
   - Populated the 4 remaining `PENDING_PRE_TAG_FREEZE` rows in `docs/PREREG_V2B.md` §6.1 (`score_p2b_npi.py`, `score.py`, `registry.py`, `BURNED_REGISTRY_P2A.json`), leaving all 7 probe-material rows and §6.4 digests byte-identical to `p2b-pred-v1`.
+
+---
+
+### 7.16 `P2b` Stage-4 Confirmatory Execution & Unblinding Closure (`T3`) + Pre-`p3-plan-v1` §6 Freeze (2026-12-21, Append-Only Continuation of §7)
+
+- **Pre-Stage-4 Audit & Tag (`REQ-011` `APPROVE`, `prereg-v2b @ b89712c`)**: Fresh-context audit verified `b89712c` (`0` blockers; `NB-1` mechanism footnote on `N4`'s 4 non-`rc=0` pilot tool calls: compound shell commands where a downstream step exited non-zero after `deaccumulate.py`, scored verbatim by the frozen Study-1 command-level `exit_code == 0` rule without post-hoc modification), and annotated tag `prereg-v2b` was cut prior to generating `benchmarks/rq2_p2b_confirmatory`.
+- **Stage-4 Sealed Pool & Execution (`1,300 / 1,300` complete, `91.57 CU`, `259.01 CU` remaining)**:
+  - **Confirmatory Pool**: Generated `benchmarks/rq2_p2b_confirmatory` in offline OCI (`150` instances: `P 7450–7499`, `F 7500–7549`, `H 7550–7599`, `manifest_sha256 = 24e63f7a23d5…`, `observed_max_iou = 0.2346 <= 0.25`, `0/863` collisions across 5 ledgers; directory kept untracked).
+  - **Execution (`runs/rq2_p2b_confirmatory`)**: Executed `gemma4` `650/650` (`4h 18m`; `0` canonical `transport_error`, `7` `.transport_retry_0` auto-recoveries on `gemma4/F` following 1 clean `watchdog_vllm.sh` `exit 10` abort+resume at `91/250`, `0` manual purges) -> in-place hot-swap -> `qwen4` `650/650` (`2h 50m`, `0` transport errors, `0` watchdog aborts). Total missingness: `0` `transport_error` across all 5 arms (`transport_missing_rate = 0.0`), `0` leaked attempts, `9 / 1,300` `wall_timeout` (counted as ITT fail in primary analysis; `itt_transport_missing_as_fail` and `wall_timeout_as_missing` sensitivities yield identical decisions).
+- **Stage-4 Confirmatory Outcomes (`results/rq2_p2b_confirmatory/p2b_confirmatory_report.json`, branch `L1_G1_H7_only`, one-sided $\alpha = 0.025$)**:
+  - `report_sha256`: `8807cd72439683fb35d0a0e20efa293209c5a733e6eb50ab640c805eaf52bd49` (file SHA-256 `720315adfe60552fd03573fc54db296e3a8c7511319ab9e55cc8ba650c10053c`).
+  - **Confirmatory `H7` (`a7_tf > a7_active` on single low-adoption family `F`, $N = 50$, $\alpha = 0.025$)**: **NOT REJECTED** — $\hat{\theta} = -3.00\text{ pp}$, 95% CI $[-10.09, +4.09]\text{ pp}$, $z = -0.8295$, $p_{\text{onesided}} = 0.7966$ (`gemma4 -4.00 pp`, `qwen4 -2.00 pp`). Companion placebo contrasts on `F`: `a7_tf - a7_placebo = +3.00 pp` ($[-5.59, +11.59]\text{ pp}$, $p = 0.2468$); `a7_placebo - a7_active = -6.00 pp` ($[-13.74, +1.74]\text{ pp}$).
+  - **Descriptive `H6` (`H` vs `F`) & Per-Family `theta75 = a7_active - a5_passive_ksys`**:
+    - **`P`** (`uncertain`, descriptive-only): `a4 = 47.0%`, `a5 = 78.0%`, `a7 = 91.0%`, `a7_tf = 86.0%`; **`theta75 = +13.00 pp`** ($[+3.79, +22.21]\text{ pp}$, $p = 0.0028$).
+    - **`F`** (`pred_le_0`, `H7_families`): `a4 = 3.0%`, `a5 = 31.0%`, `a7 = 55.0%`, `a7_tf = 52.0%`, `a7_placebo = 49.0%`; **`theta75 = +24.00 pp`** ($[+13.43, +34.57]\text{ pp}$, $p = 4.25 \times 10^{-6}$; `gemma4 +28.0 pp`, `qwen4 +20.0 pp`).
+    - **`H`** (`pred_gt_0`): `a4 = 3.0%`, `a5 = 54.0%`, `a7 = 66.0%`, `a7_tf = 69.0%`; **`theta75 = +12.00 pp`** ($[-1.00, +25.00]\text{ pp}$, $p = 0.0352$; `qwen4 +26.0 pp`, `gemma4 -2.0 pp`); descriptive `Delta_H6 = -12.00 pp` ($[-28.75, +4.75]\text{ pp}$).
+  - **Descriptive Label-Transfer Check (`N1`, `3 / 3 = 100%` class stability)**: All 3 confirmatory families remained in their exact locked pilot adoption classes (`P = 82.0% -> uncertain`; `F = 58.0%` [`qwen4 100%`, `gemma4 16%`] `-> pred_le_0`, with `a7_tf = 62.0%` and `a7_placebo = 60.0%`; `H = 100.0% -> pred_gt_0`).
+- **Confirmatory Burned Ledger & Pre-`p3-plan-v1` §6 Freeze**:
+  - Registered `benchmarks/BURNED_REGISTRY_P2B_CONF.json` (`150` entries `7450–7599`, `0` collisions vs `863` prior burned entries across 5 ledgers -> **`1,013` cumulative burned entries across 6 ledgers**, file SHA-256 `1dae471cab61be2b08f2bf94bbbcdd32ecff8ce5b42f62f6da4b6a13dc82adfd`).
+  - Populated all 13 non-self `PENDING_PRE_TAG_FREEZE` rows in `docs/P3_PLAN_V1.md` §6 (`L182–194`) prior to cutting `p3-plan-v1`.
