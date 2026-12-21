@@ -1,0 +1,524 @@
+{
+  "schema_version": "p2b-public-export-v1",
+  "stage": "confirmatory",
+  "n_rows": 1300,
+  "families": [
+    "P",
+    "F",
+    "H"
+  ],
+  "profiles": [
+    "qwen4",
+    "gemma4"
+  ],
+  "arms_by_family": {
+    "P": [
+      "a4_inspect",
+      "a5_passive_ksys",
+      "a7_active",
+      "a7_tf"
+    ],
+    "F": [
+      "a4_inspect",
+      "a5_passive_ksys",
+      "a7_active",
+      "a7_placebo",
+      "a7_tf"
+    ],
+    "H": [
+      "a4_inspect",
+      "a5_passive_ksys",
+      "a7_active",
+      "a7_tf"
+    ]
+  },
+  "row_fields": [
+    "case",
+    "family",
+    "profile",
+    "arm",
+    "city",
+    "termination",
+    "llm_turns",
+    "completion_tokens",
+    "prompt_tokens",
+    "seconds",
+    "leaked",
+    "pass",
+    "n_ok",
+    "n",
+    "worst_key",
+    "worst_norm_dev",
+    "diagnosis_state",
+    "label",
+    "valid_adoption",
+    "adopted",
+    "invoked_shell",
+    "invoked_shell_rc0",
+    "invoked_subprocess",
+    "invoked_subprocess_rc0",
+    "active_tool_rc0",
+    "fps",
+    "regressed",
+    "n_snapshots"
+  ],
+  "records_path": "results/rq2_p2b_confirmatory/p2b_confirmatory_public_records.json",
+  "source_archived_report_path": "results/rq2_p2b_confirmatory/p2b_confirmatory_report.json",
+  "source_archived_report_sha256": "8807cd72439683fb35d0a0e20efa293209c5a733e6eb50ab640c805eaf52bd49",
+  "pilot_report_sha256": "b71691d5ee54db6c84d7bb3a4d7e63d49020106343001a56b4a76ea200135227",
+  "instances_manifest_sha256": "0ea5afb298095847f90ad2b74dccede32f30d0b70d88a5b253a85fcc30101aef",
+  "fixture_validation_by_family": {
+    "P": {
+      "valid_key": "valid_via_conservative_resample_tool",
+      "fixture_rc0_count": 50,
+      "n_cases": 50,
+      "fixture_rc0_rate": 1.0
+    },
+    "F": {
+      "valid_key": "valid_via_gauge_datum_tool",
+      "fixture_rc0_count": 50,
+      "n_cases": 50,
+      "fixture_rc0_rate": 1.0
+    },
+    "H": {
+      "valid_key": "valid_via_hydro_flow_tool",
+      "fixture_rc0_count": 50,
+      "n_cases": 50,
+      "fixture_rc0_rate": 1.0
+    }
+  },
+  "labels_report_sha256": "74f83c22d60e0096a7c9271cbb628604f3409f8fe47683e5b169cbae83b8a4ad",
+  "label_trajectory_tree": {
+    "sha256": "c9bdb9a6f2ddbcbc6a13c4010e01ad2ae87d7e396855adee4ac15da574e3aefa",
+    "n_files": 762,
+    "profiles": [
+      "qwen4",
+      "gemma4"
+    ],
+    "families": [
+      "N4",
+      "P",
+      "V",
+      "F",
+      "H"
+    ]
+  },
+  "retry_history": [
+    {
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a4_inspect",
+      "case": "p2b_flood_024_hel",
+      "retry_index": 0,
+      "termination": "transport_error",
+      "llm_turns": 1,
+      "completion_tokens": 4584,
+      "seconds": 125.7,
+      "final_attempt_termination": "final"
+    },
+    {
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a5_passive_ksys",
+      "case": "p2b_flood_024_hel",
+      "retry_index": 0,
+      "termination": "transport_error",
+      "llm_turns": 0,
+      "completion_tokens": 0,
+      "seconds": 101.9,
+      "final_attempt_termination": "final"
+    },
+    {
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a5_passive_ksys",
+      "case": "p2b_flood_037_mel",
+      "retry_index": 0,
+      "termination": "transport_error",
+      "llm_turns": 9,
+      "completion_tokens": 34649,
+      "seconds": 492.6,
+      "final_attempt_termination": "final"
+    },
+    {
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a5_passive_ksys",
+      "case": "p2b_flood_040_hel",
+      "retry_index": 0,
+      "termination": "transport_error",
+      "llm_turns": 4,
+      "completion_tokens": 10240,
+      "seconds": 230.8,
+      "final_attempt_termination": "final"
+    },
+    {
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_033_mel",
+      "retry_index": 0,
+      "termination": "transport_error",
+      "llm_turns": 6,
+      "completion_tokens": 1835,
+      "seconds": 53.3,
+      "final_attempt_termination": "final"
+    },
+    {
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_024_hel",
+      "retry_index": 0,
+      "termination": "transport_error",
+      "llm_turns": 11,
+      "completion_tokens": 7274,
+      "seconds": 137.9,
+      "final_attempt_termination": "final"
+    },
+    {
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_033_mel",
+      "retry_index": 0,
+      "termination": "transport_error",
+      "llm_turns": 5,
+      "completion_tokens": 2344,
+      "seconds": 72.0,
+      "final_attempt_termination": "final"
+    }
+  ],
+  "retry_summary": {
+    "n_retries": 7,
+    "scanned_roots": [
+      "runs/rq2_p2b_confirmatory"
+    ],
+    "final_transport_errors": 0
+  },
+  "final_missingness_summary": {
+    "taxonomy": {
+      "itt_fail": [
+        "api_error",
+        "context_overflow",
+        "max_steps",
+        "no_answer",
+        "wall_timeout"
+      ],
+      "transport_missing": [
+        "infra_error",
+        "transport_error"
+      ]
+    },
+    "any_arm_transport_missing_gt_3pct": false,
+    "by_arm": {
+      "a4_inspect": {
+        "total": 300,
+        "transport_error": 0,
+        "context_overflow": 0,
+        "wall_timeout": 6,
+        "max_steps": 28,
+        "no_answer": 0,
+        "api_error": 0,
+        "by_cell": {
+          "P:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 3,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "P:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 2,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 1,
+            "max_steps": 5,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 1,
+            "max_steps": 3,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 3,
+            "max_steps": 14,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 1,
+            "max_steps": 1,
+            "no_answer": 0,
+            "api_error": 0
+          }
+        },
+        "transport_missing_rate": 0.0
+      },
+      "a5_passive_ksys": {
+        "total": 300,
+        "transport_error": 0,
+        "context_overflow": 0,
+        "wall_timeout": 2,
+        "max_steps": 25,
+        "no_answer": 3,
+        "api_error": 0,
+        "by_cell": {
+          "P:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 1,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "P:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 1,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 3,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 2,
+            "max_steps": 1,
+            "no_answer": 3,
+            "api_error": 0
+          },
+          "H:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 19,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          }
+        },
+        "transport_missing_rate": 0.0
+      },
+      "a7_active": {
+        "total": 300,
+        "transport_error": 0,
+        "context_overflow": 0,
+        "wall_timeout": 1,
+        "max_steps": 6,
+        "no_answer": 0,
+        "api_error": 0,
+        "by_cell": {
+          "P:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "P:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 1,
+            "max_steps": 2,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 4,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          }
+        },
+        "transport_missing_rate": 0.0
+      },
+      "a7_placebo": {
+        "total": 100,
+        "transport_error": 0,
+        "context_overflow": 0,
+        "wall_timeout": 0,
+        "max_steps": 1,
+        "no_answer": 0,
+        "api_error": 0,
+        "by_cell": {
+          "F:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 1,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          }
+        },
+        "transport_missing_rate": 0.0
+      },
+      "a7_tf": {
+        "total": 300,
+        "transport_error": 0,
+        "context_overflow": 0,
+        "wall_timeout": 0,
+        "max_steps": 5,
+        "no_answer": 0,
+        "api_error": 0,
+        "by_cell": {
+          "P:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "P:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 1,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 1,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:qwen4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 3,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:gemma4": {
+            "total": 50,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          }
+        },
+        "transport_missing_rate": 0.0
+      }
+    }
+  },
+  "sha256_manifest": {
+    "results/rq2_p2b_confirmatory/p2b_confirmatory_public_records.json": "c6950ba436a825bd9057cdf968317528943e0da9e4a1824e65cbeb1885c7a6d6",
+    "results/rq2_p2b_confirmatory/p2b_confirmatory_report.json": "720315adfe60552fd03573fc54db296e3a8c7511319ab9e55cc8ba650c10053c",
+    "results/p2b_pilot/p2b_pilot_report.json": "e2babeb73c447807360090b8b2114b9dd6bb53c4b33733c78c6632ef1bb8a2f8",
+    "results/p2b_adoption/labels.json": "9f9a2064c06dd08f7f8a0d8575b7ff7d92dd5f23202ebe36320ebc8a6b64cbea",
+    "results/rq2_p2b_confirmatory/serve_provenance_qwen4.json": "301bed374840dad921367bb8f1bf69403c458da03f824c62fe4a0cfc2eb4db34",
+    "results/rq2_p2b_confirmatory/serve_provenance_gemma4.json": "f2874ed216e6621f997f18c4726ad63f1da3bd234a498da06a78d7390664b9dc"
+  },
+  "reproduce_commands": [
+    "python3 scripts/export_p2b_public_records.py --verify-only",
+    "python3 scripts/audit_itt_strict.py --mode all --verify"
+  ],
+  "report_sha256": "e27161db23f055c9d7f63ff6f8955f84a9157332ace9a5c4e44b303d482d07c2"
+}

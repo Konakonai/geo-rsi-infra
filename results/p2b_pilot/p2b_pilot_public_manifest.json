@@ -1,0 +1,470 @@
+{
+  "schema_version": "p2b-public-export-v1",
+  "stage": "pilot",
+  "n_rows": 360,
+  "families": [
+    "N4",
+    "P",
+    "V",
+    "F",
+    "H"
+  ],
+  "profiles": [
+    "qwen4",
+    "gemma4"
+  ],
+  "arms_by_family": {
+    "N4": [
+      "a4_inspect",
+      "a5_passive_ksys",
+      "a7_active"
+    ],
+    "P": [
+      "a4_inspect",
+      "a5_passive_ksys",
+      "a7_active"
+    ],
+    "V": [
+      "a4_inspect",
+      "a5_passive_ksys",
+      "a7_active"
+    ],
+    "F": [
+      "a4_inspect",
+      "a5_passive_ksys",
+      "a7_active"
+    ],
+    "H": [
+      "a4_inspect",
+      "a5_passive_ksys",
+      "a7_active"
+    ]
+  },
+  "row_fields": [
+    "case",
+    "family",
+    "profile",
+    "arm",
+    "city",
+    "termination",
+    "llm_turns",
+    "completion_tokens",
+    "prompt_tokens",
+    "seconds",
+    "leaked",
+    "pass",
+    "n_ok",
+    "n",
+    "worst_key",
+    "worst_norm_dev",
+    "diagnosis_state",
+    "label",
+    "valid_adoption",
+    "adopted",
+    "invoked_shell",
+    "invoked_shell_rc0",
+    "invoked_subprocess",
+    "invoked_subprocess_rc0",
+    "active_tool_rc0",
+    "fps",
+    "regressed",
+    "n_snapshots"
+  ],
+  "records_path": "results/p2b_pilot/p2b_pilot_public_records.json",
+  "source_archived_report_path": "results/p2b_pilot/p2b_pilot_report.json",
+  "source_archived_report_sha256": "b71691d5ee54db6c84d7bb3a4d7e63d49020106343001a56b4a76ea200135227",
+  "instances_manifest_sha256": "b6423fec55b2a3c37c32c6b0da8ff7e61769714767eface17cfe7712836501e1",
+  "fixture_validation_by_family": {
+    "N4": {
+      "valid_key": "valid_via_deaccumulate_tool",
+      "fixture_rc0_count": 12,
+      "n_cases": 12,
+      "fixture_rc0_rate": 1.0
+    },
+    "P": {
+      "valid_key": "valid_via_conservative_resample_tool",
+      "fixture_rc0_count": 12,
+      "n_cases": 12,
+      "fixture_rc0_rate": 1.0
+    },
+    "V": {
+      "valid_key": "valid_via_vector_clean_tool",
+      "fixture_rc0_count": 12,
+      "n_cases": 12,
+      "fixture_rc0_rate": 1.0
+    },
+    "F": {
+      "valid_key": "valid_via_gauge_datum_tool",
+      "fixture_rc0_count": 12,
+      "n_cases": 12,
+      "fixture_rc0_rate": 1.0
+    },
+    "H": {
+      "valid_key": "valid_via_hydro_flow_tool",
+      "fixture_rc0_count": 12,
+      "n_cases": 12,
+      "fixture_rc0_rate": 1.0
+    }
+  },
+  "labels_report_sha256": "74f83c22d60e0096a7c9271cbb628604f3409f8fe47683e5b169cbae83b8a4ad",
+  "label_trajectory_tree": {
+    "sha256": "c9bdb9a6f2ddbcbc6a13c4010e01ad2ae87d7e396855adee4ac15da574e3aefa",
+    "n_files": 762,
+    "profiles": [
+      "qwen4",
+      "gemma4"
+    ],
+    "families": [
+      "N4",
+      "P",
+      "V",
+      "F",
+      "H"
+    ]
+  },
+  "retry_history": [],
+  "retry_summary": {
+    "n_retries": 0,
+    "scanned_roots": [
+      "runs/p2b_pilot_a7_label",
+      "runs/p2b_pilot_arms"
+    ],
+    "final_transport_errors": 0
+  },
+  "final_missingness_summary": {
+    "taxonomy": {
+      "itt_fail": [
+        "api_error",
+        "context_overflow",
+        "max_steps",
+        "no_answer",
+        "wall_timeout"
+      ],
+      "transport_missing": [
+        "infra_error",
+        "transport_error"
+      ]
+    },
+    "any_arm_transport_missing_gt_3pct": false,
+    "by_arm": {
+      "a4_inspect": {
+        "total": 120,
+        "transport_error": 0,
+        "context_overflow": 0,
+        "wall_timeout": 0,
+        "max_steps": 9,
+        "no_answer": 0,
+        "api_error": 0,
+        "by_cell": {
+          "N4:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "N4:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "P:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "P:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "V:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "V:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 2,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 7,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          }
+        },
+        "transport_missing_rate": 0.0
+      },
+      "a5_passive_ksys": {
+        "total": 120,
+        "transport_error": 0,
+        "context_overflow": 0,
+        "wall_timeout": 0,
+        "max_steps": 7,
+        "no_answer": 0,
+        "api_error": 0,
+        "by_cell": {
+          "N4:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "N4:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "P:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 1,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "P:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 1,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "V:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "V:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 4,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 1,
+            "no_answer": 0,
+            "api_error": 0
+          }
+        },
+        "transport_missing_rate": 0.0
+      },
+      "a7_active": {
+        "total": 120,
+        "transport_error": 0,
+        "context_overflow": 0,
+        "wall_timeout": 0,
+        "max_steps": 1,
+        "no_answer": 0,
+        "api_error": 0,
+        "by_cell": {
+          "N4:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "N4:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "P:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "P:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "V:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "V:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 1,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "F:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:qwen4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          },
+          "H:gemma4": {
+            "total": 12,
+            "transport_error": 0,
+            "context_overflow": 0,
+            "wall_timeout": 0,
+            "max_steps": 0,
+            "no_answer": 0,
+            "api_error": 0
+          }
+        },
+        "transport_missing_rate": 0.0
+      }
+    }
+  },
+  "sha256_manifest": {
+    "results/p2b_pilot/p2b_pilot_public_records.json": "2c2854e083ecbd7bb47a38927ccbf53addd8d79ae82cea74ff2cc9ef8fc67105",
+    "results/p2b_pilot/p2b_pilot_report.json": "e2babeb73c447807360090b8b2114b9dd6bb53c4b33733c78c6632ef1bb8a2f8",
+    "results/p2b_adoption/labels.json": "9f9a2064c06dd08f7f8a0d8575b7ff7d92dd5f23202ebe36320ebc8a6b64cbea",
+    "results/p2b_pilot/serve_provenance_qwen4.json": "301bed374840dad921367bb8f1bf69403c458da03f824c62fe4a0cfc2eb4db34",
+    "results/p2b_pilot/serve_provenance_gemma4.json": "f2874ed216e6621f997f18c4726ad63f1da3bd234a498da06a78d7390664b9dc"
+  },
+  "reproduce_commands": [
+    "python3 scripts/export_p2b_public_records.py --verify-only",
+    "python3 scripts/audit_itt_strict.py --mode all --verify"
+  ],
+  "report_sha256": "c23d1fdb615ceeeab8aa53ea400156fdc9c45ac3da2e512c2d10ce7c63695368"
+}

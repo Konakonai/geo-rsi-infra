@@ -1,0 +1,4674 @@
+{
+  "audit_version": "a1-strict-itt-v1",
+  "convention": "strict_in_budget_itt",
+  "study": "p2b_confirmatory",
+  "itt_fail_terminations": [
+    "api_error",
+    "context_overflow",
+    "max_steps",
+    "no_answer",
+    "wall_timeout"
+  ],
+  "transport_missing_terminations": [
+    "infra_error",
+    "transport_error"
+  ],
+  "source_report_path": "results/rq2_p2b_confirmatory/p2b_confirmatory_report.json",
+  "source_report_file_sha256": "720315adfe60552fd03573fc54db296e3a8c7511319ab9e55cc8ba650c10053c",
+  "source_report_embedded_sha256": "8807cd72439683fb35d0a0e20efa293209c5a733e6eb50ab640c805eaf52bd49",
+  "source_public_records_path": "results/rq2_p2b_confirmatory/p2b_confirmatory_public_records.json",
+  "source_public_records_sha256": "c6950ba436a825bd9057cdf968317528943e0da9e4a1824e65cbeb1885c7a6d6",
+  "reproduction_verified": true,
+  "n_rows_checked": 1300,
+  "n_affected_rows": 5,
+  "affected_by_termination": {
+    "max_steps": 5
+  },
+  "affected_rows": [
+    {
+      "family": "F",
+      "profile": "qwen4",
+      "arm": "a7_active",
+      "case": "p2b_flood_037_mel",
+      "termination": "max_steps",
+      "seconds": 379.5,
+      "llm_turns": 40,
+      "answer_ok": true,
+      "in_budget_ok": false
+    },
+    {
+      "family": "F",
+      "profile": "qwen4",
+      "arm": "a7_tf",
+      "case": "p2b_flood_039_ber",
+      "termination": "max_steps",
+      "seconds": 757.5,
+      "llm_turns": 40,
+      "answer_ok": true,
+      "in_budget_ok": false
+    },
+    {
+      "family": "H",
+      "profile": "qwen4",
+      "arm": "a4_inspect",
+      "case": "p2b_hydro_043_ber",
+      "termination": "max_steps",
+      "seconds": 658.3,
+      "llm_turns": 40,
+      "answer_ok": true,
+      "in_budget_ok": false
+    },
+    {
+      "family": "H",
+      "profile": "qwen4",
+      "arm": "a5_passive_ksys",
+      "case": "p2b_hydro_010_vie",
+      "termination": "max_steps",
+      "seconds": 241.3,
+      "llm_turns": 40,
+      "answer_ok": true,
+      "in_budget_ok": false
+    },
+    {
+      "family": "H",
+      "profile": "qwen4",
+      "arm": "a7_tf",
+      "case": "p2b_hydro_022_vie",
+      "termination": "max_steps",
+      "seconds": 375.0,
+      "llm_turns": 40,
+      "answer_ok": true,
+      "in_budget_ok": false
+    }
+  ],
+  "decision_comparison": {
+    "decisions_archived": {
+      "branch": "L1_G1_H7_only",
+      "alpha_rule": "H7 alone at one-sided 0.025",
+      "H6_tested_confirmatory": false,
+      "H6_rejected": false,
+      "H7_tested_confirmatory": true,
+      "H7_rejected": false,
+      "H3_P2b_rejected": null,
+      "H1_P2b_tested": false,
+      "H1_P2b_rejected": null
+    },
+    "decisions_strict_itt": {
+      "branch": "L1_G1_H7_only",
+      "alpha_rule": "H7 alone at one-sided 0.025",
+      "H6_tested_confirmatory": false,
+      "H6_rejected": false,
+      "H7_tested_confirmatory": true,
+      "H7_rejected": false,
+      "H3_P2b_rejected": null,
+      "H1_P2b_tested": false,
+      "H1_P2b_rejected": null
+    },
+    "all_confirmatory_decisions_unchanged": true,
+    "H7_a7tf_minus_a7_F": {
+      "archived": {
+        "theta": -0.03,
+        "ci95": [
+          -0.10089,
+          0.04089
+        ],
+        "p_onesided": 0.79657513,
+        "rejected": false
+      },
+      "strict_itt": {
+        "theta": -0.03,
+        "ci95": [
+          -0.10622,
+          0.04622
+        ],
+        "p_onesided": 0.77978114,
+        "rejected": false
+      }
+    },
+    "H6_descriptive": {
+      "archived": {
+        "H6a_theta": 0.12,
+        "H6b_theta": 0.24,
+        "delta_h6": -0.12,
+        "p_H6": 0.99999575
+      },
+      "strict_itt": {
+        "H6a_theta": 0.13,
+        "H6b_theta": 0.23,
+        "delta_h6": -0.1,
+        "p_H6": 0.99998172
+      }
+    },
+    "per_family_theta75": {
+      "P": {
+        "archived": {
+          "theta": 0.13,
+          "ci95": [
+            0.03794,
+            0.22206
+          ],
+          "p_onesided": 0.00282214
+        },
+        "strict_itt": {
+          "theta": 0.13,
+          "ci95": [
+            0.03794,
+            0.22206
+          ],
+          "p_onesided": 0.00282214
+        }
+      },
+      "F": {
+        "archived": {
+          "theta": 0.24,
+          "ci95": [
+            0.13434,
+            0.34566
+          ],
+          "p_onesided": 4.25e-06
+        },
+        "strict_itt": {
+          "theta": 0.23,
+          "ci95": [
+            0.1208,
+            0.3392
+          ],
+          "p_onesided": 1.828e-05
+        }
+      },
+      "H": {
+        "archived": {
+          "theta": 0.12,
+          "ci95": [
+            -0.01001,
+            0.25001
+          ],
+          "p_onesided": 0.03522021
+        },
+        "strict_itt": {
+          "theta": 0.13,
+          "ci95": [
+            0.00227,
+            0.25773
+          ],
+          "p_onesided": 0.02303085
+        }
+      }
+    },
+    "token_gmrs": {
+      "archived": {
+        "a7_over_a5_run_families": 0.4839,
+        "a7_over_a5_pred_gt_0": 0.5818,
+        "a7_over_a5_pred_le_0": 0.3864,
+        "a7tf_over_a7_pred_le_0": 1.0089,
+        "a7tf_over_a5_pred_le_0": 0.3898,
+        "a7tf_over_a7placebo_pred_le_0": 0.8667
+      },
+      "strict_itt": {
+        "a7_over_a5_run_families": 0.4839,
+        "a7_over_a5_pred_gt_0": 0.5818,
+        "a7_over_a5_pred_le_0": 0.3864,
+        "a7tf_over_a7_pred_le_0": 1.0089,
+        "a7tf_over_a5_pred_le_0": 0.3898,
+        "a7tf_over_a7placebo_pred_le_0": 0.8667
+      }
+    }
+  },
+  "strict_itt_report": {
+    "schema_version": "p2b-confirmatory-v1",
+    "kind": "confirmatory_analysis",
+    "labels_report_sha256": "74f83c22d60e0096a7c9271cbb628604f3409f8fe47683e5b169cbae83b8a4ad",
+    "label_trajectory_tree": {
+      "sha256": "c9bdb9a6f2ddbcbc6a13c4010e01ad2ae87d7e396855adee4ac15da574e3aefa",
+      "n_files": 762,
+      "profiles": [
+        "qwen4",
+        "gemma4"
+      ],
+      "families": [
+        "N4",
+        "P",
+        "V",
+        "F",
+        "H"
+      ]
+    },
+    "pilot_report_sha256": "b71691d5ee54db6c84d7bb3a4d7e63d49020106343001a56b4a76ea200135227",
+    "profiles": [
+      "qwen4",
+      "gemma4"
+    ],
+    "expected_n": 50,
+    "alpha_onesided": 0.025,
+    "ni_margin": 0.075,
+    "probe_materials_check": {
+      "ok": true,
+      "checked_files": {
+        "tools_rq2/p2b_capsules.py": {
+          "expected": "3fa3c8633afe36d3f1f368381d20d557898359ac14418baec7ac948864c14061",
+          "actual": "3fa3c8633afe36d3f1f368381d20d557898359ac14418baec7ac948864c14061",
+          "ok": true,
+          "scope": "all_families"
+        },
+        "benchmarks/gen_p2b_families.py": {
+          "expected": "587bb08ec8cdeef0aad142479833bf31cf442500f4d33cf23c9645bfaf668755",
+          "actual": "587bb08ec8cdeef0aad142479833bf31cf442500f4d33cf23c9645bfaf668755",
+          "ok": true,
+          "scope": "all_families"
+        },
+        "tools_rq2/deaccumulate.py": {
+          "expected": "7ae7afcaed5cd809fb4cb2d5850a7f2ac0ed2828046c7e2d8e53f4eb8010be72",
+          "actual": "7ae7afcaed5cd809fb4cb2d5850a7f2ac0ed2828046c7e2d8e53f4eb8010be72",
+          "ok": true,
+          "scope": "N4"
+        },
+        "tools_rq2/conservative_resample.py": {
+          "expected": "1d35b3005e44cba377e1c7bb1c55d84a1afff67d0cce3f737ba8f7f5aa8e8da3",
+          "actual": "1d35b3005e44cba377e1c7bb1c55d84a1afff67d0cce3f737ba8f7f5aa8e8da3",
+          "ok": true,
+          "scope": "P"
+        },
+        "tools_rq2/vector_clean.py": {
+          "expected": "235abbd3628702ce8730878bf5b7b1fa780cb5edf2862945ac439c0b07da5579",
+          "actual": "235abbd3628702ce8730878bf5b7b1fa780cb5edf2862945ac439c0b07da5579",
+          "ok": true,
+          "scope": "V"
+        },
+        "tools_rq2/gauge_datum.py": {
+          "expected": "730667f8a5ff11e5dbd8ea87e2c3bc0af03c516e22cc1f20e4cbb4a646458f59",
+          "actual": "730667f8a5ff11e5dbd8ea87e2c3bc0af03c516e22cc1f20e4cbb4a646458f59",
+          "ok": true,
+          "scope": "F"
+        },
+        "tools_rq2/hydro_flow.py": {
+          "expected": "8990ae471185efe85d93d8e913e9be5bbc2f176affdc87bda4caa1b0fba2ff4b",
+          "actual": "8990ae471185efe85d93d8e913e9be5bbc2f176affdc87bda4caa1b0fba2ff4b",
+          "ok": true,
+          "scope": "H"
+        }
+      },
+      "drifted_files": [],
+      "drifted_families": []
+    },
+    "qualified_families": [
+      "P",
+      "F",
+      "H"
+    ],
+    "confirmatory_plan": {
+      "qualified": [
+        "P",
+        "F",
+        "H"
+      ],
+      "L": 1,
+      "G": 1,
+      "h6_pred_le_0": [
+        "F"
+      ],
+      "h6_pred_gt_0": [
+        "H"
+      ],
+      "run_families": [
+        "P",
+        "F",
+        "H"
+      ],
+      "descriptive_only_families": [
+        "P"
+      ],
+      "H6": "descriptive",
+      "H7": "confirmatory_single_family",
+      "H7_families": [
+        "F"
+      ],
+      "fallback_endpoint": null,
+      "alpha": "H7 alone at one-sided 0.025",
+      "stage4_confirmatory_generation": true
+    },
+    "primary": {
+      "alpha_onesided": 0.025,
+      "ni_margin": 0.075,
+      "missingness_policy": {
+        "drop_transport_missing": true,
+        "drop_wall_timeout": false
+      },
+      "decisions": {
+        "branch": "L1_G1_H7_only",
+        "alpha_rule": "H7 alone at one-sided 0.025",
+        "H6_tested_confirmatory": false,
+        "H6_rejected": false,
+        "H7_tested_confirmatory": true,
+        "H7_rejected": false,
+        "H3_P2b_rejected": null,
+        "H1_P2b_tested": false,
+        "H1_P2b_rejected": null
+      },
+      "holm": null,
+      "H6": {
+        "status": "descriptive",
+        "pred_gt_0_families": [
+          "H"
+        ],
+        "pred_le_0_families": [
+          "F"
+        ],
+        "H6a_gt": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "H": 50
+          },
+          "theta": 0.13,
+          "se": 0.065169,
+          "margin": 0.0,
+          "z": 1.9948,
+          "p_onesided": 0.02303085,
+          "ci95": [
+            0.00227,
+            0.25773
+          ],
+          "cell_means": {
+            "H:gemma4": -0.02,
+            "H:qwen4": 0.28
+          },
+          "family_means": {
+            "H": 0.13
+          },
+          "p_effective": 0.02303085,
+          "dropped_pairs_by_cell": {
+            "H:qwen4": 0,
+            "H:gemma4": 0
+          }
+        },
+        "H6b_le": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "F": 50
+          },
+          "theta": 0.23,
+          "se": 0.055714,
+          "margin": 0.0,
+          "z": -4.1282,
+          "p_onesided": 0.99998172,
+          "ci95": [
+            0.1208,
+            0.3392
+          ],
+          "cell_means": {
+            "F:gemma4": 0.28,
+            "F:qwen4": 0.18
+          },
+          "family_means": {
+            "F": 0.23
+          },
+          "p_effective": 0.99998172,
+          "dropped_pairs_by_cell": {
+            "F:qwen4": 0,
+            "F:gemma4": 0
+          }
+        },
+        "p_H6a": 0.02303085,
+        "p_H6b": 0.99998172,
+        "p_H6": 0.99998172,
+        "delta_effect_size": {
+          "role": "effect_size_only_not_confirmatory_test",
+          "delta_h6": -0.1,
+          "se": 0.085738,
+          "ci95": [
+            -0.26804,
+            0.06804
+          ]
+        },
+        "per_family_sign_agreement": {
+          "pred_gt_0_gt_0": {
+            "H": true
+          },
+          "pred_le_0_le_0": {
+            "F": false
+          },
+          "pred_le_0_lt_0": {
+            "F": false
+          },
+          "all_predicted_signs_hold": false,
+          "all_strict_signs_hold": false
+        },
+        "tested_confirmatory": false,
+        "rejected": false,
+        "confirmatory_alpha": 0.0
+      },
+      "H7": {
+        "status": "confirmatory_single_family",
+        "families": [
+          "F"
+        ],
+        "single_family": true,
+        "wald": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "F": 50
+          },
+          "theta": -0.03,
+          "se": 0.038888,
+          "margin": 0.0,
+          "z": -0.7715,
+          "p_onesided": 0.77978114,
+          "ci95": [
+            -0.10622,
+            0.04622
+          ],
+          "cell_means": {
+            "F:gemma4": -0.04,
+            "F:qwen4": -0.02
+          },
+          "family_means": {
+            "F": -0.03
+          },
+          "p_effective": 0.77978114,
+          "dropped_pairs_by_cell": {
+            "F:qwen4": 0,
+            "F:gemma4": 0
+          },
+          "direction_heterogeneity": {
+            "n_cells": 2,
+            "n_same_sign": 2,
+            "n_zero": 0,
+            "n_opposite_sign": 0,
+            "same_sign_cells": [
+              "F:gemma4",
+              "F:qwen4"
+            ],
+            "zero_cells": [],
+            "opposite_sign_cells": [],
+            "heterogeneity_flag_le_half": false,
+            "zero_cell_rule": "Zero-valued cells (|cell_mean| <= 1e-12) are excluded from strict same-sign count."
+          }
+        },
+        "p_H7": 0.77978114,
+        "descriptive_companions": {
+          "note": "Strictly descriptive companions outside confirmatory FWER (Q2-7/Q4-7).",
+          "a7_tf_minus_a7_placebo": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "F": 50
+            },
+            "theta": 0.02,
+            "se": 0.045085,
+            "margin": 0.0,
+            "z": 0.4436,
+            "p_onesided": 0.32866338,
+            "ci95": [
+              -0.06836,
+              0.10836
+            ],
+            "cell_means": {
+              "F:gemma4": 0.0,
+              "F:qwen4": 0.04
+            },
+            "family_means": {
+              "F": 0.02
+            },
+            "p_effective": 0.32866338,
+            "dropped_pairs_by_cell": {
+              "F:qwen4": 0,
+              "F:gemma4": 0
+            }
+          },
+          "a7_placebo_minus_a7_active": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "F": 50
+            },
+            "theta": -0.05,
+            "se": 0.041033,
+            "margin": 0.0,
+            "z": -1.2185,
+            "p_onesided": 0.88849127,
+            "ci95": [
+              -0.13042,
+              0.03042
+            ],
+            "cell_means": {
+              "F:gemma4": -0.04,
+              "F:qwen4": -0.06
+            },
+            "family_means": {
+              "F": -0.05
+            },
+            "p_effective": 0.88849127,
+            "dropped_pairs_by_cell": {
+              "F:qwen4": 0,
+              "F:gemma4": 0
+            }
+          },
+          "a7_tf_minus_a5_passive_ksys": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "F": 50
+            },
+            "theta": 0.2,
+            "se": 0.055328,
+            "margin": 0.075,
+            "z": 4.9703,
+            "p_onesided": 3.3e-07,
+            "ci95": [
+              0.09156,
+              0.30844
+            ],
+            "cell_means": {
+              "F:gemma4": 0.24,
+              "F:qwen4": 0.16
+            },
+            "family_means": {
+              "F": 0.2
+            },
+            "p_effective": 3.3e-07,
+            "dropped_pairs_by_cell": {
+              "F:qwen4": 0,
+              "F:gemma4": 0
+            }
+          }
+        },
+        "tested_confirmatory": true,
+        "rejected": false,
+        "confirmatory_alpha": 0.025
+      },
+      "fallback": null
+    },
+    "sensitivities": {
+      "itt_transport_missing_as_fail": {
+        "alpha_onesided": 0.025,
+        "ni_margin": 0.075,
+        "missingness_policy": {
+          "drop_transport_missing": false,
+          "drop_wall_timeout": false
+        },
+        "decisions": {
+          "branch": "L1_G1_H7_only",
+          "alpha_rule": "H7 alone at one-sided 0.025",
+          "H6_tested_confirmatory": false,
+          "H6_rejected": false,
+          "H7_tested_confirmatory": true,
+          "H7_rejected": false,
+          "H3_P2b_rejected": null,
+          "H1_P2b_tested": false,
+          "H1_P2b_rejected": null
+        },
+        "holm": null,
+        "H6": {
+          "status": "descriptive",
+          "pred_gt_0_families": [
+            "H"
+          ],
+          "pred_le_0_families": [
+            "F"
+          ],
+          "H6a_gt": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "H": 50
+            },
+            "theta": 0.13,
+            "se": 0.065169,
+            "margin": 0.0,
+            "z": 1.9948,
+            "p_onesided": 0.02303085,
+            "ci95": [
+              0.00227,
+              0.25773
+            ],
+            "cell_means": {
+              "H:gemma4": -0.02,
+              "H:qwen4": 0.28
+            },
+            "family_means": {
+              "H": 0.13
+            },
+            "p_effective": 0.02303085,
+            "dropped_pairs_by_cell": {
+              "H:qwen4": 0,
+              "H:gemma4": 0
+            }
+          },
+          "H6b_le": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "F": 50
+            },
+            "theta": 0.23,
+            "se": 0.055714,
+            "margin": 0.0,
+            "z": -4.1282,
+            "p_onesided": 0.99998172,
+            "ci95": [
+              0.1208,
+              0.3392
+            ],
+            "cell_means": {
+              "F:gemma4": 0.28,
+              "F:qwen4": 0.18
+            },
+            "family_means": {
+              "F": 0.23
+            },
+            "p_effective": 0.99998172,
+            "dropped_pairs_by_cell": {
+              "F:qwen4": 0,
+              "F:gemma4": 0
+            }
+          },
+          "p_H6a": 0.02303085,
+          "p_H6b": 0.99998172,
+          "p_H6": 0.99998172,
+          "delta_effect_size": {
+            "role": "effect_size_only_not_confirmatory_test",
+            "delta_h6": -0.1,
+            "se": 0.085738,
+            "ci95": [
+              -0.26804,
+              0.06804
+            ]
+          },
+          "per_family_sign_agreement": {
+            "pred_gt_0_gt_0": {
+              "H": true
+            },
+            "pred_le_0_le_0": {
+              "F": false
+            },
+            "pred_le_0_lt_0": {
+              "F": false
+            },
+            "all_predicted_signs_hold": false,
+            "all_strict_signs_hold": false
+          },
+          "tested_confirmatory": false,
+          "rejected": false,
+          "confirmatory_alpha": 0.0
+        },
+        "H7": {
+          "status": "confirmatory_single_family",
+          "families": [
+            "F"
+          ],
+          "single_family": true,
+          "wald": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "F": 50
+            },
+            "theta": -0.03,
+            "se": 0.038888,
+            "margin": 0.0,
+            "z": -0.7715,
+            "p_onesided": 0.77978114,
+            "ci95": [
+              -0.10622,
+              0.04622
+            ],
+            "cell_means": {
+              "F:gemma4": -0.04,
+              "F:qwen4": -0.02
+            },
+            "family_means": {
+              "F": -0.03
+            },
+            "p_effective": 0.77978114,
+            "dropped_pairs_by_cell": {
+              "F:qwen4": 0,
+              "F:gemma4": 0
+            },
+            "direction_heterogeneity": {
+              "n_cells": 2,
+              "n_same_sign": 2,
+              "n_zero": 0,
+              "n_opposite_sign": 0,
+              "same_sign_cells": [
+                "F:gemma4",
+                "F:qwen4"
+              ],
+              "zero_cells": [],
+              "opposite_sign_cells": [],
+              "heterogeneity_flag_le_half": false,
+              "zero_cell_rule": "Zero-valued cells (|cell_mean| <= 1e-12) are excluded from strict same-sign count."
+            }
+          },
+          "p_H7": 0.77978114,
+          "descriptive_companions": {
+            "note": "Strictly descriptive companions outside confirmatory FWER (Q2-7/Q4-7).",
+            "a7_tf_minus_a7_placebo": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 50
+              },
+              "theta": 0.02,
+              "se": 0.045085,
+              "margin": 0.0,
+              "z": 0.4436,
+              "p_onesided": 0.32866338,
+              "ci95": [
+                -0.06836,
+                0.10836
+              ],
+              "cell_means": {
+                "F:gemma4": 0.0,
+                "F:qwen4": 0.04
+              },
+              "family_means": {
+                "F": 0.02
+              },
+              "p_effective": 0.32866338,
+              "dropped_pairs_by_cell": {
+                "F:qwen4": 0,
+                "F:gemma4": 0
+              }
+            },
+            "a7_placebo_minus_a7_active": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 50
+              },
+              "theta": -0.05,
+              "se": 0.041033,
+              "margin": 0.0,
+              "z": -1.2185,
+              "p_onesided": 0.88849127,
+              "ci95": [
+                -0.13042,
+                0.03042
+              ],
+              "cell_means": {
+                "F:gemma4": -0.04,
+                "F:qwen4": -0.06
+              },
+              "family_means": {
+                "F": -0.05
+              },
+              "p_effective": 0.88849127,
+              "dropped_pairs_by_cell": {
+                "F:qwen4": 0,
+                "F:gemma4": 0
+              }
+            },
+            "a7_tf_minus_a5_passive_ksys": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 50
+              },
+              "theta": 0.2,
+              "se": 0.055328,
+              "margin": 0.075,
+              "z": 4.9703,
+              "p_onesided": 3.3e-07,
+              "ci95": [
+                0.09156,
+                0.30844
+              ],
+              "cell_means": {
+                "F:gemma4": 0.24,
+                "F:qwen4": 0.16
+              },
+              "family_means": {
+                "F": 0.2
+              },
+              "p_effective": 3.3e-07,
+              "dropped_pairs_by_cell": {
+                "F:qwen4": 0,
+                "F:gemma4": 0
+              }
+            }
+          },
+          "tested_confirmatory": true,
+          "rejected": false,
+          "confirmatory_alpha": 0.025
+        },
+        "fallback": null
+      },
+      "wall_timeout_as_missing": {
+        "alpha_onesided": 0.025,
+        "ni_margin": 0.075,
+        "missingness_policy": {
+          "drop_transport_missing": true,
+          "drop_wall_timeout": true
+        },
+        "decisions": {
+          "branch": "L1_G1_H7_only",
+          "alpha_rule": "H7 alone at one-sided 0.025",
+          "H6_tested_confirmatory": false,
+          "H6_rejected": false,
+          "H7_tested_confirmatory": true,
+          "H7_rejected": false,
+          "H3_P2b_rejected": null,
+          "H1_P2b_tested": false,
+          "H1_P2b_rejected": null
+        },
+        "holm": null,
+        "H6": {
+          "status": "descriptive",
+          "pred_gt_0_families": [
+            "H"
+          ],
+          "pred_le_0_families": [
+            "F"
+          ],
+          "H6a_gt": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "H": 50
+            },
+            "theta": 0.13,
+            "se": 0.065169,
+            "margin": 0.0,
+            "z": 1.9948,
+            "p_onesided": 0.02303085,
+            "ci95": [
+              0.00227,
+              0.25773
+            ],
+            "cell_means": {
+              "H:gemma4": -0.02,
+              "H:qwen4": 0.28
+            },
+            "family_means": {
+              "H": 0.13
+            },
+            "p_effective": 0.02303085,
+            "dropped_pairs_by_cell": {
+              "H:qwen4": 0,
+              "H:gemma4": 0
+            }
+          },
+          "H6b_le": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "F": 47
+            },
+            "theta": 0.234043,
+            "se": 0.058605,
+            "margin": 0.0,
+            "z": -3.9935,
+            "p_onesided": 0.99996745,
+            "ci95": [
+              0.11918,
+              0.34891
+            ],
+            "cell_means": {
+              "F:gemma4": 0.29787,
+              "F:qwen4": 0.17021
+            },
+            "family_means": {
+              "F": 0.23404
+            },
+            "p_effective": 0.99996745,
+            "dropped_pairs_by_cell": {
+              "F:qwen4": 1,
+              "F:gemma4": 2
+            }
+          },
+          "p_H6a": 0.02303085,
+          "p_H6b": 0.99996745,
+          "p_H6": 0.99996745,
+          "delta_effect_size": {
+            "role": "effect_size_only_not_confirmatory_test",
+            "delta_h6": -0.104043,
+            "se": 0.087644,
+            "ci95": [
+              -0.27582,
+              0.06774
+            ]
+          },
+          "per_family_sign_agreement": {
+            "pred_gt_0_gt_0": {
+              "H": true
+            },
+            "pred_le_0_le_0": {
+              "F": false
+            },
+            "pred_le_0_lt_0": {
+              "F": false
+            },
+            "all_predicted_signs_hold": false,
+            "all_strict_signs_hold": false
+          },
+          "tested_confirmatory": false,
+          "rejected": false,
+          "confirmatory_alpha": 0.0
+        },
+        "H7": {
+          "status": "confirmatory_single_family",
+          "families": [
+            "F"
+          ],
+          "single_family": true,
+          "wald": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "F": 49
+            },
+            "theta": -0.030612,
+            "se": 0.039685,
+            "margin": 0.0,
+            "z": -0.7714,
+            "p_onesided": 0.77976187,
+            "ci95": [
+              -0.10839,
+              0.04717
+            ],
+            "cell_means": {
+              "F:gemma4": -0.04082,
+              "F:qwen4": -0.02041
+            },
+            "family_means": {
+              "F": -0.03061
+            },
+            "p_effective": 0.77976187,
+            "dropped_pairs_by_cell": {
+              "F:qwen4": 1,
+              "F:gemma4": 0
+            },
+            "direction_heterogeneity": {
+              "n_cells": 2,
+              "n_same_sign": 2,
+              "n_zero": 0,
+              "n_opposite_sign": 0,
+              "same_sign_cells": [
+                "F:gemma4",
+                "F:qwen4"
+              ],
+              "zero_cells": [],
+              "opposite_sign_cells": [],
+              "heterogeneity_flag_le_half": false,
+              "zero_cell_rule": "Zero-valued cells (|cell_mean| <= 1e-12) are excluded from strict same-sign count."
+            }
+          },
+          "p_H7": 0.77976187,
+          "descriptive_companions": {
+            "note": "Strictly descriptive companions outside confirmatory FWER (Q2-7/Q4-7).",
+            "a7_tf_minus_a7_placebo": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 50
+              },
+              "theta": 0.02,
+              "se": 0.045085,
+              "margin": 0.0,
+              "z": 0.4436,
+              "p_onesided": 0.32866338,
+              "ci95": [
+                -0.06836,
+                0.10836
+              ],
+              "cell_means": {
+                "F:gemma4": 0.0,
+                "F:qwen4": 0.04
+              },
+              "family_means": {
+                "F": 0.02
+              },
+              "p_effective": 0.32866338,
+              "dropped_pairs_by_cell": {
+                "F:qwen4": 0,
+                "F:gemma4": 0
+              }
+            },
+            "a7_placebo_minus_a7_active": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 49
+              },
+              "theta": -0.05102,
+              "se": 0.041866,
+              "margin": 0.0,
+              "z": -1.2187,
+              "p_onesided": 0.88851464,
+              "ci95": [
+                -0.13308,
+                0.03103
+              ],
+              "cell_means": {
+                "F:gemma4": -0.04082,
+                "F:qwen4": -0.06122
+              },
+              "family_means": {
+                "F": -0.05102
+              },
+              "p_effective": 0.88851464,
+              "dropped_pairs_by_cell": {
+                "F:qwen4": 1,
+                "F:gemma4": 0
+              }
+            },
+            "a7_tf_minus_a5_passive_ksys": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 48
+              },
+              "theta": 0.197917,
+              "se": 0.057156,
+              "margin": 0.075,
+              "z": 4.775,
+              "p_onesided": 9e-07,
+              "ci95": [
+                0.08589,
+                0.30994
+              ],
+              "cell_means": {
+                "F:gemma4": 0.25,
+                "F:qwen4": 0.14583
+              },
+              "family_means": {
+                "F": 0.19792
+              },
+              "p_effective": 9e-07,
+              "dropped_pairs_by_cell": {
+                "F:qwen4": 0,
+                "F:gemma4": 2
+              }
+            }
+          },
+          "tested_confirmatory": true,
+          "rejected": false,
+          "confirmatory_alpha": 0.025
+        },
+        "fallback": null
+      }
+    },
+    "label_transfer_check": {
+      "P": {
+        "pilot_locked_label": "uncertain",
+        "confirmatory_observed_label": "uncertain",
+        "stayed_in_pilot_class": true,
+        "pooled_adoption": 0.82,
+        "per_model_adoption": {
+          "qwen4": 1.0,
+          "gemma4": 0.64
+        },
+        "telemetry": {
+          "per_model": {
+            "qwen4": {
+              "adopted": 50,
+              "valid": 50,
+              "missing": 0,
+              "adoption_cp95": [
+                0.928878,
+                1.0
+              ],
+              "n_wall_timeout": 0,
+              "terminations": {
+                "final": 50
+              }
+            },
+            "gemma4": {
+              "adopted": 32,
+              "valid": 50,
+              "missing": 0,
+              "adoption_cp95": [
+                0.491931,
+                0.770843
+              ],
+              "n_wall_timeout": 0,
+              "terminations": {
+                "final": 50
+              }
+            }
+          },
+          "pooled": {
+            "adopted": 82,
+            "valid": 100,
+            "adoption_cp95": [
+              0.730523,
+              0.889689
+            ]
+          }
+        },
+        "reason": "pooled 0.820 in (0.75, 0.9) or a model < 0.8"
+      },
+      "F": {
+        "pilot_locked_label": "pred_le_0",
+        "confirmatory_observed_label": "pred_le_0",
+        "stayed_in_pilot_class": true,
+        "pooled_adoption": 0.58,
+        "per_model_adoption": {
+          "qwen4": 1.0,
+          "gemma4": 0.16
+        },
+        "telemetry": {
+          "per_model": {
+            "qwen4": {
+              "adopted": 50,
+              "valid": 50,
+              "missing": 0,
+              "adoption_cp95": [
+                0.928878,
+                1.0
+              ],
+              "n_wall_timeout": 1,
+              "terminations": {
+                "final": 47,
+                "max_steps": 2,
+                "wall_timeout": 1
+              }
+            },
+            "gemma4": {
+              "adopted": 8,
+              "valid": 50,
+              "missing": 0,
+              "adoption_cp95": [
+                0.071701,
+                0.291126
+              ],
+              "n_wall_timeout": 0,
+              "terminations": {
+                "final": 50
+              }
+            }
+          },
+          "pooled": {
+            "adopted": 58,
+            "valid": 100,
+            "adoption_cp95": [
+              0.477119,
+              0.678014
+            ]
+          }
+        },
+        "reason": "pooled 0.580 <= 0.75"
+      },
+      "H": {
+        "pilot_locked_label": "pred_gt_0",
+        "confirmatory_observed_label": "pred_gt_0",
+        "stayed_in_pilot_class": true,
+        "pooled_adoption": 1.0,
+        "per_model_adoption": {
+          "qwen4": 1.0,
+          "gemma4": 1.0
+        },
+        "telemetry": {
+          "per_model": {
+            "qwen4": {
+              "adopted": 50,
+              "valid": 50,
+              "missing": 0,
+              "adoption_cp95": [
+                0.928878,
+                1.0
+              ],
+              "n_wall_timeout": 0,
+              "terminations": {
+                "final": 46,
+                "max_steps": 4
+              }
+            },
+            "gemma4": {
+              "adopted": 50,
+              "valid": 50,
+              "missing": 0,
+              "adoption_cp95": [
+                0.928878,
+                1.0
+              ],
+              "n_wall_timeout": 0,
+              "terminations": {
+                "final": 50
+              }
+            }
+          },
+          "pooled": {
+            "adopted": 100,
+            "valid": 100,
+            "adoption_cp95": [
+              0.963783,
+              1.0
+            ]
+          }
+        },
+        "reason": "pooled 1.000 >= 0.9 and every model >= 0.8"
+      }
+    },
+    "city_clustered_sensitivity": {
+      "H6a_gt": {
+        "n_cities": 4,
+        "df": 3,
+        "t_crit_95": 3.182446,
+        "city_means": {
+          "vienna": 0.115385,
+          "berlin": 0.333333,
+          "helsinki": 0.0,
+          "melbourne": 0.076923
+        },
+        "mean": 0.13141,
+        "se": 0.071454,
+        "ci95_t": [
+          -0.09599,
+          0.35881
+        ],
+        "n_cities_same_sign": 3
+      },
+      "H6b_le": {
+        "n_cities": 4,
+        "df": 3,
+        "t_crit_95": 3.182446,
+        "city_means": {
+          "vienna": 0.307692,
+          "berlin": 0.25,
+          "helsinki": 0.333333,
+          "melbourne": 0.038462
+        },
+        "mean": 0.232372,
+        "se": 0.066944,
+        "ci95_t": [
+          0.01933,
+          0.44542
+        ],
+        "n_cities_same_sign": 4
+      },
+      "Delta_H6": {
+        "n_cities": 4,
+        "df": 3,
+        "t_crit_95": 3.182446,
+        "city_means": {
+          "vienna": -0.192308,
+          "berlin": 0.083333,
+          "helsinki": -0.333333,
+          "melbourne": 0.038462
+        },
+        "mean": -0.100962,
+        "se": 0.098211,
+        "ci95_t": [
+          -0.41351,
+          0.21159
+        ],
+        "n_cities_same_sign": 2
+      },
+      "H7_a7tf_minus_a7_le": {
+        "n_cities": 4,
+        "df": 3,
+        "t_crit_95": 3.182446,
+        "city_means": {
+          "vienna": 0.0,
+          "berlin": 0.0,
+          "helsinki": -0.125,
+          "melbourne": 0.0
+        },
+        "mean": -0.03125,
+        "se": 0.03125,
+        "ci95_t": [
+          -0.1307,
+          0.0682
+        ],
+        "n_cities_same_sign": 1
+      },
+      "placebo_a7tf_minus_a7placebo_le": {
+        "n_cities": 4,
+        "df": 3,
+        "t_crit_95": 3.182446,
+        "city_means": {
+          "vienna": 0.0,
+          "berlin": 0.0,
+          "helsinki": 0.0,
+          "melbourne": 0.076923
+        },
+        "mean": 0.019231,
+        "se": 0.019231,
+        "ci95_t": [
+          -0.04197,
+          0.08043
+        ],
+        "n_cities_same_sign": 1
+      }
+    },
+    "token_gmrs": {
+      "a7_over_a5_run_families": {
+        "n_families": 3,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "F": 50,
+          "H": 50,
+          "P": 50
+        },
+        "theta": -0.725897,
+        "se": 0.044738,
+        "margin": 0.0,
+        "z": 16.2254,
+        "p_onesided": 0.0,
+        "ci95": [
+          -0.81358,
+          -0.63821
+        ],
+        "cell_means": {
+          "F:gemma4": -1.14966,
+          "F:qwen4": -0.75206,
+          "H:gemma4": -0.41616,
+          "H:qwen4": -0.66697,
+          "P:gemma4": -0.91776,
+          "P:qwen4": -0.45277
+        },
+        "family_means": {
+          "F": -0.95086,
+          "H": -0.54157,
+          "P": -0.68527
+        },
+        "p_effective": 0.0,
+        "gmr": 0.4839,
+        "gmr_ci95": [
+          0.4433,
+          0.5282
+        ],
+        "pct_change": -51.61
+      },
+      "a7_over_a5_pred_gt_0": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "H": 50
+        },
+        "theta": -0.541567,
+        "se": 0.082412,
+        "margin": 0.0,
+        "z": 6.5715,
+        "p_onesided": 0.0,
+        "ci95": [
+          -0.70309,
+          -0.38004
+        ],
+        "cell_means": {
+          "H:gemma4": -0.41616,
+          "H:qwen4": -0.66697
+        },
+        "family_means": {
+          "H": -0.54157
+        },
+        "p_effective": 0.0,
+        "gmr": 0.5818,
+        "gmr_ci95": [
+          0.4951,
+          0.6838
+        ],
+        "pct_change": -41.82
+      },
+      "a7_over_a5_pred_le_0": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "F": 50
+        },
+        "theta": -0.950856,
+        "se": 0.073901,
+        "margin": 0.0,
+        "z": 12.8667,
+        "p_onesided": 0.0,
+        "ci95": [
+          -1.0957,
+          -0.80601
+        ],
+        "cell_means": {
+          "F:gemma4": -1.14966,
+          "F:qwen4": -0.75206
+        },
+        "family_means": {
+          "F": -0.95086
+        },
+        "p_effective": 0.0,
+        "gmr": 0.3864,
+        "gmr_ci95": [
+          0.3343,
+          0.4466
+        ],
+        "pct_change": -61.36
+      },
+      "a7tf_over_a7_pred_le_0": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "F": 50
+        },
+        "theta": 0.008831,
+        "se": 0.093122,
+        "margin": 0.0,
+        "z": -0.0948,
+        "p_onesided": 0.53777783,
+        "ci95": [
+          -0.17368,
+          0.19135
+        ],
+        "cell_means": {
+          "F:gemma4": 0.01766,
+          "F:qwen4": -0.0
+        },
+        "family_means": {
+          "F": 0.00883
+        },
+        "p_effective": 0.53777783,
+        "gmr": 1.0089,
+        "gmr_ci95": [
+          0.8406,
+          1.2109
+        ],
+        "pct_change": 0.89
+      },
+      "a7tf_over_a5_pred_le_0": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "F": 50
+        },
+        "theta": -0.942025,
+        "se": 0.072298,
+        "margin": 0.0,
+        "z": 13.0298,
+        "p_onesided": 0.0,
+        "ci95": [
+          -1.08373,
+          -0.80032
+        ],
+        "cell_means": {
+          "F:gemma4": -1.13199,
+          "F:qwen4": -0.75206
+        },
+        "family_means": {
+          "F": -0.94202
+        },
+        "p_effective": 0.0,
+        "gmr": 0.3898,
+        "gmr_ci95": [
+          0.3383,
+          0.4492
+        ],
+        "pct_change": -61.02
+      },
+      "a7tf_over_a7placebo_pred_le_0": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "F": 50
+        },
+        "theta": -0.14308,
+        "se": 0.084657,
+        "margin": 0.0,
+        "z": 1.6901,
+        "p_onesided": 0.04550276,
+        "ci95": [
+          -0.309,
+          0.02284
+        ],
+        "cell_means": {
+          "F:gemma4": -0.00832,
+          "F:qwen4": -0.27784
+        },
+        "family_means": {
+          "F": -0.14308
+        },
+        "p_effective": 0.04550276,
+        "gmr": 0.8667,
+        "gmr_ci95": [
+          0.7342,
+          1.0231
+        ],
+        "pct_change": -13.33
+      }
+    },
+    "missingness": {
+      "taxonomy": {
+        "itt_fail": [
+          "api_error",
+          "context_overflow",
+          "max_steps",
+          "no_answer",
+          "wall_timeout"
+        ],
+        "transport_missing": [
+          "infra_error",
+          "transport_error"
+        ]
+      },
+      "any_arm_transport_missing_gt_3pct": false,
+      "by_arm": {
+        "a4_inspect": {
+          "total": 300,
+          "transport_error": 0,
+          "context_overflow": 0,
+          "wall_timeout": 6,
+          "max_steps": 28,
+          "no_answer": 0,
+          "api_error": 0,
+          "by_cell": {
+            "P:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 3,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "P:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 2,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "F:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 1,
+              "max_steps": 5,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "F:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 1,
+              "max_steps": 3,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "H:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 3,
+              "max_steps": 14,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "H:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 1,
+              "max_steps": 1,
+              "no_answer": 0,
+              "api_error": 0
+            }
+          },
+          "transport_missing_rate": 0.0
+        },
+        "a5_passive_ksys": {
+          "total": 300,
+          "transport_error": 0,
+          "context_overflow": 0,
+          "wall_timeout": 2,
+          "max_steps": 25,
+          "no_answer": 3,
+          "api_error": 0,
+          "by_cell": {
+            "P:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 1,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "P:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 1,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "F:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 3,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "F:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 2,
+              "max_steps": 1,
+              "no_answer": 3,
+              "api_error": 0
+            },
+            "H:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 19,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "H:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 0,
+              "no_answer": 0,
+              "api_error": 0
+            }
+          },
+          "transport_missing_rate": 0.0
+        },
+        "a7_active": {
+          "total": 300,
+          "transport_error": 0,
+          "context_overflow": 0,
+          "wall_timeout": 1,
+          "max_steps": 6,
+          "no_answer": 0,
+          "api_error": 0,
+          "by_cell": {
+            "P:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 0,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "P:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 0,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "F:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 1,
+              "max_steps": 2,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "F:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 0,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "H:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 4,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "H:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 0,
+              "no_answer": 0,
+              "api_error": 0
+            }
+          },
+          "transport_missing_rate": 0.0
+        },
+        "a7_placebo": {
+          "total": 100,
+          "transport_error": 0,
+          "context_overflow": 0,
+          "wall_timeout": 0,
+          "max_steps": 1,
+          "no_answer": 0,
+          "api_error": 0,
+          "by_cell": {
+            "F:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 1,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "F:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 0,
+              "no_answer": 0,
+              "api_error": 0
+            }
+          },
+          "transport_missing_rate": 0.0
+        },
+        "a7_tf": {
+          "total": 300,
+          "transport_error": 0,
+          "context_overflow": 0,
+          "wall_timeout": 0,
+          "max_steps": 5,
+          "no_answer": 0,
+          "api_error": 0,
+          "by_cell": {
+            "P:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 0,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "P:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 0,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "F:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 1,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "F:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 1,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "H:qwen4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 3,
+              "no_answer": 0,
+              "api_error": 0
+            },
+            "H:gemma4": {
+              "total": 50,
+              "transport_error": 0,
+              "context_overflow": 0,
+              "wall_timeout": 0,
+              "max_steps": 0,
+              "no_answer": 0,
+              "api_error": 0
+            }
+          },
+          "transport_missing_rate": 0.0
+        }
+      }
+    },
+    "per_family": {
+      "P": {
+        "family": "P",
+        "tool": "conservative_resample.py",
+        "n_cases": 50,
+        "pilot_locked_label": "uncertain",
+        "in_confirmatory_selection": false,
+        "descriptive_only": true,
+        "arms": [
+          "a4_inspect",
+          "a5_passive_ksys",
+          "a7_active",
+          "a7_tf"
+        ],
+        "per_arm": {
+          "a4_inspect": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 47,
+              "passed_non_transport": 47,
+              "pass_rate_non_transport": 0.47,
+              "pass_rate_itt": 0.47,
+              "n_valid_adoption": 100,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 95,
+                "max_steps": 5
+              },
+              "five_state_counts": {
+                "ambiguous": 2,
+                "near_miss": 35,
+                "pass": 47,
+                "trap": 8,
+                "unmatched": 8
+              },
+              "diagnosis_labels": {
+                "ambiguous": 2,
+                "near_miss": 35,
+                "pass": 47,
+                "trap_bilinear_resampling": 7,
+                "trap_threshold_before_agg": 1,
+                "unmatched": 8
+              },
+              "avg_turns": 12.87,
+              "avg_completion_tokens": 14815.1,
+              "avg_fps": 7.65,
+              "n_regressed": 2
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 21,
+                "passed_non_transport": 21,
+                "pass_rate_non_transport": 0.42,
+                "pass_rate_itt": 0.42,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 47,
+                  "max_steps": 3
+                },
+                "five_state_counts": {
+                  "near_miss": 20,
+                  "pass": 21,
+                  "trap": 4,
+                  "unmatched": 5
+                },
+                "diagnosis_labels": {
+                  "near_miss": 20,
+                  "pass": 21,
+                  "trap_bilinear_resampling": 4,
+                  "unmatched": 5
+                },
+                "avg_turns": 12.44,
+                "avg_completion_tokens": 8876.2,
+                "avg_fps": 7.57,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 26,
+                "passed_non_transport": 26,
+                "pass_rate_non_transport": 0.52,
+                "pass_rate_itt": 0.52,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 48,
+                  "max_steps": 2
+                },
+                "five_state_counts": {
+                  "ambiguous": 2,
+                  "near_miss": 15,
+                  "pass": 26,
+                  "trap": 4,
+                  "unmatched": 3
+                },
+                "diagnosis_labels": {
+                  "ambiguous": 2,
+                  "near_miss": 15,
+                  "pass": 26,
+                  "trap_bilinear_resampling": 3,
+                  "trap_threshold_before_agg": 1,
+                  "unmatched": 3
+                },
+                "avg_turns": 13.3,
+                "avg_completion_tokens": 20754.1,
+                "avg_fps": 7.71,
+                "n_regressed": 2
+              }
+            }
+          },
+          "a5_passive_ksys": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 78,
+              "passed_non_transport": 78,
+              "pass_rate_non_transport": 0.78,
+              "pass_rate_itt": 0.78,
+              "n_valid_adoption": 100,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 98,
+                "max_steps": 2
+              },
+              "five_state_counts": {
+                "near_miss": 9,
+                "pass": 78,
+                "trap": 8,
+                "unmatched": 5
+              },
+              "diagnosis_labels": {
+                "near_miss": 9,
+                "pass": 78,
+                "trap_bilinear_resampling": 7,
+                "trap_threshold_before_agg": 1,
+                "unmatched": 5
+              },
+              "avg_turns": 11.19,
+              "avg_completion_tokens": 14272.0,
+              "avg_fps": 5.94,
+              "n_regressed": 2
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 40,
+                "passed_non_transport": 40,
+                "pass_rate_non_transport": 0.8,
+                "pass_rate_itt": 0.8,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 49,
+                  "max_steps": 1
+                },
+                "five_state_counts": {
+                  "near_miss": 7,
+                  "pass": 40,
+                  "trap": 3
+                },
+                "diagnosis_labels": {
+                  "near_miss": 7,
+                  "pass": 40,
+                  "trap_bilinear_resampling": 2,
+                  "trap_threshold_before_agg": 1
+                },
+                "avg_turns": 10.6,
+                "avg_completion_tokens": 5641.8,
+                "avg_fps": 7.03,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 38,
+                "passed_non_transport": 38,
+                "pass_rate_non_transport": 0.76,
+                "pass_rate_itt": 0.76,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 49,
+                  "max_steps": 1
+                },
+                "five_state_counts": {
+                  "near_miss": 2,
+                  "pass": 38,
+                  "trap": 5,
+                  "unmatched": 5
+                },
+                "diagnosis_labels": {
+                  "near_miss": 2,
+                  "pass": 38,
+                  "trap_bilinear_resampling": 5,
+                  "unmatched": 5
+                },
+                "avg_turns": 11.78,
+                "avg_completion_tokens": 22902.1,
+                "avg_fps": 4.85,
+                "n_regressed": 2
+              }
+            }
+          },
+          "a7_active": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 91,
+              "passed_non_transport": 91,
+              "pass_rate_non_transport": 0.91,
+              "pass_rate_itt": 0.91,
+              "n_valid_adoption": 100,
+              "n_adopted": 82,
+              "adoption_rate": 0.82,
+              "n_adopted_rc0": 81,
+              "rc0_given_adopted": 0.987805,
+              "terminations": {
+                "final": 100
+              },
+              "five_state_counts": {
+                "near_miss": 6,
+                "pass": 91,
+                "trap": 1,
+                "unmatched": 2
+              },
+              "diagnosis_labels": {
+                "near_miss": 6,
+                "pass": 91,
+                "trap_bilinear_resampling": 1,
+                "unmatched": 2
+              },
+              "avg_turns": 11.41,
+              "avg_completion_tokens": 6613.3,
+              "avg_fps": 5.79,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 47,
+                "passed_non_transport": 47,
+                "pass_rate_non_transport": 0.94,
+                "pass_rate_itt": 0.94,
+                "n_valid_adoption": 50,
+                "n_adopted": 50,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 49,
+                "rc0_given_adopted": 0.98,
+                "terminations": {
+                  "final": 50
+                },
+                "five_state_counts": {
+                  "near_miss": 1,
+                  "pass": 47,
+                  "trap": 1,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 1,
+                  "pass": 47,
+                  "trap_bilinear_resampling": 1,
+                  "unmatched": 1
+                },
+                "avg_turns": 9.06,
+                "avg_completion_tokens": 3484.1,
+                "avg_fps": 5.85,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 44,
+                "passed_non_transport": 44,
+                "pass_rate_non_transport": 0.88,
+                "pass_rate_itt": 0.88,
+                "n_valid_adoption": 50,
+                "n_adopted": 32,
+                "adoption_rate": 0.64,
+                "n_adopted_rc0": 32,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 50
+                },
+                "five_state_counts": {
+                  "near_miss": 5,
+                  "pass": 44,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 5,
+                  "pass": 44,
+                  "unmatched": 1
+                },
+                "avg_turns": 13.76,
+                "avg_completion_tokens": 9742.4,
+                "avg_fps": 5.73,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a7_tf": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 86,
+              "passed_non_transport": 86,
+              "pass_rate_non_transport": 0.86,
+              "pass_rate_itt": 0.86,
+              "n_valid_adoption": 100,
+              "n_adopted": 83,
+              "adoption_rate": 0.83,
+              "n_adopted_rc0": 83,
+              "rc0_given_adopted": 1.0,
+              "terminations": {
+                "final": 100
+              },
+              "five_state_counts": {
+                "near_miss": 9,
+                "pass": 86,
+                "unmatched": 5
+              },
+              "diagnosis_labels": {
+                "near_miss": 9,
+                "pass": 86,
+                "unmatched": 5
+              },
+              "avg_turns": 11.49,
+              "avg_completion_tokens": 6369.4,
+              "avg_fps": 5.77,
+              "n_regressed": 2
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 46,
+                "passed_non_transport": 46,
+                "pass_rate_non_transport": 0.92,
+                "pass_rate_itt": 0.92,
+                "n_valid_adoption": 50,
+                "n_adopted": 50,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 50,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 50
+                },
+                "five_state_counts": {
+                  "near_miss": 1,
+                  "pass": 46,
+                  "unmatched": 3
+                },
+                "diagnosis_labels": {
+                  "near_miss": 1,
+                  "pass": 46,
+                  "unmatched": 3
+                },
+                "avg_turns": 9.14,
+                "avg_completion_tokens": 3400.8,
+                "avg_fps": 5.85,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 40,
+                "passed_non_transport": 40,
+                "pass_rate_non_transport": 0.8,
+                "pass_rate_itt": 0.8,
+                "n_valid_adoption": 50,
+                "n_adopted": 33,
+                "adoption_rate": 0.66,
+                "n_adopted_rc0": 33,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 50
+                },
+                "five_state_counts": {
+                  "near_miss": 8,
+                  "pass": 40,
+                  "unmatched": 2
+                },
+                "diagnosis_labels": {
+                  "near_miss": 8,
+                  "pass": 40,
+                  "unmatched": 2
+                },
+                "avg_turns": 13.84,
+                "avg_completion_tokens": 9338.0,
+                "avg_fps": 5.69,
+                "n_regressed": 2
+              }
+            }
+          }
+        },
+        "contrasts": {
+          "theta75": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "P": 50
+              },
+              "theta": 0.13,
+              "se": 0.046969,
+              "margin": 0.0,
+              "z": 2.7678,
+              "p_onesided": 0.00282214,
+              "ci95": [
+                0.03794,
+                0.22206
+              ],
+              "cell_means": {
+                "P:gemma4": 0.12,
+                "P:qwen4": 0.14
+              },
+              "family_means": {
+                "P": 0.13
+              },
+              "p_effective": 0.00282214
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "P": 50
+                },
+                "theta": 0.14,
+                "se": 0.057214,
+                "margin": 0.0,
+                "z": 2.4469,
+                "p_onesided": 0.00720368,
+                "ci95": [
+                  0.02786,
+                  0.25214
+                ],
+                "cell_means": {
+                  "P:qwen4": 0.14
+                },
+                "family_means": {
+                  "P": 0.14
+                },
+                "p_effective": 0.00720368
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "P": 50
+                },
+                "theta": 0.12,
+                "se": 0.078973,
+                "margin": 0.0,
+                "z": 1.5195,
+                "p_onesided": 0.06431751,
+                "ci95": [
+                  -0.03478,
+                  0.27478
+                ],
+                "cell_means": {
+                  "P:gemma4": 0.12
+                },
+                "family_means": {
+                  "P": 0.12
+                },
+                "p_effective": 0.06431751
+              }
+            }
+          },
+          "a5_minus_a4": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "P": 50
+              },
+              "theta": 0.31,
+              "se": 0.058711,
+              "margin": 0.0,
+              "z": 5.2801,
+              "p_onesided": 6e-08,
+              "ci95": [
+                0.19493,
+                0.42507
+              ],
+              "cell_means": {
+                "P:gemma4": 0.24,
+                "P:qwen4": 0.38
+              },
+              "family_means": {
+                "P": 0.31
+              },
+              "p_effective": 6e-08
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "P": 50
+                },
+                "theta": 0.38,
+                "se": 0.094286,
+                "margin": 0.0,
+                "z": 4.0303,
+                "p_onesided": 2.785e-05,
+                "ci95": [
+                  0.1952,
+                  0.5648
+                ],
+                "cell_means": {
+                  "P:qwen4": 0.38
+                },
+                "family_means": {
+                  "P": 0.38
+                },
+                "p_effective": 2.785e-05
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "P": 50
+                },
+                "theta": 0.24,
+                "se": 0.088341,
+                "margin": 0.0,
+                "z": 2.7168,
+                "p_onesided": 0.00329628,
+                "ci95": [
+                  0.06686,
+                  0.41314
+                ],
+                "cell_means": {
+                  "P:gemma4": 0.24
+                },
+                "family_means": {
+                  "P": 0.24
+                },
+                "p_effective": 0.00329628
+              }
+            }
+          },
+          "a7_tf_minus_a7_active": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "P": 50
+              },
+              "theta": -0.05,
+              "se": 0.052001,
+              "margin": 0.0,
+              "z": -0.9615,
+              "p_onesided": 0.8318556,
+              "ci95": [
+                -0.15192,
+                0.05192
+              ],
+              "cell_means": {
+                "P:gemma4": -0.08,
+                "P:qwen4": -0.02
+              },
+              "family_means": {
+                "P": -0.05
+              },
+              "p_effective": 0.8318556
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "P": 50
+                },
+                "theta": -0.02,
+                "se": 0.053376,
+                "margin": 0.0,
+                "z": -0.3747,
+                "p_onesided": 0.64605873,
+                "ci95": [
+                  -0.12461,
+                  0.08461
+                ],
+                "cell_means": {
+                  "P:qwen4": -0.02
+                },
+                "family_means": {
+                  "P": -0.02
+                },
+                "p_effective": 0.64605873
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "P": 50
+                },
+                "theta": -0.08,
+                "se": 0.08,
+                "margin": 0.0,
+                "z": -1.0,
+                "p_onesided": 0.84134475,
+                "ci95": [
+                  -0.2368,
+                  0.0768
+                ],
+                "cell_means": {
+                  "P:gemma4": -0.08
+                },
+                "family_means": {
+                  "P": -0.08
+                },
+                "p_effective": 0.84134475
+              }
+            }
+          },
+          "a7_tf_minus_a5_passive_ksys": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "P": 50
+              },
+              "theta": 0.08,
+              "se": 0.062857,
+              "margin": 0.0,
+              "z": 1.2727,
+              "p_onesided": 0.10155742,
+              "ci95": [
+                -0.0432,
+                0.2032
+              ],
+              "cell_means": {
+                "P:gemma4": 0.04,
+                "P:qwen4": 0.12
+              },
+              "family_means": {
+                "P": 0.08
+              },
+              "p_effective": 0.10155742
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "P": 50
+                },
+                "theta": 0.12,
+                "se": 0.073623,
+                "margin": 0.0,
+                "z": 1.6299,
+                "p_onesided": 0.05155961,
+                "ci95": [
+                  -0.0243,
+                  0.2643
+                ],
+                "cell_means": {
+                  "P:qwen4": 0.12
+                },
+                "family_means": {
+                  "P": 0.12
+                },
+                "p_effective": 0.05155961
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "P": 50
+                },
+                "theta": 0.04,
+                "se": 0.085524,
+                "margin": 0.0,
+                "z": 0.4677,
+                "p_onesided": 0.31999701,
+                "ci95": [
+                  -0.12762,
+                  0.20762
+                ],
+                "cell_means": {
+                  "P:gemma4": 0.04
+                },
+                "family_means": {
+                  "P": 0.04
+                },
+                "p_effective": 0.31999701
+              }
+            }
+          }
+        },
+        "model_sign_disagreement": {
+          "note": "PREREG_V2B §2.7 N6 per-model sign-disagreement disclosure.",
+          "per_model_theta75": {
+            "qwen4": 0.14,
+            "gemma4": 0.12
+          },
+          "models_opposite_sign": false,
+          "disagrees_with_pilot_label": {
+            "qwen4": false,
+            "gemma4": false
+          },
+          "any_sign_disagreement": false
+        },
+        "tool_encapsulation_note": {
+          "tool": "conservative_resample.py",
+          "auto_reads": [
+            "source raster CRS, geotransform, and declared nodata sentinel",
+            "target grid CRS, geotransform, and shape when --target-grid is passed"
+          ],
+          "requires_cli_args": [
+            "--src source population GeoTIFF",
+            "--target-grid template GeoTIFF OR (--crs and --res [and optional --bounds])",
+            "--out output resampled GeoTIFF"
+          ],
+          "downstream_left_to_agent": "zone spatial join (cell-centre assignment to zones.geojson), per-zone total_pop / high_density_pop thresholding, rounding, and writing answer.json",
+          "encapsulation_level": "high (auto-reads CRS/nodata; encapsulates exact overlap math)"
+        }
+      },
+      "F": {
+        "family": "F",
+        "tool": "gauge_datum.py",
+        "n_cases": 50,
+        "pilot_locked_label": "pred_le_0",
+        "in_confirmatory_selection": true,
+        "descriptive_only": false,
+        "arms": [
+          "a4_inspect",
+          "a5_passive_ksys",
+          "a7_active",
+          "a7_tf",
+          "a7_placebo"
+        ],
+        "per_arm": {
+          "a4_inspect": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 3,
+              "passed_non_transport": 3,
+              "pass_rate_non_transport": 0.03,
+              "pass_rate_itt": 0.03,
+              "n_valid_adoption": 100,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 90,
+                "max_steps": 8,
+                "wall_timeout": 2
+              },
+              "five_state_counts": {
+                "near_miss": 1,
+                "no_valid_answer": 3,
+                "pass": 3,
+                "trap": 44,
+                "unmatched": 49
+              },
+              "diagnosis_labels": {
+                "near_miss": 1,
+                "no_valid_answer": 3,
+                "pass": 3,
+                "trap_bathtub_no_connectivity": 36,
+                "trap_ignore_datum_shift": 1,
+                "trap_wrong_datum_sign": 7,
+                "unmatched": 49
+              },
+              "avg_turns": 17.79,
+              "avg_completion_tokens": 26852.4,
+              "avg_fps": 14.67,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 3,
+                "passed_non_transport": 3,
+                "pass_rate_non_transport": 0.06,
+                "pass_rate_itt": 0.06,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 44,
+                  "max_steps": 5,
+                  "wall_timeout": 1
+                },
+                "five_state_counts": {
+                  "near_miss": 1,
+                  "no_valid_answer": 3,
+                  "pass": 3,
+                  "trap": 32,
+                  "unmatched": 11
+                },
+                "diagnosis_labels": {
+                  "near_miss": 1,
+                  "no_valid_answer": 3,
+                  "pass": 3,
+                  "trap_bathtub_no_connectivity": 29,
+                  "trap_wrong_datum_sign": 3,
+                  "unmatched": 11
+                },
+                "avg_turns": 20.0,
+                "avg_completion_tokens": 24809.4,
+                "avg_fps": 14.67,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 0,
+                "passed_non_transport": 0,
+                "pass_rate_non_transport": 0.0,
+                "pass_rate_itt": 0.0,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 46,
+                  "max_steps": 3,
+                  "wall_timeout": 1
+                },
+                "five_state_counts": {
+                  "trap": 12,
+                  "unmatched": 38
+                },
+                "diagnosis_labels": {
+                  "trap_bathtub_no_connectivity": 7,
+                  "trap_ignore_datum_shift": 1,
+                  "trap_wrong_datum_sign": 4,
+                  "unmatched": 38
+                },
+                "avg_turns": 15.58,
+                "avg_completion_tokens": 28895.5,
+                "avg_fps": null,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a5_passive_ksys": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 31,
+              "passed_non_transport": 31,
+              "pass_rate_non_transport": 0.31,
+              "pass_rate_itt": 0.31,
+              "n_valid_adoption": 100,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 91,
+                "max_steps": 4,
+                "no_answer": 3,
+                "wall_timeout": 2
+              },
+              "five_state_counts": {
+                "near_miss": 35,
+                "no_valid_answer": 3,
+                "pass": 31,
+                "trap": 6,
+                "unmatched": 25
+              },
+              "diagnosis_labels": {
+                "near_miss": 35,
+                "no_valid_answer": 3,
+                "pass": 31,
+                "trap_ignore_datum_shift": 4,
+                "trap_wrong_datum_sign": 2,
+                "unmatched": 25
+              },
+              "avg_turns": 13.94,
+              "avg_completion_tokens": 18988.4,
+              "avg_fps": 9.22,
+              "n_regressed": 1
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 19,
+                "passed_non_transport": 19,
+                "pass_rate_non_transport": 0.38,
+                "pass_rate_itt": 0.38,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 47,
+                  "max_steps": 3
+                },
+                "five_state_counts": {
+                  "near_miss": 24,
+                  "pass": 19,
+                  "trap": 1,
+                  "unmatched": 6
+                },
+                "diagnosis_labels": {
+                  "near_miss": 24,
+                  "pass": 19,
+                  "trap_ignore_datum_shift": 1,
+                  "unmatched": 6
+                },
+                "avg_turns": 13.96,
+                "avg_completion_tokens": 7808.8,
+                "avg_fps": 8.45,
+                "n_regressed": 1
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 12,
+                "passed_non_transport": 12,
+                "pass_rate_non_transport": 0.24,
+                "pass_rate_itt": 0.24,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 44,
+                  "max_steps": 1,
+                  "no_answer": 3,
+                  "wall_timeout": 2
+                },
+                "five_state_counts": {
+                  "near_miss": 11,
+                  "no_valid_answer": 3,
+                  "pass": 12,
+                  "trap": 5,
+                  "unmatched": 19
+                },
+                "diagnosis_labels": {
+                  "near_miss": 11,
+                  "no_valid_answer": 3,
+                  "pass": 12,
+                  "trap_ignore_datum_shift": 3,
+                  "trap_wrong_datum_sign": 2,
+                  "unmatched": 19
+                },
+                "avg_turns": 13.92,
+                "avg_completion_tokens": 30168.0,
+                "avg_fps": 10.5,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a7_active": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 54,
+              "passed_non_transport": 54,
+              "pass_rate_non_transport": 0.54,
+              "pass_rate_itt": 0.54,
+              "n_valid_adoption": 100,
+              "n_adopted": 58,
+              "adoption_rate": 0.58,
+              "n_adopted_rc0": 54,
+              "rc0_given_adopted": 0.931034,
+              "terminations": {
+                "final": 97,
+                "max_steps": 2,
+                "wall_timeout": 1
+              },
+              "five_state_counts": {
+                "budget_exhausted": 1,
+                "near_miss": 43,
+                "pass": 54,
+                "unmatched": 2
+              },
+              "diagnosis_labels": {
+                "near_miss": 43,
+                "pass": 55,
+                "unmatched": 2
+              },
+              "avg_turns": 12.29,
+              "avg_completion_tokens": 7424.6,
+              "avg_fps": 8.12,
+              "n_regressed": 1
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 28,
+                "passed_non_transport": 28,
+                "pass_rate_non_transport": 0.56,
+                "pass_rate_itt": 0.56,
+                "n_valid_adoption": 50,
+                "n_adopted": 50,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 50,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 47,
+                  "max_steps": 2,
+                  "wall_timeout": 1
+                },
+                "five_state_counts": {
+                  "budget_exhausted": 1,
+                  "near_miss": 20,
+                  "pass": 28,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 20,
+                  "pass": 29,
+                  "unmatched": 1
+                },
+                "avg_turns": 11.18,
+                "avg_completion_tokens": 4575.9,
+                "avg_fps": 8.28,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 26,
+                "passed_non_transport": 26,
+                "pass_rate_non_transport": 0.52,
+                "pass_rate_itt": 0.52,
+                "n_valid_adoption": 50,
+                "n_adopted": 8,
+                "adoption_rate": 0.16,
+                "n_adopted_rc0": 4,
+                "rc0_given_adopted": 0.5,
+                "terminations": {
+                  "final": 50
+                },
+                "five_state_counts": {
+                  "near_miss": 23,
+                  "pass": 26,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 23,
+                  "pass": 26,
+                  "unmatched": 1
+                },
+                "avg_turns": 13.4,
+                "avg_completion_tokens": 10273.3,
+                "avg_fps": 7.96,
+                "n_regressed": 1
+              }
+            }
+          },
+          "a7_tf": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 51,
+              "passed_non_transport": 51,
+              "pass_rate_non_transport": 0.51,
+              "pass_rate_itt": 0.51,
+              "n_valid_adoption": 100,
+              "n_adopted": 62,
+              "adoption_rate": 0.62,
+              "n_adopted_rc0": 53,
+              "rc0_given_adopted": 0.854839,
+              "terminations": {
+                "final": 98,
+                "max_steps": 2
+              },
+              "five_state_counts": {
+                "budget_exhausted": 1,
+                "near_miss": 44,
+                "pass": 51,
+                "unmatched": 4
+              },
+              "diagnosis_labels": {
+                "near_miss": 44,
+                "pass": 52,
+                "unmatched": 4
+              },
+              "avg_turns": 12.93,
+              "avg_completion_tokens": 7507.8,
+              "avg_fps": 7.48,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 27,
+                "passed_non_transport": 27,
+                "pass_rate_non_transport": 0.54,
+                "pass_rate_itt": 0.54,
+                "n_valid_adoption": 50,
+                "n_adopted": 50,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 50,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 49,
+                  "max_steps": 1
+                },
+                "five_state_counts": {
+                  "budget_exhausted": 1,
+                  "near_miss": 21,
+                  "pass": 27,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 21,
+                  "pass": 28,
+                  "unmatched": 1
+                },
+                "avg_turns": 10.62,
+                "avg_completion_tokens": 4981.9,
+                "avg_fps": 7.29,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 24,
+                "passed_non_transport": 24,
+                "pass_rate_non_transport": 0.48,
+                "pass_rate_itt": 0.48,
+                "n_valid_adoption": 50,
+                "n_adopted": 12,
+                "adoption_rate": 0.24,
+                "n_adopted_rc0": 3,
+                "rc0_given_adopted": 0.25,
+                "terminations": {
+                  "final": 49,
+                  "max_steps": 1
+                },
+                "five_state_counts": {
+                  "near_miss": 23,
+                  "pass": 24,
+                  "unmatched": 3
+                },
+                "diagnosis_labels": {
+                  "near_miss": 23,
+                  "pass": 24,
+                  "unmatched": 3
+                },
+                "avg_turns": 15.24,
+                "avg_completion_tokens": 10033.6,
+                "avg_fps": 7.71,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a7_placebo": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 49,
+              "passed_non_transport": 49,
+              "pass_rate_non_transport": 0.49,
+              "pass_rate_itt": 0.49,
+              "n_valid_adoption": 100,
+              "n_adopted": 60,
+              "adoption_rate": 0.6,
+              "n_adopted_rc0": 53,
+              "rc0_given_adopted": 0.883333,
+              "terminations": {
+                "final": 99,
+                "max_steps": 1
+              },
+              "five_state_counts": {
+                "near_miss": 49,
+                "pass": 49,
+                "unmatched": 2
+              },
+              "diagnosis_labels": {
+                "near_miss": 49,
+                "pass": 49,
+                "unmatched": 2
+              },
+              "avg_turns": 13.74,
+              "avg_completion_tokens": 8274.0,
+              "avg_fps": 8.56,
+              "n_regressed": 1
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 25,
+                "passed_non_transport": 25,
+                "pass_rate_non_transport": 0.5,
+                "pass_rate_itt": 0.5,
+                "n_valid_adoption": 50,
+                "n_adopted": 50,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 50,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 49,
+                  "max_steps": 1
+                },
+                "five_state_counts": {
+                  "near_miss": 23,
+                  "pass": 25,
+                  "unmatched": 2
+                },
+                "diagnosis_labels": {
+                  "near_miss": 23,
+                  "pass": 25,
+                  "unmatched": 2
+                },
+                "avg_turns": 12.52,
+                "avg_completion_tokens": 5800.8,
+                "avg_fps": 8.8,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 24,
+                "passed_non_transport": 24,
+                "pass_rate_non_transport": 0.48,
+                "pass_rate_itt": 0.48,
+                "n_valid_adoption": 50,
+                "n_adopted": 10,
+                "adoption_rate": 0.2,
+                "n_adopted_rc0": 3,
+                "rc0_given_adopted": 0.3,
+                "terminations": {
+                  "final": 50
+                },
+                "five_state_counts": {
+                  "near_miss": 26,
+                  "pass": 24
+                },
+                "diagnosis_labels": {
+                  "near_miss": 26,
+                  "pass": 24
+                },
+                "avg_turns": 14.96,
+                "avg_completion_tokens": 10747.2,
+                "avg_fps": 8.32,
+                "n_regressed": 1
+              }
+            }
+          }
+        },
+        "contrasts": {
+          "theta75": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 50
+              },
+              "theta": 0.23,
+              "se": 0.055714,
+              "margin": 0.0,
+              "z": 4.1282,
+              "p_onesided": 1.828e-05,
+              "ci95": [
+                0.1208,
+                0.3392
+              ],
+              "cell_means": {
+                "F:gemma4": 0.28,
+                "F:qwen4": 0.18
+              },
+              "family_means": {
+                "F": 0.23
+              },
+              "p_effective": 1.828e-05
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": 0.18,
+                "se": 0.084225,
+                "margin": 0.0,
+                "z": 2.1371,
+                "p_onesided": 0.01629377,
+                "ci95": [
+                  0.01492,
+                  0.34508
+                ],
+                "cell_means": {
+                  "F:qwen4": 0.18
+                },
+                "family_means": {
+                  "F": 0.18
+                },
+                "p_effective": 0.01629377
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": 0.28,
+                "se": 0.075809,
+                "margin": 0.0,
+                "z": 3.6935,
+                "p_onesided": 0.00011059,
+                "ci95": [
+                  0.13142,
+                  0.42858
+                ],
+                "cell_means": {
+                  "F:gemma4": 0.28
+                },
+                "family_means": {
+                  "F": 0.28
+                },
+                "p_effective": 0.00011059
+              }
+            }
+          },
+          "a5_minus_a4": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 50
+              },
+              "theta": 0.28,
+              "se": 0.047724,
+              "margin": 0.0,
+              "z": 5.8671,
+              "p_onesided": 0.0,
+              "ci95": [
+                0.18646,
+                0.37354
+              ],
+              "cell_means": {
+                "F:gemma4": 0.24,
+                "F:qwen4": 0.32
+              },
+              "family_means": {
+                "F": 0.28
+              },
+              "p_effective": 0.0
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": 0.32,
+                "se": 0.066639,
+                "margin": 0.0,
+                "z": 4.802,
+                "p_onesided": 7.9e-07,
+                "ci95": [
+                  0.18939,
+                  0.45061
+                ],
+                "cell_means": {
+                  "F:qwen4": 0.32
+                },
+                "family_means": {
+                  "F": 0.32
+                },
+                "p_effective": 7.9e-07
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": 0.24,
+                "se": 0.061012,
+                "margin": 0.0,
+                "z": 3.9337,
+                "p_onesided": 4.183e-05,
+                "ci95": [
+                  0.12042,
+                  0.35958
+                ],
+                "cell_means": {
+                  "F:gemma4": 0.24
+                },
+                "family_means": {
+                  "F": 0.24
+                },
+                "p_effective": 4.183e-05
+              }
+            }
+          },
+          "a7_tf_minus_a7_active": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 50
+              },
+              "theta": -0.03,
+              "se": 0.038888,
+              "margin": 0.0,
+              "z": -0.7715,
+              "p_onesided": 0.77978114,
+              "ci95": [
+                -0.10622,
+                0.04622
+              ],
+              "cell_means": {
+                "F:gemma4": -0.04,
+                "F:qwen4": -0.02
+              },
+              "family_means": {
+                "F": -0.03
+              },
+              "p_effective": 0.77978114
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": -0.02,
+                "se": 0.066945,
+                "margin": 0.0,
+                "z": -0.2988,
+                "p_onesided": 0.61743564,
+                "ci95": [
+                  -0.15121,
+                  0.11121
+                ],
+                "cell_means": {
+                  "F:qwen4": -0.02
+                },
+                "family_means": {
+                  "F": -0.02
+                },
+                "p_effective": 0.61743564
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": -0.04,
+                "se": 0.04,
+                "margin": 0.0,
+                "z": -1.0,
+                "p_onesided": 0.84134475,
+                "ci95": [
+                  -0.1184,
+                  0.0384
+                ],
+                "cell_means": {
+                  "F:gemma4": -0.04
+                },
+                "family_means": {
+                  "F": -0.04
+                },
+                "p_effective": 0.84134475
+              }
+            }
+          },
+          "a7_tf_minus_a5_passive_ksys": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 50
+              },
+              "theta": 0.2,
+              "se": 0.055328,
+              "margin": 0.0,
+              "z": 3.6148,
+              "p_onesided": 0.0001503,
+              "ci95": [
+                0.09156,
+                0.30844
+              ],
+              "cell_means": {
+                "F:gemma4": 0.24,
+                "F:qwen4": 0.16
+              },
+              "family_means": {
+                "F": 0.2
+              },
+              "p_effective": 0.0001503
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": 0.16,
+                "se": 0.072054,
+                "margin": 0.0,
+                "z": 2.2205,
+                "p_onesided": 0.01319092,
+                "ci95": [
+                  0.01878,
+                  0.30122
+                ],
+                "cell_means": {
+                  "F:qwen4": 0.16
+                },
+                "family_means": {
+                  "F": 0.16
+                },
+                "p_effective": 0.01319092
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": 0.24,
+                "se": 0.083593,
+                "margin": 0.0,
+                "z": 2.8711,
+                "p_onesided": 0.00204548,
+                "ci95": [
+                  0.07616,
+                  0.40384
+                ],
+                "cell_means": {
+                  "F:gemma4": 0.24
+                },
+                "family_means": {
+                  "F": 0.24
+                },
+                "p_effective": 0.00204548
+              }
+            }
+          },
+          "a7_tf_minus_a7_placebo": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 50
+              },
+              "theta": 0.02,
+              "se": 0.045085,
+              "margin": 0.0,
+              "z": 0.4436,
+              "p_onesided": 0.32866338,
+              "ci95": [
+                -0.06836,
+                0.10836
+              ],
+              "cell_means": {
+                "F:gemma4": 0.0,
+                "F:qwen4": 0.04
+              },
+              "family_means": {
+                "F": 0.02
+              },
+              "p_effective": 0.32866338
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": 0.04,
+                "se": 0.069752,
+                "margin": 0.0,
+                "z": 0.5735,
+                "p_onesided": 0.28316584,
+                "ci95": [
+                  -0.09671,
+                  0.17671
+                ],
+                "cell_means": {
+                  "F:qwen4": 0.04
+                },
+                "family_means": {
+                  "F": 0.04
+                },
+                "p_effective": 0.28316584
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": 0.0,
+                "se": 0.057143,
+                "margin": 0.0,
+                "z": 0.0,
+                "p_onesided": 0.5,
+                "ci95": [
+                  -0.112,
+                  0.112
+                ],
+                "cell_means": {
+                  "F:gemma4": 0.0
+                },
+                "family_means": {
+                  "F": 0.0
+                },
+                "p_effective": 0.5
+              }
+            }
+          },
+          "a7_placebo_minus_a7_active": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "F": 50
+              },
+              "theta": -0.05,
+              "se": 0.041033,
+              "margin": 0.0,
+              "z": -1.2185,
+              "p_onesided": 0.88849127,
+              "ci95": [
+                -0.13042,
+                0.03042
+              ],
+              "cell_means": {
+                "F:gemma4": -0.04,
+                "F:qwen4": -0.06
+              },
+              "family_means": {
+                "F": -0.05
+              },
+              "p_effective": 0.88849127
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": -0.06,
+                "se": 0.077775,
+                "margin": 0.0,
+                "z": -0.7715,
+                "p_onesided": 0.77978114,
+                "ci95": [
+                  -0.21244,
+                  0.09244
+                ],
+                "cell_means": {
+                  "F:qwen4": -0.06
+                },
+                "family_means": {
+                  "F": -0.06
+                },
+                "p_effective": 0.77978114
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "F": 50
+                },
+                "theta": -0.04,
+                "se": 0.04,
+                "margin": 0.0,
+                "z": -1.0,
+                "p_onesided": 0.84134475,
+                "ci95": [
+                  -0.1184,
+                  0.0384
+                ],
+                "cell_means": {
+                  "F:gemma4": -0.04
+                },
+                "family_means": {
+                  "F": -0.04
+                },
+                "p_effective": 0.84134475
+              }
+            }
+          }
+        },
+        "model_sign_disagreement": {
+          "note": "PREREG_V2B §2.7 N6 per-model sign-disagreement disclosure.",
+          "per_model_theta75": {
+            "qwen4": 0.18,
+            "gemma4": 0.28
+          },
+          "models_opposite_sign": false,
+          "disagrees_with_pilot_label": {
+            "qwen4": true,
+            "gemma4": true
+          },
+          "any_sign_disagreement": true
+        },
+        "tool_encapsulation_note": {
+          "tool": "gauge_datum.py",
+          "auto_reads": [
+            "DEM CRS, transform, and nodata",
+            "datum-shift raster CRS, transform, and bilinear offset values",
+            "gauge CSV columns (gauge_id, river_km, lon, lat, zero_height_m, zero_datum, W_cm)",
+            "river vector CRS and ordered centerline vertices (or --river-vertices river_km)"
+          ],
+          "requires_cli_args": [
+            "--dem, --datum-shift, --gauges, --river, --out-dir",
+            "optional --river-vertices"
+          ],
+          "downstream_left_to_agent": "intersecting flood_mask_8conn.tif with zones.geojson and buildings.geojson, computing flooded_ha and buildings_exposed, and writing answer.json",
+          "encapsulation_level": "high (encapsulates W_cm->m, datum addition, chainage interp, and 8-conn flood mask)",
+          "encapsulation_rationale": "A10 covariate note: gauge_datum.py encapsulates flood_mask_8conn.tif alongside wse_egm2008.tif so that the active tool matches K_F's 8-connected hydraulic connectivity clause end-to-end while still leaving downstream zones.geojson and buildings.geojson spatial intersections, flooded_ha, buildings_exposed, and answer.json strictly to the agent."
+        }
+      },
+      "H": {
+        "family": "H",
+        "tool": "hydro_flow.py",
+        "n_cases": 50,
+        "pilot_locked_label": "pred_gt_0",
+        "in_confirmatory_selection": true,
+        "descriptive_only": false,
+        "arms": [
+          "a4_inspect",
+          "a5_passive_ksys",
+          "a7_active",
+          "a7_tf"
+        ],
+        "per_arm": {
+          "a4_inspect": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 2,
+              "passed_non_transport": 2,
+              "pass_rate_non_transport": 0.02,
+              "pass_rate_itt": 0.02,
+              "n_valid_adoption": 100,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 81,
+                "max_steps": 15,
+                "wall_timeout": 4
+              },
+              "five_state_counts": {
+                "budget_exhausted": 1,
+                "near_miss": 5,
+                "pass": 2,
+                "trap": 73,
+                "unmatched": 19
+              },
+              "diagnosis_labels": {
+                "near_miss": 5,
+                "pass": 3,
+                "trap_unfilled_depressions": 32,
+                "trap_unsnapped_pour_point": 41,
+                "unmatched": 19
+              },
+              "avg_turns": 17.98,
+              "avg_completion_tokens": 23242.7,
+              "avg_fps": 23.0,
+              "n_regressed": 1
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 2,
+                "passed_non_transport": 2,
+                "pass_rate_non_transport": 0.04,
+                "pass_rate_itt": 0.04,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 33,
+                  "max_steps": 14,
+                  "wall_timeout": 3
+                },
+                "five_state_counts": {
+                  "budget_exhausted": 1,
+                  "near_miss": 5,
+                  "pass": 2,
+                  "trap": 24,
+                  "unmatched": 18
+                },
+                "diagnosis_labels": {
+                  "near_miss": 5,
+                  "pass": 3,
+                  "trap_unfilled_depressions": 21,
+                  "trap_unsnapped_pour_point": 3,
+                  "unmatched": 18
+                },
+                "avg_turns": 22.7,
+                "avg_completion_tokens": 21959.0,
+                "avg_fps": 23.0,
+                "n_regressed": 1
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 0,
+                "passed_non_transport": 0,
+                "pass_rate_non_transport": 0.0,
+                "pass_rate_itt": 0.0,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 48,
+                  "max_steps": 1,
+                  "wall_timeout": 1
+                },
+                "five_state_counts": {
+                  "trap": 49,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "trap_unfilled_depressions": 11,
+                  "trap_unsnapped_pour_point": 38,
+                  "unmatched": 1
+                },
+                "avg_turns": 13.26,
+                "avg_completion_tokens": 24526.4,
+                "avg_fps": null,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a5_passive_ksys": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 53,
+              "passed_non_transport": 53,
+              "pass_rate_non_transport": 0.53,
+              "pass_rate_itt": 0.53,
+              "n_valid_adoption": 100,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 81,
+                "max_steps": 19
+              },
+              "five_state_counts": {
+                "budget_exhausted": 1,
+                "near_miss": 9,
+                "no_valid_answer": 9,
+                "pass": 53,
+                "trap": 16,
+                "unmatched": 12
+              },
+              "diagnosis_labels": {
+                "near_miss": 9,
+                "no_valid_answer": 9,
+                "pass": 54,
+                "trap_unfilled_depressions": 8,
+                "trap_unsnapped_pour_point": 8,
+                "unmatched": 12
+              },
+              "avg_turns": 16.59,
+              "avg_completion_tokens": 19281.6,
+              "avg_fps": 6.94,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 17,
+                "passed_non_transport": 17,
+                "pass_rate_non_transport": 0.34,
+                "pass_rate_itt": 0.34,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 31,
+                  "max_steps": 19
+                },
+                "five_state_counts": {
+                  "budget_exhausted": 1,
+                  "near_miss": 6,
+                  "no_valid_answer": 9,
+                  "pass": 17,
+                  "trap": 9,
+                  "unmatched": 8
+                },
+                "diagnosis_labels": {
+                  "near_miss": 6,
+                  "no_valid_answer": 9,
+                  "pass": 18,
+                  "trap_unfilled_depressions": 5,
+                  "trap_unsnapped_pour_point": 4,
+                  "unmatched": 8
+                },
+                "avg_turns": 23.88,
+                "avg_completion_tokens": 13028.0,
+                "avg_fps": 9.61,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 36,
+                "passed_non_transport": 36,
+                "pass_rate_non_transport": 0.72,
+                "pass_rate_itt": 0.72,
+                "n_valid_adoption": 50,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 50
+                },
+                "five_state_counts": {
+                  "near_miss": 3,
+                  "pass": 36,
+                  "trap": 7,
+                  "unmatched": 4
+                },
+                "diagnosis_labels": {
+                  "near_miss": 3,
+                  "pass": 36,
+                  "trap_unfilled_depressions": 3,
+                  "trap_unsnapped_pour_point": 4,
+                  "unmatched": 4
+                },
+                "avg_turns": 9.3,
+                "avg_completion_tokens": 25535.2,
+                "avg_fps": 5.61,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a7_active": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 66,
+              "passed_non_transport": 66,
+              "pass_rate_non_transport": 0.66,
+              "pass_rate_itt": 0.66,
+              "n_valid_adoption": 100,
+              "n_adopted": 100,
+              "adoption_rate": 1.0,
+              "n_adopted_rc0": 100,
+              "rc0_given_adopted": 1.0,
+              "terminations": {
+                "final": 96,
+                "max_steps": 4
+              },
+              "five_state_counts": {
+                "near_miss": 14,
+                "no_valid_answer": 1,
+                "pass": 66,
+                "trap": 7,
+                "unmatched": 12
+              },
+              "diagnosis_labels": {
+                "near_miss": 14,
+                "no_valid_answer": 1,
+                "pass": 66,
+                "trap_unsnapped_pour_point": 7,
+                "unmatched": 12
+              },
+              "avg_turns": 14.5,
+              "avg_completion_tokens": 11687.9,
+              "avg_fps": 9.73,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 31,
+                "passed_non_transport": 31,
+                "pass_rate_non_transport": 0.62,
+                "pass_rate_itt": 0.62,
+                "n_valid_adoption": 50,
+                "n_adopted": 50,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 50,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 46,
+                  "max_steps": 4
+                },
+                "five_state_counts": {
+                  "near_miss": 9,
+                  "no_valid_answer": 1,
+                  "pass": 31,
+                  "unmatched": 9
+                },
+                "diagnosis_labels": {
+                  "near_miss": 9,
+                  "no_valid_answer": 1,
+                  "pass": 31,
+                  "unmatched": 9
+                },
+                "avg_turns": 13.4,
+                "avg_completion_tokens": 6224.0,
+                "avg_fps": 9.23,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 35,
+                "passed_non_transport": 35,
+                "pass_rate_non_transport": 0.7,
+                "pass_rate_itt": 0.7,
+                "n_valid_adoption": 50,
+                "n_adopted": 50,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 50,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 50
+                },
+                "five_state_counts": {
+                  "near_miss": 5,
+                  "pass": 35,
+                  "trap": 7,
+                  "unmatched": 3
+                },
+                "diagnosis_labels": {
+                  "near_miss": 5,
+                  "pass": 35,
+                  "trap_unsnapped_pour_point": 7,
+                  "unmatched": 3
+                },
+                "avg_turns": 15.6,
+                "avg_completion_tokens": 17151.7,
+                "avg_fps": 10.17,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a7_tf": {
+            "pooled": {
+              "n": 100,
+              "n_non_transport": 100,
+              "passed": 68,
+              "passed_non_transport": 68,
+              "pass_rate_non_transport": 0.68,
+              "pass_rate_itt": 0.68,
+              "n_valid_adoption": 100,
+              "n_adopted": 100,
+              "adoption_rate": 1.0,
+              "n_adopted_rc0": 100,
+              "rc0_given_adopted": 1.0,
+              "terminations": {
+                "final": 97,
+                "max_steps": 3
+              },
+              "five_state_counts": {
+                "budget_exhausted": 1,
+                "near_miss": 11,
+                "no_valid_answer": 1,
+                "pass": 68,
+                "trap": 7,
+                "unmatched": 12
+              },
+              "diagnosis_labels": {
+                "near_miss": 11,
+                "no_valid_answer": 1,
+                "pass": 69,
+                "trap_unsnapped_pour_point": 7,
+                "unmatched": 12
+              },
+              "avg_turns": 13.75,
+              "avg_completion_tokens": 10776.1,
+              "avg_fps": 9.64,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 38,
+                "passed_non_transport": 38,
+                "pass_rate_non_transport": 0.76,
+                "pass_rate_itt": 0.76,
+                "n_valid_adoption": 50,
+                "n_adopted": 50,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 50,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 47,
+                  "max_steps": 3
+                },
+                "five_state_counts": {
+                  "budget_exhausted": 1,
+                  "near_miss": 2,
+                  "no_valid_answer": 1,
+                  "pass": 38,
+                  "unmatched": 8
+                },
+                "diagnosis_labels": {
+                  "near_miss": 2,
+                  "no_valid_answer": 1,
+                  "pass": 39,
+                  "unmatched": 8
+                },
+                "avg_turns": 12.94,
+                "avg_completion_tokens": 5732.8,
+                "avg_fps": 9.59,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 50,
+                "n_non_transport": 50,
+                "passed": 30,
+                "passed_non_transport": 30,
+                "pass_rate_non_transport": 0.6,
+                "pass_rate_itt": 0.6,
+                "n_valid_adoption": 50,
+                "n_adopted": 50,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 50,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 50
+                },
+                "five_state_counts": {
+                  "near_miss": 9,
+                  "pass": 30,
+                  "trap": 7,
+                  "unmatched": 4
+                },
+                "diagnosis_labels": {
+                  "near_miss": 9,
+                  "pass": 30,
+                  "trap_unsnapped_pour_point": 7,
+                  "unmatched": 4
+                },
+                "avg_turns": 14.56,
+                "avg_completion_tokens": 15819.3,
+                "avg_fps": 9.7,
+                "n_regressed": 0
+              }
+            }
+          }
+        },
+        "contrasts": {
+          "theta75": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "H": 50
+              },
+              "theta": 0.13,
+              "se": 0.065169,
+              "margin": 0.0,
+              "z": 1.9948,
+              "p_onesided": 0.02303085,
+              "ci95": [
+                0.00227,
+                0.25773
+              ],
+              "cell_means": {
+                "H:gemma4": -0.02,
+                "H:qwen4": 0.28
+              },
+              "family_means": {
+                "H": 0.13
+              },
+              "p_effective": 0.02303085
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "H": 50
+                },
+                "theta": 0.28,
+                "se": 0.090531,
+                "margin": 0.0,
+                "z": 3.0929,
+                "p_onesided": 0.00099121,
+                "ci95": [
+                  0.10256,
+                  0.45744
+                ],
+                "cell_means": {
+                  "H:qwen4": 0.28
+                },
+                "family_means": {
+                  "H": 0.28
+                },
+                "p_effective": 0.00099121
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "H": 50
+                },
+                "theta": -0.02,
+                "se": 0.092538,
+                "margin": 0.0,
+                "z": -0.2161,
+                "p_onesided": 0.58555587,
+                "ci95": [
+                  -0.20137,
+                  0.16137
+                ],
+                "cell_means": {
+                  "H:gemma4": -0.02
+                },
+                "family_means": {
+                  "H": -0.02
+                },
+                "p_effective": 0.58555587
+              }
+            }
+          },
+          "a5_minus_a4": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "H": 50
+              },
+              "theta": 0.51,
+              "se": 0.048424,
+              "margin": 0.0,
+              "z": 10.5319,
+              "p_onesided": 0.0,
+              "ci95": [
+                0.41509,
+                0.60491
+              ],
+              "cell_means": {
+                "H:gemma4": 0.72,
+                "H:qwen4": 0.3
+              },
+              "family_means": {
+                "H": 0.51
+              },
+              "p_effective": 0.0
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "H": 50
+                },
+                "theta": 0.3,
+                "se": 0.071429,
+                "margin": 0.0,
+                "z": 4.2,
+                "p_onesided": 1.335e-05,
+                "ci95": [
+                  0.16,
+                  0.44
+                ],
+                "cell_means": {
+                  "H:qwen4": 0.3
+                },
+                "family_means": {
+                  "H": 0.3
+                },
+                "p_effective": 1.335e-05
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "H": 50
+                },
+                "theta": 0.72,
+                "se": 0.064143,
+                "margin": 0.0,
+                "z": 11.225,
+                "p_onesided": 0.0,
+                "ci95": [
+                  0.59428,
+                  0.84572
+                ],
+                "cell_means": {
+                  "H:gemma4": 0.72
+                },
+                "family_means": {
+                  "H": 0.72
+                },
+                "p_effective": 0.0
+              }
+            }
+          },
+          "a7_tf_minus_a7_active": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "H": 50
+              },
+              "theta": 0.02,
+              "se": 0.065403,
+              "margin": 0.0,
+              "z": 0.3058,
+              "p_onesided": 0.37987983,
+              "ci95": [
+                -0.10819,
+                0.14819
+              ],
+              "cell_means": {
+                "H:gemma4": -0.1,
+                "H:qwen4": 0.14
+              },
+              "family_means": {
+                "H": 0.02
+              },
+              "p_effective": 0.37987983
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "H": 50
+                },
+                "theta": 0.14,
+                "se": 0.090396,
+                "margin": 0.0,
+                "z": 1.5487,
+                "p_onesided": 0.06072189,
+                "ci95": [
+                  -0.03717,
+                  0.31717
+                ],
+                "cell_means": {
+                  "H:qwen4": 0.14
+                },
+                "family_means": {
+                  "H": 0.14
+                },
+                "p_effective": 0.06072189
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "H": 50
+                },
+                "theta": -0.1,
+                "se": 0.1,
+                "margin": 0.0,
+                "z": -1.0,
+                "p_onesided": 0.84134475,
+                "ci95": [
+                  -0.296,
+                  0.096
+                ],
+                "cell_means": {
+                  "H:gemma4": -0.1
+                },
+                "family_means": {
+                  "H": -0.1
+                },
+                "p_effective": 0.84134475
+              }
+            }
+          },
+          "a7_tf_minus_a5_passive_ksys": {
+            "pooled": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "H": 50
+              },
+              "theta": 0.15,
+              "se": 0.065854,
+              "margin": 0.0,
+              "z": 2.2778,
+              "p_onesided": 0.01137015,
+              "ci95": [
+                0.02093,
+                0.27907
+              ],
+              "cell_means": {
+                "H:gemma4": -0.12,
+                "H:qwen4": 0.42
+              },
+              "family_means": {
+                "H": 0.15
+              },
+              "p_effective": 0.01137015
+            },
+            "per_model": {
+              "qwen4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "H": 50
+                },
+                "theta": 0.42,
+                "se": 0.099345,
+                "margin": 0.0,
+                "z": 4.2277,
+                "p_onesided": 1.18e-05,
+                "ci95": [
+                  0.22529,
+                  0.61471
+                ],
+                "cell_means": {
+                  "H:qwen4": 0.42
+                },
+                "family_means": {
+                  "H": 0.42
+                },
+                "p_effective": 1.18e-05
+              },
+              "gemma4": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "H": 50
+                },
+                "theta": -0.12,
+                "se": 0.08871,
+                "margin": 0.0,
+                "z": -1.3527,
+                "p_onesided": 0.91192888,
+                "ci95": [
+                  -0.29387,
+                  0.05387
+                ],
+                "cell_means": {
+                  "H:gemma4": -0.12
+                },
+                "family_means": {
+                  "H": -0.12
+                },
+                "p_effective": 0.91192888
+              }
+            }
+          }
+        },
+        "model_sign_disagreement": {
+          "note": "PREREG_V2B §2.7 N6 per-model sign-disagreement disclosure.",
+          "per_model_theta75": {
+            "qwen4": 0.28,
+            "gemma4": -0.02
+          },
+          "models_opposite_sign": true,
+          "disagrees_with_pilot_label": {
+            "qwen4": false,
+            "gemma4": true
+          },
+          "any_sign_disagreement": true
+        },
+        "tool_encapsulation_note": {
+          "tool": "hydro_flow.py",
+          "auto_reads": [
+            "projected DEM CRS, affine cell spacing (dx, dy), and nodata"
+          ],
+          "requires_cli_args": [
+            "--dem projected DEM GeoTIFF",
+            "--out-dir output directory"
+          ],
+          "downstream_left_to_agent": "reading pour_points.geojson, snapping each pour point to max flow_acc within snap_radius_m, tracing upstream catchment via flow_dir_d8.tif, computing catchment area (km^2) and mean elevation, and writing answer.json",
+          "encapsulation_level": "medium-high (encapsulates Priority-Flood+eps [float64, eps=1e-3 m], D8, and flow_acc; agent performs pour-point snapping and upstream catchment tracing)",
+          "convention_notes": "A2/B4 covariate note: max-flow_acc snapping (ESRI/Whitebox convention) vs nearest-channel snapping (Jenson/pysheds convention) is an explicit K_H-dependent domain convention rather than a prompt-stated rule. Priority-Flood uses float64 internally with eps = 1e-3 m (safely above float32 ULP ~3.05e-5 m at ~350 m elevation) so faithful float32 and float64 implementations agree."
+        }
+      }
+    },
+    "per_model": {
+      "qwen4": {
+        "contrasts": {
+          "theta75_run_families": {
+            "n_families": 3,
+            "n_models": 1,
+            "n_instances_by_family": {
+              "F": 50,
+              "H": 50,
+              "P": 50
+            },
+            "theta": 0.2,
+            "se": 0.045416,
+            "margin": 0.0,
+            "z": 4.4038,
+            "p_onesided": 5.32e-06,
+            "ci95": [
+              0.11099,
+              0.28901
+            ],
+            "cell_means": {
+              "F:qwen4": 0.18,
+              "H:qwen4": 0.28,
+              "P:qwen4": 0.14
+            },
+            "family_means": {
+              "F": 0.18,
+              "H": 0.28,
+              "P": 0.14
+            },
+            "p_effective": 5.32e-06
+          },
+          "a5_minus_a4_run_families": {
+            "n_families": 3,
+            "n_models": 1,
+            "n_instances_by_family": {
+              "F": 50,
+              "H": 50,
+              "P": 50
+            },
+            "theta": 0.333333,
+            "se": 0.045256,
+            "margin": 0.0,
+            "z": 7.3656,
+            "p_onesided": 0.0,
+            "ci95": [
+              0.24463,
+              0.42203
+            ],
+            "cell_means": {
+              "F:qwen4": 0.32,
+              "H:qwen4": 0.3,
+              "P:qwen4": 0.38
+            },
+            "family_means": {
+              "F": 0.32,
+              "H": 0.3,
+              "P": 0.38
+            },
+            "p_effective": 0.0
+          },
+          "H6a_gt": {
+            "n_families": 1,
+            "n_models": 1,
+            "n_instances_by_family": {
+              "H": 50
+            },
+            "theta": 0.28,
+            "se": 0.090531,
+            "margin": 0.0,
+            "z": 3.0929,
+            "p_onesided": 0.00099121,
+            "ci95": [
+              0.10256,
+              0.45744
+            ],
+            "cell_means": {
+              "H:qwen4": 0.28
+            },
+            "family_means": {
+              "H": 0.28
+            },
+            "p_effective": 0.00099121
+          },
+          "H6b_le": {
+            "n_families": 1,
+            "n_models": 1,
+            "n_instances_by_family": {
+              "F": 50
+            },
+            "theta": 0.18,
+            "se": 0.084225,
+            "margin": 0.0,
+            "z": -2.1371,
+            "p_onesided": 0.98370623,
+            "ci95": [
+              0.01492,
+              0.34508
+            ],
+            "cell_means": {
+              "F:qwen4": 0.18
+            },
+            "family_means": {
+              "F": 0.18
+            },
+            "p_effective": 0.98370623
+          },
+          "H7_a7tf_minus_a7_le": {
+            "n_families": 1,
+            "n_models": 1,
+            "n_instances_by_family": {
+              "F": 50
+            },
+            "theta": -0.02,
+            "se": 0.066945,
+            "margin": 0.0,
+            "z": -0.2988,
+            "p_onesided": 0.61743564,
+            "ci95": [
+              -0.15121,
+              0.11121
+            ],
+            "cell_means": {
+              "F:qwen4": -0.02
+            },
+            "family_means": {
+              "F": -0.02
+            },
+            "p_effective": 0.61743564
+          }
+        }
+      },
+      "gemma4": {
+        "contrasts": {
+          "theta75_run_families": {
+            "n_families": 3,
+            "n_models": 1,
+            "n_instances_by_family": {
+              "F": 50,
+              "H": 50,
+              "P": 50
+            },
+            "theta": 0.126667,
+            "se": 0.047781,
+            "margin": 0.0,
+            "z": 2.651,
+            "p_onesided": 0.00401267,
+            "ci95": [
+              0.03302,
+              0.22032
+            ],
+            "cell_means": {
+              "F:gemma4": 0.28,
+              "H:gemma4": -0.02,
+              "P:gemma4": 0.12
+            },
+            "family_means": {
+              "F": 0.28,
+              "H": -0.02,
+              "P": 0.12
+            },
+            "p_effective": 0.00401267
+          },
+          "a5_minus_a4_run_families": {
+            "n_families": 3,
+            "n_models": 1,
+            "n_instances_by_family": {
+              "F": 50,
+              "H": 50,
+              "P": 50
+            },
+            "theta": 0.4,
+            "se": 0.041688,
+            "margin": 0.0,
+            "z": 9.5951,
+            "p_onesided": 0.0,
+            "ci95": [
+              0.31829,
+              0.48171
+            ],
+            "cell_means": {
+              "F:gemma4": 0.24,
+              "H:gemma4": 0.72,
+              "P:gemma4": 0.24
+            },
+            "family_means": {
+              "F": 0.24,
+              "H": 0.72,
+              "P": 0.24
+            },
+            "p_effective": 0.0
+          },
+          "H6a_gt": {
+            "n_families": 1,
+            "n_models": 1,
+            "n_instances_by_family": {
+              "H": 50
+            },
+            "theta": -0.02,
+            "se": 0.092538,
+            "margin": 0.0,
+            "z": -0.2161,
+            "p_onesided": 0.58555587,
+            "ci95": [
+              -0.20137,
+              0.16137
+            ],
+            "cell_means": {
+              "H:gemma4": -0.02
+            },
+            "family_means": {
+              "H": -0.02
+            },
+            "p_effective": 0.58555587
+          },
+          "H6b_le": {
+            "n_families": 1,
+            "n_models": 1,
+            "n_instances_by_family": {
+              "F": 50
+            },
+            "theta": 0.28,
+            "se": 0.075809,
+            "margin": 0.0,
+            "z": -3.6935,
+            "p_onesided": 0.99988941,
+            "ci95": [
+              0.13142,
+              0.42858
+            ],
+            "cell_means": {
+              "F:gemma4": 0.28
+            },
+            "family_means": {
+              "F": 0.28
+            },
+            "p_effective": 0.99988941
+          },
+          "H7_a7tf_minus_a7_le": {
+            "n_families": 1,
+            "n_models": 1,
+            "n_instances_by_family": {
+              "F": 50
+            },
+            "theta": -0.04,
+            "se": 0.04,
+            "margin": 0.0,
+            "z": -1.0,
+            "p_onesided": 0.84134475,
+            "ci95": [
+              -0.1184,
+              0.0384
+            ],
+            "cell_means": {
+              "F:gemma4": -0.04
+            },
+            "family_means": {
+              "F": -0.04
+            },
+            "p_effective": 0.84134475
+          }
+        }
+      }
+    },
+    "tool_encapsulation_notes": {
+      "P": {
+        "tool": "conservative_resample.py",
+        "auto_reads": [
+          "source raster CRS, geotransform, and declared nodata sentinel",
+          "target grid CRS, geotransform, and shape when --target-grid is passed"
+        ],
+        "requires_cli_args": [
+          "--src source population GeoTIFF",
+          "--target-grid template GeoTIFF OR (--crs and --res [and optional --bounds])",
+          "--out output resampled GeoTIFF"
+        ],
+        "downstream_left_to_agent": "zone spatial join (cell-centre assignment to zones.geojson), per-zone total_pop / high_density_pop thresholding, rounding, and writing answer.json",
+        "encapsulation_level": "high (auto-reads CRS/nodata; encapsulates exact overlap math)"
+      },
+      "F": {
+        "tool": "gauge_datum.py",
+        "auto_reads": [
+          "DEM CRS, transform, and nodata",
+          "datum-shift raster CRS, transform, and bilinear offset values",
+          "gauge CSV columns (gauge_id, river_km, lon, lat, zero_height_m, zero_datum, W_cm)",
+          "river vector CRS and ordered centerline vertices (or --river-vertices river_km)"
+        ],
+        "requires_cli_args": [
+          "--dem, --datum-shift, --gauges, --river, --out-dir",
+          "optional --river-vertices"
+        ],
+        "downstream_left_to_agent": "intersecting flood_mask_8conn.tif with zones.geojson and buildings.geojson, computing flooded_ha and buildings_exposed, and writing answer.json",
+        "encapsulation_level": "high (encapsulates W_cm->m, datum addition, chainage interp, and 8-conn flood mask)",
+        "encapsulation_rationale": "A10 covariate note: gauge_datum.py encapsulates flood_mask_8conn.tif alongside wse_egm2008.tif so that the active tool matches K_F's 8-connected hydraulic connectivity clause end-to-end while still leaving downstream zones.geojson and buildings.geojson spatial intersections, flooded_ha, buildings_exposed, and answer.json strictly to the agent."
+      },
+      "H": {
+        "tool": "hydro_flow.py",
+        "auto_reads": [
+          "projected DEM CRS, affine cell spacing (dx, dy), and nodata"
+        ],
+        "requires_cli_args": [
+          "--dem projected DEM GeoTIFF",
+          "--out-dir output directory"
+        ],
+        "downstream_left_to_agent": "reading pour_points.geojson, snapping each pour point to max flow_acc within snap_radius_m, tracing upstream catchment via flow_dir_d8.tif, computing catchment area (km^2) and mean elevation, and writing answer.json",
+        "encapsulation_level": "medium-high (encapsulates Priority-Flood+eps [float64, eps=1e-3 m], D8, and flow_acc; agent performs pour-point snapping and upstream catchment tracing)",
+        "convention_notes": "A2/B4 covariate note: max-flow_acc snapping (ESRI/Whitebox convention) vs nearest-channel snapping (Jenson/pysheds convention) is an explicit K_H-dependent domain convention rather than a prompt-stated rule. Priority-Flood uses float64 internally with eps = 1e-3 m (safely above float32 ULP ~3.05e-5 m at ~350 m elevation) so faithful float32 and float64 implementations agree."
+      }
+    }
+  },
+  "report_sha256": "74fed5a3c06f105dcf9a4731a41e1a79f86dc09c2bb15058dd7d378833582e19"
+}
