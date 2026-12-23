@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Scorer for P2a R Blinded 40-Caller Manual Telemetry Audit (A4).
+"""Scorer for P2a R Blinded 40-Caller Telemetry Audit (A4 / M4 provenance cleanup).
 
 Joins:
-  1. Blinded human ratings (`.work/p2a_manual_audit_40_ratings.json`),
+  1. Blinded LLM-agent ratings (`.work/p2a_manual_audit_40_ratings.json`),
   2. Sealed sampler keyfile (`.work/p2a_manual_audit_40_key.json`), and
   3. Isolated OCI Q2-1 perturbation replay results
      (`results/rq2_p2a/p2a_q2_1_perturbation_replay.json`),
 to produce `results/rq2_p2a/p2a_manual_telemetry_audit_40.json` with:
+  - Explicit top-level `rater_provenance` declaring blinded LLM-agent rater metadata
+    (`is_human_annotation: false`, primary ground truth = deterministic OCI perturbation replay);
   - Per-flag (`used_tool_output`, `read_raw_after_tool`, `used_tool_output_strict`)
     confusion matrix (`TP, FP, TN, FN`), precision, recall, F1, exact agreement,
-    and Cohen's kappa against BOTH frozen `v1` telemetry and `A2` `v2` telemetry,
-    overall (`N=40`), by model (`20/20`), and by arm (`20/20`);
-  - Complete discrepancy ledger (`FP` / `FN` cases with human rationale vs heuristic);
+    and Cohen's kappa against BOTH frozen `v1` telemetry (`v1_vs_blinded_llm_rater`) and
+    `A2` `v2` telemetry (`v2_vs_blinded_llm_rater`), overall (`N=40`), by model (`20/20`),
+    and by arm (`20/20`);
+  - Complete discrepancy ledger (`FP` / `FN` cases with blinded LLM rater rationale vs heuristic);
   - Blinded self-report x perturbation functional dependency cross-tabulation;
   - Full 40-item de-blinded audit ledger;
   - Pure-stdlib `--verify-existing` clean-checkout validation.
@@ -42,9 +45,17 @@ from scripts.sample_p2a_manual_audit import (
     SELF_REPORT_CLAIMS,
 )
 
-SCHEMA_VERSION = "p2a-manual-telemetry-audit-40-v1"
+SCHEMA_VERSION = "p2a-blinded-llm-telemetry-audit-40-v2"
 DEFAULT_OUT = REPO_ROOT / "results" / "rq2_p2a" / "p2a_manual_telemetry_audit_40.json"
 DEFAULT_REPLAY = REPO_ROOT / "results" / "rq2_p2a" / "p2a_q2_1_perturbation_replay.json"
+
+DEFAULT_RATER_PROVENANCE: dict[str, Any] = {
+    "rater_type": "llm_agent",
+    "rater_model": "gemini-4-carbon-high",
+    "rater_role": "blinded_planner_agent",
+    "is_human_annotation": False,
+    "primary_ground_truth_method": "deterministic_offline_oci_bidirectional_perturbation_replay",
+}
 
 FLAGS: tuple[str, ...] = (
     "used_tool_output",
@@ -52,27 +63,32 @@ FLAGS: tuple[str, ...] = (
     "used_tool_output_strict",
 )
 
+METRIC_KEY_BY_VER: dict[str, str] = {
+    "v1": "v1_vs_blinded_llm_rater",
+    "v2": "v2_vs_blinded_llm_rater",
+}
+
 
 def compute_binary_agreement_metrics(
-    human_labels: list[bool],
+    rater_labels: list[bool],
     pred_labels: list[bool],
 ) -> dict[str, Any]:
     """Compute confusion matrix, precision, recall, F1, exact agreement, and Cohen's kappa.
 
-    `human_labels` is ground truth; `pred_labels` is the automated heuristic prediction.
+    `rater_labels` is the blinded LLM rater label; `pred_labels` is the automated heuristic prediction.
     """
-    if len(human_labels) != len(pred_labels):
+    if len(rater_labels) != len(pred_labels):
         raise ValueError(
-            f"Length mismatch: {len(human_labels)} vs {len(pred_labels)}"
+            f"Length mismatch: {len(rater_labels)} vs {len(pred_labels)}"
         )
-    n = len(human_labels)
+    n = len(rater_labels)
     if n == 0:
         raise ValueError("Cannot compute agreement metrics on empty list")
 
-    tp = sum(1 for h, p in zip(human_labels, pred_labels) if h and p)
-    fp = sum(1 for h, p in zip(human_labels, pred_labels) if (not h) and p)
-    tn = sum(1 for h, p in zip(human_labels, pred_labels) if (not h) and (not p))
-    fn = sum(1 for h, p in zip(human_labels, pred_labels) if h and (not p))
+    tp = sum(1 for h, p in zip(rater_labels, pred_labels) if h and p)
+    fp = sum(1 for h, p in zip(rater_labels, pred_labels) if (not h) and p)
+    tn = sum(1 for h, p in zip(rater_labels, pred_labels) if (not h) and (not p))
+    fn = sum(1 for h, p in zip(rater_labels, pred_labels) if h and (not p))
 
     precision = tp / (tp + fp) if (tp + fp) > 0 else None
     recall = tp / (tp + fn) if (tp + fn) > 0 else None
@@ -98,7 +114,7 @@ def compute_binary_agreement_metrics(
         "fp": fp,
         "tn": tn,
         "fn": fn,
-        "human_positives": tp + fn,
+        "blinded_llm_rater_positives": tp + fn,
         "pred_positives": tp + fp,
         "precision": round(precision, 4) if precision is not None else None,
         "recall": round(recall, 4) if recall is not None else None,
@@ -146,10 +162,35 @@ def _extract_v2_flags(v2: dict[str, Any]) -> dict[str, bool]:
     }
 
 
+def _get_rating_field(entry: dict[str, Any], *keys: str, default: Any = None) -> Any:
+    for key in keys:
+        if key in entry:
+            return entry[key]
+    return default
+
+
+def _find_misleading_human_keys(obj: Any, path: str = "") -> list[str]:
+    """Return any JSON object key containing 'human' other than 'is_human_annotation'."""
+    bad: list[str] = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            k_str = str(k)
+            cur = f"{path}.{k_str}" if path else k_str
+            if "human" in k_str.lower() and k_str != "is_human_annotation":
+                bad.append(cur)
+            bad.extend(_find_misleading_human_keys(v, cur))
+    elif isinstance(obj, list):
+        for idx, v in enumerate(obj):
+            bad.extend(_find_misleading_human_keys(v, f"{path}[{idx}]"))
+    return bad
+
+
 def score_manual_audit(
     ratings_raw: Any,
     keyfile: dict[str, Any],
     replay_report: dict[str, Any] | None = None,
+    *,
+    rater_provenance: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Join blinded ratings, sealed keyfile, and perturbation replay into final audit report."""
     ratings_list = _extract_ratings_list(ratings_raw)
@@ -178,31 +219,55 @@ def score_manual_audit(
             replay_by_key[(row["model"], row["arm"], row["case"])] = row
 
     ledger: list[dict[str, Any]] = []
-    discrepancies: dict[str, list[dict[str, Any]]] = {"v1": [], "v2": []}
+    discrepancies: dict[str, list[dict[str, Any]]] = {
+        "v1_vs_blinded_llm_rater": [],
+        "v2_vs_blinded_llm_rater": [],
+    }
 
     for bid in sorted(key_items.keys()):
         k = key_items[bid]
         r = ratings_by_id[bid]
 
-        used_h = bool(r["used_tool_output_human"])
-        raw_h = bool(r["read_raw_after_tool_human"])
-        strict_h_expected = used_h and (not raw_h)
-        strict_h = bool(r.get("used_tool_output_strict_human", strict_h_expected))
-        if strict_h != strict_h_expected:
+        used_raw = _get_rating_field(
+            r, "used_tool_output_blinded_llm", "used_tool_output_human"
+        )
+        raw_raw = _get_rating_field(
+            r, "read_raw_after_tool_blinded_llm", "read_raw_after_tool_human"
+        )
+        if used_raw is None or raw_raw is None:
+            raise ValueError(f"{bid}: missing used_tool_output or read_raw_after_tool rating")
+        used_r = bool(used_raw)
+        raw_r = bool(raw_raw)
+        strict_expected = used_r and (not raw_r)
+        strict_raw = _get_rating_field(
+            r,
+            "used_tool_output_strict_blinded_llm",
+            "used_tool_output_strict_human",
+            default=strict_expected,
+        )
+        strict_r = bool(strict_raw)
+        if strict_r != strict_expected:
             raise ValueError(
-                f"{bid}: used_tool_output_strict_human ({strict_h}) != "
-                f"used_tool_output_human ({used_h}) and not read_raw_after_tool_human ({raw_h})"
+                f"{bid}: used_tool_output_strict ({strict_r}) != "
+                f"used_tool_output ({used_r}) and not read_raw_after_tool ({raw_r})"
             )
         claim = str(r.get("self_report_claim", ""))
         if claim not in SELF_REPORT_CLAIMS:
             raise ValueError(f"{bid}: invalid self_report_claim {claim!r}")
-        raw_subtype = str(r.get("raw_read_subtype_human", "none"))
+        raw_subtype = str(
+            _get_rating_field(
+                r,
+                "raw_read_subtype_blinded_llm",
+                "raw_read_subtype_human",
+                default="none",
+            )
+        )
         rationale = str(r.get("rationale", "")).strip()
 
-        human_flags = {
-            "used_tool_output": used_h,
-            "read_raw_after_tool": raw_h,
-            "used_tool_output_strict": strict_h,
+        rater_flags = {
+            "used_tool_output": used_r,
+            "read_raw_after_tool": raw_r,
+            "used_tool_output_strict": strict_r,
         }
         v1_flags = _extract_v1_flags(k["v1_telemetry"])
         v2_flags = _extract_v2_flags(k["v2_telemetry"])
@@ -221,9 +286,9 @@ def score_manual_audit(
                 "termination": k.get("termination"),
                 "pass_archived": bool(k["pass_archived"]),
                 "pass_strict_itt": bool(k["pass_strict_itt"]),
-                "human_labels": {
-                    **human_flags,
-                    "raw_read_subtype_human": raw_subtype,
+                "blinded_llm_rater_labels": {
+                    **rater_flags,
+                    "raw_read_subtype_blinded_llm": raw_subtype,
                 },
                 "v1_labels": v1_flags,
                 "v2_labels": v2_flags,
@@ -235,11 +300,12 @@ def score_manual_audit(
         )
 
         for ver, pred_flags in (("v1", v1_flags), ("v2", v2_flags)):
+            mkey = METRIC_KEY_BY_VER[ver]
             for flag in FLAGS:
-                hv = human_flags[flag]
+                rv = rater_flags[flag]
                 pv = pred_flags[flag]
-                if hv != pv:
-                    discrepancies[ver].append(
+                if rv != pv:
+                    discrepancies[mkey].append(
                         {
                             "blind_id": bid,
                             "model": k["model"],
@@ -248,10 +314,10 @@ def score_manual_audit(
                             "stratum": k["stratum"],
                             "flag": flag,
                             "version": ver,
-                            "error_type": "FP" if (pv and not hv) else "FN",
-                            "human_value": hv,
+                            "error_type": "FP" if (pv and not rv) else "FN",
+                            "blinded_llm_rater_value": rv,
                             "heuristic_value": pv,
-                            "raw_read_subtype_human": raw_subtype,
+                            "raw_read_subtype_blinded_llm": raw_subtype,
                             "perturbation_classification": pert_cls,
                             "pass_archived": bool(k["pass_archived"]),
                             "rationale": rationale,
@@ -261,10 +327,11 @@ def score_manual_audit(
     def _eval_slice(rows: list[dict[str, Any]]) -> dict[str, Any]:
         out_ver: dict[str, Any] = {}
         for ver in ("v1", "v2"):
+            mkey = METRIC_KEY_BY_VER[ver]
             key_lbl = f"{ver}_labels"
-            out_ver[ver] = {
+            out_ver[mkey] = {
                 flag: compute_binary_agreement_metrics(
-                    [row["human_labels"][flag] for row in rows],
+                    [row["blinded_llm_rater_labels"][flag] for row in rows],
                     [row[key_lbl][flag] for row in rows],
                 )
                 for flag in FLAGS
@@ -295,21 +362,24 @@ def score_manual_audit(
         if col is not None:
             sr_x_dep[row["self_report_claim"]][str(col)] += 1
 
-    # Also cross-tabulate blinded human labels x perturbation classification
-    human_vs_pert: dict[str, dict[str, int]] = {}
+    # Also cross-tabulate blinded LLM rater labels x perturbation classification
+    rater_vs_pert: dict[str, dict[str, int]] = {}
     for row in ledger:
         col = str(row["perturbation_classification"] or "not_joined")
-        hkey = (
-            f"used={int(row['human_labels']['used_tool_output'])}"
-            f"_raw={int(row['human_labels']['read_raw_after_tool'])}"
+        rkey = (
+            f"used={int(row['blinded_llm_rater_labels']['used_tool_output'])}"
+            f"_raw={int(row['blinded_llm_rater_labels']['read_raw_after_tool'])}"
         )
-        human_vs_pert.setdefault(hkey, Counter())
-        human_vs_pert[hkey][col] += 1
-    human_vs_pert_clean = {k: dict(sorted(v.items())) for k, v in sorted(human_vs_pert.items())}
+        rater_vs_pert.setdefault(rkey, Counter())
+        rater_vs_pert[rkey][col] += 1
+    rater_vs_pert_clean = {k: dict(sorted(v.items())) for k, v in sorted(rater_vs_pert.items())}
+
+    prov = dict(DEFAULT_RATER_PROVENANCE if rater_provenance is None else rater_provenance)
 
     body: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "rater_provenance": prov,
         "audit_seed": keyfile["audit_seed"],
         "n_eligible_pool": keyfile["n_eligible_pool"],
         "n_audited": len(ledger),
@@ -328,10 +398,10 @@ def score_manual_audit(
         "agreement_by_model": metrics_by_model,
         "agreement_by_arm": metrics_by_arm,
         "discrepancies": {
-            "v1_total": len(discrepancies["v1"]),
-            "v2_total": len(discrepancies["v2"]),
-            "v1": discrepancies["v1"],
-            "v2": discrepancies["v2"],
+            "v1_vs_blinded_llm_rater_total": len(discrepancies["v1_vs_blinded_llm_rater"]),
+            "v2_vs_blinded_llm_rater_total": len(discrepancies["v2_vs_blinded_llm_rater"]),
+            "v1_vs_blinded_llm_rater": discrepancies["v1_vs_blinded_llm_rater"],
+            "v2_vs_blinded_llm_rater": discrepancies["v2_vs_blinded_llm_rater"],
         },
         "blinded_self_report_summary": {
             "counts": {
@@ -339,12 +409,13 @@ def score_manual_audit(
                 for c in SELF_REPORT_CLAIMS
             },
             "crosstab_with_perturbation_dependency": sr_x_dep,
-            "human_labels_vs_perturbation_dependency": human_vs_pert_clean,
+            "blinded_llm_rater_labels_vs_perturbation_dependency": rater_vs_pert_clean,
         },
-        "raw_read_subtype_human_counts": dict(
+        "raw_read_subtype_blinded_llm_counts": dict(
             sorted(
                 Counter(
-                    row["human_labels"]["raw_read_subtype_human"] for row in ledger
+                    row["blinded_llm_rater_labels"]["raw_read_subtype_blinded_llm"]
+                    for row in ledger
                 ).items()
             )
         ),
@@ -369,6 +440,18 @@ def verify_existing_report(report_path: Path) -> list[str]:
         errs.append("report_sha256 mismatch")
     errs.extend(check_sanitized(rep))
 
+    prov = rep.get("rater_provenance")
+    if not isinstance(prov, dict):
+        errs.append("Missing rater_provenance block")
+    else:
+        for k, expected in DEFAULT_RATER_PROVENANCE.items():
+            if prov.get(k) != expected:
+                errs.append(f"rater_provenance.{k} mismatch: got {prov.get(k)!r}, expected {expected!r}")
+
+    bad_human_keys = _find_misleading_human_keys(rep)
+    if bad_human_keys:
+        errs.append(f"Misleading human key(s) still present: {bad_human_keys[:10]}")
+
     if rep.get("audit_seed") != 20261222:
         errs.append(f"Unexpected audit_seed: {rep.get('audit_seed')!r}")
     if rep.get("n_eligible_pool") != 223:
@@ -391,21 +474,33 @@ def verify_existing_report(report_path: Path) -> list[str]:
     # Recompute overall v1/v2 metrics from ledger and verify exact match
     overall = (rep.get("agreement_overall") or {}).get("metrics") or {}
     for ver in ("v1", "v2"):
+        mkey = METRIC_KEY_BY_VER[ver]
         for flag in FLAGS:
             recomp = compute_binary_agreement_metrics(
-                [bool(row["human_labels"][flag]) for row in ledger],
+                [bool(row["blinded_llm_rater_labels"][flag]) for row in ledger],
                 [bool(row[f"{ver}_labels"][flag]) for row in ledger],
             )
-            stored = (overall.get(ver) or {}).get(flag)
+            stored = (overall.get(mkey) or {}).get(flag)
             if stored != recomp:
-                errs.append(f"Stored overall {ver}.{flag} metrics do not match ledger recomputation")
+                errs.append(f"Stored overall {mkey}.{flag} metrics do not match ledger recomputation")
+
+    expected_subtypes = dict(
+        sorted(
+            Counter(
+                row["blinded_llm_rater_labels"]["raw_read_subtype_blinded_llm"]
+                for row in ledger
+            ).items()
+        )
+    )
+    if rep.get("raw_read_subtype_blinded_llm_counts") != expected_subtypes:
+        errs.append("Stored raw_read_subtype_blinded_llm_counts does not match ledger")
 
     return errs
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Score blinded 40-caller P2a R manual telemetry audit ratings."
+        description="Score blinded 40-caller P2a R LLM-rater telemetry audit ratings."
     )
     parser.add_argument(
         "--ratings",
@@ -450,7 +545,7 @@ def main(argv: list[str] | None = None) -> int:
     hygiene_errs = check_sanitized(report)
     if hygiene_errs:
         raise RuntimeError(
-            "Hygiene violation in manual audit report:\n  "
+            "Hygiene violation in telemetry audit report:\n  "
             + "\n  ".join(hygiene_errs[:20])
         )
 
@@ -462,13 +557,15 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(
             {
                 "status": "ok",
+                "schema_version": report["schema_version"],
                 "out": str(args.out),
                 "report_sha256": report["report_sha256"],
                 "n_audited": report["n_audited"],
-                "v1_discrepancies": report["discrepancies"]["v1_total"],
-                "v2_discrepancies": report["discrepancies"]["v2_total"],
-                "overall_v1": report["agreement_overall"]["metrics"]["v1"],
-                "overall_v2": report["agreement_overall"]["metrics"]["v2"],
+                "rater_provenance": report["rater_provenance"],
+                "v1_discrepancies": report["discrepancies"]["v1_vs_blinded_llm_rater_total"],
+                "v2_discrepancies": report["discrepancies"]["v2_vs_blinded_llm_rater_total"],
+                "overall_v1": report["agreement_overall"]["metrics"]["v1_vs_blinded_llm_rater"],
+                "overall_v2": report["agreement_overall"]["metrics"]["v2_vs_blinded_llm_rater"],
             },
             indent=2,
         )

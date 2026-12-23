@@ -26,6 +26,9 @@ from scripts.sample_p2a_manual_audit import (
 )
 from scripts.score_p2a_manual_audit import (
     DEFAULT_OUT,
+    DEFAULT_RATER_PROVENANCE,
+    SCHEMA_VERSION,
+    _find_misleading_human_keys,
     compute_binary_agreement_metrics,
     score_manual_audit,
     verify_existing_report,
@@ -238,15 +241,27 @@ class TestP2aManualAuditScorer(unittest.TestCase):
                     }
                 )
             rep = score_manual_audit({"items": ratings}, keyfile, replay_report=None)
+            self.assertEqual(rep["schema_version"], SCHEMA_VERSION)
+            self.assertEqual(rep["rater_provenance"], DEFAULT_RATER_PROVENANCE)
+            self.assertFalse(rep["rater_provenance"]["is_human_annotation"])
+            self.assertEqual(_find_misleading_human_keys(rep), [])
             self.assertEqual(rep["n_audited"], 40)
             self.assertEqual(len(rep["ledger"]), 40)
             self.assertEqual(len(rep["report_sha256"]), 64)
+            self.assertIn("v1_vs_blinded_llm_rater", rep["agreement_overall"]["metrics"])
+            self.assertIn("v2_vs_blinded_llm_rater", rep["agreement_overall"]["metrics"])
+            self.assertIn("raw_read_subtype_blinded_llm_counts", rep)
+            self.assertIn("blinded_llm_rater_labels", rep["ledger"][0])
 
     def test_committed_manual_audit_report_verify_existing(self) -> None:
         if not DEFAULT_OUT.exists():
             self.skipTest(f"Committed report not yet generated: {DEFAULT_OUT}")
         errs = verify_existing_report(DEFAULT_OUT)
         self.assertEqual(errs, [], f"Verification failed: {errs}")
+        rep = json.loads(DEFAULT_OUT.read_text(encoding="utf-8"))
+        self.assertEqual(rep["schema_version"], "p2a-blinded-llm-telemetry-audit-40-v2")
+        self.assertEqual(rep["rater_provenance"], DEFAULT_RATER_PROVENANCE)
+        self.assertEqual(_find_misleading_human_keys(rep), [])
 
 
 if __name__ == "__main__":

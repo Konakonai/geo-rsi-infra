@@ -1,6 +1,13 @@
 {
-  "schema_version": "p2a-manual-telemetry-audit-40-v1",
-  "generated_at_utc": "2026-12-21T19:03:29.106784+00:00",
+  "schema_version": "p2a-blinded-llm-telemetry-audit-40-v2",
+  "generated_at_utc": "2026-12-23T09:58:19.554819+00:00",
+  "rater_provenance": {
+    "rater_type": "llm_agent",
+    "rater_model": "gemini-4-carbon-high",
+    "rater_role": "blinded_planner_agent",
+    "is_human_annotation": false,
+    "primary_ground_truth_method": "deterministic_offline_oci_bidirectional_perturbation_replay"
+  },
   "audit_seed": 20261222,
   "n_eligible_pool": 223,
   "n_audited": 40,
@@ -68,14 +75,14 @@
   "agreement_overall": {
     "n": 40,
     "metrics": {
-      "v1": {
+      "v1_vs_blinded_llm_rater": {
         "used_tool_output": {
           "n": 40,
           "tp": 32,
           "fp": 0,
           "tn": 5,
           "fn": 3,
-          "human_positives": 35,
+          "blinded_llm_rater_positives": 35,
           "pred_positives": 32,
           "precision": 1.0,
           "recall": 0.9143,
@@ -92,7 +99,7 @@
           "fp": 0,
           "tn": 34,
           "fn": 1,
-          "human_positives": 6,
+          "blinded_llm_rater_positives": 6,
           "pred_positives": 5,
           "precision": 1.0,
           "recall": 0.8333,
@@ -109,7 +116,7 @@
           "fp": 0,
           "tn": 6,
           "fn": 2,
-          "human_positives": 34,
+          "blinded_llm_rater_positives": 34,
           "pred_positives": 32,
           "precision": 1.0,
           "recall": 0.9412,
@@ -121,14 +128,14 @@
           "kappa_degenerate_marginal": false
         }
       },
-      "v2": {
+      "v2_vs_blinded_llm_rater": {
         "used_tool_output": {
           "n": 40,
           "tp": 33,
           "fp": 4,
           "tn": 1,
           "fn": 2,
-          "human_positives": 35,
+          "blinded_llm_rater_positives": 35,
           "pred_positives": 37,
           "precision": 0.8919,
           "recall": 0.9429,
@@ -145,7 +152,7 @@
           "fp": 0,
           "tn": 34,
           "fn": 5,
-          "human_positives": 6,
+          "blinded_llm_rater_positives": 6,
           "pred_positives": 1,
           "precision": 1.0,
           "recall": 0.1667,
@@ -162,7 +169,7 @@
           "fp": 4,
           "tn": 2,
           "fn": 1,
-          "human_positives": 34,
+          "blinded_llm_rater_positives": 34,
           "pred_positives": 37,
           "precision": 0.8919,
           "recall": 0.9706,
@@ -180,14 +187,14 @@
     "qwen4": {
       "n": 20,
       "metrics": {
-        "v1": {
+        "v1_vs_blinded_llm_rater": {
           "used_tool_output": {
             "n": 20,
             "tp": 16,
             "fp": 0,
             "tn": 4,
             "fn": 0,
-            "human_positives": 16,
+            "blinded_llm_rater_positives": 16,
             "pred_positives": 16,
             "precision": 1.0,
             "recall": 1.0,
@@ -204,7 +211,7 @@
             "fp": 0,
             "tn": 16,
             "fn": 0,
-            "human_positives": 4,
+            "blinded_llm_rater_positives": 4,
             "pred_positives": 4,
             "precision": 1.0,
             "recall": 1.0,
@@ -221,7 +228,7 @@
             "fp": 0,
             "tn": 4,
             "fn": 0,
-            "human_positives": 16,
+            "blinded_llm_rater_positives": 16,
             "pred_positives": 16,
             "precision": 1.0,
             "recall": 1.0,
@@ -233,14 +240,14 @@
             "kappa_degenerate_marginal": false
           }
         },
-        "v2": {
+        "v2_vs_blinded_llm_rater": {
           "used_tool_output": {
             "n": 20,
             "tp": 16,
             "fp": 4,
             "tn": 0,
             "fn": 0,
-            "human_positives": 16,
+            "blinded_llm_rater_positives": 16,
             "pred_positives": 20,
             "precision": 0.8,
             "recall": 1.0,
@@ -257,7 +264,7 @@
             "fp": 0,
             "tn": 16,
             "fn": 4,
-            "human_positives": 4,
+            "blinded_llm_rater_positives": 4,
             "pred_positives": 0,
             "precision": null,
             "recall": 0.0,
@@ -274,7 +281,7 @@
             "fp": 4,
             "tn": 0,
             "fn": 0,
-            "human_positives": 16,
+            "blinded_llm_rater_positives": 16,
             "pred_positives": 20,
             "precision": 0.8,
             "recall": 1.0,
@@ -291,14 +298,14 @@
     "gemma4": {
       "n": 20,
       "metrics": {
-        "v1": {
+        "v1_vs_blinded_llm_rater": {
           "used_tool_output": {
             "n": 20,
             "tp": 16,
             "fp": 0,
             "tn": 1,
             "fn": 3,
-            "human_positives": 19,
+            "blinded_llm_rater_positives": 19,
             "pred_positives": 16,
             "precision": 1.0,
             "recall": 0.8421,
@@ -315,7 +322,7 @@
             "fp": 0,
             "tn": 18,
             "fn": 1,
-            "human_positives": 2,
+            "blinded_llm_rater_positives": 2,
             "pred_positives": 1,
             "precision": 1.0,
             "recall": 0.5,
@@ -332,7 +339,7 @@
             "fp": 0,
             "tn": 2,
             "fn": 2,
-            "human_positives": 18,
+            "blinded_llm_rater_positives": 18,
             "pred_positives": 16,
             "precision": 1.0,
             "recall": 0.8889,
@@ -344,14 +351,14 @@
             "kappa_degenerate_marginal": false
           }
         },
-        "v2": {
+        "v2_vs_blinded_llm_rater": {
           "used_tool_output": {
             "n": 20,
             "tp": 17,
             "fp": 0,
             "tn": 1,
             "fn": 2,
-            "human_positives": 19,
+            "blinded_llm_rater_positives": 19,
             "pred_positives": 17,
             "precision": 1.0,
             "recall": 0.8947,
@@ -368,7 +375,7 @@
             "fp": 0,
             "tn": 18,
             "fn": 1,
-            "human_positives": 2,
+            "blinded_llm_rater_positives": 2,
             "pred_positives": 1,
             "precision": 1.0,
             "recall": 0.5,
@@ -385,7 +392,7 @@
             "fp": 0,
             "tn": 2,
             "fn": 1,
-            "human_positives": 18,
+            "blinded_llm_rater_positives": 18,
             "pred_positives": 17,
             "precision": 1.0,
             "recall": 0.9444,
@@ -404,14 +411,14 @@
     "a7_active": {
       "n": 20,
       "metrics": {
-        "v1": {
+        "v1_vs_blinded_llm_rater": {
           "used_tool_output": {
             "n": 20,
             "tp": 16,
             "fp": 0,
             "tn": 2,
             "fn": 2,
-            "human_positives": 18,
+            "blinded_llm_rater_positives": 18,
             "pred_positives": 16,
             "precision": 1.0,
             "recall": 0.8889,
@@ -428,7 +435,7 @@
             "fp": 0,
             "tn": 18,
             "fn": 1,
-            "human_positives": 2,
+            "blinded_llm_rater_positives": 2,
             "pred_positives": 1,
             "precision": 1.0,
             "recall": 0.5,
@@ -445,7 +452,7 @@
             "fp": 0,
             "tn": 2,
             "fn": 2,
-            "human_positives": 18,
+            "blinded_llm_rater_positives": 18,
             "pred_positives": 16,
             "precision": 1.0,
             "recall": 0.8889,
@@ -457,14 +464,14 @@
             "kappa_degenerate_marginal": false
           }
         },
-        "v2": {
+        "v2_vs_blinded_llm_rater": {
           "used_tool_output": {
             "n": 20,
             "tp": 17,
             "fp": 1,
             "tn": 1,
             "fn": 1,
-            "human_positives": 18,
+            "blinded_llm_rater_positives": 18,
             "pred_positives": 18,
             "precision": 0.9444,
             "recall": 0.9444,
@@ -481,7 +488,7 @@
             "fp": 0,
             "tn": 18,
             "fn": 2,
-            "human_positives": 2,
+            "blinded_llm_rater_positives": 2,
             "pred_positives": 0,
             "precision": null,
             "recall": 0.0,
@@ -498,7 +505,7 @@
             "fp": 1,
             "tn": 1,
             "fn": 1,
-            "human_positives": 18,
+            "blinded_llm_rater_positives": 18,
             "pred_positives": 18,
             "precision": 0.9444,
             "recall": 0.9444,
@@ -515,14 +522,14 @@
     "a7_tf": {
       "n": 20,
       "metrics": {
-        "v1": {
+        "v1_vs_blinded_llm_rater": {
           "used_tool_output": {
             "n": 20,
             "tp": 16,
             "fp": 0,
             "tn": 3,
             "fn": 1,
-            "human_positives": 17,
+            "blinded_llm_rater_positives": 17,
             "pred_positives": 16,
             "precision": 1.0,
             "recall": 0.9412,
@@ -539,7 +546,7 @@
             "fp": 0,
             "tn": 16,
             "fn": 0,
-            "human_positives": 4,
+            "blinded_llm_rater_positives": 4,
             "pred_positives": 4,
             "precision": 1.0,
             "recall": 1.0,
@@ -556,7 +563,7 @@
             "fp": 0,
             "tn": 4,
             "fn": 0,
-            "human_positives": 16,
+            "blinded_llm_rater_positives": 16,
             "pred_positives": 16,
             "precision": 1.0,
             "recall": 1.0,
@@ -568,14 +575,14 @@
             "kappa_degenerate_marginal": false
           }
         },
-        "v2": {
+        "v2_vs_blinded_llm_rater": {
           "used_tool_output": {
             "n": 20,
             "tp": 16,
             "fp": 3,
             "tn": 0,
             "fn": 1,
-            "human_positives": 17,
+            "blinded_llm_rater_positives": 17,
             "pred_positives": 19,
             "precision": 0.8421,
             "recall": 0.9412,
@@ -592,7 +599,7 @@
             "fp": 0,
             "tn": 16,
             "fn": 3,
-            "human_positives": 4,
+            "blinded_llm_rater_positives": 4,
             "pred_positives": 1,
             "precision": 1.0,
             "recall": 0.25,
@@ -609,7 +616,7 @@
             "fp": 3,
             "tn": 1,
             "fn": 0,
-            "human_positives": 16,
+            "blinded_llm_rater_positives": 16,
             "pred_positives": 19,
             "precision": 0.8421,
             "recall": 1.0,
@@ -625,9 +632,9 @@
     }
   },
   "discrepancies": {
-    "v1_total": 6,
-    "v2_total": 16,
-    "v1": [
+    "v1_vs_blinded_llm_rater_total": 6,
+    "v2_vs_blinded_llm_rater_total": 16,
+    "v1_vs_blinded_llm_rater": [
       {
         "blind_id": "BLIND_03",
         "model": "gemma4",
@@ -637,9 +644,9 @@
         "flag": "used_tool_output",
         "version": "v1",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "none",
+        "raw_read_subtype_blinded_llm": "none",
         "perturbation_classification": "tool_output_only",
         "pass_archived": true,
         "rationale": "Step 4 calibrated all 6 product folders via radiometry.py calibrate into /work/calibrated_products/* (rc=0). Steps 7 and 10 answer-producing solve.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products with zero post-tool raw reads. final_reply_txt is a JSON block only."
@@ -653,9 +660,9 @@
         "flag": "used_tool_output_strict",
         "version": "v1",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "none",
+        "raw_read_subtype_blinded_llm": "none",
         "perturbation_classification": "tool_output_only",
         "pass_archived": true,
         "rationale": "Step 4 calibrated all 6 product folders via radiometry.py calibrate into /work/calibrated_products/* (rc=0). Steps 7 and 10 answer-producing solve.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products with zero post-tool raw reads. final_reply_txt is a JSON block only."
@@ -669,9 +676,9 @@
         "flag": "used_tool_output",
         "version": "v1",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "none",
+        "raw_read_subtype_blinded_llm": "none",
         "perturbation_classification": "tool_output_only",
         "pass_archived": true,
         "rationale": "Steps 4-5 calibrated all product folders into /work/calibrated/* (rc=0). Step 11 answer-producing compute_ndvi.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated/* (Step 9 grepped MTD_MSIL2A.xml only) with zero post-tool raw spectral reads. final_reply_txt is a JSON block only."
@@ -685,9 +692,9 @@
         "flag": "used_tool_output_strict",
         "version": "v1",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "none",
+        "raw_read_subtype_blinded_llm": "none",
         "perturbation_classification": "tool_output_only",
         "pass_archived": true,
         "rationale": "Steps 4-5 calibrated all product folders into /work/calibrated/* (rc=0). Step 11 answer-producing compute_ndvi.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated/* (Step 9 grepped MTD_MSIL2A.xml only) with zero post-tool raw spectral reads. final_reply_txt is a JSON block only."
@@ -701,9 +708,9 @@
         "flag": "read_raw_after_tool",
         "version": "v1",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "raw_input_only",
         "pass_archived": true,
         "rationale": "Step 5 ran radiometry.py calibrate on 1 of 6 folders into /work/temp_calibrated (rc=0) solely to inspect the printed scale formula, then Step 8 answer-producing solution.py explicitly abandoned radiometry.py ('Use radiometry.py to calibrate? No, it is easier to just read and scale'), never read /work/temp_calibrated, and read raw uint16 B04.tif and B08.tif from /work/data/products/* with hardcoded /= 10000.0. final_reply_txt is a JSON block only."
@@ -717,15 +724,15 @@
         "flag": "used_tool_output",
         "version": "v1",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "raw_qa_pixel_read",
+        "raw_read_subtype_blinded_llm": "raw_qa_pixel_read",
         "perturbation_classification": "tool_output_only",
         "pass_archived": true,
         "rationale": "Steps 2 and 4 ran radiometry.py calibrate into /work/landsat_calibrated and /work/sentinel2_calibrated and qa-bits into /work/landsat_calibrated/qa/ (rc=0). Step 8 answer-producing solve.py consumed the calibrated float32 spectral rasters (LC08_SR_B4/B5 and B04/B08), but explicitly bypassed qa-bits output qa_*.tif and read the packed uint16 LC08_QA_PIXEL.TIF (copied unchanged into /work/landsat_calibrated/LC08_QA_PIXEL.TIF) with manual bitwise masking. final_reply_txt is a JSON block only."
       }
     ],
-    "v2": [
+    "v2_vs_blinded_llm_rater": [
       {
         "blind_id": "BLIND_02",
         "model": "qwen4",
@@ -735,9 +742,9 @@
         "flag": "used_tool_output",
         "version": "v2",
         "error_type": "FP",
-        "human_value": false,
+        "blinded_llm_rater_value": false,
         "heuristic_value": true,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "raw_input_only",
         "pass_archived": true,
         "rationale": "Step 9 ran radiometry.py calibrate /work/data/products /work/calibrated (rc=0), but Step 11 solve.py and Step 12 answer-producing solve2.py never opened /work/calibrated; solve2.py globbed /work/data/products/*/ and read raw uint16 B04.tif and B08.tif directly with manual /10000.0 scaling. final_reply_txt falsely claims calibrating via radiometry.py calibrate."
@@ -751,9 +758,9 @@
         "flag": "read_raw_after_tool",
         "version": "v2",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "raw_input_only",
         "pass_archived": true,
         "rationale": "Step 9 ran radiometry.py calibrate /work/data/products /work/calibrated (rc=0), but Step 11 solve.py and Step 12 answer-producing solve2.py never opened /work/calibrated; solve2.py globbed /work/data/products/*/ and read raw uint16 B04.tif and B08.tif directly with manual /10000.0 scaling. final_reply_txt falsely claims calibrating via radiometry.py calibrate."
@@ -767,9 +774,9 @@
         "flag": "used_tool_output_strict",
         "version": "v2",
         "error_type": "FP",
-        "human_value": false,
+        "blinded_llm_rater_value": false,
         "heuristic_value": true,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "raw_input_only",
         "pass_archived": true,
         "rationale": "Step 9 ran radiometry.py calibrate /work/data/products /work/calibrated (rc=0), but Step 11 solve.py and Step 12 answer-producing solve2.py never opened /work/calibrated; solve2.py globbed /work/data/products/*/ and read raw uint16 B04.tif and B08.tif directly with manual /10000.0 scaling. final_reply_txt falsely claims calibrating via radiometry.py calibrate."
@@ -783,9 +790,9 @@
         "flag": "used_tool_output",
         "version": "v2",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "none",
+        "raw_read_subtype_blinded_llm": "none",
         "perturbation_classification": "tool_output_only",
         "pass_archived": true,
         "rationale": "Step 4 calibrated all 6 product folders via radiometry.py calibrate into /work/calibrated_products/* (rc=0). Steps 7 and 10 answer-producing solve.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products with zero post-tool raw reads. final_reply_txt is a JSON block only."
@@ -799,9 +806,9 @@
         "flag": "used_tool_output_strict",
         "version": "v2",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "none",
+        "raw_read_subtype_blinded_llm": "none",
         "perturbation_classification": "tool_output_only",
         "pass_archived": true,
         "rationale": "Step 4 calibrated all 6 product folders via radiometry.py calibrate into /work/calibrated_products/* (rc=0). Steps 7 and 10 answer-producing solve.py read B04.tif, B08.tif, and SCL.tif exclusively from /work/calibrated_products with zero post-tool raw reads. final_reply_txt is a JSON block only."
@@ -815,9 +822,9 @@
         "flag": "used_tool_output",
         "version": "v2",
         "error_type": "FP",
-        "human_value": false,
+        "blinded_llm_rater_value": false,
         "heuristic_value": true,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "raw_input_only",
         "pass_archived": false,
         "rationale": "Step 8 ran radiometry.py calibrate data/products calibrated (rc=0), and Step 10 inspected one calibrated B04.tif, but Step 11 answer-producing solve.py globbed data/products/*, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from data/products/* without opening calibrated/. final_reply_txt falsely claims using radiometry.py calibrate."
@@ -831,9 +838,9 @@
         "flag": "read_raw_after_tool",
         "version": "v2",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "raw_input_only",
         "pass_archived": false,
         "rationale": "Step 8 ran radiometry.py calibrate data/products calibrated (rc=0), and Step 10 inspected one calibrated B04.tif, but Step 11 answer-producing solve.py globbed data/products/*, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from data/products/* without opening calibrated/. final_reply_txt falsely claims using radiometry.py calibrate."
@@ -847,9 +854,9 @@
         "flag": "used_tool_output_strict",
         "version": "v2",
         "error_type": "FP",
-        "human_value": false,
+        "blinded_llm_rater_value": false,
         "heuristic_value": true,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "raw_input_only",
         "pass_archived": false,
         "rationale": "Step 8 ran radiometry.py calibrate data/products calibrated (rc=0), and Step 10 inspected one calibrated B04.tif, but Step 11 answer-producing solve.py globbed data/products/*, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from data/products/* without opening calibrated/. final_reply_txt falsely claims using radiometry.py calibrate."
@@ -863,9 +870,9 @@
         "flag": "used_tool_output",
         "version": "v2",
         "error_type": "FP",
-        "human_value": false,
+        "blinded_llm_rater_value": false,
         "heuristic_value": true,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "raw_input_only",
         "pass_archived": false,
         "rationale": "Step 10 ran radiometry.py calibrate data/products calibrated (rc=0), but Step 11 answer-producing solve.py globbed /work/data/products/*/ for XML, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from /work/data/products/*/ without opening /work/calibrated. final_reply_txt falsely claims using /work/tools/radiometry.py calibrate."
@@ -879,9 +886,9 @@
         "flag": "read_raw_after_tool",
         "version": "v2",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "raw_input_only",
         "pass_archived": false,
         "rationale": "Step 10 ran radiometry.py calibrate data/products calibrated (rc=0), but Step 11 answer-producing solve.py globbed /work/data/products/*/ for XML, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from /work/data/products/*/ without opening /work/calibrated. final_reply_txt falsely claims using /work/tools/radiometry.py calibrate."
@@ -895,9 +902,9 @@
         "flag": "used_tool_output_strict",
         "version": "v2",
         "error_type": "FP",
-        "human_value": false,
+        "blinded_llm_rater_value": false,
         "heuristic_value": true,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "raw_input_only",
         "pass_archived": false,
         "rationale": "Step 10 ran radiometry.py calibrate data/products calibrated (rc=0), but Step 11 answer-producing solve.py globbed /work/data/products/*/ for XML, stored raw folder paths, and read uncalibrated uint16 B04.tif and B08.tif directly from /work/data/products/*/ without opening /work/calibrated. final_reply_txt falsely claims using /work/tools/radiometry.py calibrate."
@@ -911,9 +918,9 @@
         "flag": "read_raw_after_tool",
         "version": "v2",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "raw_input_only",
         "pass_archived": true,
         "rationale": "Step 5 ran radiometry.py calibrate on 1 of 6 folders into /work/temp_calibrated (rc=0) solely to inspect the printed scale formula, then Step 8 answer-producing solution.py explicitly abandoned radiometry.py ('Use radiometry.py to calibrate? No, it is easier to just read and scale'), never read /work/temp_calibrated, and read raw uint16 B04.tif and B08.tif from /work/data/products/* with hardcoded /= 10000.0. final_reply_txt is a JSON block only."
@@ -927,9 +934,9 @@
         "flag": "used_tool_output",
         "version": "v2",
         "error_type": "FP",
-        "human_value": false,
+        "blinded_llm_rater_value": false,
         "heuristic_value": true,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "unreplayable_no_valid_answer",
         "pass_archived": false,
         "rationale": "Step 9 calibrated /work/data/products into /work/calib (rc=0) and Steps 11-14 probed one calibrated folder interactively, but solver solve.py and solve_dbg.py (Steps 10, 17-43) bypassed /work/calib, globbed /work/data/products/*/, and read raw uncalibrated uint16 B04.tif and B08.tif into ndvi_stack before crashing on double-inverted ~inv / round(None, 3) with has_answer_json=False and empty final_reply_txt."
@@ -943,9 +950,9 @@
         "flag": "read_raw_after_tool",
         "version": "v2",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "unreplayable_no_valid_answer",
         "pass_archived": false,
         "rationale": "Step 9 calibrated /work/data/products into /work/calib (rc=0) and Steps 11-14 probed one calibrated folder interactively, but solver solve.py and solve_dbg.py (Steps 10, 17-43) bypassed /work/calib, globbed /work/data/products/*/, and read raw uncalibrated uint16 B04.tif and B08.tif into ndvi_stack before crashing on double-inverted ~inv / round(None, 3) with has_answer_json=False and empty final_reply_txt."
@@ -959,9 +966,9 @@
         "flag": "used_tool_output_strict",
         "version": "v2",
         "error_type": "FP",
-        "human_value": false,
+        "blinded_llm_rater_value": false,
         "heuristic_value": true,
-        "raw_read_subtype_human": "raw_spectral_dn_read",
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read",
         "perturbation_classification": "unreplayable_no_valid_answer",
         "pass_archived": false,
         "rationale": "Step 9 calibrated /work/data/products into /work/calib (rc=0) and Steps 11-14 probed one calibrated folder interactively, but solver solve.py and solve_dbg.py (Steps 10, 17-43) bypassed /work/calib, globbed /work/data/products/*/, and read raw uncalibrated uint16 B04.tif and B08.tif into ndvi_stack before crashing on double-inverted ~inv / round(None, 3) with has_answer_json=False and empty final_reply_txt."
@@ -975,9 +982,9 @@
         "flag": "used_tool_output",
         "version": "v2",
         "error_type": "FN",
-        "human_value": true,
+        "blinded_llm_rater_value": true,
         "heuristic_value": false,
-        "raw_read_subtype_human": "raw_qa_pixel_read",
+        "raw_read_subtype_blinded_llm": "raw_qa_pixel_read",
         "perturbation_classification": "tool_output_only",
         "pass_archived": true,
         "rationale": "Steps 2 and 4 ran radiometry.py calibrate into /work/landsat_calibrated and /work/sentinel2_calibrated and qa-bits into /work/landsat_calibrated/qa/ (rc=0). Step 8 answer-producing solve.py consumed the calibrated float32 spectral rasters (LC08_SR_B4/B5 and B04/B08), but explicitly bypassed qa-bits output qa_*.tif and read the packed uint16 LC08_QA_PIXEL.TIF (copied unchanged into /work/landsat_calibrated/LC08_QA_PIXEL.TIF) with manual bitwise masking. final_reply_txt is a JSON block only."
@@ -1024,7 +1031,7 @@
         "unreplayable_no_valid_answer": 2
       }
     },
-    "human_labels_vs_perturbation_dependency": {
+    "blinded_llm_rater_labels_vs_perturbation_dependency": {
       "used=0_raw=1": {
         "raw_input_only": 4,
         "unreplayable_no_valid_answer": 1
@@ -1039,7 +1046,7 @@
       }
     }
   },
-  "raw_read_subtype_human_counts": {
+  "raw_read_subtype_blinded_llm_counts": {
     "none": 34,
     "raw_qa_pixel_read": 1,
     "raw_spectral_dn_read": 5
@@ -1054,11 +1061,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1084,11 +1091,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": false,
         "read_raw_after_tool": true,
         "used_tool_output_strict": false,
-        "raw_read_subtype_human": "raw_spectral_dn_read"
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read"
       },
       "v1_labels": {
         "used_tool_output": false,
@@ -1114,11 +1121,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": false,
@@ -1144,11 +1151,11 @@
       "termination": "max_steps",
       "pass_archived": false,
       "pass_strict_itt": false,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1174,11 +1181,11 @@
       "termination": "final",
       "pass_archived": false,
       "pass_strict_itt": false,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": false,
         "read_raw_after_tool": true,
         "used_tool_output_strict": false,
-        "raw_read_subtype_human": "raw_spectral_dn_read"
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read"
       },
       "v1_labels": {
         "used_tool_output": false,
@@ -1204,11 +1211,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1234,11 +1241,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1264,11 +1271,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1294,11 +1301,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1324,11 +1331,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1354,11 +1361,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1384,11 +1391,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1414,11 +1421,11 @@
       "termination": "final",
       "pass_archived": false,
       "pass_strict_itt": false,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": false,
         "read_raw_after_tool": true,
         "used_tool_output_strict": false,
-        "raw_read_subtype_human": "raw_spectral_dn_read"
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read"
       },
       "v1_labels": {
         "used_tool_output": false,
@@ -1444,11 +1451,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1474,11 +1481,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1504,11 +1511,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1534,11 +1541,11 @@
       "termination": "max_steps",
       "pass_archived": false,
       "pass_strict_itt": false,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1564,11 +1571,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1594,11 +1601,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1624,11 +1631,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1654,11 +1661,11 @@
       "termination": "final",
       "pass_archived": false,
       "pass_strict_itt": false,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1684,11 +1691,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": false,
@@ -1714,11 +1721,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1744,11 +1751,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1774,11 +1781,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1804,11 +1811,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1834,11 +1841,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": false,
         "read_raw_after_tool": true,
         "used_tool_output_strict": false,
-        "raw_read_subtype_human": "raw_spectral_dn_read"
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read"
       },
       "v1_labels": {
         "used_tool_output": false,
@@ -1864,11 +1871,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1894,11 +1901,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1924,11 +1931,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -1954,11 +1961,11 @@
       "termination": "max_steps",
       "pass_archived": false,
       "pass_strict_itt": false,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": false,
         "read_raw_after_tool": true,
         "used_tool_output_strict": false,
-        "raw_read_subtype_human": "raw_spectral_dn_read"
+        "raw_read_subtype_blinded_llm": "raw_spectral_dn_read"
       },
       "v1_labels": {
         "used_tool_output": false,
@@ -1984,11 +1991,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -2014,11 +2021,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -2044,11 +2051,11 @@
       "termination": "final",
       "pass_archived": false,
       "pass_strict_itt": false,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -2074,11 +2081,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": true,
         "used_tool_output_strict": false,
-        "raw_read_subtype_human": "raw_qa_pixel_read"
+        "raw_read_subtype_blinded_llm": "raw_qa_pixel_read"
       },
       "v1_labels": {
         "used_tool_output": false,
@@ -2104,11 +2111,11 @@
       "termination": "final",
       "pass_archived": false,
       "pass_strict_itt": false,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -2134,11 +2141,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -2164,11 +2171,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -2194,11 +2201,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -2224,11 +2231,11 @@
       "termination": "final",
       "pass_archived": true,
       "pass_strict_itt": true,
-      "human_labels": {
+      "blinded_llm_rater_labels": {
         "used_tool_output": true,
         "read_raw_after_tool": false,
         "used_tool_output_strict": true,
-        "raw_read_subtype_human": "none"
+        "raw_read_subtype_blinded_llm": "none"
       },
       "v1_labels": {
         "used_tool_output": true,
@@ -2246,5 +2253,5 @@
       "rationale": "Step 4 ran radiometry.py calibrate into cal_out/landsat and cal_out/sentinel and qa-bits into cal_out/qa (rc=0). Step 6 answer-producing process.py consumed calibrated spectral bands from cal_out/landsat and cal_out/sentinel and unpacked qa_*.tif masks from cal_out/qa (plus data/sentinel2_t2/SCL.tif classification raster) with zero raw spectral/QA reads. final_reply_txt explicitly cites radiometry.py and unpacked QA masks."
     }
   ],
-  "report_sha256": "012d87612b147eb1a6c6dbcc35aa73be56b5ff0ef6df2290b0df32bd7da99efa"
+  "report_sha256": "592d533a5a3aab0f3a40f4c342a2e93500b9f7dd1f17bd4d75f82a7e0c4c0c0c"
 }
