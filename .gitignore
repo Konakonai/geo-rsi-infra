@@ -23,8 +23,17 @@ benchmarks/rq2_rns_pilot_retry_v2/*
 benchmarks/rq2_rns_confirmatory/*
 !benchmarks/rq2_rns_confirmatory/manifest.json
 !benchmarks/rq2_rns_confirmatory/anchor_subset_40.json
+benchmarks/rq2_p2a_confirmatory/
+benchmarks/rq2_p2b_confirmatory/
+benchmarks/rq2_p2b_dev_npi/
+benchmarks/rq2_p2b_pilot/
+benchmarks/rq2_p3_author_dev/
+benchmarks/rq2_p3_eval/
 benchmarks/rq2_p3_n_v2_author_dev/
 benchmarks/rq2_p3_n_v2_eval/
+docs/claude-inbox/
+docs/gemini-review/0[6-9]-*
+docs/gemini-review/[1-9][0-9]-*
 .DS_Store
 *.log
 .env
