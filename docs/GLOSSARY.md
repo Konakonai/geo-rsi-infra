@@ -108,5 +108,5 @@
 | O1–O6 | 可执行工具要满足的六条要求，核心是只处理数据、不给出答案，定义见 [RQ2_SPEC_V0.md](RQ2_SPEC_V0.md) §4 |
 | G1–G5 | 先导阶段决定能否进入正式实验的五道门槛，定义见 [PREREG_V1.md](PREREG_V1.md) §5.1 |
 | P1–P11、N1–N9、A1–A6、M1–M6、B1–B7、Q2-1、Q3-3 | 历次审查的意见编号，在 [DEVIATIONS.md](../prereg/DEVIATIONS.md) 和 [gemini-review](gemini-review/) 里各有对应条目；与任务族代号 N、N4 无关 |
-| REQ-001 至 REQ-017 | 由大语言模型执行的分步审查编号 |
+| REQ-001 至 REQ-018 | 由大语言模型执行的分步审查编号 |
 | RQ1、RQ2 | 早期的两个研究问题：RQ1 是模型能否自我改进（已停止），RQ2 是文字与工具的比较 |

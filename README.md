@@ -15,9 +15,9 @@ Pass rates count a run as failed if it exceeds its step or time budget, even whe
 1. **On average, tools beat text and use about half the output tokens.** Over 300 tasks, two models and three task families, the tool passes 76.8% of runs and the same rules as text pass 58.8%. The preregistered difference is +18.0 points [13.2, 22.8], with 52% fewer output tokens.
 2. **The benefit comes from running the rule.** A tool that only prints the rules does 24.2 points worse than the tool that applies them. A version whose source code cannot be read does no worse than the readable one, and adding an unrelated tool does not help.
 3. **The average hides a reversal.** Tools win by 45 points on road routing and 32 on transit timetables, but lose by 23 on satellite radiometry. On that family the models often skip the tool, or run it and then go back to the raw data.
-4. **One generic sentence fixes part of that.** Telling the model to use workspace tools where they fit raises the radiometry pass rate from 46% to 70% (+23.8 points [13.3, 34.2]). We could not show that this matches text, which passes 73%. On three new families the models already ran the tools on their own, and the sentence made no detectable difference.
+4. **One generic sentence fixes part of that.** Telling the model to use workspace tools where they fit raises the radiometry pass rate from 46% to 70% (+23.8 points [13.3, 34.2]). We could not show that this matches text, which passes 73%. On three new families the models already ran the tools on their own, and in the preregistered test on the flood family the sentence made no detectable difference (−3.0 points [−10.6, 4.6]).
 5. **The accuracy gain should not be assumed for new kinds of task.** Tools also win on three new families (+13, +13 and +23 points). Even so, across all six families the interval for the mean gain includes zero: +17.2 points [−7.1, 41.5]. The token saving is much more consistent.
-6. **Who writes the tool matters.** Tools and texts written by a frontier model show no detectable accuracy difference (+4.6 points [−5.8, 15.0]), though the tools use 27% fewer output tokens. Tools that the 30B models write for themselves do much worse: they pass 43% of runs, 27.5 points [13.6, 41.4] below the frontier model's tools.
+6. **Who writes the tool—and how far it goes—matters.** Tools and texts written by a frontier model show no detectable overall accuracy difference (+4.6 points [−5.8, 15.0]), while cutting output tokens by 27%. However, the two models move in opposite directions (`gemma4` +14.2, where token break-even takes ~92 tasks; `qwen4` −5.0, where accuracy parity is not met). Compared with the reference tools, frontier tools are −5.8 points [−15.0, 3.3] overall and **−26.3 points [−46.7, −5.8]** on road routing, likely reflecting different tool abstraction boundaries rather than authorship alone. Tools that the 30B models write for themselves do much worse: they pass 43% of runs, 27.5 points [13.6, 41.4] below the frontier model's tools.
 
 Tables, limitations and links to the raw reports are in [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) (in Chinese).
 
@@ -46,9 +46,9 @@ The tasks are set in Vienna, Berlin, Helsinki and Melbourne. Satellite images, r
 
 ```mermaid
 flowchart LR
-    LLM["Model<br/>(called from the host)"] <--> LOOP["Agent loop<br/>40 steps, 15 minutes, one bash tool"]
-    LOOP --> BOX["Sandbox container<br/>4 GB memory, no network,<br/>read-only data and tools"]
-    BOX --> SCORE["Offline scorer<br/>(reference answers stay on the host)"]
+    LLM["Model\n(called from the host)"] <--> LOOP["Agent loop\n40 steps, 15 minutes, one bash tool"]
+    LOOP --> BOX["Sandbox container\n4 GB memory, no network,\nread-only data and tools"]
+    BOX --> SCORE["Offline scorer\n(reference answers stay on the host)"]
     RULES["Rules as text"] -.-> LLM
     TOOL["Rules as a tool"] -.-> BOX
 ```
