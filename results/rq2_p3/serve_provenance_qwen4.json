@@ -1,0 +1,12 @@
+{
+  "chat_template_sha256": null,
+  "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "hf_revision": "96ea0a8503cae69ab63ba4710bce595e50d2998e",
+  "max_model_len": 131072,
+  "max_num_seqs": 32,
+  "model": "qwen4-35b-a3b",
+  "profile": "qwen4",
+  "remote_url": "http://127.0.0.1:8000/v1/chat/completions",
+  "repo": "Qwen/Qwen4-35B-A3B-FP8",
+  "vllm_version": "0.35.0rc1.dev910+g807e9d0be"
+}

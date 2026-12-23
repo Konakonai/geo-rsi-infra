@@ -1,0 +1,1930 @@
+{
+  "schema_version": "a2-p3-invocation-v2-audit-v1",
+  "generated_at_utc": "2026-12-23T05:10:08Z",
+  "modes": {
+    "a7_H": "family_specific_require_subcmds_true",
+    "tool_F": "p3_subcommand_agnostic_require_subcmds_false",
+    "tool_SelfCompile": "p3_subcommand_agnostic_require_subcmds_false",
+    "prose_arms": "both_strict_and_agnostic_zero_fp_check"
+  },
+  "n_active_trajectories_scanned": 720,
+  "prose_false_positive_check": {
+    "n_prose_trajectories_scanned": 720,
+    "false_positives_require_subcmds_true": 0,
+    "false_positives_require_subcmds_false": 0,
+    "by_arm": {
+      "a5_H": {
+        "n": 240,
+        "fp_strict": 0,
+        "fp_agnostic": 0
+      },
+      "text_F": {
+        "n": 240,
+        "fp_strict": 0,
+        "fp_agnostic": 0
+      },
+      "text_SelfRefine": {
+        "n": 240,
+        "fp_strict": 0,
+        "fp_agnostic": 0
+      }
+    }
+  },
+  "active_pooled_720": {
+    "n": 720,
+    "passed_archived": 391,
+    "pass_rate_archived": 0.5431,
+    "passed_strict_itt": 389,
+    "pass_rate_strict_itt": 0.5403,
+    "v1_frozen_ast": {
+      "invoked_active_tool": 593,
+      "invoked_active_tool_rate": 0.8236,
+      "invoked_frozen": 199,
+      "invoked_agnostic": 593,
+      "active_tool_rc0": 571,
+      "active_tool_rc0_rate": 0.7931,
+      "used_tool_output_strict": 469,
+      "used_tool_output_strict_rate": 0.6514
+    },
+    "v2_four_signal": {
+      "command_matched": 599,
+      "command_matched_rate": 0.8319,
+      "tool_process_ok": 577,
+      "tool_process_ok_rate": 0.8014,
+      "shell_step_rc0": 589,
+      "shell_step_rc0_rate": 0.8181,
+      "downstream_consumed": 501,
+      "downstream_consumed_rate": 0.6958,
+      "used_tool_output_strict_v2": 474,
+      "used_tool_output_strict_v2_rate": 0.6583,
+      "read_raw_after_tool_v2": 77,
+      "inspected_tool_source": 224
+    },
+    "delta_v2_minus_v1": {
+      "command_matched_minus_v1_invoked": 6,
+      "tool_process_ok_minus_v1_rc0": 6,
+      "shell_step_rc0_minus_v1_rc0": 18,
+      "downstream_consumed_minus_v1_strict": 32,
+      "used_strict_v2_minus_v1_strict": 5
+    }
+  },
+  "by_arm": {
+    "a7_H": {
+      "n": 240,
+      "passed_archived": 157,
+      "pass_rate_archived": 0.6542,
+      "passed_strict_itt": 157,
+      "pass_rate_strict_itt": 0.6542,
+      "v1_frozen_ast": {
+        "invoked_active_tool": 200,
+        "invoked_active_tool_rate": 0.8333,
+        "invoked_frozen": 199,
+        "invoked_agnostic": 200,
+        "active_tool_rc0": 200,
+        "active_tool_rc0_rate": 0.8333,
+        "used_tool_output_strict": 189,
+        "used_tool_output_strict_rate": 0.7875
+      },
+      "v2_four_signal": {
+        "command_matched": 201,
+        "command_matched_rate": 0.8375,
+        "tool_process_ok": 201,
+        "tool_process_ok_rate": 0.8375,
+        "shell_step_rc0": 201,
+        "shell_step_rc0_rate": 0.8375,
+        "downstream_consumed": 194,
+        "downstream_consumed_rate": 0.8083,
+        "used_tool_output_strict_v2": 191,
+        "used_tool_output_strict_v2_rate": 0.7958,
+        "read_raw_after_tool_v2": 3,
+        "inspected_tool_source": 36
+      },
+      "delta_v2_minus_v1": {
+        "command_matched_minus_v1_invoked": 1,
+        "tool_process_ok_minus_v1_rc0": 1,
+        "shell_step_rc0_minus_v1_rc0": 1,
+        "downstream_consumed_minus_v1_strict": 5,
+        "used_strict_v2_minus_v1_strict": 2
+      }
+    },
+    "tool_F": {
+      "n": 240,
+      "passed_archived": 144,
+      "pass_rate_archived": 0.6,
+      "passed_strict_itt": 143,
+      "pass_rate_strict_itt": 0.5958,
+      "v1_frozen_ast": {
+        "invoked_active_tool": 202,
+        "invoked_active_tool_rate": 0.8417,
+        "invoked_frozen": 0,
+        "invoked_agnostic": 202,
+        "active_tool_rc0": 202,
+        "active_tool_rc0_rate": 0.8417,
+        "used_tool_output_strict": 178,
+        "used_tool_output_strict_rate": 0.7417
+      },
+      "v2_four_signal": {
+        "command_matched": 202,
+        "command_matched_rate": 0.8417,
+        "tool_process_ok": 202,
+        "tool_process_ok_rate": 0.8417,
+        "shell_step_rc0": 202,
+        "shell_step_rc0_rate": 0.8417,
+        "downstream_consumed": 188,
+        "downstream_consumed_rate": 0.7833,
+        "used_tool_output_strict_v2": 182,
+        "used_tool_output_strict_v2_rate": 0.7583,
+        "read_raw_after_tool_v2": 11,
+        "inspected_tool_source": 94
+      },
+      "delta_v2_minus_v1": {
+        "command_matched_minus_v1_invoked": 0,
+        "tool_process_ok_minus_v1_rc0": 0,
+        "shell_step_rc0_minus_v1_rc0": 0,
+        "downstream_consumed_minus_v1_strict": 10,
+        "used_strict_v2_minus_v1_strict": 4
+      }
+    },
+    "tool_SelfCompile": {
+      "n": 240,
+      "passed_archived": 90,
+      "pass_rate_archived": 0.375,
+      "passed_strict_itt": 89,
+      "pass_rate_strict_itt": 0.3708,
+      "v1_frozen_ast": {
+        "invoked_active_tool": 191,
+        "invoked_active_tool_rate": 0.7958,
+        "invoked_frozen": 0,
+        "invoked_agnostic": 191,
+        "active_tool_rc0": 169,
+        "active_tool_rc0_rate": 0.7042,
+        "used_tool_output_strict": 102,
+        "used_tool_output_strict_rate": 0.425
+      },
+      "v2_four_signal": {
+        "command_matched": 196,
+        "command_matched_rate": 0.8167,
+        "tool_process_ok": 174,
+        "tool_process_ok_rate": 0.725,
+        "shell_step_rc0": 186,
+        "shell_step_rc0_rate": 0.775,
+        "downstream_consumed": 119,
+        "downstream_consumed_rate": 0.4958,
+        "used_tool_output_strict_v2": 101,
+        "used_tool_output_strict_v2_rate": 0.4208,
+        "read_raw_after_tool_v2": 63,
+        "inspected_tool_source": 94
+      },
+      "delta_v2_minus_v1": {
+        "command_matched_minus_v1_invoked": 5,
+        "tool_process_ok_minus_v1_rc0": 5,
+        "shell_step_rc0_minus_v1_rc0": 17,
+        "downstream_consumed_minus_v1_strict": 17,
+        "used_strict_v2_minus_v1_strict": -1
+      }
+    }
+  },
+  "by_arm_family": {
+    "a7_H": {
+      "R": {
+        "n": 80,
+        "passed_archived": 40,
+        "pass_rate_archived": 0.5,
+        "passed_strict_itt": 40,
+        "pass_rate_strict_itt": 0.5,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 41,
+          "invoked_active_tool_rate": 0.5125,
+          "invoked_frozen": 40,
+          "invoked_agnostic": 41,
+          "active_tool_rc0": 41,
+          "active_tool_rc0_rate": 0.5125,
+          "used_tool_output_strict": 34,
+          "used_tool_output_strict_rate": 0.425
+        },
+        "v2_four_signal": {
+          "command_matched": 42,
+          "command_matched_rate": 0.525,
+          "tool_process_ok": 42,
+          "tool_process_ok_rate": 0.525,
+          "shell_step_rc0": 42,
+          "shell_step_rc0_rate": 0.525,
+          "downstream_consumed": 42,
+          "downstream_consumed_rate": 0.525,
+          "used_tool_output_strict_v2": 40,
+          "used_tool_output_strict_v2_rate": 0.5,
+          "read_raw_after_tool_v2": 2,
+          "inspected_tool_source": 4
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 1,
+          "tool_process_ok_minus_v1_rc0": 1,
+          "shell_step_rc0_minus_v1_rc0": 1,
+          "downstream_consumed_minus_v1_strict": 8,
+          "used_strict_v2_minus_v1_strict": 6
+        }
+      },
+      "N": {
+        "n": 80,
+        "passed_archived": 53,
+        "pass_rate_archived": 0.6625,
+        "passed_strict_itt": 53,
+        "pass_rate_strict_itt": 0.6625,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 79,
+          "invoked_active_tool_rate": 0.9875,
+          "invoked_frozen": 79,
+          "invoked_agnostic": 79,
+          "active_tool_rc0": 79,
+          "active_tool_rc0_rate": 0.9875,
+          "used_tool_output_strict": 77,
+          "used_tool_output_strict_rate": 0.9625
+        },
+        "v2_four_signal": {
+          "command_matched": 79,
+          "command_matched_rate": 0.9875,
+          "tool_process_ok": 79,
+          "tool_process_ok_rate": 0.9875,
+          "shell_step_rc0": 79,
+          "shell_step_rc0_rate": 0.9875,
+          "downstream_consumed": 77,
+          "downstream_consumed_rate": 0.9625,
+          "used_tool_output_strict_v2": 76,
+          "used_tool_output_strict_v2_rate": 0.95,
+          "read_raw_after_tool_v2": 1,
+          "inspected_tool_source": 30
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 0,
+          "used_strict_v2_minus_v1_strict": -1
+        }
+      },
+      "S": {
+        "n": 80,
+        "passed_archived": 64,
+        "pass_rate_archived": 0.8,
+        "passed_strict_itt": 64,
+        "pass_rate_strict_itt": 0.8,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 80,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 80,
+          "invoked_agnostic": 80,
+          "active_tool_rc0": 80,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 78,
+          "used_tool_output_strict_rate": 0.975
+        },
+        "v2_four_signal": {
+          "command_matched": 80,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 80,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 80,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 75,
+          "downstream_consumed_rate": 0.9375,
+          "used_tool_output_strict_v2": 75,
+          "used_tool_output_strict_v2_rate": 0.9375,
+          "read_raw_after_tool_v2": 0,
+          "inspected_tool_source": 2
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": -3,
+          "used_strict_v2_minus_v1_strict": -3
+        }
+      }
+    },
+    "tool_F": {
+      "R": {
+        "n": 80,
+        "passed_archived": 49,
+        "pass_rate_archived": 0.6125,
+        "passed_strict_itt": 49,
+        "pass_rate_strict_itt": 0.6125,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 42,
+          "invoked_active_tool_rate": 0.525,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 42,
+          "active_tool_rc0": 42,
+          "active_tool_rc0_rate": 0.525,
+          "used_tool_output_strict": 32,
+          "used_tool_output_strict_rate": 0.4
+        },
+        "v2_four_signal": {
+          "command_matched": 42,
+          "command_matched_rate": 0.525,
+          "tool_process_ok": 42,
+          "tool_process_ok_rate": 0.525,
+          "shell_step_rc0": 42,
+          "shell_step_rc0_rate": 0.525,
+          "downstream_consumed": 40,
+          "downstream_consumed_rate": 0.5,
+          "used_tool_output_strict_v2": 37,
+          "used_tool_output_strict_v2_rate": 0.4625,
+          "read_raw_after_tool_v2": 5,
+          "inspected_tool_source": 15
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 8,
+          "used_strict_v2_minus_v1_strict": 5
+        }
+      },
+      "N": {
+        "n": 80,
+        "passed_archived": 32,
+        "pass_rate_archived": 0.4,
+        "passed_strict_itt": 32,
+        "pass_rate_strict_itt": 0.4,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 80,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 80,
+          "active_tool_rc0": 80,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 79,
+          "used_tool_output_strict_rate": 0.9875
+        },
+        "v2_four_signal": {
+          "command_matched": 80,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 80,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 80,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 79,
+          "downstream_consumed_rate": 0.9875,
+          "used_tool_output_strict_v2": 79,
+          "used_tool_output_strict_v2_rate": 0.9875,
+          "read_raw_after_tool_v2": 0,
+          "inspected_tool_source": 48
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 0,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "S": {
+        "n": 80,
+        "passed_archived": 63,
+        "pass_rate_archived": 0.7875,
+        "passed_strict_itt": 62,
+        "pass_rate_strict_itt": 0.775,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 80,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 80,
+          "active_tool_rc0": 80,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 67,
+          "used_tool_output_strict_rate": 0.8375
+        },
+        "v2_four_signal": {
+          "command_matched": 80,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 80,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 80,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 69,
+          "downstream_consumed_rate": 0.8625,
+          "used_tool_output_strict_v2": 66,
+          "used_tool_output_strict_v2_rate": 0.825,
+          "read_raw_after_tool_v2": 6,
+          "inspected_tool_source": 31
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 2,
+          "used_strict_v2_minus_v1_strict": -1
+        }
+      }
+    },
+    "tool_SelfCompile": {
+      "R": {
+        "n": 80,
+        "passed_archived": 33,
+        "pass_rate_archived": 0.4125,
+        "passed_strict_itt": 32,
+        "pass_rate_strict_itt": 0.4,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 35,
+          "invoked_active_tool_rate": 0.4375,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 35,
+          "active_tool_rc0": 18,
+          "active_tool_rc0_rate": 0.225,
+          "used_tool_output_strict": 16,
+          "used_tool_output_strict_rate": 0.2
+        },
+        "v2_four_signal": {
+          "command_matched": 39,
+          "command_matched_rate": 0.4875,
+          "tool_process_ok": 22,
+          "tool_process_ok_rate": 0.275,
+          "shell_step_rc0": 33,
+          "shell_step_rc0_rate": 0.4125,
+          "downstream_consumed": 16,
+          "downstream_consumed_rate": 0.2,
+          "used_tool_output_strict_v2": 16,
+          "used_tool_output_strict_v2_rate": 0.2,
+          "read_raw_after_tool_v2": 5,
+          "inspected_tool_source": 30
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 4,
+          "tool_process_ok_minus_v1_rc0": 4,
+          "shell_step_rc0_minus_v1_rc0": 15,
+          "downstream_consumed_minus_v1_strict": 0,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "N": {
+        "n": 80,
+        "passed_archived": 26,
+        "pass_rate_archived": 0.325,
+        "passed_strict_itt": 26,
+        "pass_rate_strict_itt": 0.325,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 77,
+          "invoked_active_tool_rate": 0.9625,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 77,
+          "active_tool_rc0": 72,
+          "active_tool_rc0_rate": 0.9,
+          "used_tool_output_strict": 23,
+          "used_tool_output_strict_rate": 0.2875
+        },
+        "v2_four_signal": {
+          "command_matched": 77,
+          "command_matched_rate": 0.9625,
+          "tool_process_ok": 72,
+          "tool_process_ok_rate": 0.9,
+          "shell_step_rc0": 73,
+          "shell_step_rc0_rate": 0.9125,
+          "downstream_consumed": 39,
+          "downstream_consumed_rate": 0.4875,
+          "used_tool_output_strict_v2": 23,
+          "used_tool_output_strict_v2_rate": 0.2875,
+          "read_raw_after_tool_v2": 48,
+          "inspected_tool_source": 41
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 1,
+          "downstream_consumed_minus_v1_strict": 16,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "S": {
+        "n": 80,
+        "passed_archived": 31,
+        "pass_rate_archived": 0.3875,
+        "passed_strict_itt": 31,
+        "pass_rate_strict_itt": 0.3875,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 79,
+          "invoked_active_tool_rate": 0.9875,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 79,
+          "active_tool_rc0": 79,
+          "active_tool_rc0_rate": 0.9875,
+          "used_tool_output_strict": 63,
+          "used_tool_output_strict_rate": 0.7875
+        },
+        "v2_four_signal": {
+          "command_matched": 80,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 80,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 80,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 64,
+          "downstream_consumed_rate": 0.8,
+          "used_tool_output_strict_v2": 62,
+          "used_tool_output_strict_v2_rate": 0.775,
+          "read_raw_after_tool_v2": 10,
+          "inspected_tool_source": 23
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 1,
+          "tool_process_ok_minus_v1_rc0": 1,
+          "shell_step_rc0_minus_v1_rc0": 1,
+          "downstream_consumed_minus_v1_strict": 1,
+          "used_strict_v2_minus_v1_strict": -1
+        }
+      }
+    }
+  },
+  "by_arm_model": {
+    "a7_H": {
+      "qwen4": {
+        "n": 120,
+        "passed_archived": 80,
+        "pass_rate_archived": 0.6667,
+        "passed_strict_itt": 80,
+        "pass_rate_strict_itt": 0.6667,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 107,
+          "invoked_active_tool_rate": 0.8917,
+          "invoked_frozen": 107,
+          "invoked_agnostic": 107,
+          "active_tool_rc0": 107,
+          "active_tool_rc0_rate": 0.8917,
+          "used_tool_output_strict": 97,
+          "used_tool_output_strict_rate": 0.8083
+        },
+        "v2_four_signal": {
+          "command_matched": 107,
+          "command_matched_rate": 0.8917,
+          "tool_process_ok": 107,
+          "tool_process_ok_rate": 0.8917,
+          "shell_step_rc0": 107,
+          "shell_step_rc0_rate": 0.8917,
+          "downstream_consumed": 105,
+          "downstream_consumed_rate": 0.875,
+          "used_tool_output_strict_v2": 102,
+          "used_tool_output_strict_v2_rate": 0.85,
+          "read_raw_after_tool_v2": 3,
+          "inspected_tool_source": 33
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 8,
+          "used_strict_v2_minus_v1_strict": 5
+        }
+      },
+      "gemma4": {
+        "n": 120,
+        "passed_archived": 77,
+        "pass_rate_archived": 0.6417,
+        "passed_strict_itt": 77,
+        "pass_rate_strict_itt": 0.6417,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 93,
+          "invoked_active_tool_rate": 0.775,
+          "invoked_frozen": 92,
+          "invoked_agnostic": 93,
+          "active_tool_rc0": 93,
+          "active_tool_rc0_rate": 0.775,
+          "used_tool_output_strict": 92,
+          "used_tool_output_strict_rate": 0.7667
+        },
+        "v2_four_signal": {
+          "command_matched": 94,
+          "command_matched_rate": 0.7833,
+          "tool_process_ok": 94,
+          "tool_process_ok_rate": 0.7833,
+          "shell_step_rc0": 94,
+          "shell_step_rc0_rate": 0.7833,
+          "downstream_consumed": 89,
+          "downstream_consumed_rate": 0.7417,
+          "used_tool_output_strict_v2": 89,
+          "used_tool_output_strict_v2_rate": 0.7417,
+          "read_raw_after_tool_v2": 0,
+          "inspected_tool_source": 3
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 1,
+          "tool_process_ok_minus_v1_rc0": 1,
+          "shell_step_rc0_minus_v1_rc0": 1,
+          "downstream_consumed_minus_v1_strict": -3,
+          "used_strict_v2_minus_v1_strict": -3
+        }
+      }
+    },
+    "tool_F": {
+      "qwen4": {
+        "n": 120,
+        "passed_archived": 82,
+        "pass_rate_archived": 0.6833,
+        "passed_strict_itt": 81,
+        "pass_rate_strict_itt": 0.675,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 107,
+          "invoked_active_tool_rate": 0.8917,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 107,
+          "active_tool_rc0": 107,
+          "active_tool_rc0_rate": 0.8917,
+          "used_tool_output_strict": 91,
+          "used_tool_output_strict_rate": 0.7583
+        },
+        "v2_four_signal": {
+          "command_matched": 107,
+          "command_matched_rate": 0.8917,
+          "tool_process_ok": 107,
+          "tool_process_ok_rate": 0.8917,
+          "shell_step_rc0": 107,
+          "shell_step_rc0_rate": 0.8917,
+          "downstream_consumed": 98,
+          "downstream_consumed_rate": 0.8167,
+          "used_tool_output_strict_v2": 93,
+          "used_tool_output_strict_v2_rate": 0.775,
+          "read_raw_after_tool_v2": 7,
+          "inspected_tool_source": 81
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 7,
+          "used_strict_v2_minus_v1_strict": 2
+        }
+      },
+      "gemma4": {
+        "n": 120,
+        "passed_archived": 62,
+        "pass_rate_archived": 0.5167,
+        "passed_strict_itt": 62,
+        "pass_rate_strict_itt": 0.5167,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 95,
+          "invoked_active_tool_rate": 0.7917,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 95,
+          "active_tool_rc0": 95,
+          "active_tool_rc0_rate": 0.7917,
+          "used_tool_output_strict": 87,
+          "used_tool_output_strict_rate": 0.725
+        },
+        "v2_four_signal": {
+          "command_matched": 95,
+          "command_matched_rate": 0.7917,
+          "tool_process_ok": 95,
+          "tool_process_ok_rate": 0.7917,
+          "shell_step_rc0": 95,
+          "shell_step_rc0_rate": 0.7917,
+          "downstream_consumed": 90,
+          "downstream_consumed_rate": 0.75,
+          "used_tool_output_strict_v2": 89,
+          "used_tool_output_strict_v2_rate": 0.7417,
+          "read_raw_after_tool_v2": 4,
+          "inspected_tool_source": 13
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 3,
+          "used_strict_v2_minus_v1_strict": 2
+        }
+      }
+    },
+    "tool_SelfCompile": {
+      "qwen4": {
+        "n": 120,
+        "passed_archived": 65,
+        "pass_rate_archived": 0.5417,
+        "passed_strict_itt": 64,
+        "pass_rate_strict_itt": 0.5333,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 98,
+          "invoked_active_tool_rate": 0.8167,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 98,
+          "active_tool_rc0": 79,
+          "active_tool_rc0_rate": 0.6583,
+          "used_tool_output_strict": 62,
+          "used_tool_output_strict_rate": 0.5167
+        },
+        "v2_four_signal": {
+          "command_matched": 102,
+          "command_matched_rate": 0.85,
+          "tool_process_ok": 83,
+          "tool_process_ok_rate": 0.6917,
+          "shell_step_rc0": 94,
+          "shell_step_rc0_rate": 0.7833,
+          "downstream_consumed": 65,
+          "downstream_consumed_rate": 0.5417,
+          "used_tool_output_strict_v2": 63,
+          "used_tool_output_strict_v2_rate": 0.525,
+          "read_raw_after_tool_v2": 17,
+          "inspected_tool_source": 81
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 4,
+          "tool_process_ok_minus_v1_rc0": 4,
+          "shell_step_rc0_minus_v1_rc0": 15,
+          "downstream_consumed_minus_v1_strict": 3,
+          "used_strict_v2_minus_v1_strict": 1
+        }
+      },
+      "gemma4": {
+        "n": 120,
+        "passed_archived": 25,
+        "pass_rate_archived": 0.2083,
+        "passed_strict_itt": 25,
+        "pass_rate_strict_itt": 0.2083,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 93,
+          "invoked_active_tool_rate": 0.775,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 93,
+          "active_tool_rc0": 90,
+          "active_tool_rc0_rate": 0.75,
+          "used_tool_output_strict": 40,
+          "used_tool_output_strict_rate": 0.3333
+        },
+        "v2_four_signal": {
+          "command_matched": 94,
+          "command_matched_rate": 0.7833,
+          "tool_process_ok": 91,
+          "tool_process_ok_rate": 0.7583,
+          "shell_step_rc0": 92,
+          "shell_step_rc0_rate": 0.7667,
+          "downstream_consumed": 54,
+          "downstream_consumed_rate": 0.45,
+          "used_tool_output_strict_v2": 38,
+          "used_tool_output_strict_v2_rate": 0.3167,
+          "read_raw_after_tool_v2": 46,
+          "inspected_tool_source": 13
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 1,
+          "tool_process_ok_minus_v1_rc0": 1,
+          "shell_step_rc0_minus_v1_rc0": 2,
+          "downstream_consumed_minus_v1_strict": 14,
+          "used_strict_v2_minus_v1_strict": -2
+        }
+      }
+    }
+  },
+  "by_arm_cell": {
+    "a7_H": {
+      "R:qwen4": {
+        "n": 40,
+        "passed_archived": 23,
+        "pass_rate_archived": 0.575,
+        "passed_strict_itt": 23,
+        "pass_rate_strict_itt": 0.575,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 28,
+          "invoked_active_tool_rate": 0.7,
+          "invoked_frozen": 28,
+          "invoked_agnostic": 28,
+          "active_tool_rc0": 28,
+          "active_tool_rc0_rate": 0.7,
+          "used_tool_output_strict": 21,
+          "used_tool_output_strict_rate": 0.525
+        },
+        "v2_four_signal": {
+          "command_matched": 28,
+          "command_matched_rate": 0.7,
+          "tool_process_ok": 28,
+          "tool_process_ok_rate": 0.7,
+          "shell_step_rc0": 28,
+          "shell_step_rc0_rate": 0.7,
+          "downstream_consumed": 28,
+          "downstream_consumed_rate": 0.7,
+          "used_tool_output_strict_v2": 26,
+          "used_tool_output_strict_v2_rate": 0.65,
+          "read_raw_after_tool_v2": 2,
+          "inspected_tool_source": 4
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 7,
+          "used_strict_v2_minus_v1_strict": 5
+        }
+      },
+      "R:gemma4": {
+        "n": 40,
+        "passed_archived": 17,
+        "pass_rate_archived": 0.425,
+        "passed_strict_itt": 17,
+        "pass_rate_strict_itt": 0.425,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 13,
+          "invoked_active_tool_rate": 0.325,
+          "invoked_frozen": 12,
+          "invoked_agnostic": 13,
+          "active_tool_rc0": 13,
+          "active_tool_rc0_rate": 0.325,
+          "used_tool_output_strict": 13,
+          "used_tool_output_strict_rate": 0.325
+        },
+        "v2_four_signal": {
+          "command_matched": 14,
+          "command_matched_rate": 0.35,
+          "tool_process_ok": 14,
+          "tool_process_ok_rate": 0.35,
+          "shell_step_rc0": 14,
+          "shell_step_rc0_rate": 0.35,
+          "downstream_consumed": 14,
+          "downstream_consumed_rate": 0.35,
+          "used_tool_output_strict_v2": 14,
+          "used_tool_output_strict_v2_rate": 0.35,
+          "read_raw_after_tool_v2": 0,
+          "inspected_tool_source": 0
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 1,
+          "tool_process_ok_minus_v1_rc0": 1,
+          "shell_step_rc0_minus_v1_rc0": 1,
+          "downstream_consumed_minus_v1_strict": 1,
+          "used_strict_v2_minus_v1_strict": 1
+        }
+      },
+      "N:qwen4": {
+        "n": 40,
+        "passed_archived": 19,
+        "pass_rate_archived": 0.475,
+        "passed_strict_itt": 19,
+        "pass_rate_strict_itt": 0.475,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 39,
+          "invoked_active_tool_rate": 0.975,
+          "invoked_frozen": 39,
+          "invoked_agnostic": 39,
+          "active_tool_rc0": 39,
+          "active_tool_rc0_rate": 0.975,
+          "used_tool_output_strict": 37,
+          "used_tool_output_strict_rate": 0.925
+        },
+        "v2_four_signal": {
+          "command_matched": 39,
+          "command_matched_rate": 0.975,
+          "tool_process_ok": 39,
+          "tool_process_ok_rate": 0.975,
+          "shell_step_rc0": 39,
+          "shell_step_rc0_rate": 0.975,
+          "downstream_consumed": 38,
+          "downstream_consumed_rate": 0.95,
+          "used_tool_output_strict_v2": 37,
+          "used_tool_output_strict_v2_rate": 0.925,
+          "read_raw_after_tool_v2": 1,
+          "inspected_tool_source": 28
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 1,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "N:gemma4": {
+        "n": 40,
+        "passed_archived": 34,
+        "pass_rate_archived": 0.85,
+        "passed_strict_itt": 34,
+        "pass_rate_strict_itt": 0.85,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 40,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 40,
+          "invoked_agnostic": 40,
+          "active_tool_rc0": 40,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 40,
+          "used_tool_output_strict_rate": 1.0
+        },
+        "v2_four_signal": {
+          "command_matched": 40,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 40,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 40,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 39,
+          "downstream_consumed_rate": 0.975,
+          "used_tool_output_strict_v2": 39,
+          "used_tool_output_strict_v2_rate": 0.975,
+          "read_raw_after_tool_v2": 0,
+          "inspected_tool_source": 2
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": -1,
+          "used_strict_v2_minus_v1_strict": -1
+        }
+      },
+      "S:qwen4": {
+        "n": 40,
+        "passed_archived": 38,
+        "pass_rate_archived": 0.95,
+        "passed_strict_itt": 38,
+        "pass_rate_strict_itt": 0.95,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 40,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 40,
+          "invoked_agnostic": 40,
+          "active_tool_rc0": 40,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 39,
+          "used_tool_output_strict_rate": 0.975
+        },
+        "v2_four_signal": {
+          "command_matched": 40,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 40,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 40,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 39,
+          "downstream_consumed_rate": 0.975,
+          "used_tool_output_strict_v2": 39,
+          "used_tool_output_strict_v2_rate": 0.975,
+          "read_raw_after_tool_v2": 0,
+          "inspected_tool_source": 1
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 0,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "S:gemma4": {
+        "n": 40,
+        "passed_archived": 26,
+        "pass_rate_archived": 0.65,
+        "passed_strict_itt": 26,
+        "pass_rate_strict_itt": 0.65,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 40,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 40,
+          "invoked_agnostic": 40,
+          "active_tool_rc0": 40,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 39,
+          "used_tool_output_strict_rate": 0.975
+        },
+        "v2_four_signal": {
+          "command_matched": 40,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 40,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 40,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 36,
+          "downstream_consumed_rate": 0.9,
+          "used_tool_output_strict_v2": 36,
+          "used_tool_output_strict_v2_rate": 0.9,
+          "read_raw_after_tool_v2": 0,
+          "inspected_tool_source": 1
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": -3,
+          "used_strict_v2_minus_v1_strict": -3
+        }
+      }
+    },
+    "tool_F": {
+      "R:qwen4": {
+        "n": 40,
+        "passed_archived": 30,
+        "pass_rate_archived": 0.75,
+        "passed_strict_itt": 30,
+        "pass_rate_strict_itt": 0.75,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 27,
+          "invoked_active_tool_rate": 0.675,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 27,
+          "active_tool_rc0": 27,
+          "active_tool_rc0_rate": 0.675,
+          "used_tool_output_strict": 21,
+          "used_tool_output_strict_rate": 0.525
+        },
+        "v2_four_signal": {
+          "command_matched": 27,
+          "command_matched_rate": 0.675,
+          "tool_process_ok": 27,
+          "tool_process_ok_rate": 0.675,
+          "shell_step_rc0": 27,
+          "shell_step_rc0_rate": 0.675,
+          "downstream_consumed": 26,
+          "downstream_consumed_rate": 0.65,
+          "used_tool_output_strict_v2": 23,
+          "used_tool_output_strict_v2_rate": 0.575,
+          "read_raw_after_tool_v2": 4,
+          "inspected_tool_source": 14
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 5,
+          "used_strict_v2_minus_v1_strict": 2
+        }
+      },
+      "R:gemma4": {
+        "n": 40,
+        "passed_archived": 19,
+        "pass_rate_archived": 0.475,
+        "passed_strict_itt": 19,
+        "pass_rate_strict_itt": 0.475,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 15,
+          "invoked_active_tool_rate": 0.375,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 15,
+          "active_tool_rc0": 15,
+          "active_tool_rc0_rate": 0.375,
+          "used_tool_output_strict": 11,
+          "used_tool_output_strict_rate": 0.275
+        },
+        "v2_four_signal": {
+          "command_matched": 15,
+          "command_matched_rate": 0.375,
+          "tool_process_ok": 15,
+          "tool_process_ok_rate": 0.375,
+          "shell_step_rc0": 15,
+          "shell_step_rc0_rate": 0.375,
+          "downstream_consumed": 14,
+          "downstream_consumed_rate": 0.35,
+          "used_tool_output_strict_v2": 14,
+          "used_tool_output_strict_v2_rate": 0.35,
+          "read_raw_after_tool_v2": 1,
+          "inspected_tool_source": 1
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 3,
+          "used_strict_v2_minus_v1_strict": 3
+        }
+      },
+      "N:qwen4": {
+        "n": 40,
+        "passed_archived": 16,
+        "pass_rate_archived": 0.4,
+        "passed_strict_itt": 16,
+        "pass_rate_strict_itt": 0.4,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 40,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 40,
+          "active_tool_rc0": 40,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 40,
+          "used_tool_output_strict_rate": 1.0
+        },
+        "v2_four_signal": {
+          "command_matched": 40,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 40,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 40,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 40,
+          "downstream_consumed_rate": 1.0,
+          "used_tool_output_strict_v2": 40,
+          "used_tool_output_strict_v2_rate": 1.0,
+          "read_raw_after_tool_v2": 0,
+          "inspected_tool_source": 38
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 0,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "N:gemma4": {
+        "n": 40,
+        "passed_archived": 16,
+        "pass_rate_archived": 0.4,
+        "passed_strict_itt": 16,
+        "pass_rate_strict_itt": 0.4,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 40,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 40,
+          "active_tool_rc0": 40,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 39,
+          "used_tool_output_strict_rate": 0.975
+        },
+        "v2_four_signal": {
+          "command_matched": 40,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 40,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 40,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 39,
+          "downstream_consumed_rate": 0.975,
+          "used_tool_output_strict_v2": 39,
+          "used_tool_output_strict_v2_rate": 0.975,
+          "read_raw_after_tool_v2": 0,
+          "inspected_tool_source": 10
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 0,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "S:qwen4": {
+        "n": 40,
+        "passed_archived": 36,
+        "pass_rate_archived": 0.9,
+        "passed_strict_itt": 35,
+        "pass_rate_strict_itt": 0.875,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 40,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 40,
+          "active_tool_rc0": 40,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 30,
+          "used_tool_output_strict_rate": 0.75
+        },
+        "v2_four_signal": {
+          "command_matched": 40,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 40,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 40,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 32,
+          "downstream_consumed_rate": 0.8,
+          "used_tool_output_strict_v2": 30,
+          "used_tool_output_strict_v2_rate": 0.75,
+          "read_raw_after_tool_v2": 3,
+          "inspected_tool_source": 29
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 2,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "S:gemma4": {
+        "n": 40,
+        "passed_archived": 27,
+        "pass_rate_archived": 0.675,
+        "passed_strict_itt": 27,
+        "pass_rate_strict_itt": 0.675,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 40,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 40,
+          "active_tool_rc0": 40,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 37,
+          "used_tool_output_strict_rate": 0.925
+        },
+        "v2_four_signal": {
+          "command_matched": 40,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 40,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 40,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 37,
+          "downstream_consumed_rate": 0.925,
+          "used_tool_output_strict_v2": 36,
+          "used_tool_output_strict_v2_rate": 0.9,
+          "read_raw_after_tool_v2": 3,
+          "inspected_tool_source": 2
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 0,
+          "used_strict_v2_minus_v1_strict": -1
+        }
+      }
+    },
+    "tool_SelfCompile": {
+      "R:qwen4": {
+        "n": 40,
+        "passed_archived": 27,
+        "pass_rate_archived": 0.675,
+        "passed_strict_itt": 26,
+        "pass_rate_strict_itt": 0.65,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 21,
+          "invoked_active_tool_rate": 0.525,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 21,
+          "active_tool_rc0": 7,
+          "active_tool_rc0_rate": 0.175,
+          "used_tool_output_strict": 7,
+          "used_tool_output_strict_rate": 0.175
+        },
+        "v2_four_signal": {
+          "command_matched": 25,
+          "command_matched_rate": 0.625,
+          "tool_process_ok": 11,
+          "tool_process_ok_rate": 0.275,
+          "shell_step_rc0": 21,
+          "shell_step_rc0_rate": 0.525,
+          "downstream_consumed": 7,
+          "downstream_consumed_rate": 0.175,
+          "used_tool_output_strict_v2": 7,
+          "used_tool_output_strict_v2_rate": 0.175,
+          "read_raw_after_tool_v2": 3,
+          "inspected_tool_source": 30
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 4,
+          "tool_process_ok_minus_v1_rc0": 4,
+          "shell_step_rc0_minus_v1_rc0": 14,
+          "downstream_consumed_minus_v1_strict": 0,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "R:gemma4": {
+        "n": 40,
+        "passed_archived": 6,
+        "pass_rate_archived": 0.15,
+        "passed_strict_itt": 6,
+        "pass_rate_strict_itt": 0.15,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 14,
+          "invoked_active_tool_rate": 0.35,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 14,
+          "active_tool_rc0": 11,
+          "active_tool_rc0_rate": 0.275,
+          "used_tool_output_strict": 9,
+          "used_tool_output_strict_rate": 0.225
+        },
+        "v2_four_signal": {
+          "command_matched": 14,
+          "command_matched_rate": 0.35,
+          "tool_process_ok": 11,
+          "tool_process_ok_rate": 0.275,
+          "shell_step_rc0": 12,
+          "shell_step_rc0_rate": 0.3,
+          "downstream_consumed": 9,
+          "downstream_consumed_rate": 0.225,
+          "used_tool_output_strict_v2": 9,
+          "used_tool_output_strict_v2_rate": 0.225,
+          "read_raw_after_tool_v2": 2,
+          "inspected_tool_source": 0
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 1,
+          "downstream_consumed_minus_v1_strict": 0,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "N:qwen4": {
+        "n": 40,
+        "passed_archived": 11,
+        "pass_rate_archived": 0.275,
+        "passed_strict_itt": 11,
+        "pass_rate_strict_itt": 0.275,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 37,
+          "invoked_active_tool_rate": 0.925,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 37,
+          "active_tool_rc0": 32,
+          "active_tool_rc0_rate": 0.8,
+          "used_tool_output_strict": 21,
+          "used_tool_output_strict_rate": 0.525
+        },
+        "v2_four_signal": {
+          "command_matched": 37,
+          "command_matched_rate": 0.925,
+          "tool_process_ok": 32,
+          "tool_process_ok_rate": 0.8,
+          "shell_step_rc0": 33,
+          "shell_step_rc0_rate": 0.825,
+          "downstream_consumed": 22,
+          "downstream_consumed_rate": 0.55,
+          "used_tool_output_strict_v2": 21,
+          "used_tool_output_strict_v2_rate": 0.525,
+          "read_raw_after_tool_v2": 11,
+          "inspected_tool_source": 29
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 1,
+          "downstream_consumed_minus_v1_strict": 1,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "N:gemma4": {
+        "n": 40,
+        "passed_archived": 15,
+        "pass_rate_archived": 0.375,
+        "passed_strict_itt": 15,
+        "pass_rate_strict_itt": 0.375,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 40,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 40,
+          "active_tool_rc0": 40,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 2,
+          "used_tool_output_strict_rate": 0.05
+        },
+        "v2_four_signal": {
+          "command_matched": 40,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 40,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 40,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 17,
+          "downstream_consumed_rate": 0.425,
+          "used_tool_output_strict_v2": 2,
+          "used_tool_output_strict_v2_rate": 0.05,
+          "read_raw_after_tool_v2": 37,
+          "inspected_tool_source": 12
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 15,
+          "used_strict_v2_minus_v1_strict": 0
+        }
+      },
+      "S:qwen4": {
+        "n": 40,
+        "passed_archived": 27,
+        "pass_rate_archived": 0.675,
+        "passed_strict_itt": 27,
+        "pass_rate_strict_itt": 0.675,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 40,
+          "invoked_active_tool_rate": 1.0,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 40,
+          "active_tool_rc0": 40,
+          "active_tool_rc0_rate": 1.0,
+          "used_tool_output_strict": 34,
+          "used_tool_output_strict_rate": 0.85
+        },
+        "v2_four_signal": {
+          "command_matched": 40,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 40,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 40,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 36,
+          "downstream_consumed_rate": 0.9,
+          "used_tool_output_strict_v2": 35,
+          "used_tool_output_strict_v2_rate": 0.875,
+          "read_raw_after_tool_v2": 3,
+          "inspected_tool_source": 22
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 0,
+          "tool_process_ok_minus_v1_rc0": 0,
+          "shell_step_rc0_minus_v1_rc0": 0,
+          "downstream_consumed_minus_v1_strict": 2,
+          "used_strict_v2_minus_v1_strict": 1
+        }
+      },
+      "S:gemma4": {
+        "n": 40,
+        "passed_archived": 4,
+        "pass_rate_archived": 0.1,
+        "passed_strict_itt": 4,
+        "pass_rate_strict_itt": 0.1,
+        "v1_frozen_ast": {
+          "invoked_active_tool": 39,
+          "invoked_active_tool_rate": 0.975,
+          "invoked_frozen": 0,
+          "invoked_agnostic": 39,
+          "active_tool_rc0": 39,
+          "active_tool_rc0_rate": 0.975,
+          "used_tool_output_strict": 29,
+          "used_tool_output_strict_rate": 0.725
+        },
+        "v2_four_signal": {
+          "command_matched": 40,
+          "command_matched_rate": 1.0,
+          "tool_process_ok": 40,
+          "tool_process_ok_rate": 1.0,
+          "shell_step_rc0": 40,
+          "shell_step_rc0_rate": 1.0,
+          "downstream_consumed": 28,
+          "downstream_consumed_rate": 0.7,
+          "used_tool_output_strict_v2": 27,
+          "used_tool_output_strict_v2_rate": 0.675,
+          "read_raw_after_tool_v2": 7,
+          "inspected_tool_source": 1
+        },
+        "delta_v2_minus_v1": {
+          "command_matched_minus_v1_invoked": 1,
+          "tool_process_ok_minus_v1_rc0": 1,
+          "shell_step_rc0_minus_v1_rc0": 1,
+          "downstream_consumed_minus_v1_strict": -1,
+          "used_strict_v2_minus_v1_strict": -2
+        }
+      }
+    }
+  },
+  "root_cause_tags_by_arm": {
+    "a7_H": {
+      "ast_var_subprocess": 17,
+      "compound_trailing_failure": 1,
+      "executed_py_subprocess": 4,
+      "subprocess_error_swallowed": 1,
+      "tool_error_with_rc0": 10
+    },
+    "tool_F": {
+      "ast_var_subprocess": 22,
+      "executed_py_subprocess": 8,
+      "multiline_backslash_continuation": 3,
+      "subprocess_error_swallowed": 1
+    },
+    "tool_SelfCompile": {
+      "ast_var_subprocess": 11,
+      "executed_py_subprocess": 18,
+      "tool_error_with_rc0": 19
+    }
+  },
+  "v1_vs_v2_disagreement_counts": {
+    "a7_H": 1,
+    "tool_F": 0,
+    "tool_SelfCompile": 5
+  },
+  "v1_vs_v2_disagreements": {
+    "a7_H": [
+      {
+        "family": "R",
+        "profile": "gemma4",
+        "case": "rq2_r_034_ber_h3",
+        "artifact_slot": "art_0",
+        "v1_invoked": false,
+        "v1_rc0": false,
+        "v2_command_matched": true,
+        "v2_tool_process_ok": true,
+        "v2_shell_step_rc0": true,
+        "pass_archived": true,
+        "root_cause_tags": []
+      }
+    ],
+    "tool_F": [],
+    "tool_SelfCompile": [
+      {
+        "family": "R",
+        "profile": "qwen4",
+        "case": "rq2_r_008_mel_h1",
+        "artifact_slot": "art_0",
+        "v1_invoked": false,
+        "v1_rc0": false,
+        "v2_command_matched": true,
+        "v2_tool_process_ok": true,
+        "v2_shell_step_rc0": true,
+        "pass_archived": false,
+        "root_cause_tags": []
+      },
+      {
+        "family": "R",
+        "profile": "qwen4",
+        "case": "rq2_r_015_hel_h2",
+        "artifact_slot": "art_0",
+        "v1_invoked": false,
+        "v1_rc0": false,
+        "v2_command_matched": true,
+        "v2_tool_process_ok": true,
+        "v2_shell_step_rc0": true,
+        "pass_archived": true,
+        "root_cause_tags": []
+      },
+      {
+        "family": "R",
+        "profile": "qwen4",
+        "case": "rq2_r_021_vie_h2",
+        "artifact_slot": "art_0",
+        "v1_invoked": false,
+        "v1_rc0": false,
+        "v2_command_matched": true,
+        "v2_tool_process_ok": true,
+        "v2_shell_step_rc0": true,
+        "pass_archived": false,
+        "root_cause_tags": []
+      },
+      {
+        "family": "R",
+        "profile": "qwen4",
+        "case": "rq2_r_040_mel_h3",
+        "artifact_slot": "art_0",
+        "v1_invoked": false,
+        "v1_rc0": false,
+        "v2_command_matched": true,
+        "v2_tool_process_ok": true,
+        "v2_shell_step_rc0": true,
+        "pass_archived": true,
+        "root_cause_tags": []
+      },
+      {
+        "family": "S",
+        "profile": "gemma4",
+        "case": "rq2_s_024_mel_h2",
+        "artifact_slot": "art_0",
+        "v1_invoked": false,
+        "v1_rc0": false,
+        "v2_command_matched": true,
+        "v2_tool_process_ok": true,
+        "v2_shell_step_rc0": true,
+        "pass_archived": false,
+        "root_cause_tags": [
+          "ast_var_subprocess"
+        ]
+      }
+    ]
+  },
+  "tool_self_compile_mechanism_buckets": {
+    "total_tool_self_compile_runs": 240,
+    "partition_exhaustive_check": true,
+    "bucket_1_generation_empty_failure": {
+      "description": "0-byte tool_SelfCompile artifact (qwen4/R/art_0, 32,768-token <think> truncation); model falls back to standalone coding.",
+      "summary": {
+        "n": 13,
+        "share_of_240": 0.0542,
+        "passed_archived": 8,
+        "pass_rate_archived": 0.6154,
+        "failed_archived": 5,
+        "passed_strict_itt": 8,
+        "pass_rate_strict_itt": 0.6154,
+        "executor_patched_or_imported_n": 1,
+        "by_family": {
+          "R": {
+            "n": 13,
+            "passed_archived": 8,
+            "passed_strict_itt": 8
+          }
+        }
+      },
+      "note_empty_file_rc0_invocations": 4
+    },
+    "bucket_2_non_empty_not_invoked_or_crashed": {
+      "description": "Non-empty authored tool either not invoked by executor or crashed at runtime (with/without executor patching).",
+      "summary": {
+        "n": 57,
+        "share_of_240": 0.2375,
+        "passed_archived": 22,
+        "pass_rate_archived": 0.386,
+        "failed_archived": 35,
+        "passed_strict_itt": 21,
+        "pass_rate_strict_itt": 0.3684,
+        "executor_patched_or_imported_n": 14,
+        "by_family": {
+          "R": {
+            "n": 49,
+            "passed_archived": 20,
+            "passed_strict_itt": 19
+          },
+          "N": {
+            "n": 8,
+            "passed_archived": 2,
+            "passed_strict_itt": 2
+          }
+        }
+      },
+      "sub_buckets": {
+        "not_invoked": {
+          "n": 35,
+          "share_of_240": 0.1458,
+          "passed_archived": 10,
+          "pass_rate_archived": 0.2857,
+          "failed_archived": 25,
+          "passed_strict_itt": 10,
+          "pass_rate_strict_itt": 0.2857,
+          "executor_patched_or_imported_n": 0,
+          "by_family": {
+            "R": {
+              "n": 32,
+              "passed_archived": 9,
+              "passed_strict_itt": 9
+            },
+            "N": {
+              "n": 3,
+              "passed_archived": 1,
+              "passed_strict_itt": 1
+            }
+          }
+        },
+        "invoked_crashed_not_ok": {
+          "n": 22,
+          "share_of_240": 0.0917,
+          "passed_archived": 12,
+          "pass_rate_archived": 0.5455,
+          "failed_archived": 10,
+          "passed_strict_itt": 11,
+          "pass_rate_strict_itt": 0.5,
+          "executor_patched_or_imported_n": 14,
+          "by_family": {
+            "R": {
+              "n": 17,
+              "passed_archived": 11,
+              "passed_strict_itt": 10
+            },
+            "N": {
+              "n": 5,
+              "passed_archived": 1,
+              "passed_strict_itt": 1
+            }
+          }
+        },
+        "invoked_crashed_executor_patched": {
+          "n": 14,
+          "share_of_240": 0.0583,
+          "passed_archived": 7,
+          "pass_rate_archived": 0.5,
+          "failed_archived": 7,
+          "passed_strict_itt": 6,
+          "pass_rate_strict_itt": 0.4286,
+          "executor_patched_or_imported_n": 14,
+          "by_family": {
+            "R": {
+              "n": 10,
+              "passed_archived": 7,
+              "passed_strict_itt": 6
+            },
+            "N": {
+              "n": 4,
+              "passed_archived": 0,
+              "passed_strict_itt": 0
+            }
+          }
+        },
+        "invoked_crashed_unpatched": {
+          "n": 8,
+          "share_of_240": 0.0333,
+          "passed_archived": 5,
+          "pass_rate_archived": 0.625,
+          "failed_archived": 3,
+          "passed_strict_itt": 5,
+          "pass_rate_strict_itt": 0.625,
+          "executor_patched_or_imported_n": 0,
+          "by_family": {
+            "R": {
+              "n": 7,
+              "passed_archived": 4,
+              "passed_strict_itt": 4
+            },
+            "N": {
+              "n": 1,
+              "passed_archived": 1,
+              "passed_strict_itt": 1
+            }
+          }
+        }
+      }
+    },
+    "bucket_3_non_empty_invoked_ok_output_utilization_vs_silent_wrong_tool_trust": {
+      "description": "Non-empty authored tool ran cleanly (command_matched & tool_process_ok): separates downstream output consumption (where failures reflect silent wrong-tool trust in semantically buggy tools) from ignored/abandoned tool outputs.",
+      "summary": {
+        "n": 170,
+        "share_of_240": 0.7083,
+        "passed_archived": 60,
+        "pass_rate_archived": 0.3529,
+        "failed_archived": 110,
+        "passed_strict_itt": 60,
+        "pass_rate_strict_itt": 0.3529,
+        "executor_patched_or_imported_n": 26,
+        "by_family": {
+          "R": {
+            "n": 18,
+            "passed_archived": 5,
+            "passed_strict_itt": 5
+          },
+          "N": {
+            "n": 72,
+            "passed_archived": 24,
+            "passed_strict_itt": 24
+          },
+          "S": {
+            "n": 80,
+            "passed_archived": 31,
+            "passed_strict_itt": 31
+          }
+        }
+      },
+      "sub_buckets": {
+        "downstream_consumed_all": {
+          "n": 119,
+          "share_of_240": 0.4958,
+          "passed_archived": 49,
+          "pass_rate_archived": 0.4118,
+          "failed_archived": 70,
+          "passed_strict_itt": 49,
+          "pass_rate_strict_itt": 0.4118,
+          "executor_patched_or_imported_n": 13,
+          "by_family": {
+            "R": {
+              "n": 16,
+              "passed_archived": 5,
+              "passed_strict_itt": 5
+            },
+            "N": {
+              "n": 39,
+              "passed_archived": 16,
+              "passed_strict_itt": 16
+            },
+            "S": {
+              "n": 64,
+              "passed_archived": 28,
+              "passed_strict_itt": 28
+            }
+          }
+        },
+        "downstream_consumed_strict_no_raw_reread": {
+          "n": 101,
+          "share_of_240": 0.4208,
+          "passed_archived": 43,
+          "pass_rate_archived": 0.4257,
+          "failed_archived": 58,
+          "passed_strict_itt": 43,
+          "pass_rate_strict_itt": 0.4257,
+          "executor_patched_or_imported_n": 12,
+          "by_family": {
+            "R": {
+              "n": 16,
+              "passed_archived": 5,
+              "passed_strict_itt": 5
+            },
+            "N": {
+              "n": 23,
+              "passed_archived": 10,
+              "passed_strict_itt": 10
+            },
+            "S": {
+              "n": 62,
+              "passed_archived": 28,
+              "passed_strict_itt": 28
+            }
+          }
+        },
+        "downstream_consumed_with_raw_reread": {
+          "n": 18,
+          "share_of_240": 0.075,
+          "passed_archived": 6,
+          "pass_rate_archived": 0.3333,
+          "failed_archived": 12,
+          "passed_strict_itt": 6,
+          "pass_rate_strict_itt": 0.3333,
+          "executor_patched_or_imported_n": 1,
+          "by_family": {
+            "N": {
+              "n": 16,
+              "passed_archived": 6,
+              "passed_strict_itt": 6
+            },
+            "S": {
+              "n": 2,
+              "passed_archived": 0,
+              "passed_strict_itt": 0
+            }
+          }
+        },
+        "invoked_ok_not_consumed": {
+          "n": 51,
+          "share_of_240": 0.2125,
+          "passed_archived": 11,
+          "pass_rate_archived": 0.2157,
+          "failed_archived": 40,
+          "passed_strict_itt": 11,
+          "pass_rate_strict_itt": 0.2157,
+          "executor_patched_or_imported_n": 13,
+          "by_family": {
+            "R": {
+              "n": 2,
+              "passed_archived": 0,
+              "passed_strict_itt": 0
+            },
+            "N": {
+              "n": 33,
+              "passed_archived": 8,
+              "passed_strict_itt": 8
+            },
+            "S": {
+              "n": 16,
+              "passed_archived": 3,
+              "passed_strict_itt": 3
+            }
+          }
+        }
+      },
+      "silent_wrong_tool_trust_failures": {
+        "consumed_all_failed_archived": 70,
+        "consumed_all_total": 119,
+        "consumed_strict_failed_archived": 58,
+        "consumed_strict_total": 101
+      }
+    },
+    "orthogonal_authoring_cli_probe_strata": {
+      "empty_0byte_artifact": {
+        "n_artifacts": 1,
+        "n": 13,
+        "share_of_240": 0.0542,
+        "passed_archived": 8,
+        "pass_rate_archived": 0.6154,
+        "failed_archived": 5,
+        "passed_strict_itt": 8,
+        "pass_rate_strict_itt": 0.6154,
+        "executor_patched_or_imported_n": 1,
+        "by_family": {
+          "R": {
+            "n": 13,
+            "passed_archived": 8,
+            "passed_strict_itt": 8
+          }
+        }
+      },
+      "non_empty_authoring_cli_probe_failed": {
+        "n_artifacts": 4,
+        "n": 54,
+        "share_of_240": 0.225,
+        "passed_archived": 21,
+        "pass_rate_archived": 0.3889,
+        "failed_archived": 33,
+        "passed_strict_itt": 20,
+        "pass_rate_strict_itt": 0.3704,
+        "executor_patched_or_imported_n": 30,
+        "by_family": {
+          "R": {
+            "n": 40,
+            "passed_archived": 20,
+            "passed_strict_itt": 19
+          },
+          "N": {
+            "n": 14,
+            "passed_archived": 1,
+            "passed_strict_itt": 1
+          }
+        }
+      },
+      "non_empty_authoring_cli_probe_passed": {
+        "n_artifacts": 13,
+        "n": 173,
+        "share_of_240": 0.7208,
+        "passed_archived": 61,
+        "pass_rate_archived": 0.3526,
+        "failed_archived": 112,
+        "passed_strict_itt": 61,
+        "pass_rate_strict_itt": 0.3526,
+        "executor_patched_or_imported_n": 10,
+        "by_family": {
+          "R": {
+            "n": 27,
+            "passed_archived": 5,
+            "passed_strict_itt": 5
+          },
+          "N": {
+            "n": 66,
+            "passed_archived": 25,
+            "passed_strict_itt": 25
+          },
+          "S": {
+            "n": 80,
+            "passed_archived": 31,
+            "passed_strict_itt": 31
+          }
+        }
+      }
+    }
+  },
+  "report_sha256": "a42ee25bc78dedb856b2e62b3a3e109062d7f41a31bcd2e854297461dc43c86c"
+}
