@@ -1,3 +1,5 @@
+> **已归档，不再更新。** 2026-12-10 的第 1 周复盘与排期，其中的计划已被取代。现行计划看 [RESEARCH_PLAN.md](../RESEARCH_PLAN.md)。
+
 # 第 1 周后研究方向与排期整合（2026-12-10）
 
 本文把第 1 周实验后的四份在线文档精简去重为一份：[Week 1 实验结果复盘](https://claude.ai/artifact/9cBAdsMo6u3okQAoo4Nakn)、[新结果下的研究方向与投稿故事](https://claude.ai/artifact/RHcp9DmZNv9nT337iNAnjd)、[下一步实验排期（第 2–5 周）](https://claude.ai/artifact/VBqjk1PFWNNTWGSUYTgcDk)、[论文重心选项草稿（A/B/D）](https://claude.ai/artifact/AAK99DBKfZHBH92kyERnrq)。细节和逐项推导以原文档为准。

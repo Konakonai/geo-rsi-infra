@@ -263,7 +263,7 @@ After each turn the framework appends one line with the turn number, the current
 
 > **Freehand 证明了极简底座对前沿强模型有效，但在中低档模型上会出现明显掉分（-5.1 至 -6.7 pp）且不跨任务积累校验能力。我们沿用 Freehand 式的极简单 `bash` 内核作为共同起点 `gen_00`，核心并非宣称发明了更强的进化算法，而是构建一套去剧透、带五态陷阱标签与“读取 vs 记忆”蜕变探针的可执行地理数值基准，并用预注册的受控对照与配对机制实验回答：RSI 究竟学到了可迁移的领域校验能力，还是对评分器与题面的过拟合？改进产物形式（提示 vs 文字剧本 vs 可执行工具）是否存在因果差异？**
 
-我们在 [`docs/EXPERIMENTS.md`](EXPERIMENTS.md) 中的单题 2×2 探索性消融（每格 4 次，Fisher `p ≈ 0.43`，尚不具统计显著性）提供了最初的机制假设：
+我们在 [早期实验台账](archive/EXPERIMENTS_LEDGER_2026-12-24.md) 中的单题 2×2 探索性消融（每格 4 次，Fisher `p ≈ 0.43`，尚不具统计显著性）提供了最初的机制假设：
 - 裸 Freehand 风格底座（`E0`）：`2/4`（50%）
 - 只加纯文本自反思规则（`E1`）：`2/4`（50%）——模型听话去查 XML，却主动写出 `grep | head -40` 将关键偏移量截断丢弃；
 - 只加通用可执行工具 `inspect_geo.py`（`E3`）：`2/4`（50%）——0.94 秒查出 `-1000`，但仍有 1 次翻错正负号；
@@ -301,5 +301,5 @@ After each turn the framework appends one line with the turn number, the current
   - 环境变量过滤策略：[`src/freehand/runtime/shellenv.py`](https://github.com/microsoft/FreeHand/blob/main/src/freehand/runtime/shellenv.py)
 - 本仓库对照文档：
   - [ARCHITECTURE.md](ARCHITECTURE.md) — 不可变内核与四层 OS 沙箱实战
-  - [EXPERIMENTS.md](EXPERIMENTS.md) — `Qwen4-35B-A3B` 62 次受控实验与 2×2 消融
+  - [早期实验台账](archive/EXPERIMENTS_LEDGER_2026-12-24.md) — `Qwen4-35B-A3B` 62 次受控实验与 2×2 消融
   - [../eval_kernel.py](../eval_kernel.py) / [../policy.py](../policy.py) / [../meta_reflect.py](../meta_reflect.py)
