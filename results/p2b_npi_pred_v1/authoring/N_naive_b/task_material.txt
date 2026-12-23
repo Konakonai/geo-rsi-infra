@@ -1,0 +1,20 @@
+Task specification (`prompt.md`):
+
+Urban dispatch needs the shortest legal motor-vehicle driving distance (in metres, rounded to 1 decimal place; `null` if unreachable within `3500` m) from any depot in `data/depots.geojson` (`depot_id`) to each target in `data/targets.geojson` (`target_id`) over the OpenStreetMap road export `data/roads.osm`.
+
+Files in `data/`:
+- `roads.osm`: OpenStreetMap XML export for the service area.
+- `depots.geojson`: motor-vehicle dispatch depots (`depot_id`).
+- `targets.geojson`: target street locations (`target_id`).
+
+Task:
+Snap each depot and target to the nearest routable node on the legal motor-vehicle road network and compute the shortest legal driving distance from any depot to each target (metres, 1 decimal place; `null` if > `3500` m or unreachable).
+
+Write `answer.json` mapping each `target_id` (string) to its shortest driving distance in metres (or `null`).
+
+Relative file listing inside `./data/` (output of `find data -maxdepth 3 | sort`):
+
+data
+data/depots.geojson
+data/roads.osm
+data/targets.geojson

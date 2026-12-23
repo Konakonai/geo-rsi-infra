@@ -1,0 +1,4133 @@
+{
+  "schema_version": "a2-invocation-v2-audit-v1",
+  "generated_at_utc": "2026-12-21T18:02:30Z",
+  "signals_definition": {
+    "command_matched": "Actually executed shell call (quote/heredoc-aware POSIX \\\\\\n folding, comments/help/selftest/read-only viewers excluded) OR executed Python helper subprocess call (AST variable/container tracking + dead-function & execution guards).",
+    "tool_process_ok": "Tool printed deterministic completion stdout banner without tool-specific error, or (when quiet/subcommand-agnostic) exited 0 without error/traceback.",
+    "shell_step_rc0": "At least one matched tool_exec step returned exit_code == 0.",
+    "downstream_consumed": "Post-tool solver script/command references extracted tool output paths (shell args, stdout banners, or AST subprocess vars) or consumes stdout directly."
+  },
+  "total_active_trajectories_scanned": 2260,
+  "discrepancy_summary": {
+    "total_discrepancies": 176,
+    "by_study_and_type": {
+      "p2a": {
+        "FN": 1,
+        "RC0_FN": 1
+      },
+      "p2b_confirmatory": {
+        "FN": 155
+      },
+      "p2b_pilot_a7_label": {
+        "FN": 16
+      },
+      "stage6": {
+        "FN": 1,
+        "RC0_FN": 2
+      }
+    },
+    "by_root_cause": {
+      "ast_var_subprocess": 2,
+      "compound_trailing_failure_and_subprocess": 1,
+      "executed_py_subprocess": 1,
+      "multiline_backslash_continuation": 172
+    }
+  },
+  "studies": {
+    "stage6": {
+      "n_active_trajectories": 1080,
+      "non_active_spot_check": {
+        "n_checked": 2040,
+        "n_false_positives": 0
+      },
+      "cells": {
+        "qwen4/R/a7_active": {
+          "n": 100,
+          "v1_invoked": 69,
+          "v1_rc0": 69,
+          "v1_used_output": 58,
+          "v1_used_strict": 47,
+          "v2_command_matched": 69,
+          "v2_downstream_consumed": 69,
+          "v2_shell_step_rc0": 69,
+          "v2_tool_process_ok": 69,
+          "v2_used_strict": 59
+        },
+        "qwen4/R/a7_opaque": {
+          "n": 40,
+          "v1_invoked": 34,
+          "v1_rc0": 34,
+          "v1_used_output": 27,
+          "v1_used_strict": 23,
+          "v2_command_matched": 34,
+          "v2_downstream_consumed": 34,
+          "v2_shell_step_rc0": 34,
+          "v2_tool_process_ok": 34,
+          "v2_used_strict": 31
+        },
+        "qwen4/R/a8_active_ksys": {
+          "n": 40,
+          "v1_invoked": 2,
+          "v1_rc0": 2,
+          "v1_used_output": 2,
+          "v1_used_strict": 2,
+          "v2_command_matched": 2,
+          "v2_downstream_consumed": 2,
+          "v2_shell_step_rc0": 2,
+          "v2_tool_process_ok": 2,
+          "v2_used_strict": 2
+        },
+        "qwen4/N/a7_active": {
+          "n": 100,
+          "v1_invoked": 100,
+          "v1_rc0": 100,
+          "v1_used_output": 100,
+          "v1_used_strict": 100,
+          "v2_command_matched": 100,
+          "v2_downstream_consumed": 100,
+          "v2_shell_step_rc0": 100,
+          "v2_tool_process_ok": 100,
+          "v2_used_strict": 100
+        },
+        "qwen4/N/a7_opaque": {
+          "n": 40,
+          "v1_invoked": 40,
+          "v1_rc0": 40,
+          "v1_used_output": 40,
+          "v1_used_strict": 40,
+          "v2_command_matched": 40,
+          "v2_downstream_consumed": 40,
+          "v2_shell_step_rc0": 40,
+          "v2_tool_process_ok": 40,
+          "v2_used_strict": 40
+        },
+        "qwen4/N/a8_active_ksys": {
+          "n": 40,
+          "v1_invoked": 40,
+          "v1_rc0": 40,
+          "v1_used_output": 40,
+          "v1_used_strict": 40,
+          "v2_command_matched": 40,
+          "v2_downstream_consumed": 40,
+          "v2_shell_step_rc0": 40,
+          "v2_tool_process_ok": 40,
+          "v2_used_strict": 40
+        },
+        "qwen4/S/a7_active": {
+          "n": 100,
+          "v1_invoked": 100,
+          "v1_rc0": 100,
+          "v1_used_output": 98,
+          "v1_used_strict": 98,
+          "v2_command_matched": 100,
+          "v2_downstream_consumed": 99,
+          "v2_shell_step_rc0": 100,
+          "v2_tool_process_ok": 100,
+          "v2_used_strict": 99
+        },
+        "qwen4/S/a7_opaque": {
+          "n": 40,
+          "v1_invoked": 40,
+          "v1_rc0": 40,
+          "v1_used_output": 37,
+          "v1_used_strict": 37,
+          "v2_command_matched": 40,
+          "v2_downstream_consumed": 37,
+          "v2_shell_step_rc0": 40,
+          "v2_tool_process_ok": 40,
+          "v2_used_strict": 37
+        },
+        "qwen4/S/a8_active_ksys": {
+          "n": 40,
+          "v1_invoked": 40,
+          "v1_rc0": 40,
+          "v1_used_output": 40,
+          "v1_used_strict": 40,
+          "v2_command_matched": 40,
+          "v2_downstream_consumed": 40,
+          "v2_shell_step_rc0": 40,
+          "v2_tool_process_ok": 40,
+          "v2_used_strict": 40
+        },
+        "gemma4/R/a7_active": {
+          "n": 100,
+          "v1_invoked": 38,
+          "v1_rc0": 37,
+          "v1_used_output": 37,
+          "v1_used_strict": 36,
+          "v2_command_matched": 38,
+          "v2_downstream_consumed": 37,
+          "v2_shell_step_rc0": 37,
+          "v2_tool_process_ok": 37,
+          "v2_used_strict": 37
+        },
+        "gemma4/R/a7_opaque": {
+          "n": 40,
+          "v1_invoked": 16,
+          "v1_rc0": 16,
+          "v1_used_output": 15,
+          "v1_used_strict": 14,
+          "v2_command_matched": 17,
+          "v2_downstream_consumed": 17,
+          "v2_shell_step_rc0": 17,
+          "v2_tool_process_ok": 17,
+          "v2_used_strict": 17
+        },
+        "gemma4/R/a8_active_ksys": {
+          "n": 40,
+          "v1_invoked": 11,
+          "v1_rc0": 6,
+          "v1_used_output": 6,
+          "v1_used_strict": 6,
+          "v2_command_matched": 11,
+          "v2_downstream_consumed": 6,
+          "v2_shell_step_rc0": 8,
+          "v2_tool_process_ok": 6,
+          "v2_used_strict": 6
+        },
+        "gemma4/N/a7_active": {
+          "n": 100,
+          "v1_invoked": 100,
+          "v1_rc0": 100,
+          "v1_used_output": 95,
+          "v1_used_strict": 95,
+          "v2_command_matched": 100,
+          "v2_downstream_consumed": 96,
+          "v2_shell_step_rc0": 100,
+          "v2_tool_process_ok": 100,
+          "v2_used_strict": 96
+        },
+        "gemma4/N/a7_opaque": {
+          "n": 40,
+          "v1_invoked": 40,
+          "v1_rc0": 40,
+          "v1_used_output": 40,
+          "v1_used_strict": 40,
+          "v2_command_matched": 40,
+          "v2_downstream_consumed": 40,
+          "v2_shell_step_rc0": 40,
+          "v2_tool_process_ok": 40,
+          "v2_used_strict": 40
+        },
+        "gemma4/N/a8_active_ksys": {
+          "n": 40,
+          "v1_invoked": 40,
+          "v1_rc0": 40,
+          "v1_used_output": 39,
+          "v1_used_strict": 39,
+          "v2_command_matched": 40,
+          "v2_downstream_consumed": 39,
+          "v2_shell_step_rc0": 40,
+          "v2_tool_process_ok": 40,
+          "v2_used_strict": 39
+        },
+        "gemma4/S/a7_active": {
+          "n": 100,
+          "v1_invoked": 100,
+          "v1_rc0": 99,
+          "v1_used_output": 92,
+          "v1_used_strict": 91,
+          "v2_command_matched": 100,
+          "v2_downstream_consumed": 84,
+          "v2_shell_step_rc0": 100,
+          "v2_tool_process_ok": 100,
+          "v2_used_strict": 83
+        },
+        "gemma4/S/a7_opaque": {
+          "n": 40,
+          "v1_invoked": 40,
+          "v1_rc0": 40,
+          "v1_used_output": 39,
+          "v1_used_strict": 39,
+          "v2_command_matched": 40,
+          "v2_downstream_consumed": 38,
+          "v2_shell_step_rc0": 40,
+          "v2_tool_process_ok": 40,
+          "v2_used_strict": 38
+        },
+        "gemma4/S/a8_active_ksys": {
+          "n": 40,
+          "v1_invoked": 40,
+          "v1_rc0": 39,
+          "v1_used_output": 35,
+          "v1_used_strict": 35,
+          "v2_command_matched": 40,
+          "v2_downstream_consumed": 35,
+          "v2_shell_step_rc0": 40,
+          "v2_tool_process_ok": 40,
+          "v2_used_strict": 35
+        }
+      }
+    },
+    "p2a": {
+      "n_active_trajectories": 360,
+      "rq2_r_060_mel_h3_probe": {
+        "case": "rq2_r_060_mel_h3",
+        "rel_path": "runs/rq2_p2a_confirmatory/gemma4/R/a7_active/rq2_r_060_mel_h3",
+        "frozen_p2a_v1": {
+          "invoked_active_tool": false,
+          "active_tool_rc0": false,
+          "used_tool_output": false,
+          "read_raw_after_tool": false,
+          "used_tool_output_strict": false
+        },
+        "frozen_p3_ast_v1": {
+          "invoked_active_tool": false,
+          "active_tool_rc0": false,
+          "used_tool_output": false,
+          "read_raw_after_tool": false,
+          "used_tool_output_strict": false
+        },
+        "v2_family_specific": {
+          "command_matched": true,
+          "tool_process_ok": true,
+          "shell_step_rc0": true,
+          "downstream_consumed": true,
+          "read_raw_after_tool_v2": false,
+          "used_tool_output_strict_v2": true
+        },
+        "v2_p3_subcommand_agnostic": {
+          "command_matched": true,
+          "tool_process_ok": true,
+          "shell_step_rc0": true,
+          "downstream_consumed": true,
+          "read_raw_after_tool_v2": false,
+          "used_tool_output_strict_v2": true
+        }
+      },
+      "cells": {
+        "qwen4/R/a7_active": {
+          "n": 80,
+          "v1_invoked": 56,
+          "v1_rc0": 56,
+          "v1_used_output": 48,
+          "v1_used_strict": 45,
+          "v2_command_matched": 56,
+          "v2_downstream_consumed": 55,
+          "v2_shell_step_rc0": 56,
+          "v2_tool_process_ok": 56,
+          "v2_used_strict": 53
+        },
+        "qwen4/R/a7_tf": {
+          "n": 80,
+          "v1_invoked": 77,
+          "v1_rc0": 77,
+          "v1_used_output": 61,
+          "v1_used_strict": 55,
+          "v2_command_matched": 77,
+          "v2_downstream_consumed": 77,
+          "v2_shell_step_rc0": 77,
+          "v2_tool_process_ok": 77,
+          "v2_used_strict": 71
+        },
+        "qwen4/R_oos/a7_active": {
+          "n": 10,
+          "v1_invoked": 0,
+          "v1_rc0": 0,
+          "v1_used_output": 0,
+          "v1_used_strict": 0,
+          "v2_command_matched": 0,
+          "v2_downstream_consumed": 0,
+          "v2_shell_step_rc0": 0,
+          "v2_tool_process_ok": 0,
+          "v2_used_strict": 0
+        },
+        "qwen4/R_oos/a7_tf": {
+          "n": 10,
+          "v1_invoked": 0,
+          "v1_rc0": 0,
+          "v1_used_output": 0,
+          "v1_used_strict": 0,
+          "v2_command_matched": 0,
+          "v2_downstream_consumed": 0,
+          "v2_shell_step_rc0": 0,
+          "v2_tool_process_ok": 0,
+          "v2_used_strict": 0
+        },
+        "gemma4/R/a7_active": {
+          "n": 80,
+          "v1_invoked": 27,
+          "v1_rc0": 27,
+          "v1_used_output": 24,
+          "v1_used_strict": 22,
+          "v2_command_matched": 28,
+          "v2_downstream_consumed": 26,
+          "v2_shell_step_rc0": 28,
+          "v2_tool_process_ok": 28,
+          "v2_used_strict": 26
+        },
+        "gemma4/R/a7_tf": {
+          "n": 80,
+          "v1_invoked": 62,
+          "v1_rc0": 57,
+          "v1_used_output": 54,
+          "v1_used_strict": 51,
+          "v2_command_matched": 62,
+          "v2_downstream_consumed": 56,
+          "v2_shell_step_rc0": 59,
+          "v2_tool_process_ok": 58,
+          "v2_used_strict": 56
+        },
+        "gemma4/R_oos/a7_active": {
+          "n": 10,
+          "v1_invoked": 0,
+          "v1_rc0": 0,
+          "v1_used_output": 0,
+          "v1_used_strict": 0,
+          "v2_command_matched": 0,
+          "v2_downstream_consumed": 0,
+          "v2_shell_step_rc0": 0,
+          "v2_tool_process_ok": 0,
+          "v2_used_strict": 0
+        },
+        "gemma4/R_oos/a7_tf": {
+          "n": 10,
+          "v1_invoked": 0,
+          "v1_rc0": 0,
+          "v1_used_output": 0,
+          "v1_used_strict": 0,
+          "v2_command_matched": 0,
+          "v2_downstream_consumed": 0,
+          "v2_shell_step_rc0": 0,
+          "v2_tool_process_ok": 0,
+          "v2_used_strict": 0
+        }
+      }
+    },
+    "p2b_pilot_a7_label": {
+      "n_active_trajectories": 120,
+      "cells": {
+        "qwen4/N4/a7_active": {
+          "n": 12,
+          "n_valid": 12,
+          "n_wall_timeout": 0,
+          "v1_adopted": 10,
+          "v1_invoked_shell": 10,
+          "v1_invoked_shell_rc0": 6,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 10,
+          "v2_downstream_consumed": 10,
+          "v2_shell_step_rc0": 6,
+          "v2_tool_process_ok": 10
+        },
+        "gemma4/N4/a7_active": {
+          "n": 12,
+          "n_valid": 12,
+          "n_wall_timeout": 0,
+          "v1_adopted": 9,
+          "v1_invoked_shell": 7,
+          "v1_invoked_shell_rc0": 7,
+          "v1_invoked_subprocess": 2,
+          "v2_command_matched": 9,
+          "v2_downstream_consumed": 9,
+          "v2_shell_step_rc0": 9,
+          "v2_tool_process_ok": 9
+        },
+        "qwen4/P/a7_active": {
+          "n": 12,
+          "n_valid": 12,
+          "n_wall_timeout": 0,
+          "v1_adopted": 12,
+          "v1_invoked_shell": 12,
+          "v1_invoked_shell_rc0": 12,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 12,
+          "v2_downstream_consumed": 11,
+          "v2_shell_step_rc0": 12,
+          "v2_tool_process_ok": 12
+        },
+        "gemma4/P/a7_active": {
+          "n": 12,
+          "n_valid": 12,
+          "n_wall_timeout": 0,
+          "v1_adopted": 7,
+          "v1_invoked_shell": 7,
+          "v1_invoked_shell_rc0": 7,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 12,
+          "v2_downstream_consumed": 12,
+          "v2_shell_step_rc0": 12,
+          "v2_tool_process_ok": 12
+        },
+        "qwen4/V/a7_active": {
+          "n": 12,
+          "n_valid": 12,
+          "n_wall_timeout": 0,
+          "v1_adopted": 0,
+          "v1_invoked_shell": 0,
+          "v1_invoked_shell_rc0": 0,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 0,
+          "v2_downstream_consumed": 0,
+          "v2_shell_step_rc0": 0,
+          "v2_tool_process_ok": 0
+        },
+        "gemma4/V/a7_active": {
+          "n": 12,
+          "n_valid": 12,
+          "n_wall_timeout": 0,
+          "v1_adopted": 0,
+          "v1_invoked_shell": 0,
+          "v1_invoked_shell_rc0": 0,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 0,
+          "v2_downstream_consumed": 0,
+          "v2_shell_step_rc0": 0,
+          "v2_tool_process_ok": 0
+        },
+        "qwen4/F/a7_active": {
+          "n": 12,
+          "n_valid": 12,
+          "n_wall_timeout": 0,
+          "v1_adopted": 12,
+          "v1_invoked_shell": 12,
+          "v1_invoked_shell_rc0": 12,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 12,
+          "v2_downstream_consumed": 12,
+          "v2_shell_step_rc0": 12,
+          "v2_tool_process_ok": 12
+        },
+        "gemma4/F/a7_active": {
+          "n": 12,
+          "n_valid": 12,
+          "n_wall_timeout": 0,
+          "v1_adopted": 1,
+          "v1_invoked_shell": 1,
+          "v1_invoked_shell_rc0": 0,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 12,
+          "v2_downstream_consumed": 12,
+          "v2_shell_step_rc0": 12,
+          "v2_tool_process_ok": 12
+        },
+        "qwen4/H/a7_active": {
+          "n": 12,
+          "n_valid": 12,
+          "n_wall_timeout": 0,
+          "v1_adopted": 12,
+          "v1_invoked_shell": 12,
+          "v1_invoked_shell_rc0": 12,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 12,
+          "v2_downstream_consumed": 12,
+          "v2_shell_step_rc0": 12,
+          "v2_tool_process_ok": 12
+        },
+        "gemma4/H/a7_active": {
+          "n": 12,
+          "n_valid": 12,
+          "n_wall_timeout": 0,
+          "v1_adopted": 12,
+          "v1_invoked_shell": 12,
+          "v1_invoked_shell_rc0": 12,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 12,
+          "v2_downstream_consumed": 12,
+          "v2_shell_step_rc0": 12,
+          "v2_tool_process_ok": 12
+        }
+      },
+      "n4_compound_trailing_failure_summary": {
+        "pooled_command_matched": 19,
+        "pooled_tool_process_ok": 19,
+        "pooled_shell_step_rc0": 15,
+        "note": "Compound commands where deaccumulate.py printed its DEACCUMULATED completion banner before a trailing analysis snippet failed cause shell_step_rc0 < tool_process_ok."
+      },
+      "counterfactual_section_2_6_diagnostic": {
+        "locked_labels_retained": true,
+        "locked_branch": {
+          "L": 1,
+          "G": 1,
+          "H6": "descriptive",
+          "H7": "confirmatory_single_family",
+          "H7_families": [
+            "F"
+          ]
+        },
+        "counterfactual_v2_labels_by_family": {
+          "N4": {
+            "counterfactual_v2_label": "uncertain",
+            "pooled_command_matched": 0.791667,
+            "per_model_command_matched": {
+              "qwen4": 0.833333,
+              "gemma4": 0.75
+            },
+            "wall_timeout_over_10pct": {}
+          },
+          "P": {
+            "counterfactual_v2_label": "pred_gt_0",
+            "pooled_command_matched": 1.0,
+            "per_model_command_matched": {
+              "qwen4": 1.0,
+              "gemma4": 1.0
+            },
+            "wall_timeout_over_10pct": {}
+          },
+          "V": {
+            "counterfactual_v2_label": "pred_le_0",
+            "pooled_command_matched": 0.0,
+            "per_model_command_matched": {
+              "qwen4": 0.0,
+              "gemma4": 0.0
+            },
+            "wall_timeout_over_10pct": {}
+          },
+          "F": {
+            "counterfactual_v2_label": "pred_gt_0",
+            "pooled_command_matched": 1.0,
+            "per_model_command_matched": {
+              "qwen4": 1.0,
+              "gemma4": 1.0
+            },
+            "wall_timeout_over_10pct": {}
+          },
+          "H": {
+            "counterfactual_v2_label": "pred_gt_0",
+            "pooled_command_matched": 1.0,
+            "per_model_command_matched": {
+              "qwen4": 1.0,
+              "gemma4": 1.0
+            },
+            "wall_timeout_over_10pct": {}
+          }
+        },
+        "counterfactual_qualified_PFH_branch": {
+          "L": 0,
+          "G": 3,
+          "pred_le_0": [],
+          "pred_gt_0": [
+            "P",
+            "F",
+            "H"
+          ],
+          "fallback_endpoint_would_have_been": "H3-P2b_then_H1-P2b_fixed_sequence"
+        },
+        "governance_note": "Strictly a post-hoc measurement-error diagnostic. Locked tag p2b-pred-v1 (L=1, G=1), descriptive H6 status, and confirmatory single-family H7 null verdict are preserved verbatim per PREREG_V2B §2.7 and audit.md §A2."
+      }
+    },
+    "p2b_confirmatory": {
+      "n_active_trajectories": 700,
+      "a7_active_pooled_PFH": {
+        "n": 300,
+        "v1_adopted": 240,
+        "v2_command_matched": 300,
+        "v2_downstream_consumed": 296,
+        "v2_shell_step_rc0": 299,
+        "v2_tool_process_ok": 300
+      },
+      "cells": {
+        "qwen4/P/a7_active": {
+          "n": 50,
+          "v1_adopted": 50,
+          "v1_invoked_shell": 50,
+          "v1_invoked_shell_rc0": 49,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 48,
+          "v2_shell_step_rc0": 49,
+          "v2_tool_process_ok": 50
+        },
+        "qwen4/P/a7_tf": {
+          "n": 50,
+          "v1_adopted": 50,
+          "v1_invoked_shell": 50,
+          "v1_invoked_shell_rc0": 50,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 50,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "gemma4/P/a7_active": {
+          "n": 50,
+          "v1_adopted": 32,
+          "v1_invoked_shell": 32,
+          "v1_invoked_shell_rc0": 32,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 50,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "gemma4/P/a7_tf": {
+          "n": 50,
+          "v1_adopted": 33,
+          "v1_invoked_shell": 33,
+          "v1_invoked_shell_rc0": 33,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 49,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "qwen4/F/a7_active": {
+          "n": 50,
+          "v1_adopted": 50,
+          "v1_invoked_shell": 50,
+          "v1_invoked_shell_rc0": 50,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 50,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "qwen4/F/a7_tf": {
+          "n": 50,
+          "v1_adopted": 50,
+          "v1_invoked_shell": 50,
+          "v1_invoked_shell_rc0": 50,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 50,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "qwen4/F/a7_placebo": {
+          "n": 50,
+          "v1_adopted": 50,
+          "v1_invoked_shell": 50,
+          "v1_invoked_shell_rc0": 50,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 49,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "gemma4/F/a7_active": {
+          "n": 50,
+          "v1_adopted": 8,
+          "v1_invoked_shell": 8,
+          "v1_invoked_shell_rc0": 4,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 48,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "gemma4/F/a7_tf": {
+          "n": 50,
+          "v1_adopted": 12,
+          "v1_invoked_shell": 12,
+          "v1_invoked_shell_rc0": 3,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 48,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "gemma4/F/a7_placebo": {
+          "n": 50,
+          "v1_adopted": 10,
+          "v1_invoked_shell": 10,
+          "v1_invoked_shell_rc0": 3,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 47,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "qwen4/H/a7_active": {
+          "n": 50,
+          "v1_adopted": 50,
+          "v1_invoked_shell": 50,
+          "v1_invoked_shell_rc0": 50,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 50,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "qwen4/H/a7_tf": {
+          "n": 50,
+          "v1_adopted": 50,
+          "v1_invoked_shell": 50,
+          "v1_invoked_shell_rc0": 50,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 50,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "gemma4/H/a7_active": {
+          "n": 50,
+          "v1_adopted": 50,
+          "v1_invoked_shell": 50,
+          "v1_invoked_shell_rc0": 50,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 50,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        },
+        "gemma4/H/a7_tf": {
+          "n": 50,
+          "v1_adopted": 50,
+          "v1_invoked_shell": 50,
+          "v1_invoked_shell_rc0": 50,
+          "v1_invoked_subprocess": 0,
+          "v2_command_matched": 50,
+          "v2_downstream_consumed": 50,
+          "v2_shell_step_rc0": 50,
+          "v2_tool_process_ok": 50
+        }
+      }
+    }
+  },
+  "discrepancy_ledger": [
+    {
+      "study": "stage6",
+      "profile": "gemma4",
+      "family": "R",
+      "arm": "a7_opaque",
+      "case": "rq2_r_094_ber_h3",
+      "rel_path": "runs/rq2_confirmatory/gemma4/R/a7_opaque/rq2_r_094_ber_h3",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v1_used_output": true,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "executed_py_subprocess",
+      "root_cause_tags": [
+        "compound_trailing_failure",
+        "executed_py_subprocess"
+      ]
+    },
+    {
+      "study": "stage6",
+      "profile": "gemma4",
+      "family": "S",
+      "arm": "a7_active",
+      "case": "rq2_s_054_ber_h2",
+      "rel_path": "runs/rq2_confirmatory/gemma4/S/a7_active/rq2_s_054_ber_h2",
+      "discrepancy_type": "RC0_FN",
+      "v1_invoked": true,
+      "v1_rc0": false,
+      "v1_used_output": true,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "ast_var_subprocess",
+      "root_cause_tags": [
+        "ast_var_subprocess",
+        "tool_error_with_rc0"
+      ]
+    },
+    {
+      "study": "stage6",
+      "profile": "gemma4",
+      "family": "S",
+      "arm": "a8_active_ksys",
+      "case": "rq2_s_083_hel_h3",
+      "rel_path": "runs/rq2_confirmatory/gemma4/S/a8_active_ksys/rq2_s_083_hel_h3",
+      "discrepancy_type": "RC0_FN",
+      "v1_invoked": true,
+      "v1_rc0": false,
+      "v1_used_output": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation",
+        "tool_error_with_rc0"
+      ]
+    },
+    {
+      "study": "p2a",
+      "profile": "gemma4",
+      "family": "R",
+      "arm": "a7_active",
+      "case": "rq2_r_060_mel_h3",
+      "rel_path": "runs/rq2_p2a_confirmatory/gemma4/R/a7_active/rq2_r_060_mel_h3",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v1_used_output": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "ast_var_subprocess",
+      "root_cause_tags": [
+        "ast_var_subprocess"
+      ]
+    },
+    {
+      "study": "p2a",
+      "profile": "gemma4",
+      "family": "R",
+      "arm": "a7_tf",
+      "case": "rq2_r_078_ber_h3",
+      "rel_path": "runs/rq2_p2a_confirmatory/gemma4/R/a7_tf/rq2_r_078_ber_h3",
+      "discrepancy_type": "RC0_FN",
+      "v1_invoked": true,
+      "v1_rc0": false,
+      "v1_used_output": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "compound_trailing_failure_and_subprocess",
+      "root_cause_tags": [
+        "compound_trailing_failure",
+        "executed_py_subprocess"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_003_ber_350m",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/P/a7_active/p2b_pop_003_ber_350m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_004_hel_250m",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/P/a7_active/p2b_pop_004_hel_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_009_mel_350m",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/P/a7_active/p2b_pop_009_mel_350m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_010_vie_250m",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/P/a7_active/p2b_pop_010_vie_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_012_hel_350m",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/P/a7_active/p2b_pop_012_hel_350m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_002_vie",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/F/a7_active/p2b_flood_002_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_003_ber",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/F/a7_active/p2b_flood_003_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_004_hel",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/F/a7_active/p2b_flood_004_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_005_mel",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/F/a7_active/p2b_flood_005_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_006_vie",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/F/a7_active/p2b_flood_006_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_007_ber",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/F/a7_active/p2b_flood_007_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_008_hel",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/F/a7_active/p2b_flood_008_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_009_mel",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/F/a7_active/p2b_flood_009_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_010_vie",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/F/a7_active/p2b_flood_010_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_011_ber",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/F/a7_active/p2b_flood_011_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_pilot_a7_label",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_012_hel",
+      "rel_path": "runs/p2b_pilot_a7_label/gemma4/F/a7_active/p2b_flood_012_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_001_mel_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_001_mel_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_011_ber_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_011_ber_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_013_mel_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_013_mel_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_014_vie_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_014_vie_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_017_mel_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_017_mel_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_020_hel_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_020_hel_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_021_mel_350m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_021_mel_350m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_022_vie_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_022_vie_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_027_ber_350m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_027_ber_350m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_029_mel_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_029_mel_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_030_vie_350m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_030_vie_350m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_031_ber_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_031_ber_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_033_mel_350m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_033_mel_350m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_036_hel_350m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_036_hel_350m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_038_vie_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_038_vie_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_044_hel_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_044_hel_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_046_vie_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_046_vie_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_active",
+      "case": "p2b_pop_047_ber_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_active/p2b_pop_047_ber_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_004_hel_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_004_hel_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_007_ber_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_007_ber_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_010_vie_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_010_vie_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_011_ber_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_011_ber_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_015_ber_350m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_015_ber_350m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_016_hel_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_016_hel_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_019_ber_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_019_ber_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_023_ber_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_023_ber_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_025_mel_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_025_mel_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_029_mel_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_029_mel_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_031_ber_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_031_ber_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_035_ber_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_035_ber_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_037_mel_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_037_mel_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_038_vie_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_038_vie_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_042_vie_350m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_042_vie_350m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_043_ber_250m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_043_ber_250m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "P",
+      "arm": "a7_tf",
+      "case": "p2b_pop_050_vie_300m",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/P/a7_tf/p2b_pop_050_vie_300m",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_001_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_001_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_003_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_003_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_004_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_004_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_005_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_005_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_006_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_006_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_007_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_007_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_008_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_008_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_009_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_009_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_011_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_011_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_012_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_012_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_013_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_013_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_014_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_014_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_015_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_015_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_016_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_016_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_017_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_017_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_018_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_018_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_019_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_019_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_020_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_020_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_021_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_021_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_023_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_023_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_024_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_024_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": false,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_025_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_025_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_026_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_026_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_028_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_028_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": false,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_029_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_029_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_030_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_030_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_031_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_031_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_032_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_032_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_036_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_036_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_037_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_037_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_038_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_038_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_039_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_039_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_040_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_040_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_041_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_041_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_043_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_043_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_044_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_044_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_045_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_045_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_046_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_046_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_047_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_047_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_048_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_048_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_049_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_049_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_active",
+      "case": "p2b_flood_050_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_active/p2b_flood_050_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_001_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_001_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_003_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_003_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_006_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_006_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_007_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_007_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_009_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_009_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_010_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_010_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_011_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_011_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_012_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_012_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_013_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_013_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_014_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_014_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_015_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_015_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_018_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_018_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_019_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_019_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_022_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_022_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_023_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_023_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_024_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_024_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_025_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_025_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_026_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_026_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_027_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_027_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_028_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_028_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_029_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_029_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_030_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_030_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_031_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_031_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_032_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_032_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_034_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_034_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_035_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_035_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_037_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_037_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_038_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_038_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_040_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_040_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_041_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_041_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_043_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_043_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_044_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_044_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_045_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_045_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_046_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_046_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_047_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_047_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_048_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_048_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_049_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_049_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_tf",
+      "case": "p2b_flood_050_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_tf/p2b_flood_050_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_001_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_001_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_002_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_002_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_003_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_003_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_004_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_004_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": false,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_005_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_005_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_006_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_006_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_007_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_007_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_008_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_008_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_009_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_009_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_011_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_011_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_012_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_012_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_013_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_013_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_014_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_014_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_015_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_015_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": false,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_017_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_017_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_018_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_018_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_020_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_020_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_021_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_021_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_022_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_022_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_023_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_023_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_024_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_024_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_025_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_025_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_026_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_026_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_030_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_030_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_033_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_033_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_034_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_034_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_035_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_035_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_037_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_037_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_038_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_038_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_040_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_040_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_041_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_041_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_042_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_042_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_043_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_043_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_044_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_044_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_045_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_045_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_046_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_046_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_047_ber",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_047_ber",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_048_hel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_048_hel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_049_mel",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_049_mel",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": false,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    },
+    {
+      "study": "p2b_confirmatory",
+      "profile": "gemma4",
+      "family": "F",
+      "arm": "a7_placebo",
+      "case": "p2b_flood_050_vie",
+      "rel_path": "runs/rq2_p2b_confirmatory/gemma4/F/a7_placebo/p2b_flood_050_vie",
+      "discrepancy_type": "FN",
+      "v1_invoked": false,
+      "v1_rc0": false,
+      "v2_command_matched": true,
+      "v2_tool_process_ok": true,
+      "v2_shell_step_rc0": true,
+      "v2_downstream_consumed": true,
+      "root_cause": "multiline_backslash_continuation",
+      "root_cause_tags": [
+        "multiline_backslash_continuation"
+      ]
+    }
+  ],
+  "report_sha256": "6d8633f2b43dbc3ffcb0103a5710ea6ec57df9fc167a56ed77b41a8532f87f5a"
+}

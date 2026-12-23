@@ -1,0 +1,22 @@
+Task specification (`prompt.md`):
+
+The regional transit platform keys scheduled vehicle departures by UTC. Operator GTFS Schedule feeds are stored under `data/feeds/<operator>/`, and hub stop mappings are in `data/hub_crosswalk.csv` (`hub_id`, `feed_id`, `stop_id`).
+
+For each `hub_id` in `data/hub_crosswalk.csv`, count scheduled vehicle departures (a trip's stop event at any of that hub's stops, excluding the trip's final stop) whose departure instant falls in the UTC half-open interval `[2020-05-02T22:15:00Z, 2020-05-03T01:45:00Z)`.
+
+Write `answer.json` mapping each `hub_id` (string) to its integer departure count.
+
+Relative file listing inside `./data/` (output of `find data -maxdepth 3 | sort`):
+
+data
+data/feeds
+data/feeds/op_alpha
+data/feeds/op_alpha/agency.txt
+data/feeds/op_alpha/calendar.txt
+data/feeds/op_alpha/calendar_dates.txt
+data/feeds/op_alpha/frequencies.txt
+data/feeds/op_alpha/routes.txt
+data/feeds/op_alpha/stop_times.txt
+data/feeds/op_alpha/stops.txt
+data/feeds/op_alpha/trips.txt
+data/hub_crosswalk.csv

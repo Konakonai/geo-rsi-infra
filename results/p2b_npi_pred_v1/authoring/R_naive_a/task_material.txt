@@ -1,0 +1,41 @@
+Task specification (`prompt.md`):
+
+The city's urban-heat monitoring team receives Sentinel-2 Level-2A product deliveries under `data/products/` (each folder contains `B04.tif`, `B08.tif`, `SCL.tif`, and `MTD_MSIL2A.xml`).
+
+For all acquisitions in `data/products/`, map observations onto the 10 m grid of `data/target_grid_10m.tif` and, for each `ZONE_ID` in `data/zones.geojson`, report:
+- `n_clear_acq`: number of distinct satellite acquisitions in which at least half of the zone's grid cells (by cell centre) are clear land or water (SCL classes 4, 5, or 6);
+- `ndvi_p50`: mean over the zone's grid cells of each cell's per-cell median surface-reflectance NDVI across its clear observations (rounded to 3 decimal places).
+
+Each satellite acquisition counts once, regardless of how many product folders deliver it. Write `answer.json` mapping each `ZONE_ID` (string) to `{"n_clear_acq": int, "ndvi_p50": float}`.
+
+Relative file listing inside `./data/` (output of `find data -maxdepth 3 | sort`):
+
+data
+data/products
+data/products/S2A_20210615_PB0301
+data/products/S2A_20210615_PB0301/B04.tif
+data/products/S2A_20210615_PB0301/B08.tif
+data/products/S2A_20210615_PB0301/MTD_MSIL2A.xml
+data/products/S2A_20210615_PB0301/SCL.tif
+data/products/S2A_20240618_PB0511
+data/products/S2A_20240618_PB0511/B04.tif
+data/products/S2A_20240618_PB0511/B08.tif
+data/products/S2A_20240618_PB0511/MTD_MSIL2A.xml
+data/products/S2A_20240618_PB0511/SCL.tif
+data/products/S2A_20240805_PB0511
+data/products/S2A_20240805_PB0511/B04.tif
+data/products/S2A_20240805_PB0511/B08.tif
+data/products/S2A_20240805_PB0511/MTD_MSIL2A.xml
+data/products/S2A_20240805_PB0511/SCL.tif
+data/products/S2B_20210720_PB0301
+data/products/S2B_20210720_PB0301/B04.tif
+data/products/S2B_20210720_PB0301/B08.tif
+data/products/S2B_20210720_PB0301/MTD_MSIL2A.xml
+data/products/S2B_20210720_PB0301/SCL.tif
+data/products/S2B_20240710_PB0511
+data/products/S2B_20240710_PB0511/B04.tif
+data/products/S2B_20240710_PB0511/B08.tif
+data/products/S2B_20240710_PB0511/MTD_MSIL2A.xml
+data/products/S2B_20240710_PB0511/SCL.tif
+data/target_grid_10m.tif
+data/zones.geojson

@@ -1,0 +1,2173 @@
+{
+  "schema_version": 2,
+  "suite": "rq2_p3_eval",
+  "suites": [
+    "rq2_p3_eval"
+  ],
+  "seed_bands": [
+    "p3_eval"
+  ],
+  "n_burned": 120,
+  "entries": [
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_001_vie_h1",
+      "family": "RQ2_N",
+      "city": "vienna",
+      "source_id": "osm_overpass_2km_vienna",
+      "window": [
+        "14458543408",
+        "314418505",
+        "10239150577",
+        3500,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "da4c6c5ccc78b4364d8e2ee71d876f24ff5b6d4e6b2b559a0f6721a76573cd23",
+      "struct_key": "{\"aoi\": [\"14458543408\", \"314418505\", \"10239150577\", 3500, 1], \"city\": \"vienna\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_vienna\"}",
+      "seed": 7740
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_002_ber_h1",
+      "family": "RQ2_N",
+      "city": "berlin",
+      "source_id": "osm_overpass_2km_berlin",
+      "window": [
+        "31156706",
+        "13284879452",
+        "538835656",
+        4000,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "1e4c1272e19dfa4a6884048a79eb40f07fc704ac2c672473d27151fb72022181",
+      "struct_key": "{\"aoi\": [\"31156706\", \"13284879452\", \"538835656\", 4000, 1], \"city\": \"berlin\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_berlin\"}",
+      "seed": 7741
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_003_hel_h1",
+      "family": "RQ2_N",
+      "city": "helsinki",
+      "source_id": "osm_overpass_2km_helsinki",
+      "window": [
+        "340373354",
+        "296556285",
+        "316755103",
+        4500,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "7177010da53fe17a07c6e829a0877684f9613a37b9a1153793036779eca5010d",
+      "struct_key": "{\"aoi\": [\"340373354\", \"296556285\", \"316755103\", 4500, 1], \"city\": \"helsinki\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_helsinki\"}",
+      "seed": 7742
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_004_mel_h1",
+      "family": "RQ2_N",
+      "city": "melbourne",
+      "source_id": "osm_overpass_2km_melbourne",
+      "window": [
+        "775942471",
+        "13366166771",
+        "2181268821",
+        3000,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "0742711300bb9a7f582189600019610071b528cb6d8df6b4f660d605fde395c5",
+      "struct_key": "{\"aoi\": [\"775942471\", \"13366166771\", \"2181268821\", 3000, 1], \"city\": \"melbourne\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_melbourne\"}",
+      "seed": 7743
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_005_vie_h1",
+      "family": "RQ2_N",
+      "city": "vienna",
+      "source_id": "osm_overpass_2km_vienna",
+      "window": [
+        "14335682291",
+        "1191620338",
+        "3772029231",
+        3500,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "a8cc6b94764f110a981d485a92e49d454072e20e44e423edfd01d76a74c2a60d",
+      "struct_key": "{\"aoi\": [\"14335682291\", \"1191620338\", \"3772029231\", 3500, 1], \"city\": \"vienna\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_vienna\"}",
+      "seed": 7744
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_006_ber_h1",
+      "family": "RQ2_N",
+      "city": "berlin",
+      "source_id": "osm_overpass_2km_berlin",
+      "window": [
+        "13281546917",
+        "13435918163",
+        "10777155476",
+        4000,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "acfe3ab824c1ea23f7966628d2ebb41feeecc2619441d09cef530bdbd4221577",
+      "struct_key": "{\"aoi\": [\"13281546917\", \"13435918163\", \"10777155476\", 4000, 1], \"city\": \"berlin\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_berlin\"}",
+      "seed": 7745
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_007_hel_h1",
+      "family": "RQ2_N",
+      "city": "helsinki",
+      "source_id": "osm_overpass_2km_helsinki",
+      "window": [
+        "1371750101",
+        "1973747714",
+        "14398218078",
+        4500,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "f63c2a84d84be0bd8695e6003f80968e2927335b51866bfd5815e55c6c070f9f",
+      "struct_key": "{\"aoi\": [\"1371750101\", \"1973747714\", \"14398218078\", 4500, 1], \"city\": \"helsinki\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_helsinki\"}",
+      "seed": 7746
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_008_mel_h1",
+      "family": "RQ2_N",
+      "city": "melbourne",
+      "source_id": "osm_overpass_2km_melbourne",
+      "window": [
+        "2165149751",
+        "12547913427",
+        "13744533441",
+        3000,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "5ae8ab6936b2a0cb0892bf98ae8e4d64f2dc85569dfece8fd6d628a2e3cb432e",
+      "struct_key": "{\"aoi\": [\"2165149751\", \"12547913427\", \"13744533441\", 3000, 1], \"city\": \"melbourne\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_melbourne\"}",
+      "seed": 7747
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_009_vie_h1",
+      "family": "RQ2_N",
+      "city": "vienna",
+      "source_id": "osm_overpass_2km_vienna",
+      "window": [
+        "685125",
+        "10624985192",
+        "14330747421",
+        3500,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "1027091f330b0ac5474e42f3a06dabf128c01c81885a2252462e508c0905a126",
+      "struct_key": "{\"aoi\": [\"685125\", \"10624985192\", \"14330747421\", 3500, 1], \"city\": \"vienna\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_vienna\"}",
+      "seed": 7748
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_010_ber_h1",
+      "family": "RQ2_N",
+      "city": "berlin",
+      "source_id": "osm_overpass_2km_berlin",
+      "window": [
+        "1361321068",
+        "606986455",
+        "3352479224",
+        4000,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "5d0ad158c57f77c3a010f8a6de51a4ea61edeb83a26e42c0546b653932a4be25",
+      "struct_key": "{\"aoi\": [\"1361321068\", \"606986455\", \"3352479224\", 4000, 1], \"city\": \"berlin\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_berlin\"}",
+      "seed": 7749
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_011_hel_h1",
+      "family": "RQ2_N",
+      "city": "helsinki",
+      "source_id": "osm_overpass_2km_helsinki",
+      "window": [
+        "672967922",
+        "3232013778",
+        "348216424",
+        4500,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "e12b162441535deea478de1e65b2b512e4826176d994a6f380b6643e6313cfec",
+      "struct_key": "{\"aoi\": [\"672967922\", \"3232013778\", \"348216424\", 4500, 1], \"city\": \"helsinki\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_helsinki\"}",
+      "seed": 7750
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_012_mel_h1",
+      "family": "RQ2_N",
+      "city": "melbourne",
+      "source_id": "osm_overpass_2km_melbourne",
+      "window": [
+        "10302104651",
+        "2180785618",
+        "2189158013",
+        3000,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "40603c3c372bec478fd5d8184cb48a339da877b235246725531147797686f5cc",
+      "struct_key": "{\"aoi\": [\"10302104651\", \"2180785618\", \"2189158013\", 3000, 1], \"city\": \"melbourne\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_melbourne\"}",
+      "seed": 7751
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_013_vie_h1",
+      "family": "RQ2_N",
+      "city": "vienna",
+      "source_id": "osm_overpass_2km_vienna",
+      "window": [
+        "14334421505",
+        "14333602220",
+        "14333676022",
+        3500,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "ad279a9c87c1009b078df51a14eafc60551f8828661cce23b5a842c0adcea098",
+      "struct_key": "{\"aoi\": [\"14334421505\", \"14333602220\", \"14333676022\", 3500, 1], \"city\": \"vienna\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_vienna\"}",
+      "seed": 7752
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_014_ber_h1",
+      "family": "RQ2_N",
+      "city": "berlin",
+      "source_id": "osm_overpass_2km_berlin",
+      "window": [
+        "13293521488",
+        "11367064303",
+        "3767875481",
+        4000,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "0b3ba23b4ea90937a8ffaf91266a295c2c490fb8e07c9c8eca1019cb059cf9ff",
+      "struct_key": "{\"aoi\": [\"13293521488\", \"11367064303\", \"3767875481\", 4000, 1], \"city\": \"berlin\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_berlin\"}",
+      "seed": 7753
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_015_hel_h1",
+      "family": "RQ2_N",
+      "city": "helsinki",
+      "source_id": "osm_overpass_2km_helsinki",
+      "window": [
+        "9357408929",
+        "6502119429",
+        "3214962735",
+        4500,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "0b0b398c010814a90e510457ac4811a2cb278b57653b14a29b75a6d47ea7d4b4",
+      "struct_key": "{\"aoi\": [\"9357408929\", \"6502119429\", \"3214962735\", 4500, 1], \"city\": \"helsinki\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_helsinki\"}",
+      "seed": 7754
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_016_mel_h1",
+      "family": "RQ2_N",
+      "city": "melbourne",
+      "source_id": "osm_overpass_2km_melbourne",
+      "window": [
+        "13866690739",
+        "14040830432",
+        "3215106501",
+        3000,
+        1
+      ],
+      "provenance": "real",
+      "content_sha256": "7d15d4bf8ab1b8c7aeb873cf051347d5bb7fd27ac63607d099b098738620e2bb",
+      "struct_key": "{\"aoi\": [\"13866690739\", \"14040830432\", \"3215106501\", 3000, 1], \"city\": \"melbourne\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real\", \"stratum\": \"h1\"}, \"source_id\": \"osm_overpass_2km_melbourne\"}",
+      "seed": 7755
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_017_vie_h2",
+      "family": "RQ2_N",
+      "city": "vienna",
+      "source_id": "osm_overpass_2km_vienna",
+      "window": [
+        "14325586382",
+        "14458543425",
+        "60432788",
+        3500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "6916f9947243f91d4cf69b521de2b645d0475f983c4e7b3003a8795ffdd6e9f3",
+      "struct_key": "{\"aoi\": [\"14325586382\", \"14458543425\", \"60432788\", 3500, 2], \"city\": \"vienna\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_vienna\"}",
+      "seed": 7756
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_018_ber_h2",
+      "family": "RQ2_N",
+      "city": "berlin",
+      "source_id": "osm_overpass_2km_berlin",
+      "window": [
+        "10309506037",
+        "13281421327",
+        "3922685122",
+        4000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "14b6eff6372500942b9c6cb8b1f57ff007870b477f8977a785da60cb4d50afb0",
+      "struct_key": "{\"aoi\": [\"10309506037\", \"13281421327\", \"3922685122\", 4000, 2], \"city\": \"berlin\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_berlin\"}",
+      "seed": 7757
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_019_hel_h2",
+      "family": "RQ2_N",
+      "city": "helsinki",
+      "source_id": "osm_overpass_2km_helsinki",
+      "window": [
+        "7699579674",
+        "2403881123",
+        "14403210301",
+        4500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "ba80d51ad6a29cc34eb4ce98d7933253d8393bdc9cca9655098a19fb1d696aa8",
+      "struct_key": "{\"aoi\": [\"7699579674\", \"2403881123\", \"14403210301\", 4500, 2], \"city\": \"helsinki\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_helsinki\"}",
+      "seed": 7758
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_020_mel_h2",
+      "family": "RQ2_N",
+      "city": "melbourne",
+      "source_id": "osm_overpass_2km_melbourne",
+      "window": [
+        "12609232730",
+        "6167357881",
+        "10205516478",
+        3000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "efffaac188b8d6add9e09b03ebac10ba25ac18dceedd77d174d5c6212df839ec",
+      "struct_key": "{\"aoi\": [\"12609232730\", \"6167357881\", \"10205516478\", 3000, 2], \"city\": \"melbourne\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_melbourne\"}",
+      "seed": 7759
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_021_vie_h2",
+      "family": "RQ2_N",
+      "city": "vienna",
+      "source_id": "osm_overpass_2km_vienna",
+      "window": [
+        "1837784143",
+        "1068425393",
+        "14340304491",
+        3500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "5773ae8c1b903ff712e52985d4db007c8302743e341cb01b71aeaef0d9f81b39",
+      "struct_key": "{\"aoi\": [\"1837784143\", \"1068425393\", \"14340304491\", 3500, 2], \"city\": \"vienna\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_vienna\"}",
+      "seed": 7760
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_022_ber_h2",
+      "family": "RQ2_N",
+      "city": "berlin",
+      "source_id": "osm_overpass_2km_berlin",
+      "window": [
+        "2057354702",
+        "6988473427",
+        "10946836052",
+        4000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "fd85a0ce1dccaca5aa3b67f01318c8787ab64312bf6fa957a0eb3b2270b159f1",
+      "struct_key": "{\"aoi\": [\"2057354702\", \"6988473427\", \"10946836052\", 4000, 2], \"city\": \"berlin\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_berlin\"}",
+      "seed": 7761
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_023_hel_h2",
+      "family": "RQ2_N",
+      "city": "helsinki",
+      "source_id": "osm_overpass_2km_helsinki",
+      "window": [
+        "7624951737",
+        "8856631481",
+        "6831099678",
+        4500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "1ac204dd1944309047891212421423beadec132afbb1100098423d6bbef01dba",
+      "struct_key": "{\"aoi\": [\"7624951737\", \"8856631481\", \"6831099678\", 4500, 2], \"city\": \"helsinki\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_helsinki\"}",
+      "seed": 7762
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_024_mel_h2",
+      "family": "RQ2_N",
+      "city": "melbourne",
+      "source_id": "osm_overpass_2km_melbourne",
+      "window": [
+        "8870938104",
+        "12580376988",
+        "2189485909",
+        3000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "96138cf34b4fd9ef329118c814bb058be6eb2f6caee3ebd1d09bf479b0b59eed",
+      "struct_key": "{\"aoi\": [\"8870938104\", \"12580376988\", \"2189485909\", 3000, 2], \"city\": \"melbourne\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_melbourne\"}",
+      "seed": 7763
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_025_vie_h2",
+      "family": "RQ2_N",
+      "city": "vienna",
+      "source_id": "osm_overpass_2km_vienna",
+      "window": [
+        "12918591356",
+        "2706098632",
+        "9995559595",
+        3500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "36209b37c35bac5eb1e97e17f59861597d9b4a3bc6b7dcea60cae7802088dde8",
+      "struct_key": "{\"aoi\": [\"12918591356\", \"2706098632\", \"9995559595\", 3500, 2], \"city\": \"vienna\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_vienna\"}",
+      "seed": 7764
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_026_ber_h2",
+      "family": "RQ2_N",
+      "city": "berlin",
+      "source_id": "osm_overpass_2km_berlin",
+      "window": [
+        "13902405788",
+        "4114007655",
+        "1612014353",
+        4000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "f9a87a3ef76664067177a2560c547fc1bd283ff016471b1460e2ebd3c3f61e39",
+      "struct_key": "{\"aoi\": [\"13902405788\", \"4114007655\", \"1612014353\", 4000, 2], \"city\": \"berlin\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_berlin\"}",
+      "seed": 7765
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_027_hel_h2",
+      "family": "RQ2_N",
+      "city": "helsinki",
+      "source_id": "osm_overpass_2km_helsinki",
+      "window": [
+        "7690696543",
+        "319525588",
+        "7897199458",
+        4500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "99924b8de6a9b50b16f02e3cbd06101c48288a9c8542970523a15c64ccdeb808",
+      "struct_key": "{\"aoi\": [\"7690696543\", \"319525588\", \"7897199458\", 4500, 2], \"city\": \"helsinki\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_helsinki\"}",
+      "seed": 7766
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_028_mel_h2",
+      "family": "RQ2_N",
+      "city": "melbourne",
+      "source_id": "osm_overpass_2km_melbourne",
+      "window": [
+        "6167191744",
+        "11655057448",
+        "2180785592",
+        3000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "ff1953d394141e70877318f010033db8a064c0c91ed7214318361607a1ee396a",
+      "struct_key": "{\"aoi\": [\"6167191744\", \"11655057448\", \"2180785592\", 3000, 2], \"city\": \"melbourne\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_melbourne\"}",
+      "seed": 7767
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_029_vie_h2",
+      "family": "RQ2_N",
+      "city": "vienna",
+      "source_id": "osm_overpass_2km_vienna",
+      "window": [
+        "14333602216",
+        "1461232963",
+        "32666494",
+        3500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "812b1edf5f78d1babd95e4143d46cba1db22cf76902fcc7f4e024a3da7fcb033",
+      "struct_key": "{\"aoi\": [\"14333602216\", \"1461232963\", \"32666494\", 3500, 2], \"city\": \"vienna\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_vienna\"}",
+      "seed": 7768
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_030_ber_h2",
+      "family": "RQ2_N",
+      "city": "berlin",
+      "source_id": "osm_overpass_2km_berlin",
+      "window": [
+        "13281421122",
+        "10298679585",
+        "258017932",
+        4000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "0f5ed615d103dca7f8ba0621c1080ff9ac471b802f005125a1af6cfafd725f1a",
+      "struct_key": "{\"aoi\": [\"13281421122\", \"10298679585\", \"258017932\", 4000, 2], \"city\": \"berlin\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_berlin\"}",
+      "seed": 7769
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_031_hel_h2",
+      "family": "RQ2_N",
+      "city": "helsinki",
+      "source_id": "osm_overpass_2km_helsinki",
+      "window": [
+        "7687750051",
+        "14421808077",
+        "779189655",
+        4500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "bc0f24b6d6a6b12a93b635d046c04e10f33727086c71cfc707597a0fec225ab9",
+      "struct_key": "{\"aoi\": [\"7687750051\", \"14421808077\", \"779189655\", 4500, 2], \"city\": \"helsinki\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_helsinki\"}",
+      "seed": 7770
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_032_mel_h2",
+      "family": "RQ2_N",
+      "city": "melbourne",
+      "source_id": "osm_overpass_2km_melbourne",
+      "window": [
+        "13805855962",
+        "4544035094",
+        "6167413271",
+        3000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "e68d6c09c6977c426eeb9fdead1092bf28f9b614ba54e826ae784d95a5476f6b",
+      "struct_key": "{\"aoi\": [\"13805855962\", \"4544035094\", \"6167413271\", 3000, 2], \"city\": \"melbourne\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_melbourne\"}",
+      "seed": 7771
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_033_vie_h2",
+      "family": "RQ2_N",
+      "city": "vienna",
+      "source_id": "osm_overpass_2km_vienna",
+      "window": [
+        "60484225",
+        "14323143032",
+        "33182909",
+        3500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "860b8bcd69910a7b7276296f0585d5a1c526b05ad8a252c6c676332abc59b9f8",
+      "struct_key": "{\"aoi\": [\"60484225\", \"14323143032\", \"33182909\", 3500, 2], \"city\": \"vienna\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_vienna\"}",
+      "seed": 7772
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_034_ber_h2",
+      "family": "RQ2_N",
+      "city": "berlin",
+      "source_id": "osm_overpass_2km_berlin",
+      "window": [
+        "13426534289",
+        "13056832715",
+        "11127978365",
+        4000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "1d2600726da364d52faff2296d3638fcfede8533e654afe02b4f8df2fcda0538",
+      "struct_key": "{\"aoi\": [\"13426534289\", \"13056832715\", \"11127978365\", 4000, 2], \"city\": \"berlin\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_berlin\"}",
+      "seed": 7773
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_035_hel_h2",
+      "family": "RQ2_N",
+      "city": "helsinki",
+      "source_id": "osm_overpass_2km_helsinki",
+      "window": [
+        "14388732640",
+        "7615431047",
+        "14420406686",
+        4500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "90fab5d6b5b15ee65fab9cd4eb9c4c23b31427f56af2323f23f8ba75a8cb64dd",
+      "struct_key": "{\"aoi\": [\"14388732640\", \"7615431047\", \"14420406686\", 4500, 2], \"city\": \"helsinki\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_helsinki\"}",
+      "seed": 7774
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_036_mel_h2",
+      "family": "RQ2_N",
+      "city": "melbourne",
+      "source_id": "osm_overpass_2km_melbourne",
+      "window": [
+        "6167285780",
+        "6167357883",
+        "10302346942",
+        3000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "29e2737bf5a158317d113c6b36ae41eaba7b42abaed4c1f0e9935e802964a11b",
+      "struct_key": "{\"aoi\": [\"6167285780\", \"6167357883\", \"10302346942\", 3000, 2], \"city\": \"melbourne\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_melbourne\"}",
+      "seed": 7775
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_037_vie_h2",
+      "family": "RQ2_N",
+      "city": "vienna",
+      "source_id": "osm_overpass_2km_vienna",
+      "window": [
+        "14337554996",
+        "8385085834",
+        "12167678852",
+        3500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "ef49a28a785917c2a7f8509941a3771578e7ea8bf6bca5215d0da882b8e71436",
+      "struct_key": "{\"aoi\": [\"14337554996\", \"8385085834\", \"12167678852\", 3500, 2], \"city\": \"vienna\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_vienna\"}",
+      "seed": 7776
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_038_ber_h2",
+      "family": "RQ2_N",
+      "city": "berlin",
+      "source_id": "osm_overpass_2km_berlin",
+      "window": [
+        "5410255874",
+        "12050055133",
+        "5366213935",
+        4000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "d88a22916346da081905fbcb7caa4a59626e51a64e09deb0bc65104ce48d3dbe",
+      "struct_key": "{\"aoi\": [\"5410255874\", \"12050055133\", \"5366213935\", 4000, 2], \"city\": \"berlin\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_berlin\"}",
+      "seed": 7777
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_039_hel_h2",
+      "family": "RQ2_N",
+      "city": "helsinki",
+      "source_id": "osm_overpass_2km_helsinki",
+      "window": [
+        "1934490992",
+        "376031659",
+        "401357780",
+        4500,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "b289f55168c024fa3690f341362907924bb92d32257ed913dd4f2424edf8aa8c",
+      "struct_key": "{\"aoi\": [\"1934490992\", \"376031659\", \"401357780\", 4500, 2], \"city\": \"helsinki\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_helsinki\"}",
+      "seed": 7778
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_n_040_mel_h2",
+      "family": "RQ2_N",
+      "city": "melbourne",
+      "source_id": "osm_overpass_2km_melbourne",
+      "window": [
+        "136509254",
+        "11903192008",
+        "613296934",
+        3000,
+        2
+      ],
+      "provenance": "real",
+      "content_sha256": "28dd0d4543ef5f11bedf68cb4f8dd54dec77640586d426b537ee42ddaf67d75e",
+      "struct_key": "{\"aoi\": [\"136509254\", \"11903192008\", \"613296934\", 3000, 2], \"city\": \"melbourne\", \"family\": \"RQ2_N\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real\", \"stratum\": \"h2\"}, \"source_id\": \"osm_overpass_2km_melbourne\"}",
+      "seed": 7779
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_001_vie_h1",
+      "family": "RQ2_R",
+      "city": "vienna",
+      "source_id": "s2_ts_real_vienna",
+      "window": [
+        978,
+        1830,
+        300,
+        300,
+        1
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "d91f3b5d0a87c0d70fd089c2226ff180f132bef738a976c8f78e0f636fd3bf4a",
+      "struct_key": "{\"aoi\": [978, 1830, 300, 300, 1], \"city\": \"vienna\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real+metamorphic\", \"stratum\": \"h1\"}, \"source_id\": \"s2_ts_real_vienna\"}",
+      "seed": 7700
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_002_ber_h1",
+      "family": "RQ2_R",
+      "city": "berlin",
+      "source_id": "s2_ts_real_berlin",
+      "window": [
+        1296,
+        972,
+        300,
+        300,
+        1
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "39c0ede39c6219a737e3038dc2523cbdcfc7856dbe12e086cdf11f7a8a8569ff",
+      "struct_key": "{\"aoi\": [1296, 972, 300, 300, 1], \"city\": \"berlin\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real+metamorphic\", \"stratum\": \"h1\"}, \"source_id\": \"s2_ts_real_berlin\"}",
+      "seed": 7701
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_003_hel_h1",
+      "family": "RQ2_R",
+      "city": "helsinki",
+      "source_id": "s2_ts_real_helsinki",
+      "window": [
+        630,
+        312,
+        300,
+        300,
+        1
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "c33dbd2187688bf2b4794b0983b02c6847d1db3acabcc2b5dda88a2690424f8e",
+      "struct_key": "{\"aoi\": [630, 312, 300, 300, 1], \"city\": \"helsinki\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real+metamorphic\", \"stratum\": \"h1\"}, \"source_id\": \"s2_ts_real_helsinki\"}",
+      "seed": 7702
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_004_mel_h1",
+      "family": "RQ2_R",
+      "city": "melbourne",
+      "source_id": "s2_ts_real_melbourne",
+      "window": [
+        1182,
+        252,
+        300,
+        300,
+        1
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "60b938bafa47099d3d009dd2d94c321659de516d17a34d2605a33f40aa653c06",
+      "struct_key": "{\"aoi\": [1182, 252, 300, 300, 1], \"city\": \"melbourne\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real+metamorphic\", \"stratum\": \"h1\"}, \"source_id\": \"s2_ts_real_melbourne\"}",
+      "seed": 7703
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_005_vie_h1",
+      "family": "RQ2_R",
+      "city": "vienna",
+      "source_id": "s2_ts_real_vienna",
+      "window": [
+        702,
+        210,
+        300,
+        300,
+        1
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "57748761faac2e3af70c52d047c1c44ffbb58511bcda4a97d6ef16ec30ac1db9",
+      "struct_key": "{\"aoi\": [702, 210, 300, 300, 1], \"city\": \"vienna\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real+metamorphic\", \"stratum\": \"h1\"}, \"source_id\": \"s2_ts_real_vienna\"}",
+      "seed": 7704
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_006_ber_h1",
+      "family": "RQ2_R",
+      "city": "berlin",
+      "source_id": "s2_ts_real_berlin",
+      "window": [
+        1182,
+        1134,
+        300,
+        300,
+        1
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "ab89349421341a4cf6c2afbf67e17c97087274b39769fc6dbc9636678aabca39",
+      "struct_key": "{\"aoi\": [1182, 1134, 300, 300, 1], \"city\": \"berlin\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real+metamorphic\", \"stratum\": \"h1\"}, \"source_id\": \"s2_ts_real_berlin\"}",
+      "seed": 7705
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_007_hel_h1",
+      "family": "RQ2_R",
+      "city": "helsinki",
+      "source_id": "s2_ts_real_helsinki",
+      "window": [
+        180,
+        180,
+        300,
+        300,
+        1
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "1aa822eb2d78e23fef582b6b4b4771e9687bedd569e70423dd268efbd411be0b",
+      "struct_key": "{\"aoi\": [180, 180, 300, 300, 1], \"city\": \"helsinki\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real+metamorphic\", \"stratum\": \"h1\"}, \"source_id\": \"s2_ts_real_helsinki\"}",
+      "seed": 7706
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_008_mel_h1",
+      "family": "RQ2_R",
+      "city": "melbourne",
+      "source_id": "s2_ts_real_melbourne",
+      "window": [
+        1128,
+        342,
+        300,
+        300,
+        1
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "368d83c1bcd450dfbd44cd77f3e1687441e018f412a4861e498c13be315b36ed",
+      "struct_key": "{\"aoi\": [1128, 342, 300, 300, 1], \"city\": \"melbourne\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real+metamorphic\", \"stratum\": \"h1\"}, \"source_id\": \"s2_ts_real_melbourne\"}",
+      "seed": 7707
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_009_vie_h1",
+      "family": "RQ2_R",
+      "city": "vienna",
+      "source_id": "s2_ts_real_vienna",
+      "window": [
+        822,
+        1386,
+        300,
+        300,
+        1
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "c117ce794ceb0734e24b137e74986a6c96418f45115078b72067c7e17f06db38",
+      "struct_key": "{\"aoi\": [822, 1386, 300, 300, 1], \"city\": \"vienna\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real+metamorphic\", \"stratum\": \"h1\"}, \"source_id\": \"s2_ts_real_vienna\"}",
+      "seed": 7708
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_010_ber_h1",
+      "family": "RQ2_R",
+      "city": "berlin",
+      "source_id": "s2_ts_real_berlin",
+      "window": [
+        1380,
+        1206,
+        300,
+        300,
+        1
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "6abf53441ec4014023f786ac1c42abfd3baee08860dd652e23451a473eabaf47",
+      "struct_key": "{\"aoi\": [1380, 1206, 300, 300, 1], \"city\": \"berlin\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"real+metamorphic\", \"stratum\": \"h1\"}, \"source_id\": \"s2_ts_real_berlin\"}",
+      "seed": 7709
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_011_hel_h2",
+      "family": "RQ2_R",
+      "city": "helsinki",
+      "source_id": "s2_real_ls_spec_helsinki",
+      "window": [
+        252,
+        102,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "42a44b932d73f573566e6003b852c74088bee89cbeb6ce862538cdf67bfef0a2",
+      "struct_key": "{\"aoi\": [252, 102, 300, 300, 2], \"city\": \"helsinki\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_helsinki\"}",
+      "seed": 7710
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_012_mel_h2",
+      "family": "RQ2_R",
+      "city": "melbourne",
+      "source_id": "s2_real_ls_spec_melbourne",
+      "window": [
+        1152,
+        354,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "d4849e74347e243941acccda9b33b9956e3988c8f7f04fbaa7a03f8b4e1d7d49",
+      "struct_key": "{\"aoi\": [1152, 354, 300, 300, 2], \"city\": \"melbourne\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_melbourne\"}",
+      "seed": 7711
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_013_vie_h2",
+      "family": "RQ2_R",
+      "city": "vienna",
+      "source_id": "s2_real_ls_spec_vienna",
+      "window": [
+        852,
+        1662,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "d19a5698919adda78995cc13cf00282808aedc6b9a918b4c3ea2cea1b723ec10",
+      "struct_key": "{\"aoi\": [852, 1662, 300, 300, 2], \"city\": \"vienna\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_vienna\"}",
+      "seed": 7712
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_014_ber_h2",
+      "family": "RQ2_R",
+      "city": "berlin",
+      "source_id": "s2_real_ls_spec_berlin",
+      "window": [
+        696,
+        96,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "c7ff21b808483ee35a97b0c0d7ce257e5243166a4616525c3bff0cb3701541ed",
+      "struct_key": "{\"aoi\": [696, 96, 300, 300, 2], \"city\": \"berlin\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_berlin\"}",
+      "seed": 7713
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_015_hel_h2",
+      "family": "RQ2_R",
+      "city": "helsinki",
+      "source_id": "s2_real_ls_spec_helsinki",
+      "window": [
+        906,
+        492,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "eb86397d94ef234b815bc1ceb67b782df4ae3e7a1b2442e925cae48d66f3b552",
+      "struct_key": "{\"aoi\": [906, 492, 300, 300, 2], \"city\": \"helsinki\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_helsinki\"}",
+      "seed": 7714
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_016_mel_h2",
+      "family": "RQ2_R",
+      "city": "melbourne",
+      "source_id": "s2_real_ls_spec_melbourne",
+      "window": [
+        1266,
+        144,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "da69109fe74ef7b2047c7ac56ebc9c525e044ea2a0f596aa40d4e60d0b40140d",
+      "struct_key": "{\"aoi\": [1266, 144, 300, 300, 2], \"city\": \"melbourne\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_melbourne\"}",
+      "seed": 7715
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_017_vie_h2",
+      "family": "RQ2_R",
+      "city": "vienna",
+      "source_id": "s2_real_ls_spec_vienna",
+      "window": [
+        402,
+        42,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "c561bbc9e7b00a592aaed6a1f12624f851ac4320a7a8d21301f0f43487035fe2",
+      "struct_key": "{\"aoi\": [402, 42, 300, 300, 2], \"city\": \"vienna\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_vienna\"}",
+      "seed": 7716
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_018_ber_h2",
+      "family": "RQ2_R",
+      "city": "berlin",
+      "source_id": "s2_real_ls_spec_berlin",
+      "window": [
+        1206,
+        582,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "0b18fd3c2030ac7d852a6d67517f0b09d0e29990efe4700a1c7b90533567978d",
+      "struct_key": "{\"aoi\": [1206, 582, 300, 300, 2], \"city\": \"berlin\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_berlin\"}",
+      "seed": 7717
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_019_hel_h2",
+      "family": "RQ2_R",
+      "city": "helsinki",
+      "source_id": "s2_real_ls_spec_helsinki",
+      "window": [
+        204,
+        318,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "b57b21cbaa55a42655c67c5645bd0d0d02e9d54421262b8d66e2eeb4d0f0fc54",
+      "struct_key": "{\"aoi\": [204, 318, 300, 300, 2], \"city\": \"helsinki\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_helsinki\"}",
+      "seed": 7718
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_020_mel_h2",
+      "family": "RQ2_R",
+      "city": "melbourne",
+      "source_id": "s2_real_ls_spec_melbourne",
+      "window": [
+        1290,
+        996,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "4fb5661717d6a794077ef841b5d835ed900ef9746c2b0793bf80de687e277f5f",
+      "struct_key": "{\"aoi\": [1290, 996, 300, 300, 2], \"city\": \"melbourne\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_melbourne\"}",
+      "seed": 7719
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_021_vie_h2",
+      "family": "RQ2_R",
+      "city": "vienna",
+      "source_id": "s2_real_ls_spec_vienna",
+      "window": [
+        270,
+        186,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "269f37dc1cf0d4eb42ce2d34689de4a0caf58e4d953978c9bb1598b5bfa9d08c",
+      "struct_key": "{\"aoi\": [270, 186, 300, 300, 2], \"city\": \"vienna\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_vienna\"}",
+      "seed": 7720
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_022_ber_h2",
+      "family": "RQ2_R",
+      "city": "berlin",
+      "source_id": "s2_real_ls_spec_berlin",
+      "window": [
+        312,
+        1230,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "976faaf583853046b42c13c5cb0186a385f045779a0d6de953b25edad925aee4",
+      "struct_key": "{\"aoi\": [312, 1230, 300, 300, 2], \"city\": \"berlin\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_berlin\"}",
+      "seed": 7721
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_023_hel_h2",
+      "family": "RQ2_R",
+      "city": "helsinki",
+      "source_id": "s2_real_ls_spec_helsinki",
+      "window": [
+        834,
+        300,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "a25ada87187cdfd9b0adb08d0fe811233726c6d9e76479c7438f6b3e1a4c89c1",
+      "struct_key": "{\"aoi\": [834, 300, 300, 300, 2], \"city\": \"helsinki\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_helsinki\"}",
+      "seed": 7722
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_024_mel_h2",
+      "family": "RQ2_R",
+      "city": "melbourne",
+      "source_id": "s2_real_ls_spec_melbourne",
+      "window": [
+        1008,
+        168,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "5e6520c3e299e8eda8bfb73b741ec815a3320ad16a3401238a92e66840ae133d",
+      "struct_key": "{\"aoi\": [1008, 168, 300, 300, 2], \"city\": \"melbourne\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_melbourne\"}",
+      "seed": 7723
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_025_vie_h2",
+      "family": "RQ2_R",
+      "city": "vienna",
+      "source_id": "s2_real_ls_spec_vienna",
+      "window": [
+        540,
+        756,
+        300,
+        300,
+        2
+      ],
+      "provenance": "real_s2+spec_consistent_landsat",
+      "content_sha256": "5df82add27e22bfbcf42874d7bd9141681735109013ea1f0e01b3042091598ac",
+      "struct_key": "{\"aoi\": [540, 756, 300, 300, 2], \"city\": \"vienna\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"real_s2+spec_consistent_landsat\", \"stratum\": \"h2\"}, \"source_id\": \"s2_real_ls_spec_vienna\"}",
+      "seed": 7724
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_026_ber_h3",
+      "family": "RQ2_R",
+      "city": "berlin",
+      "source_id": "s2_ts_real_berlin",
+      "window": [
+        1026,
+        108,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "2d9ea3c5f6e2685708e059cf754b00465a2932aec8775e2d2d3c236c8610a773",
+      "struct_key": "{\"aoi\": [1026, 108, 300, 300, 3], \"city\": \"berlin\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_berlin\"}",
+      "seed": 7725
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_027_hel_h3",
+      "family": "RQ2_R",
+      "city": "helsinki",
+      "source_id": "s2_ts_real_helsinki",
+      "window": [
+        870,
+        408,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "bdf4c7b797f40a9a5a97a31aa6b24b85838fb12d063322ca5a0881aeb58e3491",
+      "struct_key": "{\"aoi\": [870, 408, 300, 300, 3], \"city\": \"helsinki\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_helsinki\"}",
+      "seed": 7726
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_028_mel_h3",
+      "family": "RQ2_R",
+      "city": "melbourne",
+      "source_id": "s2_ts_real_melbourne",
+      "window": [
+        1116,
+        306,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "4e65a84cb0b48aeb85197787053c7ebe1f5ff7219fd3213d3ec8a65d947d50b9",
+      "struct_key": "{\"aoi\": [1116, 306, 300, 300, 3], \"city\": \"melbourne\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_melbourne\"}",
+      "seed": 7727
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_029_vie_h3",
+      "family": "RQ2_R",
+      "city": "vienna",
+      "source_id": "s2_ts_real_vienna",
+      "window": [
+        390,
+        162,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "a661e229e238637f807faa45657b3addd097d6059c6fb601c31025b0a8e102da",
+      "struct_key": "{\"aoi\": [390, 162, 300, 300, 3], \"city\": \"vienna\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_vienna\"}",
+      "seed": 7728
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_030_ber_h3",
+      "family": "RQ2_R",
+      "city": "berlin",
+      "source_id": "s2_ts_real_berlin",
+      "window": [
+        78,
+        1122,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "01d14ec8af466be42897d462aced2d72c5ccc9b1703a48f2e3f655af6d67b176",
+      "struct_key": "{\"aoi\": [78, 1122, 300, 300, 3], \"city\": \"berlin\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_berlin\"}",
+      "seed": 7729
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_031_hel_h3",
+      "family": "RQ2_R",
+      "city": "helsinki",
+      "source_id": "s2_ts_real_helsinki",
+      "window": [
+        264,
+        204,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "47fe76387542ba5aa0451549698cadd9dfb268f71eceeb6fdb56c1b4331df964",
+      "struct_key": "{\"aoi\": [264, 204, 300, 300, 3], \"city\": \"helsinki\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_helsinki\"}",
+      "seed": 7730
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_032_mel_h3",
+      "family": "RQ2_R",
+      "city": "melbourne",
+      "source_id": "s2_ts_real_melbourne",
+      "window": [
+        816,
+        360,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "45266fb098f5fce625b114de6cd811d9932d8fd386fd1018aa8141d237d90b4b",
+      "struct_key": "{\"aoi\": [816, 360, 300, 300, 3], \"city\": \"melbourne\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_melbourne\"}",
+      "seed": 7731
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_033_vie_h3",
+      "family": "RQ2_R",
+      "city": "vienna",
+      "source_id": "s2_ts_real_vienna",
+      "window": [
+        870,
+        1524,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "7bf1599f510a1768cef747096d77e2787eef6b9c0c34a2d7d28130217e0681b4",
+      "struct_key": "{\"aoi\": [870, 1524, 300, 300, 3], \"city\": \"vienna\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_vienna\"}",
+      "seed": 7732
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_034_ber_h3",
+      "family": "RQ2_R",
+      "city": "berlin",
+      "source_id": "s2_ts_real_berlin",
+      "window": [
+        1014,
+        684,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "7668eaa49b909b96c526ffbd9400fcf7378822f25a28b97067ba98a03d965741",
+      "struct_key": "{\"aoi\": [1014, 684, 300, 300, 3], \"city\": \"berlin\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_berlin\"}",
+      "seed": 7733
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_035_hel_h3",
+      "family": "RQ2_R",
+      "city": "helsinki",
+      "source_id": "s2_ts_real_helsinki",
+      "window": [
+        240,
+        48,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "47d3856d2a4c6abadff9ae0149b8f27bff9a1fcf26560e52815aaf8daf85cb42",
+      "struct_key": "{\"aoi\": [240, 48, 300, 300, 3], \"city\": \"helsinki\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_helsinki\"}",
+      "seed": 7734
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_036_mel_h3",
+      "family": "RQ2_R",
+      "city": "melbourne",
+      "source_id": "s2_ts_real_melbourne",
+      "window": [
+        1290,
+        294,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "13d91ab39adf5928ac71d648f24243f33f8cdc573377a5cb98a9e98db79987b4",
+      "struct_key": "{\"aoi\": [1290, 294, 300, 300, 3], \"city\": \"melbourne\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_melbourne\"}",
+      "seed": 7735
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_037_vie_h3",
+      "family": "RQ2_R",
+      "city": "vienna",
+      "source_id": "s2_ts_real_vienna",
+      "window": [
+        1200,
+        1818,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "be0816d516057c53eb428d64cec79c9c71f76fac1efbb6dba49788837e34c31f",
+      "struct_key": "{\"aoi\": [1200, 1818, 300, 300, 3], \"city\": \"vienna\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_vienna\"}",
+      "seed": 7736
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_038_ber_h3",
+      "family": "RQ2_R",
+      "city": "berlin",
+      "source_id": "s2_ts_real_berlin",
+      "window": [
+        168,
+        552,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "e9543349a0f7a92cac3da7cb87dd9aaa0117300498cab366ab724ed34878b983",
+      "struct_key": "{\"aoi\": [168, 552, 300, 300, 3], \"city\": \"berlin\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_berlin\"}",
+      "seed": 7737
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_039_hel_h3",
+      "family": "RQ2_R",
+      "city": "helsinki",
+      "source_id": "s2_ts_real_helsinki",
+      "window": [
+        876,
+        420,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "f252e98ab57e8cd30d39eb37ab5788c9bd5a9fc292ed7d082fd0fd73d7332126",
+      "struct_key": "{\"aoi\": [876, 420, 300, 300, 3], \"city\": \"helsinki\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_helsinki\"}",
+      "seed": 7738
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_r_040_mel_h3",
+      "family": "RQ2_R",
+      "city": "melbourne",
+      "source_id": "s2_ts_real_melbourne",
+      "window": [
+        1134,
+        330,
+        300,
+        300,
+        3
+      ],
+      "provenance": "real+metamorphic",
+      "content_sha256": "26547aaf40035034a8987356ad467429158b0440419abe82ec98c53e41f24438",
+      "struct_key": "{\"aoi\": [1134, 330, 300, 300, 3], \"city\": \"melbourne\", \"family\": \"RQ2_R\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"real+metamorphic\", \"stratum\": \"h3\"}, \"source_id\": \"s2_ts_real_melbourne\"}",
+      "seed": 7739
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_001_vie_h1",
+      "family": "RQ2_S",
+      "city": "vienna",
+      "source_id": "gtfs_spec_vienna_Europe_Vienna",
+      "window": [
+        "20430504",
+        "2043-05-03T22:15:00Z",
+        "2043-05-04T01:45:00Z",
+        1,
+        "regular"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "cbc1496271a5317fc95130855176715a9f12550c3413910a0b6fef93eb74ab27",
+      "struct_key": "{\"aoi\": [\"20430504\", \"2043-05-03T22:15:00Z\", \"2043-05-04T01:45:00Z\", 1, \"regular\"], \"city\": \"vienna\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"synthetic\", \"service_date\": \"20430504\", \"stratum\": \"h1\"}, \"source_id\": \"gtfs_spec_vienna_Europe_Vienna\"}",
+      "seed": 7780
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_002_ber_h1",
+      "family": "RQ2_S",
+      "city": "berlin",
+      "source_id": "gtfs_spec_berlin_Europe_Berlin",
+      "window": [
+        "20430504",
+        "2043-05-03T22:15:00Z",
+        "2043-05-04T01:45:00Z",
+        1,
+        "regular"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "1d6adb361bfbaaeb0cb7d3ba135b15ff9116629544f71c0398f8f8d4a74177e9",
+      "struct_key": "{\"aoi\": [\"20430504\", \"2043-05-03T22:15:00Z\", \"2043-05-04T01:45:00Z\", 1, \"regular\"], \"city\": \"berlin\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"synthetic\", \"service_date\": \"20430504\", \"stratum\": \"h1\"}, \"source_id\": \"gtfs_spec_berlin_Europe_Berlin\"}",
+      "seed": 7781
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_003_hel_h1",
+      "family": "RQ2_S",
+      "city": "helsinki",
+      "source_id": "gtfs_spec_helsinki_Europe_Helsinki",
+      "window": [
+        "20430504",
+        "2043-05-03T21:15:00Z",
+        "2043-05-04T00:45:00Z",
+        1,
+        "regular"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "d7a0ac757633e0bb523c8fe0a91f71bc855b0fbf80595172177e2960891d34fc",
+      "struct_key": "{\"aoi\": [\"20430504\", \"2043-05-03T21:15:00Z\", \"2043-05-04T00:45:00Z\", 1, \"regular\"], \"city\": \"helsinki\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"synthetic\", \"service_date\": \"20430504\", \"stratum\": \"h1\"}, \"source_id\": \"gtfs_spec_helsinki_Europe_Helsinki\"}",
+      "seed": 7782
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_004_mel_h1",
+      "family": "RQ2_S",
+      "city": "melbourne",
+      "source_id": "gtfs_spec_melbourne_Australia_Melbourne",
+      "window": [
+        "20430504",
+        "2043-05-03T14:15:00Z",
+        "2043-05-03T17:45:00Z",
+        1,
+        "regular"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "025833f423201caca209584c40b201a5942ceb60d6d8b6c3ea8119312e1df033",
+      "struct_key": "{\"aoi\": [\"20430504\", \"2043-05-03T14:15:00Z\", \"2043-05-03T17:45:00Z\", 1, \"regular\"], \"city\": \"melbourne\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"synthetic\", \"service_date\": \"20430504\", \"stratum\": \"h1\"}, \"source_id\": \"gtfs_spec_melbourne_Australia_Melbourne\"}",
+      "seed": 7783
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_005_vie_h1",
+      "family": "RQ2_S",
+      "city": "vienna",
+      "source_id": "gtfs_spec_vienna_Europe_Vienna",
+      "window": [
+        "20430511",
+        "2043-05-10T22:15:00Z",
+        "2043-05-11T01:45:00Z",
+        1,
+        "regular"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "74684773a07dc09e3c65d6768e795278eb3e1b57f6a1718eb1de96877cd87241",
+      "struct_key": "{\"aoi\": [\"20430511\", \"2043-05-10T22:15:00Z\", \"2043-05-11T01:45:00Z\", 1, \"regular\"], \"city\": \"vienna\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"synthetic\", \"service_date\": \"20430511\", \"stratum\": \"h1\"}, \"source_id\": \"gtfs_spec_vienna_Europe_Vienna\"}",
+      "seed": 7784
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_006_ber_h1",
+      "family": "RQ2_S",
+      "city": "berlin",
+      "source_id": "gtfs_spec_berlin_Europe_Berlin",
+      "window": [
+        "20430511",
+        "2043-05-10T22:15:00Z",
+        "2043-05-11T01:45:00Z",
+        1,
+        "regular"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "6ac211160b5f7e17ca1b3aeb007b8f815c0dac14bb8ad6bfb7fbaf27a91b37a4",
+      "struct_key": "{\"aoi\": [\"20430511\", \"2043-05-10T22:15:00Z\", \"2043-05-11T01:45:00Z\", 1, \"regular\"], \"city\": \"berlin\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"synthetic\", \"service_date\": \"20430511\", \"stratum\": \"h1\"}, \"source_id\": \"gtfs_spec_berlin_Europe_Berlin\"}",
+      "seed": 7785
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_007_hel_h1",
+      "family": "RQ2_S",
+      "city": "helsinki",
+      "source_id": "gtfs_spec_helsinki_Europe_Helsinki",
+      "window": [
+        "20430511",
+        "2043-05-10T21:15:00Z",
+        "2043-05-11T00:45:00Z",
+        1,
+        "regular"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "310042f8bdd57c7a2c95454894301cdd15da3f07e00136c4773617e7123f6969",
+      "struct_key": "{\"aoi\": [\"20430511\", \"2043-05-10T21:15:00Z\", \"2043-05-11T00:45:00Z\", 1, \"regular\"], \"city\": \"helsinki\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"synthetic\", \"service_date\": \"20430511\", \"stratum\": \"h1\"}, \"source_id\": \"gtfs_spec_helsinki_Europe_Helsinki\"}",
+      "seed": 7786
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_008_mel_h1",
+      "family": "RQ2_S",
+      "city": "melbourne",
+      "source_id": "gtfs_spec_melbourne_Australia_Melbourne",
+      "window": [
+        "20430511",
+        "2043-05-10T14:15:00Z",
+        "2043-05-10T17:45:00Z",
+        1,
+        "regular"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "ee137ad3d78a0cf593a93e0abdc58d868d4fd6efe431c11831775399955f5f30",
+      "struct_key": "{\"aoi\": [\"20430511\", \"2043-05-10T14:15:00Z\", \"2043-05-10T17:45:00Z\", 1, \"regular\"], \"city\": \"melbourne\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"synthetic\", \"service_date\": \"20430511\", \"stratum\": \"h1\"}, \"source_id\": \"gtfs_spec_melbourne_Australia_Melbourne\"}",
+      "seed": 7787
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_009_vie_h1",
+      "family": "RQ2_S",
+      "city": "vienna",
+      "source_id": "gtfs_spec_vienna_Europe_Vienna",
+      "window": [
+        "20430518",
+        "2043-05-17T22:15:00Z",
+        "2043-05-18T01:45:00Z",
+        1,
+        "regular"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "da4ba0914305175dfbd50ba2f74424fe7d616694d75542a14ea64f5bbf8901f3",
+      "struct_key": "{\"aoi\": [\"20430518\", \"2043-05-17T22:15:00Z\", \"2043-05-18T01:45:00Z\", 1, \"regular\"], \"city\": \"vienna\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"synthetic\", \"service_date\": \"20430518\", \"stratum\": \"h1\"}, \"source_id\": \"gtfs_spec_vienna_Europe_Vienna\"}",
+      "seed": 7788
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_010_ber_h1",
+      "family": "RQ2_S",
+      "city": "berlin",
+      "source_id": "gtfs_spec_berlin_Europe_Berlin",
+      "window": [
+        "20430518",
+        "2043-05-17T22:15:00Z",
+        "2043-05-18T01:45:00Z",
+        1,
+        "regular"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "2e3214d1155df3a1ff379483ff000a7a3ba5da5139ea5b0f4ee2a1cf3cf8f52e",
+      "struct_key": "{\"aoi\": [\"20430518\", \"2043-05-17T22:15:00Z\", \"2043-05-18T01:45:00Z\", 1, \"regular\"], \"city\": \"berlin\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 1, \"provenance\": \"synthetic\", \"service_date\": \"20430518\", \"stratum\": \"h1\"}, \"source_id\": \"gtfs_spec_berlin_Europe_Berlin\"}",
+      "seed": 7789
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_011_hel_h2",
+      "family": "RQ2_S",
+      "city": "helsinki",
+      "source_id": "gtfs_spec_helsinki_Europe_Helsinki",
+      "window": [
+        "20430105",
+        "2043-01-04T22:15:00Z",
+        "2043-01-05T01:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "2a8d5c86382f2384df9e31191af81dc02f8e2fa4cff7d30f87786c8417c33314",
+      "struct_key": "{\"aoi\": [\"20430105\", \"2043-01-04T22:15:00Z\", \"2043-01-05T01:45:00Z\", 2, \"holiday\"], \"city\": \"helsinki\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430105\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_helsinki_Europe_Helsinki\"}",
+      "seed": 7790
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_012_mel_h2",
+      "family": "RQ2_S",
+      "city": "melbourne",
+      "source_id": "gtfs_spec_melbourne_Australia_Melbourne",
+      "window": [
+        "20430105",
+        "2043-01-04T13:15:00Z",
+        "2043-01-04T16:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "5c523a4bf0e92fc826ae6be1442154e26820baec4b1d0383fe65dfed7c2d0d3c",
+      "struct_key": "{\"aoi\": [\"20430105\", \"2043-01-04T13:15:00Z\", \"2043-01-04T16:45:00Z\", 2, \"holiday\"], \"city\": \"melbourne\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430105\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_melbourne_Australia_Melbourne\"}",
+      "seed": 7791
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_013_vie_h2",
+      "family": "RQ2_S",
+      "city": "vienna",
+      "source_id": "gtfs_spec_vienna_Europe_Vienna",
+      "window": [
+        "20430105",
+        "2043-01-04T23:15:00Z",
+        "2043-01-05T02:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "4fb2a70bb6898e3b91f612fda3fd554c9891f1a3b0bd0307409dd97264122e3f",
+      "struct_key": "{\"aoi\": [\"20430105\", \"2043-01-04T23:15:00Z\", \"2043-01-05T02:45:00Z\", 2, \"holiday\"], \"city\": \"vienna\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430105\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_vienna_Europe_Vienna\"}",
+      "seed": 7792
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_014_ber_h2",
+      "family": "RQ2_S",
+      "city": "berlin",
+      "source_id": "gtfs_spec_berlin_Europe_Berlin",
+      "window": [
+        "20430105",
+        "2043-01-04T23:15:00Z",
+        "2043-01-05T02:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "b14a4b4e93f915be6067f1f5301d77e70cc22332c73c405380ce296bbc3033c1",
+      "struct_key": "{\"aoi\": [\"20430105\", \"2043-01-04T23:15:00Z\", \"2043-01-05T02:45:00Z\", 2, \"holiday\"], \"city\": \"berlin\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430105\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_berlin_Europe_Berlin\"}",
+      "seed": 7793
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_015_hel_h2",
+      "family": "RQ2_S",
+      "city": "helsinki",
+      "source_id": "gtfs_spec_helsinki_Europe_Helsinki",
+      "window": [
+        "20430112",
+        "2043-01-11T22:15:00Z",
+        "2043-01-12T01:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "570cdb6db95723850fa8317ad9a0226a19218ef806241605e87ed06c29381cd0",
+      "struct_key": "{\"aoi\": [\"20430112\", \"2043-01-11T22:15:00Z\", \"2043-01-12T01:45:00Z\", 2, \"holiday\"], \"city\": \"helsinki\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430112\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_helsinki_Europe_Helsinki\"}",
+      "seed": 7794
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_016_mel_h2",
+      "family": "RQ2_S",
+      "city": "melbourne",
+      "source_id": "gtfs_spec_melbourne_Australia_Melbourne",
+      "window": [
+        "20430112",
+        "2043-01-11T13:15:00Z",
+        "2043-01-11T16:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "74c32a71668e70042fc6ef0f6a9ef0542c5ef68958123590a73c3ff0bb660ec7",
+      "struct_key": "{\"aoi\": [\"20430112\", \"2043-01-11T13:15:00Z\", \"2043-01-11T16:45:00Z\", 2, \"holiday\"], \"city\": \"melbourne\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430112\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_melbourne_Australia_Melbourne\"}",
+      "seed": 7795
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_017_vie_h2",
+      "family": "RQ2_S",
+      "city": "vienna",
+      "source_id": "gtfs_spec_vienna_Europe_Vienna",
+      "window": [
+        "20430112",
+        "2043-01-11T23:15:00Z",
+        "2043-01-12T02:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "91fd11e8d8b7cd04ad050dc4df6e55ee85d95f81f4a73271e8b407a80062dccb",
+      "struct_key": "{\"aoi\": [\"20430112\", \"2043-01-11T23:15:00Z\", \"2043-01-12T02:45:00Z\", 2, \"holiday\"], \"city\": \"vienna\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430112\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_vienna_Europe_Vienna\"}",
+      "seed": 7796
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_018_ber_h2",
+      "family": "RQ2_S",
+      "city": "berlin",
+      "source_id": "gtfs_spec_berlin_Europe_Berlin",
+      "window": [
+        "20430112",
+        "2043-01-11T23:15:00Z",
+        "2043-01-12T02:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "b2b1f9280b2b3a9ba8c122586b38cd469677bcd22495c4ee51580bba47ce6734",
+      "struct_key": "{\"aoi\": [\"20430112\", \"2043-01-11T23:15:00Z\", \"2043-01-12T02:45:00Z\", 2, \"holiday\"], \"city\": \"berlin\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430112\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_berlin_Europe_Berlin\"}",
+      "seed": 7797
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_019_hel_h2",
+      "family": "RQ2_S",
+      "city": "helsinki",
+      "source_id": "gtfs_spec_helsinki_Europe_Helsinki",
+      "window": [
+        "20430119",
+        "2043-01-18T22:15:00Z",
+        "2043-01-19T01:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "81f5b6c743b6ad95e00055eee7e21bf17862fae12642723efa3540f9e7e39bff",
+      "struct_key": "{\"aoi\": [\"20430119\", \"2043-01-18T22:15:00Z\", \"2043-01-19T01:45:00Z\", 2, \"holiday\"], \"city\": \"helsinki\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430119\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_helsinki_Europe_Helsinki\"}",
+      "seed": 7798
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_020_mel_h2",
+      "family": "RQ2_S",
+      "city": "melbourne",
+      "source_id": "gtfs_spec_melbourne_Australia_Melbourne",
+      "window": [
+        "20430119",
+        "2043-01-18T13:15:00Z",
+        "2043-01-18T16:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "d471a8e3e348b9e63b92a787721455d2d9dbba86c26066458f2b4d9230bbaa5b",
+      "struct_key": "{\"aoi\": [\"20430119\", \"2043-01-18T13:15:00Z\", \"2043-01-18T16:45:00Z\", 2, \"holiday\"], \"city\": \"melbourne\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430119\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_melbourne_Australia_Melbourne\"}",
+      "seed": 7799
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_021_vie_h2",
+      "family": "RQ2_S",
+      "city": "vienna",
+      "source_id": "gtfs_spec_vienna_Europe_Vienna",
+      "window": [
+        "20430119",
+        "2043-01-18T23:15:00Z",
+        "2043-01-19T02:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "42c4eb449c9aea84ed6246c4e290eb88f78e90d6305efe540db966b4cc4d101c",
+      "struct_key": "{\"aoi\": [\"20430119\", \"2043-01-18T23:15:00Z\", \"2043-01-19T02:45:00Z\", 2, \"holiday\"], \"city\": \"vienna\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430119\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_vienna_Europe_Vienna\"}",
+      "seed": 7800
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_022_ber_h2",
+      "family": "RQ2_S",
+      "city": "berlin",
+      "source_id": "gtfs_spec_berlin_Europe_Berlin",
+      "window": [
+        "20430119",
+        "2043-01-18T23:15:00Z",
+        "2043-01-19T02:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "95f5924291a5dd92fa992ccd8fb01bcddd88665c7573430cc3d69a927922a686",
+      "struct_key": "{\"aoi\": [\"20430119\", \"2043-01-18T23:15:00Z\", \"2043-01-19T02:45:00Z\", 2, \"holiday\"], \"city\": \"berlin\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430119\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_berlin_Europe_Berlin\"}",
+      "seed": 7801
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_023_hel_h2",
+      "family": "RQ2_S",
+      "city": "helsinki",
+      "source_id": "gtfs_spec_helsinki_Europe_Helsinki",
+      "window": [
+        "20430126",
+        "2043-01-25T22:15:00Z",
+        "2043-01-26T01:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "328283688973ad0ec43ec5d752291cd7101b7d75c22f3c46f5e705bbefee8d0e",
+      "struct_key": "{\"aoi\": [\"20430126\", \"2043-01-25T22:15:00Z\", \"2043-01-26T01:45:00Z\", 2, \"holiday\"], \"city\": \"helsinki\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430126\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_helsinki_Europe_Helsinki\"}",
+      "seed": 7802
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_024_mel_h2",
+      "family": "RQ2_S",
+      "city": "melbourne",
+      "source_id": "gtfs_spec_melbourne_Australia_Melbourne",
+      "window": [
+        "20430126",
+        "2043-01-25T13:15:00Z",
+        "2043-01-25T16:45:00Z",
+        2,
+        "holiday"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "5e5a6a26966735ed0a8d37a889b13faf4996c0843b9a8b342847ee18a1693f5d",
+      "struct_key": "{\"aoi\": [\"20430126\", \"2043-01-25T13:15:00Z\", \"2043-01-25T16:45:00Z\", 2, \"holiday\"], \"city\": \"melbourne\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 2, \"provenance\": \"synthetic\", \"service_date\": \"20430126\", \"stratum\": \"h2\"}, \"source_id\": \"gtfs_spec_melbourne_Australia_Melbourne\"}",
+      "seed": 7803
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_025_vie_h3",
+      "family": "RQ2_S",
+      "city": "vienna",
+      "source_id": "gtfs_spec_vienna_Europe_Vienna",
+      "window": [
+        "20430329",
+        "2043-03-28T22:15:00Z",
+        "2043-03-29T01:45:00Z",
+        3,
+        "spring"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "359bf4794acb8b4ed6a0022d789c2032dbfa8b92d83fa7e19d7dd4e0ed8272fd",
+      "struct_key": "{\"aoi\": [\"20430329\", \"2043-03-28T22:15:00Z\", \"2043-03-29T01:45:00Z\", 3, \"spring\"], \"city\": \"vienna\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20430329\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_vienna_Europe_Vienna\"}",
+      "seed": 7804
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_026_ber_h3",
+      "family": "RQ2_S",
+      "city": "berlin",
+      "source_id": "gtfs_spec_berlin_Europe_Berlin",
+      "window": [
+        "20430329",
+        "2043-03-28T22:15:00Z",
+        "2043-03-29T01:45:00Z",
+        3,
+        "spring"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "8f40847b518720811d2c29ca1f66aee9dafdcbb2e5e35d2f8da98c5b026d5023",
+      "struct_key": "{\"aoi\": [\"20430329\", \"2043-03-28T22:15:00Z\", \"2043-03-29T01:45:00Z\", 3, \"spring\"], \"city\": \"berlin\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20430329\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_berlin_Europe_Berlin\"}",
+      "seed": 7805
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_027_hel_h3",
+      "family": "RQ2_S",
+      "city": "helsinki",
+      "source_id": "gtfs_spec_helsinki_Europe_Helsinki",
+      "window": [
+        "20430329",
+        "2043-03-28T21:15:00Z",
+        "2043-03-29T00:45:00Z",
+        3,
+        "spring"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "7a10fb7feb756f46b1b59d7d6364cf6875120e1e122642a00d40d47bd0996f18",
+      "struct_key": "{\"aoi\": [\"20430329\", \"2043-03-28T21:15:00Z\", \"2043-03-29T00:45:00Z\", 3, \"spring\"], \"city\": \"helsinki\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20430329\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_helsinki_Europe_Helsinki\"}",
+      "seed": 7806
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_028_mel_h3",
+      "family": "RQ2_S",
+      "city": "melbourne",
+      "source_id": "gtfs_spec_melbourne_Australia_Melbourne",
+      "window": [
+        "20430405",
+        "2043-04-04T14:15:00Z",
+        "2043-04-04T17:45:00Z",
+        3,
+        "fallback"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "ece4eba2f2bd3b65cbc1e97f2babb3fc1880a178f3270afb214e182a0d53a532",
+      "struct_key": "{\"aoi\": [\"20430405\", \"2043-04-04T14:15:00Z\", \"2043-04-04T17:45:00Z\", 3, \"fallback\"], \"city\": \"melbourne\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20430405\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_melbourne_Australia_Melbourne\"}",
+      "seed": 7807
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_029_vie_h3",
+      "family": "RQ2_S",
+      "city": "vienna",
+      "source_id": "gtfs_spec_vienna_Europe_Vienna",
+      "window": [
+        "20431025",
+        "2043-10-24T23:15:00Z",
+        "2043-10-25T02:45:00Z",
+        3,
+        "fallback"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "8d081920c0c63b7055f2bbe45688123d22119b89cd179658b2aded622ec75276",
+      "struct_key": "{\"aoi\": [\"20431025\", \"2043-10-24T23:15:00Z\", \"2043-10-25T02:45:00Z\", 3, \"fallback\"], \"city\": \"vienna\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20431025\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_vienna_Europe_Vienna\"}",
+      "seed": 7808
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_030_ber_h3",
+      "family": "RQ2_S",
+      "city": "berlin",
+      "source_id": "gtfs_spec_berlin_Europe_Berlin",
+      "window": [
+        "20431025",
+        "2043-10-24T23:15:00Z",
+        "2043-10-25T02:45:00Z",
+        3,
+        "fallback"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "06cd9810a3846bbbe29df9e57f8a2d8f8c08198b8347c9f86e4a656be70a3b5c",
+      "struct_key": "{\"aoi\": [\"20431025\", \"2043-10-24T23:15:00Z\", \"2043-10-25T02:45:00Z\", 3, \"fallback\"], \"city\": \"berlin\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20431025\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_berlin_Europe_Berlin\"}",
+      "seed": 7809
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_031_hel_h3",
+      "family": "RQ2_S",
+      "city": "helsinki",
+      "source_id": "gtfs_spec_helsinki_Europe_Helsinki",
+      "window": [
+        "20431025",
+        "2043-10-24T22:15:00Z",
+        "2043-10-25T01:45:00Z",
+        3,
+        "fallback"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "4d287dcf364c60cdc3b14d1e98952c7392d65225a5b6dbd6aec55e5ba3382118",
+      "struct_key": "{\"aoi\": [\"20431025\", \"2043-10-24T22:15:00Z\", \"2043-10-25T01:45:00Z\", 3, \"fallback\"], \"city\": \"helsinki\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20431025\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_helsinki_Europe_Helsinki\"}",
+      "seed": 7810
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_032_mel_h3",
+      "family": "RQ2_S",
+      "city": "melbourne",
+      "source_id": "gtfs_spec_melbourne_Australia_Melbourne",
+      "window": [
+        "20431004",
+        "2043-10-03T13:15:00Z",
+        "2043-10-03T16:45:00Z",
+        3,
+        "spring"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "5f201d17f77b4913bbfb497af0fd9c49da4b10649c0d42017252443bf981b567",
+      "struct_key": "{\"aoi\": [\"20431004\", \"2043-10-03T13:15:00Z\", \"2043-10-03T16:45:00Z\", 3, \"spring\"], \"city\": \"melbourne\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20431004\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_melbourne_Australia_Melbourne\"}",
+      "seed": 7811
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_033_vie_h3",
+      "family": "RQ2_S",
+      "city": "vienna",
+      "source_id": "gtfs_spec_vienna_Europe_Vienna",
+      "window": [
+        "20440327",
+        "2044-03-26T22:15:00Z",
+        "2044-03-27T01:45:00Z",
+        3,
+        "spring"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "d5e41085e3cd0986b3364ab8204506a3cf5a31433f807ff8dfbcb9c698933d69",
+      "struct_key": "{\"aoi\": [\"20440327\", \"2044-03-26T22:15:00Z\", \"2044-03-27T01:45:00Z\", 3, \"spring\"], \"city\": \"vienna\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20440327\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_vienna_Europe_Vienna\"}",
+      "seed": 7812
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_034_ber_h3",
+      "family": "RQ2_S",
+      "city": "berlin",
+      "source_id": "gtfs_spec_berlin_Europe_Berlin",
+      "window": [
+        "20440327",
+        "2044-03-26T22:15:00Z",
+        "2044-03-27T01:45:00Z",
+        3,
+        "spring"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "843a761cb2ce0f3cee4c0683a5d649e19ea0ef292bd1ed7b4699be5702b8fc8a",
+      "struct_key": "{\"aoi\": [\"20440327\", \"2044-03-26T22:15:00Z\", \"2044-03-27T01:45:00Z\", 3, \"spring\"], \"city\": \"berlin\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20440327\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_berlin_Europe_Berlin\"}",
+      "seed": 7813
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_035_hel_h3",
+      "family": "RQ2_S",
+      "city": "helsinki",
+      "source_id": "gtfs_spec_helsinki_Europe_Helsinki",
+      "window": [
+        "20440327",
+        "2044-03-26T21:15:00Z",
+        "2044-03-27T00:45:00Z",
+        3,
+        "spring"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "2e66406a0a3d1f5eb960092350d7997d20cf3e267aae10cc519b4d21c12cf5b6",
+      "struct_key": "{\"aoi\": [\"20440327\", \"2044-03-26T21:15:00Z\", \"2044-03-27T00:45:00Z\", 3, \"spring\"], \"city\": \"helsinki\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20440327\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_helsinki_Europe_Helsinki\"}",
+      "seed": 7814
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_036_mel_h3",
+      "family": "RQ2_S",
+      "city": "melbourne",
+      "source_id": "gtfs_spec_melbourne_Australia_Melbourne",
+      "window": [
+        "20440403",
+        "2044-04-02T14:15:00Z",
+        "2044-04-02T17:45:00Z",
+        3,
+        "fallback"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "1a90351c6f6d3fea4da07a9e2f2e91a1869f9f847f4c9c36e885c60db5d593a1",
+      "struct_key": "{\"aoi\": [\"20440403\", \"2044-04-02T14:15:00Z\", \"2044-04-02T17:45:00Z\", 3, \"fallback\"], \"city\": \"melbourne\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20440403\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_melbourne_Australia_Melbourne\"}",
+      "seed": 7815
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_037_vie_h3",
+      "family": "RQ2_S",
+      "city": "vienna",
+      "source_id": "gtfs_spec_vienna_Europe_Vienna",
+      "window": [
+        "20441030",
+        "2044-10-29T23:15:00Z",
+        "2044-10-30T02:45:00Z",
+        3,
+        "fallback"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "40778c12de53ad5b6ddcfebb1273f7e6a770bc0adf50d6823c3e65162217d75b",
+      "struct_key": "{\"aoi\": [\"20441030\", \"2044-10-29T23:15:00Z\", \"2044-10-30T02:45:00Z\", 3, \"fallback\"], \"city\": \"vienna\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20441030\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_vienna_Europe_Vienna\"}",
+      "seed": 7816
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_038_ber_h3",
+      "family": "RQ2_S",
+      "city": "berlin",
+      "source_id": "gtfs_spec_berlin_Europe_Berlin",
+      "window": [
+        "20441030",
+        "2044-10-29T23:15:00Z",
+        "2044-10-30T02:45:00Z",
+        3,
+        "fallback"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "4325c5ba0b282ced21f7b8c3d7293a356406da231117494932130d7913c67d1b",
+      "struct_key": "{\"aoi\": [\"20441030\", \"2044-10-29T23:15:00Z\", \"2044-10-30T02:45:00Z\", 3, \"fallback\"], \"city\": \"berlin\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20441030\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_berlin_Europe_Berlin\"}",
+      "seed": 7817
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_039_hel_h3",
+      "family": "RQ2_S",
+      "city": "helsinki",
+      "source_id": "gtfs_spec_helsinki_Europe_Helsinki",
+      "window": [
+        "20441030",
+        "2044-10-29T22:15:00Z",
+        "2044-10-30T01:45:00Z",
+        3,
+        "fallback"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "865d78304fb07e0923d152bfe36a78377039fa822e159a0d3d2cdd26566e45f7",
+      "struct_key": "{\"aoi\": [\"20441030\", \"2044-10-29T22:15:00Z\", \"2044-10-30T01:45:00Z\", 3, \"fallback\"], \"city\": \"helsinki\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20441030\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_helsinki_Europe_Helsinki\"}",
+      "seed": 7818
+    },
+    {
+      "suite": "rq2_p3_eval",
+      "case": "rq2_s_040_mel_h3",
+      "family": "RQ2_S",
+      "city": "melbourne",
+      "source_id": "gtfs_spec_melbourne_Australia_Melbourne",
+      "window": [
+        "20441002",
+        "2044-10-01T13:15:00Z",
+        "2044-10-01T16:45:00Z",
+        3,
+        "spring"
+      ],
+      "provenance": "synthetic",
+      "content_sha256": "d927bd03ba66515a0bf82ffc7e763223f2f5c60fde78d9eb13f5b35b3ec8de9d",
+      "struct_key": "{\"aoi\": [\"20441002\", \"2044-10-01T13:15:00Z\", \"2044-10-01T16:45:00Z\", 3, \"spring\"], \"city\": \"melbourne\", \"family\": \"RQ2_S\", \"params\": {\"difficulty_h\": 3, \"provenance\": \"synthetic\", \"service_date\": \"20441002\", \"stratum\": \"h3\"}, \"source_id\": \"gtfs_spec_melbourne_Australia_Melbourne\"}",
+      "seed": 7819
+    }
+  ]
+}

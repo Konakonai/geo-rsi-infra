@@ -1,0 +1,18 @@
+Task specification (`prompt.md`):
+
+Hydrometeorological analysis requires catchment-average total precipitation in millimetres (mm) over the UTC calendar period `2019-01-10` through `2019-01-11` (inclusive) from `data/precip_tp.nc` for each catchment in `data/zones.geojson`.
+
+Files in `data/`:
+- `precip_tp.nc`: ECMWF gridded hourly precipitation dataset (`tp`).
+- `zones.geojson`: catchment polygons (`ZONE_ID`, WGS84).
+
+Task:
+For each `ZONE_ID`, compute the spatial mean total precipitation (in mm, rounded to 2 decimal places) over the UTC calendar days `2019-01-10` through `2019-01-11` across all grid cells whose centres fall inside the zone.
+
+Write `answer.json` mapping each `ZONE_ID` (string) to its total precipitation in mm (float).
+
+Relative file listing inside `./data/` (output of `find data -maxdepth 3 | sort`):
+
+data
+data/precip_tp.nc
+data/zones.geojson

@@ -1,0 +1,93 @@
+{
+  "author_type": "frontier",
+  "model": "gemini-4-neon",
+  "service_tier": "flex",
+  "thinking_level": "medium",
+  "saw_human_kf": false,
+  "family": "R",
+  "tool_filename": "radiometry.py",
+  "artifact_id": "art_0",
+  "generation_order": "text_first",
+  "generation_sequence": [
+    "text",
+    "tool"
+  ],
+  "selected_round": 1,
+  "text_F": {
+    "arm": "text_F",
+    "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_0/text_F_capsule.txt",
+    "artifact_sha256": "277d7262fff579a707412451596a2cbf04d56bb6182a6712022de851c8463a76",
+    "word_count": 236,
+    "soft_word_cap": 261,
+    "exceeds_soft_word_cap": false,
+    "format_report": {
+      "ok": true,
+      "errors": [],
+      "word_count": 236,
+      "soft_word_cap": 261,
+      "exceeds_soft_word_cap": false
+    },
+    "itt_retained": true
+  },
+  "tool_F": {
+    "arm": "tool_F",
+    "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_0/tool_F_artifact.py",
+    "artifact_sha256": "1f76c8109bb30d4340ace4cd5cbe081b77ef1aa425b485ada2773b6aeaea926f",
+    "linter_report": {
+      "ok": true,
+      "hard_errors": [],
+      "warnings": [],
+      "checks": {
+        "syntax_ok": true,
+        "has_cli_entrypoint": true,
+        "oracle_file_access": false,
+        "task_logic_leak": false,
+        "hardcoded_s2_offset": false,
+        "hardcoded_landsat_coeff": false
+      }
+    },
+    "gate2_passed": true,
+    "gate2_help_passed": true,
+    "examples_passed": null,
+    "examples_total": 6,
+    "usable_on_dev_passed": true,
+    "usable_tool": true,
+    "gate2_detail": {
+      "gate2_passed": true,
+      "gate2_help_passed": true,
+      "dev_data_probe_passed": true,
+      "help_rc": 0,
+      "syntax_rc": 0,
+      "dev_probe_rc": 0,
+      "help_seconds": 0.72,
+      "output_snippet": "usage: radiometry.py [-h] -o OUTPUT_DIR [--target-grid TARGET_GRID]\n                     [--start-date START_DATE] [--end-date END_DATE]\n                     inputs [inputs ...]\n\nPreprocess Sentinel-2 L2A and Landsat C2 L2 scenes into calibrated surface-\nreflectance GeoTIFFs.\n\npositional arguments:\n  inputs                Input scene directory(ies) or parent directory\n                        containing scene subdirectories.\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT_DIR, --output-dir OUTPUT_DIR\n                        Output directory for calibrated GeoTIFFs, clear masks,\n                        and manifest.json.\n  --target-grid TARGET_GRID\n                        Optional reference GeoTIFF defining output CRS,\n                        transform, width, and height.\n  --start-date START_DATE\n                        Optional inclusive UTC start date (YYYY-MM-DD or\n                        ISO-8601).\n  --end-date END_DATE   Optional inclusive UTC end date",
+      "mode": "podman_oci"
+    },
+    "itt_retained": true
+  },
+  "max_rounds": 3,
+  "rounds_used": 1,
+  "authoring_tokens": {
+    "prompt_tokens": 538976,
+    "uncached_input_tokens": 435711,
+    "cached_tokens": 103265,
+    "completion_tokens": 65455,
+    "reasoning_tokens": 29096
+  },
+  "est_cost_usd": 1.152224,
+  "wall_seconds": 5090.69,
+  "round_history": [
+    {
+      "round": 1,
+      "code_extracted": true,
+      "verification_mode": "o2_lint_and_gate2_smoke",
+      "linter_ok": true,
+      "runnable_lint_ok": true,
+      "hard_errors": [],
+      "runnable_errors": [],
+      "gate2_passed": true,
+      "examples_passed": null,
+      "examples_total": 6
+    }
+  ]
+}

@@ -1,0 +1,4724 @@
+{
+  "schema_version": "a5-task-reuse-spatial-iou-v1",
+  "audit_ref": "audit.md#a5",
+  "methodological_note": "EXPLORATORY POST-HOC UNADJUSTED SENSITIVITY: The spatial IoU thresholds (<=0.50, >0.50, <=0.25, >0.25, ==0.0) were inspected after unblinding and are NOT preregistered confirmatory gates or multiplicity-adjusted hypothesis tests. Furthermore, all 720 instances across Stage 6, P2a, P2b Pilot, P2b Confirmatory, and P3 Eval are drawn from the same 4 cities (berlin, helsinki, melbourne, vienna) with 0 held-out 5th-city tasks; statistical intervals therefore reflect cross-instance variation within these 4 cities rather than out-of-region geographic extrapolation.",
+  "sources": {
+    "benchmarks_relroot": "benchmarks",
+    "p2a_results_relroot": "results/rq2_p2a",
+    "suites_audited": [
+      "rq2_rns_confirmatory",
+      "rq2_p2a_confirmatory",
+      "rq2_p2b_pilot",
+      "rq2_p2b_confirmatory",
+      "rq2_p3_eval"
+    ]
+  },
+  "part1_task_dedup_base_map_reuse_and_coverage": {
+    "total_instances_across_5_suites": 720,
+    "cities_present": [
+      "berlin",
+      "helsinki",
+      "melbourne",
+      "vienna"
+    ],
+    "n_cities": 4,
+    "held_out_fifth_city_tasks": 0,
+    "global_city_counts": {
+      "berlin": 179,
+      "helsinki": 178,
+      "melbourne": 181,
+      "vienna": 182
+    },
+    "geographic_inference_scope": "Cross-instance within the 4 fixed cities (berlin, helsinki, melbourne, vienna); 0 held-out 5th-city tasks exist across all 5 suites.",
+    "headline_checks": {
+      "stage6_N_tasks": 100,
+      "stage6_N_unique_roads_osm_sha256": 8,
+      "stage6_R_tasks": 100,
+      "stage6_R_unique_raw_prompts": 3,
+      "stage6_R_unique_normalized_prompt_templates": 3,
+      "stage6_R_unique_city_windows": 100,
+      "stage6_R_unique_input_bundles": 100,
+      "stage6_R_unique_truth_answers": 100
+    },
+    "suites": {
+      "rq2_rns_confirmatory": {
+        "suite": "rq2_rns_confirmatory",
+        "manifest_relpath": "benchmarks/rq2_rns_confirmatory/manifest.json",
+        "manifest_sha256": "fe10941ad2657349c3abad70499e8b8c20d68be43be3d1dea0cdebac049f085c",
+        "n_instances": 300,
+        "cities": {
+          "berlin": 75,
+          "helsinki": 75,
+          "melbourne": 75,
+          "vienna": 75
+        },
+        "families": {
+          "N": {
+            "n_instances": 100,
+            "cities": {
+              "berlin": 25,
+              "helsinki": 25,
+              "melbourne": 25,
+              "vienna": 25
+            },
+            "strata": {
+              "h1": 40,
+              "h2": 60
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "h1": 10,
+                "h2": 15
+              },
+              "helsinki": {
+                "h1": 10,
+                "h2": 15
+              },
+              "melbourne": {
+                "h1": 10,
+                "h2": 15
+              },
+              "vienna": {
+                "h1": 10,
+                "h2": 15
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 100,
+              "unique_input_data_bundle_sha256_count": 100,
+              "unique_truth_answer_sha256_count": 100,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 4,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "92a8be8804098acc",
+                  "n_cases": 100,
+                  "strata": [
+                    "h1",
+                    "h2"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 4,
+              "source_id_counts": {
+                "osm_overpass_2km_berlin": 25,
+                "osm_overpass_2km_helsinki": 25,
+                "osm_overpass_2km_melbourne": 25,
+                "osm_overpass_2km_vienna": 25
+              },
+              "unique_file_sha256_counts": {
+                "roads.osm": 8
+              },
+              "roads_osm_unique_sha256_count": 8,
+              "roads_osm_sha256_groups": [
+                {
+                  "sha256": "2c322392166b2112a94e75ed0e1a2ceef1e24bce743d75b2f96999e391f0cf40",
+                  "n_cases": 15,
+                  "cities": [
+                    "vienna"
+                  ],
+                  "strata": [
+                    "h2"
+                  ]
+                },
+                {
+                  "sha256": "4a6eadd00fce15926c6591544e014f4988cbeb02f306f41937f6c7afda0da1a1",
+                  "n_cases": 15,
+                  "cities": [
+                    "helsinki"
+                  ],
+                  "strata": [
+                    "h2"
+                  ]
+                },
+                {
+                  "sha256": "7fe9b4a6b616b3ce10b741cffb301f7de4a0c1a7a4ff7f60b807104108fc4ef6",
+                  "n_cases": 15,
+                  "cities": [
+                    "melbourne"
+                  ],
+                  "strata": [
+                    "h2"
+                  ]
+                },
+                {
+                  "sha256": "c627f997419d33bf58da2da1c9e242d5e1ddfc02cd43b6f911a41b98a1290b7b",
+                  "n_cases": 15,
+                  "cities": [
+                    "berlin"
+                  ],
+                  "strata": [
+                    "h2"
+                  ]
+                },
+                {
+                  "sha256": "0e8f74eda3faf9576850fee1d32f66644976ec8af23bab5bf310b55198a19d56",
+                  "n_cases": 10,
+                  "cities": [
+                    "helsinki"
+                  ],
+                  "strata": [
+                    "h1"
+                  ]
+                },
+                {
+                  "sha256": "6376b84b78d41e29b4895d51a222dd906f947103e00acdd5601022cbdfc6e913",
+                  "n_cases": 10,
+                  "cities": [
+                    "berlin"
+                  ],
+                  "strata": [
+                    "h1"
+                  ]
+                },
+                {
+                  "sha256": "7442393c545f41ebf8bd91589a1c7c95eb662d3a635c491ef9b474171ebc180d",
+                  "n_cases": 10,
+                  "cities": [
+                    "vienna"
+                  ],
+                  "strata": [
+                    "h1"
+                  ]
+                },
+                {
+                  "sha256": "8d9bd4f4b9fe50a1c4fe82dd373d864e41d4ce42cb2ff02dc62999b11e9c921c",
+                  "n_cases": 10,
+                  "cities": [
+                    "melbourne"
+                  ],
+                  "strata": [
+                    "h1"
+                  ]
+                }
+              ]
+            }
+          },
+          "R": {
+            "n_instances": 100,
+            "cities": {
+              "berlin": 25,
+              "helsinki": 25,
+              "melbourne": 25,
+              "vienna": 25
+            },
+            "strata": {
+              "h1": 25,
+              "h2": 38,
+              "h3": 37
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "h1": 6,
+                "h2": 10,
+                "h3": 9
+              },
+              "helsinki": {
+                "h1": 6,
+                "h2": 10,
+                "h3": 9
+              },
+              "melbourne": {
+                "h1": 6,
+                "h2": 9,
+                "h3": 10
+              },
+              "vienna": {
+                "h1": 7,
+                "h2": 9,
+                "h3": 9
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 100,
+              "unique_input_data_bundle_sha256_count": 100,
+              "unique_truth_answer_sha256_count": 100,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 3,
+              "unique_normalized_template_count": 3,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "f9500cffbeaa541d",
+                  "n_cases": 38,
+                  "strata": [
+                    "h2"
+                  ]
+                },
+                {
+                  "template_sha256": "6be0869905665b64",
+                  "n_cases": 37,
+                  "strata": [
+                    "h3"
+                  ]
+                },
+                {
+                  "template_sha256": "9fdbcba654e4c558",
+                  "n_cases": 25,
+                  "strata": [
+                    "h1"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 8,
+              "source_id_counts": {
+                "s2_real_ls_spec_berlin": 10,
+                "s2_real_ls_spec_helsinki": 10,
+                "s2_real_ls_spec_melbourne": 9,
+                "s2_real_ls_spec_vienna": 9,
+                "s2_ts_real_berlin": 15,
+                "s2_ts_real_helsinki": 15,
+                "s2_ts_real_melbourne": 16,
+                "s2_ts_real_vienna": 16
+              },
+              "unique_file_sha256_counts": {
+                "target_grid_10m.tif": 62
+              }
+            }
+          },
+          "S": {
+            "n_instances": 100,
+            "cities": {
+              "berlin": 25,
+              "helsinki": 25,
+              "melbourne": 25,
+              "vienna": 25
+            },
+            "strata": {
+              "h1": 25,
+              "h2": 35,
+              "h3": 40
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "h1": 6,
+                "h2": 9,
+                "h3": 10
+              },
+              "helsinki": {
+                "h1": 6,
+                "h2": 9,
+                "h3": 10
+              },
+              "melbourne": {
+                "h1": 6,
+                "h2": 9,
+                "h3": 10
+              },
+              "vienna": {
+                "h1": 7,
+                "h2": 8,
+                "h3": 10
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 100,
+              "unique_input_data_bundle_sha256_count": 100,
+              "unique_truth_answer_sha256_count": 95,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": false
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 76,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "272d6cd5aab28655",
+                  "n_cases": 100,
+                  "strata": [
+                    "h1",
+                    "h2",
+                    "h3"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 4,
+              "source_id_counts": {
+                "gtfs_spec_berlin_Europe_Berlin": 25,
+                "gtfs_spec_helsinki_Europe_Helsinki": 25,
+                "gtfs_spec_melbourne_Australia_Melbourne": 25,
+                "gtfs_spec_vienna_Europe_Vienna": 25
+              },
+              "unique_file_sha256_counts": {
+                "gtfs_stops.txt": 2
+              },
+              "gtfs_agency_timezones": {
+                "Australia/Adelaide": 9,
+                "Australia/Melbourne": 35,
+                "Europe/Berlin": 35,
+                "Europe/Helsinki": 35,
+                "Europe/London": 8,
+                "Europe/Stockholm": 9,
+                "Europe/Vienna": 35,
+                "UTC": 9
+              },
+              "gtfs_feeds_per_case_counts": {
+                "1": 25,
+                "2": 75
+              }
+            }
+          }
+        }
+      },
+      "rq2_p2a_confirmatory": {
+        "suite": "rq2_p2a_confirmatory",
+        "manifest_relpath": "benchmarks/rq2_p2a_confirmatory/manifest.json",
+        "manifest_sha256": "a4317199daccfb10ed31d2b82050f48920a913ee0b5e92a1a05aee98fa499fca",
+        "n_instances": 90,
+        "cities": {
+          "berlin": 23,
+          "helsinki": 22,
+          "melbourne": 22,
+          "vienna": 23
+        },
+        "families": {
+          "R": {
+            "n_instances": 80,
+            "cities": {
+              "berlin": 20,
+              "helsinki": 20,
+              "melbourne": 20,
+              "vienna": 20
+            },
+            "strata": {
+              "h1": 20,
+              "h2": 30,
+              "h3": 30
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "h1": 5,
+                "h2": 8,
+                "h3": 7
+              },
+              "helsinki": {
+                "h1": 5,
+                "h2": 7,
+                "h3": 8
+              },
+              "melbourne": {
+                "h1": 5,
+                "h2": 7,
+                "h3": 8
+              },
+              "vienna": {
+                "h1": 5,
+                "h2": 8,
+                "h3": 7
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 80,
+              "unique_input_data_bundle_sha256_count": 80,
+              "unique_truth_answer_sha256_count": 80,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 3,
+              "unique_normalized_template_count": 3,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "6be0869905665b64",
+                  "n_cases": 30,
+                  "strata": [
+                    "h3"
+                  ]
+                },
+                {
+                  "template_sha256": "f9500cffbeaa541d",
+                  "n_cases": 30,
+                  "strata": [
+                    "h2"
+                  ]
+                },
+                {
+                  "template_sha256": "9fdbcba654e4c558",
+                  "n_cases": 20,
+                  "strata": [
+                    "h1"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 8,
+              "source_id_counts": {
+                "s2_real_ls_spec_berlin": 8,
+                "s2_real_ls_spec_helsinki": 7,
+                "s2_real_ls_spec_melbourne": 7,
+                "s2_real_ls_spec_vienna": 8,
+                "s2_ts_real_berlin": 12,
+                "s2_ts_real_helsinki": 13,
+                "s2_ts_real_melbourne": 13,
+                "s2_ts_real_vienna": 12
+              },
+              "unique_file_sha256_counts": {
+                "target_grid_10m.tif": 50
+              }
+            }
+          },
+          "R_oos": {
+            "n_instances": 10,
+            "cities": {
+              "berlin": 3,
+              "helsinki": 2,
+              "melbourne": 2,
+              "vienna": 3
+            },
+            "strata": {
+              "h0": 10
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "h0": 3
+              },
+              "helsinki": {
+                "h0": 2
+              },
+              "melbourne": {
+                "h0": 2
+              },
+              "vienna": {
+                "h0": 3
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 10,
+              "unique_input_data_bundle_sha256_count": 10,
+              "unique_truth_answer_sha256_count": 10,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 1,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "6b1d18e6385677fb",
+                  "n_cases": 10,
+                  "strata": [
+                    "h0"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 10,
+              "source_id_counts": {
+                "oos_airborne_vnir_7380": 1,
+                "oos_airborne_vnir_7381": 1,
+                "oos_airborne_vnir_7382": 1,
+                "oos_airborne_vnir_7383": 1,
+                "oos_airborne_vnir_7384": 1,
+                "oos_airborne_vnir_7385": 1,
+                "oos_airborne_vnir_7386": 1,
+                "oos_airborne_vnir_7387": 1,
+                "oos_airborne_vnir_7388": 1,
+                "oos_airborne_vnir_7389": 1
+              }
+            }
+          }
+        }
+      },
+      "rq2_p2b_pilot": {
+        "suite": "rq2_p2b_pilot",
+        "manifest_relpath": "benchmarks/rq2_p2b_pilot/manifest.json",
+        "manifest_sha256": "72b31abf606980ff0fb2ea292017f8c97c159c96fcd888977e412f38c1e54169",
+        "n_instances": 60,
+        "cities": {
+          "berlin": 15,
+          "helsinki": 15,
+          "melbourne": 15,
+          "vienna": 15
+        },
+        "families": {
+          "F": {
+            "n_instances": 12,
+            "cities": {
+              "berlin": 3,
+              "helsinki": 3,
+              "melbourne": 3,
+              "vienna": 3
+            },
+            "strata": {
+              "unstratified": 12
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "unstratified": 3
+              },
+              "helsinki": {
+                "unstratified": 3
+              },
+              "melbourne": {
+                "unstratified": 3
+              },
+              "vienna": {
+                "unstratified": 3
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 12,
+              "unique_input_data_bundle_sha256_count": 12,
+              "unique_truth_answer_sha256_count": 12,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 1,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "d698196ddc4ab452",
+                  "n_cases": 12,
+                  "strata": [
+                    "unstratified"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 4,
+              "source_id_counts": {
+                "cop_dem_glo30_berlin": 3,
+                "cop_dem_glo30_helsinki": 3,
+                "cop_dem_glo30_melbourne": 3,
+                "cop_dem_glo30_vienna": 3
+              },
+              "unique_spatial_source_count": 4,
+              "spatial_source_counts": {
+                "dem_30m:berlin": 3,
+                "dem_30m:helsinki": 3,
+                "dem_30m:melbourne": 3,
+                "dem_30m:vienna": 3
+              },
+              "unique_file_sha256_counts": {
+                "dem_30m.tif": 12
+              }
+            }
+          },
+          "H": {
+            "n_instances": 12,
+            "cities": {
+              "berlin": 3,
+              "helsinki": 3,
+              "melbourne": 3,
+              "vienna": 3
+            },
+            "strata": {
+              "unstratified": 12
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "unstratified": 3
+              },
+              "helsinki": {
+                "unstratified": 3
+              },
+              "melbourne": {
+                "unstratified": 3
+              },
+              "vienna": {
+                "unstratified": 3
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 12,
+              "unique_input_data_bundle_sha256_count": 12,
+              "unique_truth_answer_sha256_count": 12,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 1,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "5cb47175ba7be75b",
+                  "n_cases": 12,
+                  "strata": [
+                    "unstratified"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 4,
+              "source_id_counts": {
+                "cop_dem_glo30_hydro_berlin": 3,
+                "cop_dem_glo30_hydro_helsinki": 3,
+                "cop_dem_glo30_hydro_melbourne": 3,
+                "cop_dem_glo30_hydro_vienna": 3
+              },
+              "unique_spatial_source_count": 4,
+              "spatial_source_counts": {
+                "dem_30m:berlin": 3,
+                "dem_30m:helsinki": 3,
+                "dem_30m:melbourne": 3,
+                "dem_30m:vienna": 3
+              },
+              "unique_file_sha256_counts": {
+                "dem_30m.tif": 12
+              }
+            }
+          },
+          "N4": {
+            "n_instances": 12,
+            "cities": {
+              "berlin": 3,
+              "helsinki": 3,
+              "melbourne": 3,
+              "vienna": 3
+            },
+            "strata": {
+              "unstratified": 12
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "unstratified": 3
+              },
+              "helsinki": {
+                "unstratified": 3
+              },
+              "melbourne": {
+                "unstratified": 3
+              },
+              "vienna": {
+                "unstratified": 3
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 12,
+              "unique_input_data_bundle_sha256_count": 12,
+              "unique_truth_answer_sha256_count": 12,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 12,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "246f1daaf1af3bb4",
+                  "n_cases": 12,
+                  "strata": [
+                    "unstratified"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 12,
+              "source_id_counts": {
+                "ecmwf_era5-land_berlin_2019-03-11": 1,
+                "ecmwf_era5-land_berlin_2019-04-28": 1,
+                "ecmwf_era5-land_berlin_2019-06-15": 1,
+                "ecmwf_era5-land_helsinki_2019-03-23": 1,
+                "ecmwf_era5-land_helsinki_2019-05-10": 1,
+                "ecmwf_era5-land_helsinki_2019-06-27": 1,
+                "ecmwf_era5-land_vienna_2019-02-27": 1,
+                "ecmwf_era5-land_vienna_2019-04-16": 1,
+                "ecmwf_era5-land_vienna_2019-06-03": 1,
+                "ecmwf_era5_melbourne_2019-02-15": 1,
+                "ecmwf_era5_melbourne_2019-04-04": 1,
+                "ecmwf_era5_melbourne_2019-05-22": 1
+              },
+              "unique_file_sha256_counts": {
+                "precip_tp.nc": 12
+              }
+            }
+          },
+          "P": {
+            "n_instances": 12,
+            "cities": {
+              "berlin": 3,
+              "helsinki": 3,
+              "melbourne": 3,
+              "vienna": 3
+            },
+            "strata": {
+              "unstratified": 12
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "unstratified": 3
+              },
+              "helsinki": {
+                "unstratified": 3
+              },
+              "melbourne": {
+                "unstratified": 3
+              },
+              "vienna": {
+                "unstratified": 3
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 12,
+              "unique_input_data_bundle_sha256_count": 12,
+              "unique_truth_answer_sha256_count": 12,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 10,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "5bab0a6860a16c30",
+                  "n_cases": 12,
+                  "strata": [
+                    "unstratified"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 4,
+              "source_id_counts": {
+                "worldpop_2020_constrained_berlin": 3,
+                "worldpop_2020_constrained_helsinki": 3,
+                "worldpop_2020_constrained_melbourne": 3,
+                "worldpop_2020_constrained_vienna": 3
+              },
+              "unique_spatial_source_count": 4,
+              "spatial_source_counts": {
+                "pop_100m:berlin": 3,
+                "pop_100m:helsinki": 3,
+                "pop_100m:melbourne": 3,
+                "pop_100m:vienna": 3
+              },
+              "unique_file_sha256_counts": {
+                "pop_100m.tif": 12
+              }
+            }
+          },
+          "V": {
+            "n_instances": 12,
+            "cities": {
+              "berlin": 3,
+              "helsinki": 3,
+              "melbourne": 3,
+              "vienna": 3
+            },
+            "strata": {
+              "unstratified": 12
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "unstratified": 3
+              },
+              "helsinki": {
+                "unstratified": 3
+              },
+              "melbourne": {
+                "unstratified": 3
+              },
+              "vienna": {
+                "unstratified": 3
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 12,
+              "unique_input_data_bundle_sha256_count": 12,
+              "unique_truth_answer_sha256_count": 12,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 1,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "2318c6865709517c",
+                  "n_cases": 12,
+                  "strata": [
+                    "unstratified"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 4,
+              "source_id_counts": {
+                "osm_parks_multilayer_berlin": 3,
+                "osm_parks_multilayer_helsinki": 3,
+                "osm_parks_multilayer_melbourne": 3,
+                "osm_parks_multilayer_vienna": 3
+              },
+              "unique_spatial_source_count": 4,
+              "spatial_source_counts": {
+                "parks:berlin": 3,
+                "parks:helsinki": 3,
+                "parks:melbourne": 3,
+                "parks:vienna": 3
+              },
+              "unique_file_sha256_counts": {
+                "municipal_green.gpkg": 12
+              }
+            }
+          }
+        }
+      },
+      "rq2_p2b_confirmatory": {
+        "suite": "rq2_p2b_confirmatory",
+        "manifest_relpath": "benchmarks/rq2_p2b_confirmatory/manifest.json",
+        "manifest_sha256": "24e63f7a23d556d81fb01ce56c40793f9dbd5d90b3b3c9e7f52e2cf633923907",
+        "n_instances": 150,
+        "cities": {
+          "berlin": 36,
+          "helsinki": 36,
+          "melbourne": 39,
+          "vienna": 39
+        },
+        "families": {
+          "F": {
+            "n_instances": 50,
+            "cities": {
+              "berlin": 12,
+              "helsinki": 12,
+              "melbourne": 13,
+              "vienna": 13
+            },
+            "strata": {
+              "unstratified": 50
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "unstratified": 12
+              },
+              "helsinki": {
+                "unstratified": 12
+              },
+              "melbourne": {
+                "unstratified": 13
+              },
+              "vienna": {
+                "unstratified": 13
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 50,
+              "unique_input_data_bundle_sha256_count": 50,
+              "unique_truth_answer_sha256_count": 50,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 1,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "d698196ddc4ab452",
+                  "n_cases": 50,
+                  "strata": [
+                    "unstratified"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 4,
+              "source_id_counts": {
+                "cop_dem_glo30_berlin": 12,
+                "cop_dem_glo30_helsinki": 12,
+                "cop_dem_glo30_melbourne": 13,
+                "cop_dem_glo30_vienna": 13
+              },
+              "unique_spatial_source_count": 4,
+              "spatial_source_counts": {
+                "dem_30m:berlin": 12,
+                "dem_30m:helsinki": 12,
+                "dem_30m:melbourne": 13,
+                "dem_30m:vienna": 13
+              },
+              "unique_file_sha256_counts": {
+                "dem_30m.tif": 50
+              }
+            }
+          },
+          "H": {
+            "n_instances": 50,
+            "cities": {
+              "berlin": 12,
+              "helsinki": 12,
+              "melbourne": 13,
+              "vienna": 13
+            },
+            "strata": {
+              "unstratified": 50
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "unstratified": 12
+              },
+              "helsinki": {
+                "unstratified": 12
+              },
+              "melbourne": {
+                "unstratified": 13
+              },
+              "vienna": {
+                "unstratified": 13
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 50,
+              "unique_input_data_bundle_sha256_count": 50,
+              "unique_truth_answer_sha256_count": 50,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 1,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "5cb47175ba7be75b",
+                  "n_cases": 50,
+                  "strata": [
+                    "unstratified"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 4,
+              "source_id_counts": {
+                "cop_dem_glo30_hydro_berlin": 12,
+                "cop_dem_glo30_hydro_helsinki": 12,
+                "cop_dem_glo30_hydro_melbourne": 13,
+                "cop_dem_glo30_hydro_vienna": 13
+              },
+              "unique_spatial_source_count": 4,
+              "spatial_source_counts": {
+                "dem_30m:berlin": 12,
+                "dem_30m:helsinki": 12,
+                "dem_30m:melbourne": 13,
+                "dem_30m:vienna": 13
+              },
+              "unique_file_sha256_counts": {
+                "dem_30m.tif": 50
+              }
+            }
+          },
+          "P": {
+            "n_instances": 50,
+            "cities": {
+              "berlin": 12,
+              "helsinki": 12,
+              "melbourne": 13,
+              "vienna": 13
+            },
+            "strata": {
+              "unstratified": 50
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "unstratified": 12
+              },
+              "helsinki": {
+                "unstratified": 12
+              },
+              "melbourne": {
+                "unstratified": 13
+              },
+              "vienna": {
+                "unstratified": 13
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 50,
+              "unique_input_data_bundle_sha256_count": 50,
+              "unique_truth_answer_sha256_count": 50,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 29,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "5bab0a6860a16c30",
+                  "n_cases": 50,
+                  "strata": [
+                    "unstratified"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 4,
+              "source_id_counts": {
+                "worldpop_2020_constrained_berlin": 12,
+                "worldpop_2020_constrained_helsinki": 12,
+                "worldpop_2020_constrained_melbourne": 13,
+                "worldpop_2020_constrained_vienna": 13
+              },
+              "unique_spatial_source_count": 4,
+              "spatial_source_counts": {
+                "pop_100m:berlin": 12,
+                "pop_100m:helsinki": 12,
+                "pop_100m:melbourne": 13,
+                "pop_100m:vienna": 13
+              },
+              "unique_file_sha256_counts": {
+                "pop_100m.tif": 50
+              }
+            }
+          }
+        }
+      },
+      "rq2_p3_eval": {
+        "suite": "rq2_p3_eval",
+        "manifest_relpath": "benchmarks/rq2_p3_eval/manifest.json",
+        "manifest_sha256": "05260303d45dd75073091899dbc98f70abb7f57c08d7ed21a34bbb0cf702bfe3",
+        "n_instances": 120,
+        "cities": {
+          "berlin": 30,
+          "helsinki": 30,
+          "melbourne": 30,
+          "vienna": 30
+        },
+        "families": {
+          "N": {
+            "n_instances": 40,
+            "cities": {
+              "berlin": 10,
+              "helsinki": 10,
+              "melbourne": 10,
+              "vienna": 10
+            },
+            "strata": {
+              "h1": 16,
+              "h2": 24
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "h1": 4,
+                "h2": 6
+              },
+              "helsinki": {
+                "h1": 4,
+                "h2": 6
+              },
+              "melbourne": {
+                "h1": 4,
+                "h2": 6
+              },
+              "vienna": {
+                "h1": 4,
+                "h2": 6
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 40,
+              "unique_input_data_bundle_sha256_count": 40,
+              "unique_truth_answer_sha256_count": 40,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 4,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "c1439a8fba56dda6",
+                  "n_cases": 40,
+                  "strata": [
+                    "h1",
+                    "h2"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 4,
+              "source_id_counts": {
+                "osm_overpass_2km_berlin": 10,
+                "osm_overpass_2km_helsinki": 10,
+                "osm_overpass_2km_melbourne": 10,
+                "osm_overpass_2km_vienna": 10
+              },
+              "unique_file_sha256_counts": {
+                "roads.osm": 8
+              },
+              "roads_osm_unique_sha256_count": 8,
+              "roads_osm_sha256_groups": [
+                {
+                  "sha256": "2c322392166b2112a94e75ed0e1a2ceef1e24bce743d75b2f96999e391f0cf40",
+                  "n_cases": 6,
+                  "cities": [
+                    "vienna"
+                  ],
+                  "strata": [
+                    "h2"
+                  ]
+                },
+                {
+                  "sha256": "4a6eadd00fce15926c6591544e014f4988cbeb02f306f41937f6c7afda0da1a1",
+                  "n_cases": 6,
+                  "cities": [
+                    "helsinki"
+                  ],
+                  "strata": [
+                    "h2"
+                  ]
+                },
+                {
+                  "sha256": "7fe9b4a6b616b3ce10b741cffb301f7de4a0c1a7a4ff7f60b807104108fc4ef6",
+                  "n_cases": 6,
+                  "cities": [
+                    "melbourne"
+                  ],
+                  "strata": [
+                    "h2"
+                  ]
+                },
+                {
+                  "sha256": "c627f997419d33bf58da2da1c9e242d5e1ddfc02cd43b6f911a41b98a1290b7b",
+                  "n_cases": 6,
+                  "cities": [
+                    "berlin"
+                  ],
+                  "strata": [
+                    "h2"
+                  ]
+                },
+                {
+                  "sha256": "0e8f74eda3faf9576850fee1d32f66644976ec8af23bab5bf310b55198a19d56",
+                  "n_cases": 4,
+                  "cities": [
+                    "helsinki"
+                  ],
+                  "strata": [
+                    "h1"
+                  ]
+                },
+                {
+                  "sha256": "6376b84b78d41e29b4895d51a222dd906f947103e00acdd5601022cbdfc6e913",
+                  "n_cases": 4,
+                  "cities": [
+                    "berlin"
+                  ],
+                  "strata": [
+                    "h1"
+                  ]
+                },
+                {
+                  "sha256": "7442393c545f41ebf8bd91589a1c7c95eb662d3a635c491ef9b474171ebc180d",
+                  "n_cases": 4,
+                  "cities": [
+                    "vienna"
+                  ],
+                  "strata": [
+                    "h1"
+                  ]
+                },
+                {
+                  "sha256": "8d9bd4f4b9fe50a1c4fe82dd373d864e41d4ce42cb2ff02dc62999b11e9c921c",
+                  "n_cases": 4,
+                  "cities": [
+                    "melbourne"
+                  ],
+                  "strata": [
+                    "h1"
+                  ]
+                }
+              ]
+            }
+          },
+          "R": {
+            "n_instances": 40,
+            "cities": {
+              "berlin": 10,
+              "helsinki": 10,
+              "melbourne": 10,
+              "vienna": 10
+            },
+            "strata": {
+              "h1": 10,
+              "h2": 15,
+              "h3": 15
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "h1": 3,
+                "h2": 3,
+                "h3": 4
+              },
+              "helsinki": {
+                "h1": 2,
+                "h2": 4,
+                "h3": 4
+              },
+              "melbourne": {
+                "h1": 2,
+                "h2": 4,
+                "h3": 4
+              },
+              "vienna": {
+                "h1": 3,
+                "h2": 4,
+                "h3": 3
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 40,
+              "unique_input_data_bundle_sha256_count": 40,
+              "unique_truth_answer_sha256_count": 40,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": true
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 3,
+              "unique_normalized_template_count": 3,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "6be0869905665b64",
+                  "n_cases": 15,
+                  "strata": [
+                    "h3"
+                  ]
+                },
+                {
+                  "template_sha256": "f9500cffbeaa541d",
+                  "n_cases": 15,
+                  "strata": [
+                    "h2"
+                  ]
+                },
+                {
+                  "template_sha256": "9fdbcba654e4c558",
+                  "n_cases": 10,
+                  "strata": [
+                    "h1"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 8,
+              "source_id_counts": {
+                "s2_real_ls_spec_berlin": 3,
+                "s2_real_ls_spec_helsinki": 4,
+                "s2_real_ls_spec_melbourne": 4,
+                "s2_real_ls_spec_vienna": 4,
+                "s2_ts_real_berlin": 7,
+                "s2_ts_real_helsinki": 6,
+                "s2_ts_real_melbourne": 6,
+                "s2_ts_real_vienna": 6
+              },
+              "unique_file_sha256_counts": {
+                "target_grid_10m.tif": 25
+              }
+            }
+          },
+          "S": {
+            "n_instances": 40,
+            "cities": {
+              "berlin": 10,
+              "helsinki": 10,
+              "melbourne": 10,
+              "vienna": 10
+            },
+            "strata": {
+              "h1": 10,
+              "h2": 14,
+              "h3": 16
+            },
+            "city_by_stratum": {
+              "berlin": {
+                "h1": 3,
+                "h2": 3,
+                "h3": 4
+              },
+              "helsinki": {
+                "h1": 2,
+                "h2": 4,
+                "h3": 4
+              },
+              "melbourne": {
+                "h1": 2,
+                "h2": 4,
+                "h3": 4
+              },
+              "vienna": {
+                "h1": 3,
+                "h2": 3,
+                "h3": 4
+              }
+            },
+            "task_uniqueness": {
+              "unique_city_window_count": 40,
+              "unique_input_data_bundle_sha256_count": 40,
+              "unique_truth_answer_sha256_count": 39,
+              "all_input_bundles_unique": true,
+              "all_truth_answers_unique": false
+            },
+            "prompt_templates": {
+              "unique_raw_prompt_sha256_count": 30,
+              "unique_normalized_template_count": 1,
+              "normalized_template_groups": [
+                {
+                  "template_sha256": "272d6cd5aab28655",
+                  "n_cases": 40,
+                  "strata": [
+                    "h1",
+                    "h2",
+                    "h3"
+                  ]
+                }
+              ]
+            },
+            "base_layers": {
+              "unique_source_id_count": 4,
+              "source_id_counts": {
+                "gtfs_spec_berlin_Europe_Berlin": 10,
+                "gtfs_spec_helsinki_Europe_Helsinki": 10,
+                "gtfs_spec_melbourne_Australia_Melbourne": 10,
+                "gtfs_spec_vienna_Europe_Vienna": 10
+              },
+              "unique_file_sha256_counts": {
+                "gtfs_stops.txt": 2
+              },
+              "gtfs_agency_timezones": {
+                "Australia/Adelaide": 4,
+                "Australia/Melbourne": 14,
+                "Europe/Berlin": 14,
+                "Europe/Helsinki": 14,
+                "Europe/London": 3,
+                "Europe/Stockholm": 4,
+                "Europe/Vienna": 14,
+                "UTC": 3
+              },
+              "gtfs_feeds_per_case_counts": {
+                "1": 10,
+                "2": 30
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "part2_p2a_vs_stage6_spatial_iou": {
+    "comparison": "P2a R (80 cases) vs Stage-6 R (100 cases), same city, window[:4] rectangular IoU",
+    "threshold_counts": {
+      "n_total": 80,
+      "gt_0_50": 35,
+      "gt_0_25": 62,
+      "le_0_50": 45,
+      "le_0_25": 18,
+      "eq_0_0": 2
+    },
+    "same_source_id_threshold_counts": {
+      "gt_0_50": 23,
+      "gt_0_25": 43,
+      "le_0_50": 57,
+      "le_0_25": 37,
+      "eq_0_0": 16
+    },
+    "summary_stats": {
+      "min": 0.0,
+      "p25": 0.279427,
+      "median": 0.467144,
+      "mean": 0.476573,
+      "p75": 0.724138,
+      "max": 0.923077
+    },
+    "per_case": [
+      {
+        "case": "rq2_r_001_vie_h1",
+        "city": "vienna",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          330,
+          672,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.82083,
+        "nearest_stage6_case": "rq2_r_069_vie_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.82083,
+        "nearest_same_source_stage6_case": "rq2_r_069_vie_h3"
+      },
+      {
+        "case": "rq2_r_002_ber_h1",
+        "city": "berlin",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          1506,
+          642,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.267748,
+        "nearest_stage6_case": "rq2_r_058_ber_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_berlin",
+        "max_same_source_id_iou": 0.04712,
+        "nearest_same_source_stage6_case": "rq2_r_090_ber_h3"
+      },
+      {
+        "case": "rq2_r_003_hel_h1",
+        "city": "helsinki",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          714,
+          186,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.788909,
+        "nearest_stage6_case": "rq2_r_079_hel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_helsinki",
+        "max_same_source_id_iou": 0.788909,
+        "nearest_same_source_stage6_case": "rq2_r_079_hel_h3"
+      },
+      {
+        "case": "rq2_r_004_mel_h1",
+        "city": "melbourne",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          1002,
+          204,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.853912,
+        "nearest_stage6_case": "rq2_r_016_mel_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_melbourne",
+        "max_same_source_id_iou": 0.853912,
+        "nearest_same_source_stage6_case": "rq2_r_016_mel_h1"
+      },
+      {
+        "case": "rq2_r_005_vie_h1",
+        "city": "vienna",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          72,
+          990,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.148369,
+        "nearest_stage6_case": "rq2_r_089_vie_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.148369,
+        "nearest_same_source_stage6_case": "rq2_r_089_vie_h3"
+      },
+      {
+        "case": "rq2_r_006_ber_h1",
+        "city": "berlin",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          42,
+          1158,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.147842,
+        "nearest_stage6_case": "rq2_r_074_ber_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.147842,
+        "nearest_same_source_stage6_case": "rq2_r_074_ber_h3"
+      },
+      {
+        "case": "rq2_r_007_hel_h1",
+        "city": "helsinki",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          618,
+          264,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.435956,
+        "nearest_stage6_case": "rq2_r_051_hel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_helsinki",
+        "max_same_source_id_iou": 0.324503,
+        "nearest_same_source_stage6_case": "rq2_r_099_hel_h3"
+      },
+      {
+        "case": "rq2_r_008_mel_h1",
+        "city": "melbourne",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          1146,
+          180,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.853912,
+        "nearest_stage6_case": "rq2_r_028_mel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_melbourne",
+        "max_same_source_id_iou": 0.391982,
+        "nearest_same_source_stage6_case": "rq2_r_012_mel_h1"
+      },
+      {
+        "case": "rq2_r_009_vie_h1",
+        "city": "vienna",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          1224,
+          1704,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.488095,
+        "nearest_stage6_case": "rq2_r_025_vie_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.488095,
+        "nearest_same_source_stage6_case": "rq2_r_025_vie_h1"
+      },
+      {
+        "case": "rq2_r_010_ber_h1",
+        "city": "berlin",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          618,
+          684,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.034126,
+        "nearest_stage6_case": "rq2_r_078_ber_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.034126,
+        "nearest_same_source_stage6_case": "rq2_r_078_ber_h3"
+      },
+      {
+        "case": "rq2_r_011_hel_h1",
+        "city": "helsinki",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          144,
+          246,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.363512,
+        "nearest_stage6_case": "rq2_r_055_hel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_helsinki",
+        "max_same_source_id_iou": 0.275836,
+        "nearest_same_source_stage6_case": "rq2_r_011_hel_h1"
+      },
+      {
+        "case": "rq2_r_012_mel_h1",
+        "city": "melbourne",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          1140,
+          282,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.853912,
+        "nearest_stage6_case": "rq2_r_044_mel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_melbourne",
+        "max_same_source_id_iou": 0.422475,
+        "nearest_same_source_stage6_case": "rq2_r_096_mel_h3"
+      },
+      {
+        "case": "rq2_r_013_vie_h1",
+        "city": "vienna",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          726,
+          1188,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.413228,
+        "nearest_stage6_case": "rq2_r_017_vie_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.413228,
+        "nearest_same_source_stage6_case": "rq2_r_017_vie_h1"
+      },
+      {
+        "case": "rq2_r_014_ber_h1",
+        "city": "berlin",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          624,
+          630,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.034768,
+        "nearest_stage6_case": "rq2_r_078_ber_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.034768,
+        "nearest_same_source_stage6_case": "rq2_r_078_ber_h3"
+      },
+      {
+        "case": "rq2_r_015_hel_h1",
+        "city": "helsinki",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          702,
+          186,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.788909,
+        "nearest_stage6_case": "rq2_r_079_hel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_helsinki",
+        "max_same_source_id_iou": 0.788909,
+        "nearest_same_source_stage6_case": "rq2_r_079_hel_h3"
+      },
+      {
+        "case": "rq2_r_016_mel_h1",
+        "city": "melbourne",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          1278,
+          84,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.923077,
+        "nearest_stage6_case": "rq2_r_004_mel_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_melbourne",
+        "max_same_source_id_iou": 0.923077,
+        "nearest_same_source_stage6_case": "rq2_r_004_mel_h1"
+      },
+      {
+        "case": "rq2_r_017_vie_h1",
+        "city": "vienna",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          834,
+          846,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.0,
+        "nearest_stage6_case": "rq2_r_001_vie_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_001_vie_h1"
+      },
+      {
+        "case": "rq2_r_018_ber_h1",
+        "city": "berlin",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          816,
+          90,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.564456,
+        "nearest_stage6_case": "rq2_r_030_ber_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_berlin",
+        "max_same_source_id_iou": 0.299376,
+        "nearest_same_source_stage6_case": "rq2_r_014_ber_h1"
+      },
+      {
+        "case": "rq2_r_019_hel_h1",
+        "city": "helsinki",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          690,
+          156,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.886792,
+        "nearest_stage6_case": "rq2_r_079_hel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_helsinki",
+        "max_same_source_id_iou": 0.886792,
+        "nearest_same_source_stage6_case": "rq2_r_079_hel_h3"
+      },
+      {
+        "case": "rq2_r_020_mel_h1",
+        "city": "melbourne",
+        "stratum": "h1",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          960,
+          240,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.586294,
+        "nearest_stage6_case": "rq2_r_060_mel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_melbourne",
+        "max_same_source_id_iou": 0.5625,
+        "nearest_same_source_stage6_case": "rq2_r_016_mel_h1"
+      },
+      {
+        "case": "rq2_r_021_vie_h2",
+        "city": "vienna",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_vienna",
+        "window_rect": [
+          1356,
+          1518,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.091703,
+        "nearest_stage6_case": "rq2_r_041_vie_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_vienna",
+        "max_same_source_id_iou": 0.091703,
+        "nearest_same_source_stage6_case": "rq2_r_041_vie_h2"
+      },
+      {
+        "case": "rq2_r_022_ber_h2",
+        "city": "berlin",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_berlin",
+        "window_rect": [
+          1350,
+          414,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.391982,
+        "nearest_stage6_case": "rq2_r_050_ber_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_berlin",
+        "max_same_source_id_iou": 0.391982,
+        "nearest_same_source_stage6_case": "rq2_r_050_ber_h2"
+      },
+      {
+        "case": "rq2_r_023_hel_h2",
+        "city": "helsinki",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_helsinki",
+        "window_rect": [
+          912,
+          276,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.440922,
+        "nearest_stage6_case": "rq2_r_083_hel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_helsinki",
+        "max_same_source_id_iou": 0.349892,
+        "nearest_same_source_stage6_case": "rq2_r_027_hel_h2"
+      },
+      {
+        "case": "rq2_r_024_mel_h2",
+        "city": "melbourne",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_melbourne",
+        "window_rect": [
+          1020,
+          300,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.822157,
+        "nearest_stage6_case": "rq2_r_096_mel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_melbourne",
+        "max_same_source_id_iou": 0.790831,
+        "nearest_same_source_stage6_case": "rq2_r_060_mel_h2"
+      },
+      {
+        "case": "rq2_r_025_vie_h2",
+        "city": "vienna",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_vienna",
+        "window_rect": [
+          276,
+          732,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.584786,
+        "nearest_stage6_case": "rq2_r_069_vie_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.10011,
+        "nearest_same_source_stage6_case": "rq2_r_037_vie_h2"
+      },
+      {
+        "case": "rq2_r_026_ber_h2",
+        "city": "berlin",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_berlin",
+        "window_rect": [
+          108,
+          894,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.416431,
+        "nearest_stage6_case": "rq2_r_074_ber_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_026_ber_h2"
+      },
+      {
+        "case": "rq2_r_027_hel_h2",
+        "city": "helsinki",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_helsinki",
+        "window_rect": [
+          60,
+          198,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.37817,
+        "nearest_stage6_case": "rq2_r_087_hel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_helsinki",
+        "max_same_source_id_iou": 0.355748,
+        "nearest_same_source_stage6_case": "rq2_r_059_hel_h2"
+      },
+      {
+        "case": "rq2_r_028_mel_h2",
+        "city": "melbourne",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_melbourne",
+        "window_rect": [
+          1146,
+          132,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.678416,
+        "nearest_stage6_case": "rq2_r_028_mel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_melbourne",
+        "max_same_source_id_iou": 0.678416,
+        "nearest_same_source_stage6_case": "rq2_r_028_mel_h2"
+      },
+      {
+        "case": "rq2_r_029_vie_h2",
+        "city": "vienna",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_vienna",
+        "window_rect": [
+          768,
+          1452,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.347709,
+        "nearest_stage6_case": "rq2_r_001_vie_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_029_vie_h2"
+      },
+      {
+        "case": "rq2_r_030_ber_h2",
+        "city": "berlin",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_berlin",
+        "window_rect": [
+          312,
+          324,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.35318,
+        "nearest_stage6_case": "rq2_r_006_ber_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_026_ber_h2"
+      },
+      {
+        "case": "rq2_r_031_hel_h2",
+        "city": "helsinki",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_helsinki",
+        "window_rect": [
+          24,
+          276,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.733102,
+        "nearest_stage6_case": "rq2_r_059_hel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_helsinki",
+        "max_same_source_id_iou": 0.733102,
+        "nearest_same_source_stage6_case": "rq2_r_059_hel_h2"
+      },
+      {
+        "case": "rq2_r_032_mel_h2",
+        "city": "melbourne",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_melbourne",
+        "window_rect": [
+          1218,
+          210,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.758087,
+        "nearest_stage6_case": "rq2_r_012_mel_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_melbourne",
+        "max_same_source_id_iou": 0.578781,
+        "nearest_same_source_stage6_case": "rq2_r_056_mel_h2"
+      },
+      {
+        "case": "rq2_r_033_vie_h2",
+        "city": "vienna",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_vienna",
+        "window_rect": [
+          1626,
+          1662,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.219215,
+        "nearest_stage6_case": "rq2_r_061_vie_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_vienna",
+        "max_same_source_id_iou": 0.219215,
+        "nearest_same_source_stage6_case": "rq2_r_061_vie_h2"
+      },
+      {
+        "case": "rq2_r_034_ber_h2",
+        "city": "berlin",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_berlin",
+        "window_rect": [
+          18,
+          534,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.923077,
+        "nearest_stage6_case": "rq2_r_086_ber_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_026_ber_h2"
+      },
+      {
+        "case": "rq2_r_035_hel_h2",
+        "city": "helsinki",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_helsinki",
+        "window_rect": [
+          36,
+          270,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.655629,
+        "nearest_stage6_case": "rq2_r_059_hel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_helsinki",
+        "max_same_source_id_iou": 0.655629,
+        "nearest_same_source_stage6_case": "rq2_r_059_hel_h2"
+      },
+      {
+        "case": "rq2_r_036_mel_h2",
+        "city": "melbourne",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_melbourne",
+        "window_rect": [
+          984,
+          306,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.706485,
+        "nearest_stage6_case": "rq2_r_060_mel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_melbourne",
+        "max_same_source_id_iou": 0.706485,
+        "nearest_same_source_stage6_case": "rq2_r_060_mel_h2"
+      },
+      {
+        "case": "rq2_r_037_vie_h2",
+        "city": "vienna",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_vienna",
+        "window_rect": [
+          72,
+          258,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.052189,
+        "nearest_stage6_case": "rq2_r_037_vie_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_vienna",
+        "max_same_source_id_iou": 0.052189,
+        "nearest_same_source_stage6_case": "rq2_r_037_vie_h2"
+      },
+      {
+        "case": "rq2_r_038_ber_h2",
+        "city": "berlin",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_berlin",
+        "window_rect": [
+          498,
+          498,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.279427,
+        "nearest_stage6_case": "rq2_r_018_ber_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_026_ber_h2"
+      },
+      {
+        "case": "rq2_r_039_hel_h2",
+        "city": "helsinki",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_helsinki",
+        "window_rect": [
+          576,
+          336,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.362398,
+        "nearest_stage6_case": "rq2_r_035_hel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_helsinki",
+        "max_same_source_id_iou": 0.362398,
+        "nearest_same_source_stage6_case": "rq2_r_035_hel_h2"
+      },
+      {
+        "case": "rq2_r_040_mel_h2",
+        "city": "melbourne",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_melbourne",
+        "window_rect": [
+          1266,
+          1002,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.706485,
+        "nearest_stage6_case": "rq2_r_032_mel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_melbourne",
+        "max_same_source_id_iou": 0.706485,
+        "nearest_same_source_stage6_case": "rq2_r_032_mel_h2"
+      },
+      {
+        "case": "rq2_r_041_vie_h2",
+        "city": "vienna",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_vienna",
+        "window_rect": [
+          222,
+          1062,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.724138,
+        "nearest_stage6_case": "rq2_r_089_vie_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_029_vie_h2"
+      },
+      {
+        "case": "rq2_r_042_ber_h2",
+        "city": "berlin",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_berlin",
+        "window_rect": [
+          1410,
+          606,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.341922,
+        "nearest_stage6_case": "rq2_r_058_ber_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_berlin",
+        "max_same_source_id_iou": 0.341922,
+        "nearest_same_source_stage6_case": "rq2_r_058_ber_h2"
+      },
+      {
+        "case": "rq2_r_043_hel_h2",
+        "city": "helsinki",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_helsinki",
+        "window_rect": [
+          180,
+          60,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.761804,
+        "nearest_stage6_case": "rq2_r_011_hel_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_helsinki",
+        "max_same_source_id_iou": 0.039285,
+        "nearest_same_source_stage6_case": "rq2_r_059_hel_h2"
+      },
+      {
+        "case": "rq2_r_044_mel_h2",
+        "city": "melbourne",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_melbourne",
+        "window_rect": [
+          936,
+          234,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.495215,
+        "nearest_stage6_case": "rq2_r_016_mel_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_melbourne",
+        "max_same_source_id_iou": 0.485443,
+        "nearest_same_source_stage6_case": "rq2_r_060_mel_h2"
+      },
+      {
+        "case": "rq2_r_045_vie_h2",
+        "city": "vienna",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_vienna",
+        "window_rect": [
+          480,
+          150,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.144165,
+        "nearest_stage6_case": "rq2_r_045_vie_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_vienna",
+        "max_same_source_id_iou": 0.144165,
+        "nearest_same_source_stage6_case": "rq2_r_045_vie_h2"
+      },
+      {
+        "case": "rq2_r_046_ber_h2",
+        "city": "berlin",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_berlin",
+        "window_rect": [
+          468,
+          582,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.428571,
+        "nearest_stage6_case": "rq2_r_078_ber_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_026_ber_h2"
+      },
+      {
+        "case": "rq2_r_047_hel_h2",
+        "city": "helsinki",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_helsinki",
+        "window_rect": [
+          174,
+          96,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.854599,
+        "nearest_stage6_case": "rq2_r_011_hel_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_helsinki",
+        "max_same_source_id_iou": 0.070664,
+        "nearest_same_source_stage6_case": "rq2_r_059_hel_h2"
+      },
+      {
+        "case": "rq2_r_048_mel_h2",
+        "city": "melbourne",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_melbourne",
+        "window_rect": [
+          984,
+          810,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.074114,
+        "nearest_stage6_case": "rq2_r_072_mel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_melbourne",
+        "max_same_source_id_iou": 0.004823,
+        "nearest_same_source_stage6_case": "rq2_r_036_mel_h2"
+      },
+      {
+        "case": "rq2_r_049_vie_h2",
+        "city": "vienna",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_vienna",
+        "window_rect": [
+          294,
+          1098,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.680108,
+        "nearest_stage6_case": "rq2_r_089_vie_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_029_vie_h2"
+      },
+      {
+        "case": "rq2_r_050_ber_h2",
+        "city": "berlin",
+        "stratum": "h2",
+        "source_id": "s2_real_ls_spec_berlin",
+        "window_rect": [
+          660,
+          612,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.022077,
+        "nearest_stage6_case": "rq2_r_018_ber_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_026_ber_h2"
+      },
+      {
+        "case": "rq2_r_051_hel_h3",
+        "city": "helsinki",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          888,
+          390,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.853912,
+        "nearest_stage6_case": "rq2_r_083_hel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_helsinki",
+        "max_same_source_id_iou": 0.853912,
+        "nearest_same_source_stage6_case": "rq2_r_083_hel_h3"
+      },
+      {
+        "case": "rq2_r_052_mel_h3",
+        "city": "melbourne",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          1266,
+          954,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.706485,
+        "nearest_stage6_case": "rq2_r_032_mel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_melbourne",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_004_mel_h1"
+      },
+      {
+        "case": "rq2_r_053_vie_h3",
+        "city": "vienna",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          414,
+          660,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.430206,
+        "nearest_stage6_case": "rq2_r_069_vie_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.430206,
+        "nearest_same_source_stage6_case": "rq2_r_069_vie_h3"
+      },
+      {
+        "case": "rq2_r_054_ber_h3",
+        "city": "berlin",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          1182,
+          1212,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.702997,
+        "nearest_stage6_case": "rq2_r_002_ber_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.702997,
+        "nearest_same_source_stage6_case": "rq2_r_002_ber_h1"
+      },
+      {
+        "case": "rq2_r_055_hel_h3",
+        "city": "helsinki",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          378,
+          234,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.644737,
+        "nearest_stage6_case": "rq2_r_071_hel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_helsinki",
+        "max_same_source_id_iou": 0.644737,
+        "nearest_same_source_stage6_case": "rq2_r_071_hel_h3"
+      },
+      {
+        "case": "rq2_r_056_mel_h3",
+        "city": "melbourne",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          936,
+          174,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.4637,
+        "nearest_stage6_case": "rq2_r_016_mel_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_melbourne",
+        "max_same_source_id_iou": 0.4637,
+        "nearest_same_source_stage6_case": "rq2_r_016_mel_h1"
+      },
+      {
+        "case": "rq2_r_057_vie_h3",
+        "city": "vienna",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          900,
+          1530,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.731302,
+        "nearest_stage6_case": "rq2_r_001_vie_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.731302,
+        "nearest_same_source_stage6_case": "rq2_r_001_vie_h1"
+      },
+      {
+        "case": "rq2_r_058_ber_h3",
+        "city": "berlin",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          606,
+          804,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.030503,
+        "nearest_stage6_case": "rq2_r_066_ber_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.030503,
+        "nearest_same_source_stage6_case": "rq2_r_066_ber_h3"
+      },
+      {
+        "case": "rq2_r_059_hel_h3",
+        "city": "helsinki",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          282,
+          204,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.631854,
+        "nearest_stage6_case": "rq2_r_071_hel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_helsinki",
+        "max_same_source_id_iou": 0.631854,
+        "nearest_same_source_stage6_case": "rq2_r_071_hel_h3"
+      },
+      {
+        "case": "rq2_r_060_mel_h3",
+        "city": "melbourne",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          996,
+          234,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.733703,
+        "nearest_stage6_case": "rq2_r_016_mel_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_melbourne",
+        "max_same_source_id_iou": 0.733703,
+        "nearest_same_source_stage6_case": "rq2_r_016_mel_h1"
+      },
+      {
+        "case": "rq2_r_061_vie_h3",
+        "city": "vienna",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          12,
+          774,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.025851,
+        "nearest_stage6_case": "rq2_r_037_vie_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_vienna",
+        "max_same_source_id_iou": 0.006847,
+        "nearest_same_source_stage6_case": "rq2_r_069_vie_h3"
+      },
+      {
+        "case": "rq2_r_062_ber_h3",
+        "city": "berlin",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          1020,
+          600,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.456876,
+        "nearest_stage6_case": "rq2_r_046_ber_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_berlin",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_002_ber_h1"
+      },
+      {
+        "case": "rq2_r_063_hel_h3",
+        "city": "helsinki",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          564,
+          306,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.470588,
+        "nearest_stage6_case": "rq2_r_035_hel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_helsinki",
+        "max_same_source_id_iou": 0.362398,
+        "nearest_same_source_stage6_case": "rq2_r_075_hel_h3"
+      },
+      {
+        "case": "rq2_r_064_mel_h3",
+        "city": "melbourne",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          1188,
+          1050,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.321353,
+        "nearest_stage6_case": "rq2_r_032_mel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_melbourne",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_004_mel_h1"
+      },
+      {
+        "case": "rq2_r_065_vie_h3",
+        "city": "vienna",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          1236,
+          1782,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.537515,
+        "nearest_stage6_case": "rq2_r_025_vie_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.537515,
+        "nearest_same_source_stage6_case": "rq2_r_025_vie_h1"
+      },
+      {
+        "case": "rq2_r_066_ber_h3",
+        "city": "berlin",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          1356,
+          234,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.702997,
+        "nearest_stage6_case": "rq2_r_026_ber_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_berlin",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_002_ber_h1"
+      },
+      {
+        "case": "rq2_r_067_hel_h3",
+        "city": "helsinki",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          402,
+          174,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.474926,
+        "nearest_stage6_case": "rq2_r_023_hel_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_helsinki",
+        "max_same_source_id_iou": 0.474926,
+        "nearest_same_source_stage6_case": "rq2_r_023_hel_h1"
+      },
+      {
+        "case": "rq2_r_068_mel_h3",
+        "city": "melbourne",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          1104,
+          516,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.323452,
+        "nearest_stage6_case": "rq2_r_036_mel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_melbourne",
+        "max_same_source_id_iou": 0.243781,
+        "nearest_same_source_stage6_case": "rq2_r_072_mel_h3"
+      },
+      {
+        "case": "rq2_r_069_vie_h3",
+        "city": "vienna",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          774,
+          744,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.0,
+        "nearest_stage6_case": "rq2_r_001_vie_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_001_vie_h1"
+      },
+      {
+        "case": "rq2_r_070_ber_h3",
+        "city": "berlin",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          498,
+          102,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.105217,
+        "nearest_stage6_case": "rq2_r_006_ber_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.105217,
+        "nearest_same_source_stage6_case": "rq2_r_006_ber_h1"
+      },
+      {
+        "case": "rq2_r_071_hel_h3",
+        "city": "helsinki",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          12,
+          264,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.72831,
+        "nearest_stage6_case": "rq2_r_059_hel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_helsinki",
+        "max_same_source_id_iou": 0.314406,
+        "nearest_same_source_stage6_case": "rq2_r_091_hel_h3"
+      },
+      {
+        "case": "rq2_r_072_mel_h3",
+        "city": "melbourne",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          1050,
+          834,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.109632,
+        "nearest_stage6_case": "rq2_r_072_mel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_melbourne",
+        "max_same_source_id_iou": 0.109632,
+        "nearest_same_source_stage6_case": "rq2_r_072_mel_h3"
+      },
+      {
+        "case": "rq2_r_073_vie_h3",
+        "city": "vienna",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          1470,
+          1614,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.101807,
+        "nearest_stage6_case": "rq2_r_041_vie_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_vienna",
+        "max_same_source_id_iou": 0.044932,
+        "nearest_same_source_stage6_case": "rq2_r_093_vie_h3"
+      },
+      {
+        "case": "rq2_r_074_ber_h3",
+        "city": "berlin",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          1044,
+          846,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.4997,
+        "nearest_stage6_case": "rq2_r_098_ber_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_berlin",
+        "max_same_source_id_iou": 0.4997,
+        "nearest_same_source_stage6_case": "rq2_r_098_ber_h3"
+      },
+      {
+        "case": "rq2_r_075_hel_h3",
+        "city": "helsinki",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          864,
+          12,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.32626,
+        "nearest_stage6_case": "rq2_r_063_hel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_helsinki",
+        "max_same_source_id_iou": 0.214182,
+        "nearest_same_source_stage6_case": "rq2_r_007_hel_h1"
+      },
+      {
+        "case": "rq2_r_076_mel_h3",
+        "city": "melbourne",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          1224,
+          78,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.854599,
+        "nearest_stage6_case": "rq2_r_068_mel_h3",
+        "nearest_stage6_stratum": "h3",
+        "nearest_stage6_source_id": "s2_ts_real_melbourne",
+        "max_same_source_id_iou": 0.854599,
+        "nearest_same_source_stage6_case": "rq2_r_068_mel_h3"
+      },
+      {
+        "case": "rq2_r_077_vie_h3",
+        "city": "vienna",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_vienna",
+        "window_rect": [
+          348,
+          1482,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.238237,
+        "nearest_stage6_case": "rq2_r_021_vie_h1",
+        "nearest_stage6_stratum": "h1",
+        "nearest_stage6_source_id": "s2_ts_real_vienna",
+        "max_same_source_id_iou": 0.238237,
+        "nearest_same_source_stage6_case": "rq2_r_021_vie_h1"
+      },
+      {
+        "case": "rq2_r_078_ber_h3",
+        "city": "berlin",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_berlin",
+        "window_rect": [
+          1512,
+          132,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.262626,
+        "nearest_stage6_case": "rq2_r_026_ber_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_berlin",
+        "max_same_source_id_iou": 0.0,
+        "nearest_same_source_stage6_case": "rq2_r_002_ber_h1"
+      },
+      {
+        "case": "rq2_r_079_hel_h3",
+        "city": "helsinki",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_helsinki",
+        "window_rect": [
+          660,
+          324,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.375138,
+        "nearest_stage6_case": "rq2_r_027_hel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_helsinki",
+        "max_same_source_id_iou": 0.355748,
+        "nearest_same_source_stage6_case": "rq2_r_099_hel_h3"
+      },
+      {
+        "case": "rq2_r_080_mel_h3",
+        "city": "melbourne",
+        "stratum": "h3",
+        "source_id": "s2_ts_real_melbourne",
+        "window_rect": [
+          1266,
+          288,
+          300,
+          300
+        ],
+        "max_same_city_iou": 0.598465,
+        "nearest_stage6_case": "rq2_r_056_mel_h2",
+        "nearest_stage6_stratum": "h2",
+        "nearest_stage6_source_id": "s2_real_ls_spec_melbourne",
+        "max_same_source_id_iou": 0.574307,
+        "nearest_same_source_stage6_case": "rq2_r_012_mel_h1"
+      }
+    ]
+  },
+  "part2_exploratory_spatial_subgroup_sensitivity": {
+    "status": "exploratory_post_hoc_unadjusted",
+    "preregistered": false,
+    "multiplicity_adjusted": false,
+    "ci_rounding_note": "Both exact clustered_wald_from_cells (`z = Phi^-1(0.975) = 1.959964`, `ci95_pp`) and `z = 1.96` (`ci95_pp_z196`, matching `docs/RESEARCH_REVIEW.md#spatial` and `audit.md` inline script) are reported side by side; they differ by at most 0.01 pp at half-way 2-dp rounding boundaries (`-12.12` vs `-12.11` and `4.29` vs `4.30`).",
+    "research_review_spatial_table_verified": true,
+    "conventions": {
+      "strict_itt_in_budget": {
+        "all_80": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "All P2a R cases (unfiltered)",
+          "n_cases": 80,
+          "stratum_composition": {
+            "h1": 20,
+            "h2": 30,
+            "h3": 30
+          },
+          "city_composition": {
+            "berlin": 20,
+            "helsinki": 20,
+            "melbourne": 20,
+            "vienna": 20
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 117,
+              "pooled_n": 160,
+              "pooled_rate_pp": 73.12,
+              "by_model": {
+                "qwen4": {
+                  "passed": 72,
+                  "n": 80,
+                  "rate_pp": 90.0
+                },
+                "gemma4": {
+                  "passed": 45,
+                  "n": 80,
+                  "rate_pp": 56.25
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 74,
+              "pooled_n": 160,
+              "pooled_rate_pp": 46.25,
+              "by_model": {
+                "qwen4": {
+                  "passed": 46,
+                  "n": 80,
+                  "rate_pp": 57.5
+                },
+                "gemma4": {
+                  "passed": 28,
+                  "n": 80,
+                  "rate_pp": 35.0
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 112,
+              "pooled_n": 160,
+              "pooled_rate_pp": 70.0,
+              "by_model": {
+                "qwen4": {
+                  "passed": 59,
+                  "n": 80,
+                  "rate_pp": 73.75
+                },
+                "gemma4": {
+                  "passed": 53,
+                  "n": 80,
+                  "rate_pp": 66.25
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 80,
+              "theta": 0.2375,
+              "se": 0.053349,
+              "theta_pp": 23.75,
+              "se_pp": 5.33,
+              "ci95": [
+                0.13294,
+                0.34206
+              ],
+              "ci95_pp": [
+                13.29,
+                34.21
+              ],
+              "ci95_pp_z196": [
+                13.29,
+                34.21
+              ],
+              "z": 4.4518,
+              "p_onesided": 4.26e-06,
+              "cell_means_pp": {
+                "R:gemma4": 31.25,
+                "R:qwen4": 16.25
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 80,
+              "theta": -0.26875,
+              "se": 0.053326,
+              "theta_pp": -26.88,
+              "se_pp": 5.33,
+              "ci95": [
+                -0.37327,
+                -0.16423
+              ],
+              "ci95_pp": [
+                -37.33,
+                -16.42
+              ],
+              "ci95_pp_z196": [
+                -37.33,
+                -16.42
+              ],
+              "z": -5.0398,
+              "p_onesided": 0.99999977,
+              "cell_means_pp": {
+                "R:gemma4": -21.25,
+                "R:qwen4": -32.5
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 80,
+              "theta": -0.03125,
+              "se": 0.050585,
+              "theta_pp": -3.12,
+              "se_pp": 5.06,
+              "ci95": [
+                -0.13039,
+                0.06789
+              ],
+              "ci95_pp": [
+                -13.04,
+                6.79
+              ],
+              "ci95_pp_z196": [
+                -13.04,
+                6.79
+              ],
+              "z": -0.6178,
+              "p_onesided": 0.73163725,
+              "cell_means_pp": {
+                "R:gemma4": 10.0,
+                "R:qwen4": -16.25
+              }
+            }
+          }
+        },
+        "iou_le_0_50": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "max_same_city_iou <= 0.50",
+          "n_cases": 45,
+          "stratum_composition": {
+            "h1": 10,
+            "h2": 17,
+            "h3": 18
+          },
+          "city_composition": {
+            "berlin": 16,
+            "helsinki": 9,
+            "melbourne": 6,
+            "vienna": 14
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 65,
+              "pooled_n": 90,
+              "pooled_rate_pp": 72.22,
+              "by_model": {
+                "qwen4": {
+                  "passed": 40,
+                  "n": 45,
+                  "rate_pp": 88.89
+                },
+                "gemma4": {
+                  "passed": 25,
+                  "n": 45,
+                  "rate_pp": 55.56
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 42,
+              "pooled_n": 90,
+              "pooled_rate_pp": 46.67,
+              "by_model": {
+                "qwen4": {
+                  "passed": 24,
+                  "n": 45,
+                  "rate_pp": 53.33
+                },
+                "gemma4": {
+                  "passed": 18,
+                  "n": 45,
+                  "rate_pp": 40.0
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 64,
+              "pooled_n": 90,
+              "pooled_rate_pp": 71.11,
+              "by_model": {
+                "qwen4": {
+                  "passed": 35,
+                  "n": 45,
+                  "rate_pp": 77.78
+                },
+                "gemma4": {
+                  "passed": 29,
+                  "n": 45,
+                  "rate_pp": 64.44
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 45,
+              "theta": 0.244444,
+              "se": 0.078853,
+              "theta_pp": 24.44,
+              "se_pp": 7.89,
+              "ci95": [
+                0.0899,
+                0.39899
+              ],
+              "ci95_pp": [
+                8.99,
+                39.9
+              ],
+              "ci95_pp_z196": [
+                8.99,
+                39.9
+              ],
+              "z": 3.1,
+              "p_onesided": 0.00096755,
+              "cell_means_pp": {
+                "R:gemma4": 24.44,
+                "R:qwen4": 24.44
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 45,
+              "theta": -0.255556,
+              "se": 0.068575,
+              "theta_pp": -25.56,
+              "se_pp": 6.86,
+              "ci95": [
+                -0.38996,
+                -0.12115
+              ],
+              "ci95_pp": [
+                -39.0,
+                -12.12
+              ],
+              "ci95_pp_z196": [
+                -39.0,
+                -12.11
+              ],
+              "z": -3.7266,
+              "p_onesided": 0.99990297,
+              "cell_means_pp": {
+                "R:gemma4": -15.56,
+                "R:qwen4": -35.56
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 45,
+              "theta": -0.011111,
+              "se": 0.070153,
+              "theta_pp": -1.11,
+              "se_pp": 7.02,
+              "ci95": [
+                -0.14861,
+                0.12639
+              ],
+              "ci95_pp": [
+                -14.86,
+                12.64
+              ],
+              "ci95_pp_z196": [
+                -14.86,
+                12.64
+              ],
+              "z": -0.1584,
+              "p_onesided": 0.56292292,
+              "cell_means_pp": {
+                "R:gemma4": 8.89,
+                "R:qwen4": -11.11
+              }
+            }
+          }
+        },
+        "iou_gt_0_50": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "max_same_city_iou > 0.50",
+          "n_cases": 35,
+          "stratum_composition": {
+            "h1": 10,
+            "h2": 13,
+            "h3": 12
+          },
+          "city_composition": {
+            "berlin": 4,
+            "helsinki": 11,
+            "melbourne": 14,
+            "vienna": 6
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 52,
+              "pooled_n": 70,
+              "pooled_rate_pp": 74.29,
+              "by_model": {
+                "qwen4": {
+                  "passed": 32,
+                  "n": 35,
+                  "rate_pp": 91.43
+                },
+                "gemma4": {
+                  "passed": 20,
+                  "n": 35,
+                  "rate_pp": 57.14
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 32,
+              "pooled_n": 70,
+              "pooled_rate_pp": 45.71,
+              "by_model": {
+                "qwen4": {
+                  "passed": 22,
+                  "n": 35,
+                  "rate_pp": 62.86
+                },
+                "gemma4": {
+                  "passed": 10,
+                  "n": 35,
+                  "rate_pp": 28.57
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 48,
+              "pooled_n": 70,
+              "pooled_rate_pp": 68.57,
+              "by_model": {
+                "qwen4": {
+                  "passed": 24,
+                  "n": 35,
+                  "rate_pp": 68.57
+                },
+                "gemma4": {
+                  "passed": 24,
+                  "n": 35,
+                  "rate_pp": 68.57
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 35,
+              "theta": 0.228571,
+              "se": 0.069036,
+              "theta_pp": 22.86,
+              "se_pp": 6.9,
+              "ci95": [
+                0.09326,
+                0.36388
+              ],
+              "ci95_pp": [
+                9.33,
+                36.39
+              ],
+              "ci95_pp_z196": [
+                9.33,
+                36.39
+              ],
+              "z": 3.3109,
+              "p_onesided": 0.00046494,
+              "cell_means_pp": {
+                "R:gemma4": 40.0,
+                "R:qwen4": 5.71
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 35,
+              "theta": -0.285714,
+              "se": 0.085223,
+              "theta_pp": -28.57,
+              "se_pp": 8.52,
+              "ci95": [
+                -0.45275,
+                -0.11868
+              ],
+              "ci95_pp": [
+                -45.27,
+                -11.87
+              ],
+              "ci95_pp_z196": [
+                -45.28,
+                -11.87
+              ],
+              "z": -3.3526,
+              "p_onesided": 0.99959966,
+              "cell_means_pp": {
+                "R:gemma4": -28.57,
+                "R:qwen4": -28.57
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 35,
+              "theta": -0.057143,
+              "se": 0.073254,
+              "theta_pp": -5.71,
+              "se_pp": 7.33,
+              "ci95": [
+                -0.20072,
+                0.08643
+              ],
+              "ci95_pp": [
+                -20.07,
+                8.64
+              ],
+              "ci95_pp_z196": [
+                -20.07,
+                8.64
+              ],
+              "z": -0.7801,
+              "p_onesided": 0.78232364,
+              "cell_means_pp": {
+                "R:gemma4": 11.43,
+                "R:qwen4": -22.86
+              }
+            }
+          }
+        },
+        "iou_le_0_25": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "max_same_city_iou <= 0.25",
+          "n_cases": 18,
+          "stratum_composition": {
+            "h1": 5,
+            "h2": 6,
+            "h3": 7
+          },
+          "city_composition": {
+            "berlin": 6,
+            "helsinki": 0,
+            "melbourne": 2,
+            "vienna": 10
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 28,
+              "pooled_n": 36,
+              "pooled_rate_pp": 77.78,
+              "by_model": {
+                "qwen4": {
+                  "passed": 16,
+                  "n": 18,
+                  "rate_pp": 88.89
+                },
+                "gemma4": {
+                  "passed": 12,
+                  "n": 18,
+                  "rate_pp": 66.67
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 22,
+              "pooled_n": 36,
+              "pooled_rate_pp": 61.11,
+              "by_model": {
+                "qwen4": {
+                  "passed": 14,
+                  "n": 18,
+                  "rate_pp": 77.78
+                },
+                "gemma4": {
+                  "passed": 8,
+                  "n": 18,
+                  "rate_pp": 44.44
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 24,
+              "pooled_n": 36,
+              "pooled_rate_pp": 66.67,
+              "by_model": {
+                "qwen4": {
+                  "passed": 13,
+                  "n": 18,
+                  "rate_pp": 72.22
+                },
+                "gemma4": {
+                  "passed": 11,
+                  "n": 18,
+                  "rate_pp": 61.11
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 18,
+              "theta": 0.055556,
+              "se": 0.113536,
+              "theta_pp": 5.56,
+              "se_pp": 11.35,
+              "ci95": [
+                -0.16697,
+                0.27808
+              ],
+              "ci95_pp": [
+                -16.7,
+                27.81
+              ],
+              "ci95_pp_z196": [
+                -16.7,
+                27.81
+              ],
+              "z": 0.4893,
+              "p_onesided": 0.31230666,
+              "cell_means_pp": {
+                "R:gemma4": 16.67,
+                "R:qwen4": -5.56
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 18,
+              "theta": -0.166667,
+              "se": 0.106948,
+              "theta_pp": -16.67,
+              "se_pp": 10.69,
+              "ci95": [
+                -0.37628,
+                0.04295
+              ],
+              "ci95_pp": [
+                -37.63,
+                4.29
+              ],
+              "ci95_pp_z196": [
+                -37.63,
+                4.3
+              ],
+              "z": -1.5584,
+              "p_onesided": 0.94042928,
+              "cell_means_pp": {
+                "R:gemma4": -22.22,
+                "R:qwen4": -11.11
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 18,
+              "theta": -0.111111,
+              "se": 0.103497,
+              "theta_pp": -11.11,
+              "se_pp": 10.35,
+              "ci95": [
+                -0.31396,
+                0.09174
+              ],
+              "ci95_pp": [
+                -31.4,
+                9.17
+              ],
+              "ci95_pp_z196": [
+                -31.4,
+                9.17
+              ],
+              "z": -1.0736,
+              "p_onesided": 0.85849121,
+              "cell_means_pp": {
+                "R:gemma4": -5.56,
+                "R:qwen4": -16.67
+              }
+            }
+          }
+        },
+        "iou_gt_0_25": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "max_same_city_iou > 0.25",
+          "n_cases": 62,
+          "stratum_composition": {
+            "h1": 15,
+            "h2": 24,
+            "h3": 23
+          },
+          "city_composition": {
+            "berlin": 14,
+            "helsinki": 20,
+            "melbourne": 18,
+            "vienna": 10
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 89,
+              "pooled_n": 124,
+              "pooled_rate_pp": 71.77,
+              "by_model": {
+                "qwen4": {
+                  "passed": 56,
+                  "n": 62,
+                  "rate_pp": 90.32
+                },
+                "gemma4": {
+                  "passed": 33,
+                  "n": 62,
+                  "rate_pp": 53.23
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 52,
+              "pooled_n": 124,
+              "pooled_rate_pp": 41.94,
+              "by_model": {
+                "qwen4": {
+                  "passed": 32,
+                  "n": 62,
+                  "rate_pp": 51.61
+                },
+                "gemma4": {
+                  "passed": 20,
+                  "n": 62,
+                  "rate_pp": 32.26
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 88,
+              "pooled_n": 124,
+              "pooled_rate_pp": 70.97,
+              "by_model": {
+                "qwen4": {
+                  "passed": 46,
+                  "n": 62,
+                  "rate_pp": 74.19
+                },
+                "gemma4": {
+                  "passed": 42,
+                  "n": 62,
+                  "rate_pp": 67.74
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 62,
+              "theta": 0.290323,
+              "se": 0.059244,
+              "theta_pp": 29.03,
+              "se_pp": 5.92,
+              "ci95": [
+                0.17421,
+                0.40644
+              ],
+              "ci95_pp": [
+                17.42,
+                40.64
+              ],
+              "ci95_pp_z196": [
+                17.42,
+                40.64
+              ],
+              "z": 4.9005,
+              "p_onesided": 4.8e-07,
+              "cell_means_pp": {
+                "R:gemma4": 35.48,
+                "R:qwen4": 22.58
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 62,
+              "theta": -0.298387,
+              "se": 0.061339,
+              "theta_pp": -29.84,
+              "se_pp": 6.13,
+              "ci95": [
+                -0.41861,
+                -0.17816
+              ],
+              "ci95_pp": [
+                -41.86,
+                -17.82
+              ],
+              "ci95_pp_z196": [
+                -41.86,
+                -17.82
+              ],
+              "z": -4.8645,
+              "p_onesided": 0.99999943,
+              "cell_means_pp": {
+                "R:gemma4": -20.97,
+                "R:qwen4": -38.71
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 62,
+              "theta": -0.008065,
+              "se": 0.058053,
+              "theta_pp": -0.81,
+              "se_pp": 5.81,
+              "ci95": [
+                -0.12185,
+                0.10572
+              ],
+              "ci95_pp": [
+                -12.19,
+                10.57
+              ],
+              "ci95_pp_z196": [
+                -12.18,
+                10.57
+              ],
+              "z": -0.1389,
+              "p_onesided": 0.55524179,
+              "cell_means_pp": {
+                "R:gemma4": 14.52,
+                "R:qwen4": -16.13
+              }
+            }
+          }
+        },
+        "iou_eq_0": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "max_same_city_iou == 0.0",
+          "n_cases": 2,
+          "stratum_composition": {
+            "h1": 1,
+            "h2": 0,
+            "h3": 1
+          },
+          "city_composition": {
+            "berlin": 0,
+            "helsinki": 0,
+            "melbourne": 0,
+            "vienna": 2
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 2,
+              "pooled_n": 4,
+              "pooled_rate_pp": 50.0,
+              "by_model": {
+                "qwen4": {
+                  "passed": 1,
+                  "n": 2,
+                  "rate_pp": 50.0
+                },
+                "gemma4": {
+                  "passed": 1,
+                  "n": 2,
+                  "rate_pp": 50.0
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 0,
+              "pooled_n": 4,
+              "pooled_rate_pp": 0.0,
+              "by_model": {
+                "qwen4": {
+                  "passed": 0,
+                  "n": 2,
+                  "rate_pp": 0.0
+                },
+                "gemma4": {
+                  "passed": 0,
+                  "n": 2,
+                  "rate_pp": 0.0
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 3,
+              "pooled_n": 4,
+              "pooled_rate_pp": 75.0,
+              "by_model": {
+                "qwen4": {
+                  "passed": 2,
+                  "n": 2,
+                  "rate_pp": 100.0
+                },
+                "gemma4": {
+                  "passed": 1,
+                  "n": 2,
+                  "rate_pp": 50.0
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 2,
+              "theta": 0.75,
+              "se": 0.25,
+              "theta_pp": 75.0,
+              "se_pp": 25.0,
+              "ci95": [
+                0.26001,
+                1.23999
+              ],
+              "ci95_pp": [
+                26.0,
+                124.0
+              ],
+              "ci95_pp_z196": [
+                26.0,
+                124.0
+              ],
+              "z": 3.0,
+              "p_onesided": 0.0013499,
+              "cell_means_pp": {
+                "R:gemma4": 50.0,
+                "R:qwen4": 100.0
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 2,
+              "theta": -0.5,
+              "se": 0.5,
+              "theta_pp": -50.0,
+              "se_pp": 50.0,
+              "ci95": [
+                -1.47998,
+                0.47998
+              ],
+              "ci95_pp": [
+                -148.0,
+                48.0
+              ],
+              "ci95_pp_z196": [
+                -148.0,
+                48.0
+              ],
+              "z": -1.0,
+              "p_onesided": 0.84134475,
+              "cell_means_pp": {
+                "R:gemma4": -50.0,
+                "R:qwen4": -50.0
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 2,
+              "theta": 0.25,
+              "se": 0.25,
+              "theta_pp": 25.0,
+              "se_pp": 25.0,
+              "ci95": [
+                -0.23999,
+                0.73999
+              ],
+              "ci95_pp": [
+                -24.0,
+                74.0
+              ],
+              "ci95_pp_z196": [
+                -24.0,
+                74.0
+              ],
+              "z": 1.0,
+              "p_onesided": 0.15865525,
+              "cell_means_pp": {
+                "R:gemma4": 0.0,
+                "R:qwen4": 50.0
+              }
+            }
+          }
+        }
+      },
+      "archived_answer_only": {
+        "all_80": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "All P2a R cases (unfiltered)",
+          "n_cases": 80,
+          "stratum_composition": {
+            "h1": 20,
+            "h2": 30,
+            "h3": 30
+          },
+          "city_composition": {
+            "berlin": 20,
+            "helsinki": 20,
+            "melbourne": 20,
+            "vienna": 20
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 117,
+              "pooled_n": 160,
+              "pooled_rate_pp": 73.12,
+              "by_model": {
+                "qwen4": {
+                  "passed": 72,
+                  "n": 80,
+                  "rate_pp": 90.0
+                },
+                "gemma4": {
+                  "passed": 45,
+                  "n": 80,
+                  "rate_pp": 56.25
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 75,
+              "pooled_n": 160,
+              "pooled_rate_pp": 46.88,
+              "by_model": {
+                "qwen4": {
+                  "passed": 47,
+                  "n": 80,
+                  "rate_pp": 58.75
+                },
+                "gemma4": {
+                  "passed": 28,
+                  "n": 80,
+                  "rate_pp": 35.0
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 113,
+              "pooled_n": 160,
+              "pooled_rate_pp": 70.62,
+              "by_model": {
+                "qwen4": {
+                  "passed": 59,
+                  "n": 80,
+                  "rate_pp": 73.75
+                },
+                "gemma4": {
+                  "passed": 54,
+                  "n": 80,
+                  "rate_pp": 67.5
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 80,
+              "theta": 0.2375,
+              "se": 0.052602,
+              "theta_pp": 23.75,
+              "se_pp": 5.26,
+              "ci95": [
+                0.1344,
+                0.3406
+              ],
+              "ci95_pp": [
+                13.44,
+                34.06
+              ],
+              "ci95_pp_z196": [
+                13.44,
+                34.06
+              ],
+              "z": 4.515,
+              "p_onesided": 3.17e-06,
+              "cell_means_pp": {
+                "R:gemma4": 32.5,
+                "R:qwen4": 15.0
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 80,
+              "theta": -0.2625,
+              "se": 0.053349,
+              "theta_pp": -26.25,
+              "se_pp": 5.33,
+              "ci95": [
+                -0.36706,
+                -0.15794
+              ],
+              "ci95_pp": [
+                -36.71,
+                -15.79
+              ],
+              "ci95_pp_z196": [
+                -36.71,
+                -15.79
+              ],
+              "z": -4.9204,
+              "p_onesided": 0.99999957,
+              "cell_means_pp": {
+                "R:gemma4": -21.25,
+                "R:qwen4": -31.25
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 80,
+              "theta": -0.025,
+              "se": 0.050237,
+              "theta_pp": -2.5,
+              "se_pp": 5.02,
+              "ci95": [
+                -0.12346,
+                0.07346
+              ],
+              "ci95_pp": [
+                -12.35,
+                7.35
+              ],
+              "ci95_pp_z196": [
+                -12.35,
+                7.35
+              ],
+              "z": -0.4976,
+              "p_onesided": 0.69063228,
+              "cell_means_pp": {
+                "R:gemma4": 11.25,
+                "R:qwen4": -16.25
+              }
+            }
+          }
+        },
+        "iou_le_0_50": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "max_same_city_iou <= 0.50",
+          "n_cases": 45,
+          "stratum_composition": {
+            "h1": 10,
+            "h2": 17,
+            "h3": 18
+          },
+          "city_composition": {
+            "berlin": 16,
+            "helsinki": 9,
+            "melbourne": 6,
+            "vienna": 14
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 65,
+              "pooled_n": 90,
+              "pooled_rate_pp": 72.22,
+              "by_model": {
+                "qwen4": {
+                  "passed": 40,
+                  "n": 45,
+                  "rate_pp": 88.89
+                },
+                "gemma4": {
+                  "passed": 25,
+                  "n": 45,
+                  "rate_pp": 55.56
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 43,
+              "pooled_n": 90,
+              "pooled_rate_pp": 47.78,
+              "by_model": {
+                "qwen4": {
+                  "passed": 25,
+                  "n": 45,
+                  "rate_pp": 55.56
+                },
+                "gemma4": {
+                  "passed": 18,
+                  "n": 45,
+                  "rate_pp": 40.0
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 65,
+              "pooled_n": 90,
+              "pooled_rate_pp": 72.22,
+              "by_model": {
+                "qwen4": {
+                  "passed": 35,
+                  "n": 45,
+                  "rate_pp": 77.78
+                },
+                "gemma4": {
+                  "passed": 30,
+                  "n": 45,
+                  "rate_pp": 66.67
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 45,
+              "theta": 0.244444,
+              "se": 0.077235,
+              "theta_pp": 24.44,
+              "se_pp": 7.72,
+              "ci95": [
+                0.09307,
+                0.39582
+              ],
+              "ci95_pp": [
+                9.31,
+                39.58
+              ],
+              "ci95_pp_z196": [
+                9.31,
+                39.58
+              ],
+              "z": 3.165,
+              "p_onesided": 0.00077554,
+              "cell_means_pp": {
+                "R:gemma4": 26.67,
+                "R:qwen4": 22.22
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 45,
+              "theta": -0.244444,
+              "se": 0.068575,
+              "theta_pp": -24.44,
+              "se_pp": 6.86,
+              "ci95": [
+                -0.37885,
+                -0.11004
+              ],
+              "ci95_pp": [
+                -37.89,
+                -11.0
+              ],
+              "ci95_pp_z196": [
+                -37.89,
+                -11.0
+              ],
+              "z": -3.5646,
+              "p_onesided": 0.9998178,
+              "cell_means_pp": {
+                "R:gemma4": -15.56,
+                "R:qwen4": -33.33
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 45,
+              "theta": 0.0,
+              "se": 0.069267,
+              "theta_pp": 0.0,
+              "se_pp": 6.93,
+              "ci95": [
+                -0.13576,
+                0.13576
+              ],
+              "ci95_pp": [
+                -13.58,
+                13.58
+              ],
+              "ci95_pp_z196": [
+                -13.58,
+                13.58
+              ],
+              "z": 0.0,
+              "p_onesided": 0.5,
+              "cell_means_pp": {
+                "R:gemma4": 11.11,
+                "R:qwen4": -11.11
+              }
+            }
+          }
+        },
+        "iou_gt_0_50": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "max_same_city_iou > 0.50",
+          "n_cases": 35,
+          "stratum_composition": {
+            "h1": 10,
+            "h2": 13,
+            "h3": 12
+          },
+          "city_composition": {
+            "berlin": 4,
+            "helsinki": 11,
+            "melbourne": 14,
+            "vienna": 6
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 52,
+              "pooled_n": 70,
+              "pooled_rate_pp": 74.29,
+              "by_model": {
+                "qwen4": {
+                  "passed": 32,
+                  "n": 35,
+                  "rate_pp": 91.43
+                },
+                "gemma4": {
+                  "passed": 20,
+                  "n": 35,
+                  "rate_pp": 57.14
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 32,
+              "pooled_n": 70,
+              "pooled_rate_pp": 45.71,
+              "by_model": {
+                "qwen4": {
+                  "passed": 22,
+                  "n": 35,
+                  "rate_pp": 62.86
+                },
+                "gemma4": {
+                  "passed": 10,
+                  "n": 35,
+                  "rate_pp": 28.57
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 48,
+              "pooled_n": 70,
+              "pooled_rate_pp": 68.57,
+              "by_model": {
+                "qwen4": {
+                  "passed": 24,
+                  "n": 35,
+                  "rate_pp": 68.57
+                },
+                "gemma4": {
+                  "passed": 24,
+                  "n": 35,
+                  "rate_pp": 68.57
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 35,
+              "theta": 0.228571,
+              "se": 0.069036,
+              "theta_pp": 22.86,
+              "se_pp": 6.9,
+              "ci95": [
+                0.09326,
+                0.36388
+              ],
+              "ci95_pp": [
+                9.33,
+                36.39
+              ],
+              "ci95_pp_z196": [
+                9.33,
+                36.39
+              ],
+              "z": 3.3109,
+              "p_onesided": 0.00046494,
+              "cell_means_pp": {
+                "R:gemma4": 40.0,
+                "R:qwen4": 5.71
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 35,
+              "theta": -0.285714,
+              "se": 0.085223,
+              "theta_pp": -28.57,
+              "se_pp": 8.52,
+              "ci95": [
+                -0.45275,
+                -0.11868
+              ],
+              "ci95_pp": [
+                -45.27,
+                -11.87
+              ],
+              "ci95_pp_z196": [
+                -45.28,
+                -11.87
+              ],
+              "z": -3.3526,
+              "p_onesided": 0.99959966,
+              "cell_means_pp": {
+                "R:gemma4": -28.57,
+                "R:qwen4": -28.57
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 35,
+              "theta": -0.057143,
+              "se": 0.073254,
+              "theta_pp": -5.71,
+              "se_pp": 7.33,
+              "ci95": [
+                -0.20072,
+                0.08643
+              ],
+              "ci95_pp": [
+                -20.07,
+                8.64
+              ],
+              "ci95_pp_z196": [
+                -20.07,
+                8.64
+              ],
+              "z": -0.7801,
+              "p_onesided": 0.78232364,
+              "cell_means_pp": {
+                "R:gemma4": 11.43,
+                "R:qwen4": -22.86
+              }
+            }
+          }
+        },
+        "iou_le_0_25": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "max_same_city_iou <= 0.25",
+          "n_cases": 18,
+          "stratum_composition": {
+            "h1": 5,
+            "h2": 6,
+            "h3": 7
+          },
+          "city_composition": {
+            "berlin": 6,
+            "helsinki": 0,
+            "melbourne": 2,
+            "vienna": 10
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 28,
+              "pooled_n": 36,
+              "pooled_rate_pp": 77.78,
+              "by_model": {
+                "qwen4": {
+                  "passed": 16,
+                  "n": 18,
+                  "rate_pp": 88.89
+                },
+                "gemma4": {
+                  "passed": 12,
+                  "n": 18,
+                  "rate_pp": 66.67
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 22,
+              "pooled_n": 36,
+              "pooled_rate_pp": 61.11,
+              "by_model": {
+                "qwen4": {
+                  "passed": 14,
+                  "n": 18,
+                  "rate_pp": 77.78
+                },
+                "gemma4": {
+                  "passed": 8,
+                  "n": 18,
+                  "rate_pp": 44.44
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 24,
+              "pooled_n": 36,
+              "pooled_rate_pp": 66.67,
+              "by_model": {
+                "qwen4": {
+                  "passed": 13,
+                  "n": 18,
+                  "rate_pp": 72.22
+                },
+                "gemma4": {
+                  "passed": 11,
+                  "n": 18,
+                  "rate_pp": 61.11
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 18,
+              "theta": 0.055556,
+              "se": 0.113536,
+              "theta_pp": 5.56,
+              "se_pp": 11.35,
+              "ci95": [
+                -0.16697,
+                0.27808
+              ],
+              "ci95_pp": [
+                -16.7,
+                27.81
+              ],
+              "ci95_pp_z196": [
+                -16.7,
+                27.81
+              ],
+              "z": 0.4893,
+              "p_onesided": 0.31230666,
+              "cell_means_pp": {
+                "R:gemma4": 16.67,
+                "R:qwen4": -5.56
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 18,
+              "theta": -0.166667,
+              "se": 0.106948,
+              "theta_pp": -16.67,
+              "se_pp": 10.69,
+              "ci95": [
+                -0.37628,
+                0.04295
+              ],
+              "ci95_pp": [
+                -37.63,
+                4.29
+              ],
+              "ci95_pp_z196": [
+                -37.63,
+                4.3
+              ],
+              "z": -1.5584,
+              "p_onesided": 0.94042928,
+              "cell_means_pp": {
+                "R:gemma4": -22.22,
+                "R:qwen4": -11.11
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 18,
+              "theta": -0.111111,
+              "se": 0.103497,
+              "theta_pp": -11.11,
+              "se_pp": 10.35,
+              "ci95": [
+                -0.31396,
+                0.09174
+              ],
+              "ci95_pp": [
+                -31.4,
+                9.17
+              ],
+              "ci95_pp_z196": [
+                -31.4,
+                9.17
+              ],
+              "z": -1.0736,
+              "p_onesided": 0.85849121,
+              "cell_means_pp": {
+                "R:gemma4": -5.56,
+                "R:qwen4": -16.67
+              }
+            }
+          }
+        },
+        "iou_gt_0_25": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "max_same_city_iou > 0.25",
+          "n_cases": 62,
+          "stratum_composition": {
+            "h1": 15,
+            "h2": 24,
+            "h3": 23
+          },
+          "city_composition": {
+            "berlin": 14,
+            "helsinki": 20,
+            "melbourne": 18,
+            "vienna": 10
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 89,
+              "pooled_n": 124,
+              "pooled_rate_pp": 71.77,
+              "by_model": {
+                "qwen4": {
+                  "passed": 56,
+                  "n": 62,
+                  "rate_pp": 90.32
+                },
+                "gemma4": {
+                  "passed": 33,
+                  "n": 62,
+                  "rate_pp": 53.23
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 53,
+              "pooled_n": 124,
+              "pooled_rate_pp": 42.74,
+              "by_model": {
+                "qwen4": {
+                  "passed": 33,
+                  "n": 62,
+                  "rate_pp": 53.23
+                },
+                "gemma4": {
+                  "passed": 20,
+                  "n": 62,
+                  "rate_pp": 32.26
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 89,
+              "pooled_n": 124,
+              "pooled_rate_pp": 71.77,
+              "by_model": {
+                "qwen4": {
+                  "passed": 46,
+                  "n": 62,
+                  "rate_pp": 74.19
+                },
+                "gemma4": {
+                  "passed": 43,
+                  "n": 62,
+                  "rate_pp": 69.35
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 62,
+              "theta": 0.290323,
+              "se": 0.058117,
+              "theta_pp": 29.03,
+              "se_pp": 5.81,
+              "ci95": [
+                0.17641,
+                0.40423
+              ],
+              "ci95_pp": [
+                17.64,
+                40.42
+              ],
+              "ci95_pp_z196": [
+                17.64,
+                40.42
+              ],
+              "z": 4.9955,
+              "p_onesided": 2.9e-07,
+              "cell_means_pp": {
+                "R:gemma4": 37.1,
+                "R:qwen4": 20.97
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 62,
+              "theta": -0.290323,
+              "se": 0.061435,
+              "theta_pp": -29.03,
+              "se_pp": 6.14,
+              "ci95": [
+                -0.41073,
+                -0.16991
+              ],
+              "ci95_pp": [
+                -41.07,
+                -16.99
+              ],
+              "ci95_pp_z196": [
+                -41.07,
+                -16.99
+              ],
+              "z": -4.7257,
+              "p_onesided": 0.99999885,
+              "cell_means_pp": {
+                "R:gemma4": -20.97,
+                "R:qwen4": -37.1
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 62,
+              "theta": 0.0,
+              "se": 0.05749,
+              "theta_pp": 0.0,
+              "se_pp": 5.75,
+              "ci95": [
+                -0.11268,
+                0.11268
+              ],
+              "ci95_pp": [
+                -11.27,
+                11.27
+              ],
+              "ci95_pp_z196": [
+                -11.27,
+                11.27
+              ],
+              "z": 0.0,
+              "p_onesided": 0.5,
+              "cell_means_pp": {
+                "R:gemma4": 16.13,
+                "R:qwen4": -16.13
+              }
+            }
+          }
+        },
+        "iou_eq_0": {
+          "label": "exploratory_post_hoc_unadjusted",
+          "description": "max_same_city_iou == 0.0",
+          "n_cases": 2,
+          "stratum_composition": {
+            "h1": 1,
+            "h2": 0,
+            "h3": 1
+          },
+          "city_composition": {
+            "berlin": 0,
+            "helsinki": 0,
+            "melbourne": 0,
+            "vienna": 2
+          },
+          "arm_pass_counts": {
+            "a5_passive_ksys": {
+              "pooled_passed": 2,
+              "pooled_n": 4,
+              "pooled_rate_pp": 50.0,
+              "by_model": {
+                "qwen4": {
+                  "passed": 1,
+                  "n": 2,
+                  "rate_pp": 50.0
+                },
+                "gemma4": {
+                  "passed": 1,
+                  "n": 2,
+                  "rate_pp": 50.0
+                }
+              }
+            },
+            "a7_active": {
+              "pooled_passed": 0,
+              "pooled_n": 4,
+              "pooled_rate_pp": 0.0,
+              "by_model": {
+                "qwen4": {
+                  "passed": 0,
+                  "n": 2,
+                  "rate_pp": 0.0
+                },
+                "gemma4": {
+                  "passed": 0,
+                  "n": 2,
+                  "rate_pp": 0.0
+                }
+              }
+            },
+            "a7_tf": {
+              "pooled_passed": 3,
+              "pooled_n": 4,
+              "pooled_rate_pp": 75.0,
+              "by_model": {
+                "qwen4": {
+                  "passed": 2,
+                  "n": 2,
+                  "rate_pp": 100.0
+                },
+                "gemma4": {
+                  "passed": 1,
+                  "n": 2,
+                  "rate_pp": 50.0
+                }
+              }
+            }
+          },
+          "contrasts": {
+            "H5_a7tf_minus_a7": {
+              "arm_a": "a7_tf",
+              "arm_b": "a7_active",
+              "n_cases": 2,
+              "theta": 0.75,
+              "se": 0.25,
+              "theta_pp": 75.0,
+              "se_pp": 25.0,
+              "ci95": [
+                0.26001,
+                1.23999
+              ],
+              "ci95_pp": [
+                26.0,
+                124.0
+              ],
+              "ci95_pp_z196": [
+                26.0,
+                124.0
+              ],
+              "z": 3.0,
+              "p_onesided": 0.0013499,
+              "cell_means_pp": {
+                "R:gemma4": 50.0,
+                "R:qwen4": 100.0
+              }
+            },
+            "a7_minus_a5": {
+              "arm_a": "a7_active",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 2,
+              "theta": -0.5,
+              "se": 0.5,
+              "theta_pp": -50.0,
+              "se_pp": 50.0,
+              "ci95": [
+                -1.47998,
+                0.47998
+              ],
+              "ci95_pp": [
+                -148.0,
+                48.0
+              ],
+              "ci95_pp_z196": [
+                -148.0,
+                48.0
+              ],
+              "z": -1.0,
+              "p_onesided": 0.84134475,
+              "cell_means_pp": {
+                "R:gemma4": -50.0,
+                "R:qwen4": -50.0
+              }
+            },
+            "H5b_a7tf_minus_a5": {
+              "arm_a": "a7_tf",
+              "arm_b": "a5_passive_ksys",
+              "n_cases": 2,
+              "theta": 0.25,
+              "se": 0.25,
+              "theta_pp": 25.0,
+              "se_pp": 25.0,
+              "ci95": [
+                -0.23999,
+                0.73999
+              ],
+              "ci95_pp": [
+                -24.0,
+                74.0
+              ],
+              "ci95_pp_z196": [
+                -24.0,
+                74.0
+              ],
+              "z": 1.0,
+              "p_onesided": 0.15865525,
+              "cell_means_pp": {
+                "R:gemma4": 0.0,
+                "R:qwen4": 50.0
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "report_sha256": "130800fa3f97575b028dbdbb9c141e4854cc1c18fa7af4e1552be8c33a733973"
+}

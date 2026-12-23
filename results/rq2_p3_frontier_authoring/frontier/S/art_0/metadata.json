@@ -1,0 +1,93 @@
+{
+  "author_type": "frontier",
+  "model": "gemini-4-neon",
+  "service_tier": "flex",
+  "thinking_level": "medium",
+  "saw_human_kf": false,
+  "family": "S",
+  "tool_filename": "gtfs_service.py",
+  "artifact_id": "art_0",
+  "generation_order": "text_first",
+  "generation_sequence": [
+    "text",
+    "tool"
+  ],
+  "selected_round": 1,
+  "text_F": {
+    "arm": "text_F",
+    "artifact_path": "/home/lilya/Code/mine/geo-rsi-infra/runs/rq2_p3_artifacts/frontier/S/art_0/text_F_capsule.txt",
+    "artifact_sha256": "6d6715476f8d29ffe1b2905955f23b48b282697e646e16a7baa00c2bca04ec9c",
+    "word_count": 260,
+    "soft_word_cap": 280,
+    "exceeds_soft_word_cap": false,
+    "format_report": {
+      "ok": true,
+      "errors": [],
+      "word_count": 260,
+      "soft_word_cap": 280,
+      "exceeds_soft_word_cap": false
+    },
+    "itt_retained": true
+  },
+  "tool_F": {
+    "arm": "tool_F",
+    "artifact_path": "/home/lilya/Code/mine/geo-rsi-infra/runs/rq2_p3_artifacts/frontier/S/art_0/tool_F_artifact.py",
+    "artifact_sha256": "35279d783c83d5162256f9f79c3a37732ed6ff30a5d98bfe1f62d8802e70332f",
+    "linter_report": {
+      "ok": true,
+      "hard_errors": [],
+      "warnings": [],
+      "checks": {
+        "syntax_ok": true,
+        "has_cli_entrypoint": true,
+        "oracle_file_access": false,
+        "task_logic_leak": false,
+        "hardcoded_s2_offset": false,
+        "hardcoded_landsat_coeff": false
+      }
+    },
+    "gate2_passed": true,
+    "gate2_help_passed": true,
+    "examples_passed": null,
+    "examples_total": 6,
+    "usable_on_dev_passed": true,
+    "usable_tool": true,
+    "gate2_detail": {
+      "gate2_passed": true,
+      "gate2_help_passed": true,
+      "dev_data_probe_passed": true,
+      "help_rc": 0,
+      "syntax_rc": 0,
+      "dev_probe_rc": 0,
+      "help_seconds": 0.43,
+      "output_snippet": "usage: gtfs_service.py [-h] -d SERVICE_DATE -o OUTPUT feeds [feeds ...]\n\nExpand GTFS Schedule vehicle departures (excluding terminal stops) into UTC\nCSV rows for a target service date (YYYYMMDD).\n\npositional arguments:\n  feeds                 One or more GTFS feed directories.\n\noptions:\n  -h, --help            show this help message and exit\n  -d SERVICE_DATE, --date SERVICE_DATE\n                        Target GTFS service date in YYYYMMDD format.\n  -o OUTPUT, --output OUTPUT\n                        Output CSV file path.",
+      "mode": "podman_oci"
+    },
+    "itt_retained": true
+  },
+  "max_rounds": 3,
+  "rounds_used": 1,
+  "authoring_tokens": {
+    "prompt_tokens": 310054,
+    "uncached_input_tokens": 250382,
+    "cached_tokens": 59672,
+    "completion_tokens": 52868,
+    "reasoning_tokens": 35264
+  },
+  "est_cost_usd": 0.776559,
+  "wall_seconds": 10933.93,
+  "round_history": [
+    {
+      "round": 1,
+      "code_extracted": true,
+      "verification_mode": "o2_lint_and_gate2_smoke",
+      "linter_ok": true,
+      "runnable_lint_ok": true,
+      "hard_errors": [],
+      "runnable_errors": [],
+      "gate2_passed": true,
+      "examples_passed": null,
+      "examples_total": 6
+    }
+  ]
+}

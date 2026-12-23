@@ -1,0 +1,16 @@
+### Legal Motor-Vehicle OSM Road-Network Specification
+
+1. **Input Parsing**: Read an OSM XML (`.osm`) or GeoPackage (`.gpkg`) road dataset; exit non-zero if the input is missing, unreadable, or has an unsupported extension. For `.osm`, extract `<node>` WGS84 `(lon, lat)` coordinates and `<way>` `<nd>` vertex sequences with `<tag>` attributes. For `.gpkg`, extract `LineString` and `MultiLineString` geometries in WGS84 (EPSG:4326), deriving node IDs from unique `(lon, lat)` vertices rounded to 7 decimal places.
+
+2. **Drivable Highway Filter**: Normalize tag values by trimming whitespace and lowercasing. Retain a way only if `highway` is in `{motorway, trunk, primary, secondary, tertiary, unclassified, residential, living_street, service}` or any `{class}_link` variant thereof. Exclude missing or all other `highway` values.
+
+3. **Access Restriction Filter**: Exclude any way where `access`, `motor_vehicle`, or `motorcar` is in `{no, private, military, customers}`.
+
+4. **Directionality**: Determine travel direction per retained way:
+   - `oneway` in `{yes, true, 1}`: forward-only along digitised vertex order (`u -> v`).
+   - `oneway` in `{-1, reverse}`: reverse-only against vertex order (`v -> u`).
+   - `oneway == no`: bidirectional (`u -> v` and `v -> u`).
+   - Otherwise, if `junction` in `{roundabout, circular}`: forward-only (`u -> v`).
+   - Otherwise: bidirectional (`u -> v` and `v -> u`).
+
+5. **Graph Construction & Output**: Split each retained way into consecutive vertex segments, skipping missing nodes and self-loops (`u == v`). Compute each directed edge length in metres via the haversine formula (`R = 6371008.8` m) from WGS84 `(lon, lat)` endpoints. Retain only routable nodes referenced by at least one emitted edge. Write `nodes.csv` (`node_id,lon,lat`) and `edges.csv` (`u,v,length_m,way_id,highway`) to the output directory.

@@ -1,0 +1,93 @@
+{
+  "author_type": "frontier",
+  "model": "gemini-4-neon",
+  "service_tier": "flex",
+  "thinking_level": "medium",
+  "saw_human_kf": false,
+  "family": "N",
+  "tool_filename": "osm_graph.py",
+  "artifact_id": "art_2",
+  "generation_order": "tool_first",
+  "generation_sequence": [
+    "tool",
+    "text"
+  ],
+  "selected_round": 1,
+  "text_F": {
+    "arm": "text_F",
+    "artifact_path": "runs/rq2_p3_artifacts/frontier/N/art_2/text_F_capsule.txt",
+    "artifact_sha256": "63a2e89ff1da6385e3ffcb0355a6b9fb433d4ff027d2b25f2b23e382d73d4dca",
+    "word_count": 238,
+    "soft_word_cap": 256,
+    "exceeds_soft_word_cap": false,
+    "format_report": {
+      "ok": true,
+      "errors": [],
+      "word_count": 238,
+      "soft_word_cap": 256,
+      "exceeds_soft_word_cap": false
+    },
+    "itt_retained": true
+  },
+  "tool_F": {
+    "arm": "tool_F",
+    "artifact_path": "runs/rq2_p3_artifacts/frontier/N/art_2/tool_F_artifact.py",
+    "artifact_sha256": "b28c5cf8a98046560abb5f817ca4df9fd1b68d3c1794dc07028f6db836db6d08",
+    "linter_report": {
+      "ok": true,
+      "hard_errors": [],
+      "warnings": [],
+      "checks": {
+        "syntax_ok": true,
+        "has_cli_entrypoint": true,
+        "oracle_file_access": false,
+        "task_logic_leak": false,
+        "hardcoded_s2_offset": false,
+        "hardcoded_landsat_coeff": false
+      }
+    },
+    "gate2_passed": true,
+    "gate2_help_passed": true,
+    "examples_passed": null,
+    "examples_total": 6,
+    "usable_on_dev_passed": true,
+    "usable_tool": true,
+    "gate2_detail": {
+      "gate2_passed": true,
+      "gate2_help_passed": true,
+      "dev_data_probe_passed": true,
+      "help_rc": 0,
+      "syntax_rc": 0,
+      "dev_probe_rc": 0,
+      "help_seconds": 0.41,
+      "output_snippet": "usage: osm_graph.py [-h] input_path output_dir\n\nBuild directed legal motor-vehicle road-network CSV tables from .osm or .gpkg.\n\npositional arguments:\n  input_path  Input OpenStreetMap road file (.osm or .gpkg)\n  output_dir  Output directory for nodes.csv and edges.csv\n\noptions:\n  -h, --help  show this help message and exit",
+      "mode": "podman_oci"
+    },
+    "itt_retained": true
+  },
+  "max_rounds": 3,
+  "rounds_used": 1,
+  "authoring_tokens": {
+    "prompt_tokens": 323408,
+    "uncached_input_tokens": 279880,
+    "cached_tokens": 43528,
+    "completion_tokens": 64509,
+    "reasoning_tokens": 16477
+  },
+  "est_cost_usd": 0.906902,
+  "wall_seconds": 12801.29,
+  "round_history": [
+    {
+      "round": 1,
+      "code_extracted": true,
+      "verification_mode": "o2_lint_and_gate2_smoke",
+      "linter_ok": true,
+      "runnable_lint_ok": true,
+      "hard_errors": [],
+      "runnable_errors": [],
+      "gate2_passed": true,
+      "examples_passed": null,
+      "examples_total": 6
+    }
+  ]
+}

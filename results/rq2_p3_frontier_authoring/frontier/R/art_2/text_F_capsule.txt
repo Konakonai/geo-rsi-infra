@@ -1,0 +1,9 @@
+Surface-reflectance (SR) radiometric preprocessing normalizes optical satellite scenes to physical bottom-of-atmosphere reflectance, applies quality masks, and aligns outputs to a common grid without computing spectral indices or zonal statistics.
+
+1. Product Detection & Validation: Inspect each input scene directory for Sentinel-2 L2A (`MTD_MSIL2A.xml`) or Landsat Collection 2 L2 (`*MTL.xml`) metadata. Exit non-zero if metadata, required scaling parameters, optical bands, or quality layers are missing or unsupported.
+
+2. Sentinel-2 L2A Calibration & Masking: Parse `BOA_QUANTIFICATION_VALUE` and per-band `BOA_ADD_OFFSET` (defaulting to `0` when absent in pre-04.00 baselines, e.g. `-1000` in >=04.00 baselines). Convert non-zero digital numbers (`DN != 0`) via `SR = (DN + BOA_ADD_OFFSET) / BOA_QUANTIFICATION_VALUE`; treat `DN == 0` as NaN. Resample the 20 m Scene Classification Layer (`SCL`) to the optical grid via nearest-neighbor and retain only clear land/water classes `{4, 5, 6}`.
+
+3. Landsat Collection 2 L2 Calibration & Masking: Parse per-band `REFLECTANCE_MULT_BAND_n` and `REFLECTANCE_ADD_BAND_n` from `*MTL.xml`. Convert non-zero pixels (`DN != 0`) via `SR = DN * mult + add`; treat `DN == 0` as NaN. Decode the `QA_PIXEL` bitmask and exclude fill (bit 0), dilated cloud (bit 1), cloud (bit 3), and cloud shadow (bit 4).
+
+4. Temporal Filtering, Deduplication & Alignment: Filter acquisitions by optional inclusive UTC sensing-date bounds (`DATATAKE_SENSING_START` or `DATE_ACQUIRED`). Group Sentinel-2 deliveries sharing the same `DATATAKE_IDENTIFIER` into one acquisition, preferring higher processing baseline when overlapping and compositing non-overlapping tiles. Optionally reproject SR bands (bilinear) and clear masks (nearest-neighbor) onto a target grid. Write float32 masked SR GeoTIFFs (NaN outside clear pixels), uint8 clear masks, and an acquisition manifest.

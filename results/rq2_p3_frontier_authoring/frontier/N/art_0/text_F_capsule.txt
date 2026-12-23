@@ -1,0 +1,12 @@
+**Legal Motor-Vehicle Road-Network Specification**
+
+1. **Tag Normalization**: Strip surrounding whitespace and lowercase all OSM tag values before evaluation. For GeoPackage inputs, reproject geometries to WGS84 (EPSG:4326) if needed, and read tags from direct columns with `other_tags` as fallback.
+2. **Drivable Highway Filter**: Retain only ways whose `highway` tag is in `{motorway, trunk, primary, secondary, tertiary, unclassified, residential, living_street, service}` or their `_link` variants (`motorway_link`, `trunk_link`, `primary_link`, `secondary_link`, `tertiary_link`, `unclassified_link`, `residential_link`, `living_street_link`, `service_link`). Exclude ways with missing or any other `highway` class (including `footway`, `path`, `cycleway`, `steps`, `pedestrian`, `track`, `bridleway`, `corridor`, `platform`, `construction`, `proposed`, `busway`, `elevator`, `raceway`).
+3. **Access Restrictions**: Exclude any way where `access`, `motor_vehicle`, or `motorcar` is in `{no, private, military, customers}`.
+4. **Directionality Precedence**:
+   - `oneway` in `{yes, true, 1}`: forward-only along digitised vertex order (`u -> v`).
+   - `oneway` in `{-1, reverse}`: reverse-only against digitised vertex order (`v -> u`).
+   - `oneway = no`: bidirectional (`u -> v` and `v -> u`), overriding `junction`.
+   - Else if `junction` in `{roundabout, circular}`: forward-only (`u -> v`).
+   - Otherwise: bidirectional (`u -> v` and `v -> u`).
+5. **Directed Graph & Edge Lengths**: For each consecutive vertex pair `(u, v)` along a retained way, skip self-loops (`u == v`) and missing node coordinates; compute `length_m` using the haversine formula with Earth mean radius `6371008.8` m; emit directed edges (`u, v, length_m, way_id, highway, direction`). Retain in the routable node table (`node_id, lon, lat`) only nodes incident to at least one emitted directed edge.

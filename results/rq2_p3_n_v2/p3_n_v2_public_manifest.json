@@ -1,0 +1,457 @@
+{
+  "schema_version": "p3-n-v2-public-manifest-v1",
+  "amendment": "p3-plan-v1.2",
+  "generated_at_utc": "2026-12-23T20:36:12Z",
+  "n_rows": 480,
+  "sanitized_artifacts_manifest": {
+    "schema_version": 2,
+    "families": [
+      "R",
+      "N",
+      "S"
+    ],
+    "artifact_ids": [
+      "art_0",
+      "art_1",
+      "art_2"
+    ],
+    "frontier_order_schedule": {
+      "R": [
+        "text_first",
+        "tool_first",
+        "text_first"
+      ],
+      "N": [
+        "tool_first",
+        "text_first",
+        "tool_first"
+      ],
+      "S": [
+        "text_first",
+        "tool_first",
+        "text_first"
+      ]
+    },
+    "frontier": {
+      "N": {
+        "art_0": {
+          "model": "gemini-4-neon",
+          "generation_order": "tool_first",
+          "selected_round": 1,
+          "rounds_used": 1,
+          "authoring_tokens": {
+            "prompt_tokens": 683181,
+            "uncached_input_tokens": 200587,
+            "cached_tokens": 482594,
+            "completion_tokens": 87956,
+            "reasoning_tokens": 23444
+          },
+          "verification_eval_tokens": {},
+          "est_cost_usd": 1.993491,
+          "wall_seconds": 1067.67,
+          "tool_F": {
+            "artifact_sha256": "995e65cf582d7bbde7d0b3b570963beb0c17094c84de6a190a2396e46e531d86",
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "usable_tool": true,
+            "examples_passed": null
+          },
+          "text_F": {
+            "artifact_sha256": "8465d10f864d5efbdaee59701ac0b39a6c80b558d742b01e58ab5093584d8760",
+            "word_count": 223,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": false
+          }
+        },
+        "art_1": {
+          "model": "gemini-4-neon",
+          "generation_order": "text_first",
+          "selected_round": 1,
+          "rounds_used": 1,
+          "authoring_tokens": {
+            "prompt_tokens": 856963,
+            "uncached_input_tokens": 203808,
+            "cached_tokens": 653155,
+            "completion_tokens": 97503,
+            "reasoning_tokens": 28648
+          },
+          "verification_eval_tokens": {},
+          "est_cost_usd": 2.171942,
+          "wall_seconds": 1140.73,
+          "tool_F": {
+            "artifact_sha256": "b88a66e3438d4c799243c94b230ce45ef5b00b4b8082ce90795729a8db601fb2",
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "usable_tool": true,
+            "examples_passed": null
+          },
+          "text_F": {
+            "artifact_sha256": "689ba65d40b2c2ba0ae531607f23f0dc20d651a171a2d3131901dcffde8fe842",
+            "word_count": 225,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": false
+          }
+        },
+        "art_2": {
+          "model": "gemini-4-neon",
+          "generation_order": "tool_first",
+          "selected_round": 1,
+          "rounds_used": 1,
+          "authoring_tokens": {
+            "prompt_tokens": 759169,
+            "uncached_input_tokens": 227914,
+            "cached_tokens": 531255,
+            "completion_tokens": 93549,
+            "reasoning_tokens": 24428
+          },
+          "verification_eval_tokens": {},
+          "est_cost_usd": 2.166665,
+          "wall_seconds": 1112.37,
+          "tool_F": {
+            "artifact_sha256": "76687b86c4f2bf03c350e9670a3a4040c75737e4c3cd26ba7f3c33ee1d007484",
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "usable_tool": true,
+            "examples_passed": null
+          },
+          "text_F": {
+            "artifact_sha256": "0da4da1a6d54dd1150480f6631aaeedcbfbff062f09414553450d280b228f293",
+            "word_count": 243,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": false
+          }
+        }
+      }
+    },
+    "tool_SelfCompile": {
+      "gemma4": {
+        "N": {
+          "art_0": {
+            "model": "gemma4-26b-a4b-fp8",
+            "artifact_sha256": "02da3e63a5e1d4778f3cfa1148497736690fd4d465f63b247e1f84d2ba332e00",
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "usable_tool": true,
+            "examples_passed": 2,
+            "examples_total": 6,
+            "selected_round": 1,
+            "rounds_used": 3,
+            "authoring_tokens": {
+              "prompt_tokens": 20636,
+              "cached_tokens": 0,
+              "completion_tokens": 49114,
+              "reasoning_tokens": 44135
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 3049736,
+              "completion_tokens": 298770,
+              "reasoning_tokens": 168761
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 1086.7,
+            "word_count": null,
+            "exceeds_soft_word_cap": null
+          },
+          "art_1": {
+            "model": "gemma4-26b-a4b-fp8",
+            "artifact_sha256": "708ee68259c72632448aa86b2cd26426522fc0c34bf057660bc5d8b16edfe491",
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "usable_tool": true,
+            "examples_passed": 2,
+            "examples_total": 6,
+            "selected_round": 1,
+            "rounds_used": 3,
+            "authoring_tokens": {
+              "prompt_tokens": 19618,
+              "cached_tokens": 0,
+              "completion_tokens": 28683,
+              "reasoning_tokens": 21914
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 3515455,
+              "completion_tokens": 404189,
+              "reasoning_tokens": 248132
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 1470.61,
+            "word_count": null,
+            "exceeds_soft_word_cap": null
+          },
+          "art_2": {
+            "model": "gemma4-26b-a4b-fp8",
+            "artifact_sha256": "28cb8d63846d1afd09f02a75d797fb9a55cf1df35a96f9c4fd924241001d58c3",
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "usable_tool": true,
+            "examples_passed": 6,
+            "examples_total": 6,
+            "selected_round": 1,
+            "rounds_used": 1,
+            "authoring_tokens": {
+              "prompt_tokens": 4132,
+              "cached_tokens": 0,
+              "completion_tokens": 6471,
+              "reasoning_tokens": 4059
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 541223,
+              "completion_tokens": 92105,
+              "reasoning_tokens": 48783
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 298.58,
+            "word_count": null,
+            "exceeds_soft_word_cap": null
+          }
+        }
+      },
+      "qwen4": {
+        "N": {
+          "art_0": {
+            "model": "qwen4-35b-a3b",
+            "artifact_sha256": "e4ec27aa1a14adf2040c646c8b9cc8861851aadb35545354c4f27a325ff8fc92",
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "usable_tool": true,
+            "examples_passed": 4,
+            "examples_total": 6,
+            "selected_round": 3,
+            "rounds_used": 3,
+            "authoring_tokens": {
+              "prompt_tokens": 21502,
+              "cached_tokens": 0,
+              "completion_tokens": 86033,
+              "reasoning_tokens": 68263
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 430281,
+              "completion_tokens": 29536,
+              "reasoning_tokens": 10603
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 670.23,
+            "word_count": null,
+            "exceeds_soft_word_cap": null
+          },
+          "art_1": {
+            "model": "qwen4-35b-a3b",
+            "artifact_sha256": "2b63e6ca2d1cc7ebf36c520b3dddcac261ede69d6568d00b1ea32587eb29d29b",
+            "gate2_passed": false,
+            "gate2_help_passed": true,
+            "usable_tool": false,
+            "examples_passed": 0,
+            "examples_total": 6,
+            "selected_round": 2,
+            "rounds_used": 3,
+            "authoring_tokens": {
+              "prompt_tokens": 24509,
+              "cached_tokens": 0,
+              "completion_tokens": 80972,
+              "reasoning_tokens": 58200
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 6942298,
+              "completion_tokens": 136905,
+              "reasoning_tokens": 60243
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 1063.74,
+            "word_count": null,
+            "exceeds_soft_word_cap": null
+          },
+          "art_2": {
+            "model": "qwen4-35b-a3b",
+            "artifact_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "gate2_passed": false,
+            "gate2_help_passed": false,
+            "usable_tool": false,
+            "examples_passed": 0,
+            "examples_total": 6,
+            "selected_round": 1,
+            "rounds_used": 3,
+            "authoring_tokens": {
+              "prompt_tokens": 12978,
+              "cached_tokens": 0,
+              "completion_tokens": 98304,
+              "reasoning_tokens": 98304
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 0,
+              "completion_tokens": 0,
+              "reasoning_tokens": 0
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 624.53,
+            "word_count": null,
+            "exceeds_soft_word_cap": null
+          }
+        }
+      }
+    },
+    "text_SelfRefine": {
+      "gemma4": {
+        "N": {
+          "art_0": {
+            "model": "gemma4-26b-a4b-fp8",
+            "artifact_sha256": "af12d25d3cf605b4b8452e1cc6c78a21c3081cee9214b1b6ea7328d398635fa2",
+            "word_count": 179,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": false,
+            "examples_passed": 3,
+            "examples_total": 6,
+            "selected_round": 1,
+            "rounds_used": 3,
+            "authoring_tokens": {
+              "prompt_tokens": 14143,
+              "cached_tokens": 0,
+              "completion_tokens": 12945,
+              "reasoning_tokens": 11756
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 4061797,
+              "completion_tokens": 581094,
+              "reasoning_tokens": 246851
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 1418.87
+          },
+          "art_1": {
+            "model": "gemma4-26b-a4b-fp8",
+            "artifact_sha256": "9a857fcb9826ca32b47291ab68aa61b5327f7ceaf968f5f544a4019ebd4b981c",
+            "word_count": 181,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": false,
+            "examples_passed": 3,
+            "examples_total": 6,
+            "selected_round": 1,
+            "rounds_used": 3,
+            "authoring_tokens": {
+              "prompt_tokens": 14184,
+              "cached_tokens": 0,
+              "completion_tokens": 11892,
+              "reasoning_tokens": 10665
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 7131463,
+              "completion_tokens": 713724,
+              "reasoning_tokens": 247431
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 1774.4
+          },
+          "art_2": {
+            "model": "gemma4-26b-a4b-fp8",
+            "artifact_sha256": "ab16be22b4782d41bc5cdfd3f70c1ac2a856d9cb9a67dc052265b7ca3672c7d8",
+            "word_count": 180,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": false,
+            "examples_passed": 2,
+            "examples_total": 6,
+            "selected_round": 3,
+            "rounds_used": 3,
+            "authoring_tokens": {
+              "prompt_tokens": 14106,
+              "cached_tokens": 0,
+              "completion_tokens": 11394,
+              "reasoning_tokens": 10244
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 8458317,
+              "completion_tokens": 721937,
+              "reasoning_tokens": 250755
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 1847.86
+          }
+        }
+      },
+      "qwen4": {
+        "N": {
+          "art_0": {
+            "model": "qwen4-35b-a3b",
+            "artifact_sha256": "6888af7f401a2e0e163680570fd2c166c9c3ce3176969709daba658c3d9a6a41",
+            "word_count": 238,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": false,
+            "examples_passed": 3,
+            "examples_total": 6,
+            "selected_round": 1,
+            "rounds_used": 3,
+            "authoring_tokens": {
+              "prompt_tokens": 14118,
+              "cached_tokens": 0,
+              "completion_tokens": 5943,
+              "reasoning_tokens": 4563
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 7069080,
+              "completion_tokens": 268304,
+              "reasoning_tokens": 62690
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 1773.66
+          },
+          "art_1": {
+            "model": "qwen4-35b-a3b",
+            "artifact_sha256": "f5d784a2b6378f983596dfc435ec1b0c895f7ee13787cb1d00b2c88df4dfb80f",
+            "word_count": 229,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": false,
+            "examples_passed": 6,
+            "examples_total": 6,
+            "selected_round": 1,
+            "rounds_used": 1,
+            "authoring_tokens": {
+              "prompt_tokens": 4042,
+              "cached_tokens": 0,
+              "completion_tokens": 1496,
+              "reasoning_tokens": 1058
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 191983,
+              "completion_tokens": 24190,
+              "reasoning_tokens": 3802
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 75.34
+          },
+          "art_2": {
+            "model": "qwen4-35b-a3b",
+            "artifact_sha256": "46bd9573cdb24986a48ee4327854862339ebf3f4e2a8e30340d92be701596f8d",
+            "word_count": 235,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": false,
+            "examples_passed": 5,
+            "examples_total": 6,
+            "selected_round": 2,
+            "rounds_used": 3,
+            "authoring_tokens": {
+              "prompt_tokens": 14071,
+              "cached_tokens": 0,
+              "completion_tokens": 6412,
+              "reasoning_tokens": 5093
+            },
+            "verification_eval_tokens": {
+              "prompt_tokens": 4173690,
+              "completion_tokens": 177439,
+              "reasoning_tokens": 29424
+            },
+            "est_cost_usd": 0.0,
+            "wall_seconds": 872.95
+          }
+        }
+      }
+    }
+  },
+  "exported_files_sha256": {
+    "p3_n_v2_public_records.json": "bb849db86d0745da1cee6739514a824419db7ee3aab8dee072e2c93bd439fe05",
+    "p3_n_v2_standalone_report.json": "16c7e6d8c17d36f68197534c5442a53d1f9690e99d97804081008080aa274354",
+    "p3_v1_2_composite_report.json": "86c3401467f4ce55959429a687603ccc1082703b646983c55b55db51adf2c517",
+    "p3_n_v2_authoring_matrix.json": "d090890e9f19b139a648d6340ea5be7a0ae8f6f15415cb987f405a4742141b01",
+    "clause_branch_audit_n_v2_9.json": "21d8f5c6894a41fb9168231a24914eafa984bbd326ddeab6563f340776fd54e6",
+    "serve_provenance_qwen4.json": "301bed374840dad921367bb8f1bf69403c458da03f824c62fe4a0cfc2eb4db34",
+    "serve_provenance_gemma4.json": "f2874ed216e6621f997f18c4726ad63f1da3bd234a498da06a78d7390664b9dc"
+  },
+  "report_sha256": "2f64d1d42b8ddcd379f6d8c28529447f5f360313d17749668080dfd631c09af9"
+}

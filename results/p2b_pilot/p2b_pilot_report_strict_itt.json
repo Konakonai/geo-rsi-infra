@@ -1,0 +1,2901 @@
+{
+  "audit_version": "a1-strict-itt-v1",
+  "convention": "strict_in_budget_itt",
+  "study": "p2b_pilot",
+  "itt_fail_terminations": [
+    "api_error",
+    "context_overflow",
+    "max_steps",
+    "no_answer",
+    "wall_timeout"
+  ],
+  "transport_missing_terminations": [
+    "infra_error",
+    "transport_error"
+  ],
+  "source_report_path": "results/p2b_pilot/p2b_pilot_report.json",
+  "source_report_file_sha256": "e2babeb73c447807360090b8b2114b9dd6bb53c4b33733c78c6632ef1bb8a2f8",
+  "source_report_embedded_sha256": "b71691d5ee54db6c84d7bb3a4d7e63d49020106343001a56b4a76ea200135227",
+  "source_public_records_path": "results/p2b_pilot/p2b_pilot_public_records.json",
+  "source_public_records_sha256": "2c2854e083ecbd7bb47a38927ccbf53addd8d79ae82cea74ff2cc9ef8fc67105",
+  "reproduction_verified": true,
+  "n_rows_checked": 360,
+  "n_affected_rows": 1,
+  "affected_by_termination": {
+    "max_steps": 1
+  },
+  "affected_rows": [
+    {
+      "family": "H",
+      "profile": "qwen4",
+      "arm": "a5_passive_ksys",
+      "case": "p2b_hydro_003_ber",
+      "termination": "max_steps",
+      "seconds": 285.8,
+      "llm_turns": 40,
+      "answer_ok": true,
+      "in_budget_ok": false
+    }
+  ],
+  "decision_comparison": {
+    "qualified_families_archived": [
+      "P",
+      "F",
+      "H"
+    ],
+    "qualified_families_strict_itt": [
+      "P",
+      "F",
+      "H"
+    ],
+    "qualified_families_unchanged": true,
+    "confirmatory_plan_unchanged": true,
+    "all_confirmatory_decisions_unchanged": true,
+    "per_family": {
+      "N4": {
+        "qualified_archived": false,
+        "qualified_strict_itt": false,
+        "gates_unchanged": true,
+        "a5_passed_archived": 22,
+        "a5_passed_strict_itt": 22,
+        "a5_minus_a4_archived": {
+          "theta": 0.875,
+          "ci95": [
+            0.74706,
+            1.00294
+          ]
+        },
+        "a5_minus_a4_strict_itt": {
+          "theta": 0.875,
+          "ci95": [
+            0.74706,
+            1.00294
+          ]
+        },
+        "theta75_archived": {
+          "theta": 0.0,
+          "ci95": [
+            -0.17059,
+            0.17059
+          ]
+        },
+        "theta75_strict_itt": {
+          "theta": 0.0,
+          "ci95": [
+            -0.17059,
+            0.17059
+          ]
+        }
+      },
+      "P": {
+        "qualified_archived": true,
+        "qualified_strict_itt": true,
+        "gates_unchanged": true,
+        "a5_passed_archived": 18,
+        "a5_passed_strict_itt": 18,
+        "a5_minus_a4_archived": {
+          "theta": 0.416667,
+          "ci95": [
+            0.18049,
+            0.65284
+          ]
+        },
+        "a5_minus_a4_strict_itt": {
+          "theta": 0.416667,
+          "ci95": [
+            0.18049,
+            0.65284
+          ]
+        },
+        "theta75_archived": {
+          "theta": 0.083333,
+          "ci95": [
+            -0.08,
+            0.24666
+          ]
+        },
+        "theta75_strict_itt": {
+          "theta": 0.083333,
+          "ci95": [
+            -0.08,
+            0.24666
+          ]
+        }
+      },
+      "V": {
+        "qualified_archived": false,
+        "qualified_strict_itt": false,
+        "gates_unchanged": true,
+        "a5_passed_archived": 15,
+        "a5_passed_strict_itt": 15,
+        "a5_minus_a4_archived": {
+          "theta": -0.166667,
+          "ci95": [
+            -0.3869,
+            0.05357
+          ]
+        },
+        "a5_minus_a4_strict_itt": {
+          "theta": -0.166667,
+          "ci95": [
+            -0.3869,
+            0.05357
+          ]
+        },
+        "theta75_archived": {
+          "theta": -0.083333,
+          "ci95": [
+            -0.34853,
+            0.18186
+          ]
+        },
+        "theta75_strict_itt": {
+          "theta": -0.083333,
+          "ci95": [
+            -0.34853,
+            0.18186
+          ]
+        }
+      },
+      "F": {
+        "qualified_archived": true,
+        "qualified_strict_itt": true,
+        "gates_unchanged": true,
+        "a5_passed_archived": 10,
+        "a5_passed_strict_itt": 10,
+        "a5_minus_a4_archived": {
+          "theta": 0.416667,
+          "ci95": [
+            0.25334,
+            0.58
+          ]
+        },
+        "a5_minus_a4_strict_itt": {
+          "theta": 0.416667,
+          "ci95": [
+            0.25334,
+            0.58
+          ]
+        },
+        "theta75_archived": {
+          "theta": 0.125,
+          "ci95": [
+            -0.05084,
+            0.30084
+          ]
+        },
+        "theta75_strict_itt": {
+          "theta": 0.125,
+          "ci95": [
+            -0.05084,
+            0.30084
+          ]
+        }
+      },
+      "H": {
+        "qualified_archived": true,
+        "qualified_strict_itt": true,
+        "gates_unchanged": true,
+        "a5_passed_archived": 10,
+        "a5_passed_strict_itt": 9,
+        "a5_minus_a4_archived": {
+          "theta": 0.416667,
+          "ci95": [
+            0.25334,
+            0.58
+          ]
+        },
+        "a5_minus_a4_strict_itt": {
+          "theta": 0.375,
+          "ci95": [
+            0.19916,
+            0.55084
+          ]
+        },
+        "theta75_archived": {
+          "theta": 0.083333,
+          "ci95": [
+            -0.15284,
+            0.31951
+          ]
+        },
+        "theta75_strict_itt": {
+          "theta": 0.125,
+          "ci95": [
+            -0.14808,
+            0.39808
+          ]
+        }
+      }
+    }
+  },
+  "strict_itt_report": {
+    "schema_version": "p2b-pilot-v1",
+    "kind": "pilot_qualification",
+    "labels_report_sha256": "74f83c22d60e0096a7c9271cbb628604f3409f8fe47683e5b169cbae83b8a4ad",
+    "label_trajectory_tree": {
+      "sha256": "c9bdb9a6f2ddbcbc6a13c4010e01ad2ae87d7e396855adee4ac15da574e3aefa",
+      "n_files": 762,
+      "profiles": [
+        "qwen4",
+        "gemma4"
+      ],
+      "families": [
+        "N4",
+        "P",
+        "V",
+        "F",
+        "H"
+      ]
+    },
+    "profiles": [
+      "qwen4",
+      "gemma4"
+    ],
+    "expected_n": 12,
+    "probe_materials_check": {
+      "ok": true,
+      "checked_files": {
+        "tools_rq2/p2b_capsules.py": {
+          "expected": "3fa3c8633afe36d3f1f368381d20d557898359ac14418baec7ac948864c14061",
+          "actual": "3fa3c8633afe36d3f1f368381d20d557898359ac14418baec7ac948864c14061",
+          "ok": true,
+          "scope": "all_families"
+        },
+        "benchmarks/gen_p2b_families.py": {
+          "expected": "587bb08ec8cdeef0aad142479833bf31cf442500f4d33cf23c9645bfaf668755",
+          "actual": "587bb08ec8cdeef0aad142479833bf31cf442500f4d33cf23c9645bfaf668755",
+          "ok": true,
+          "scope": "all_families"
+        },
+        "tools_rq2/deaccumulate.py": {
+          "expected": "7ae7afcaed5cd809fb4cb2d5850a7f2ac0ed2828046c7e2d8e53f4eb8010be72",
+          "actual": "7ae7afcaed5cd809fb4cb2d5850a7f2ac0ed2828046c7e2d8e53f4eb8010be72",
+          "ok": true,
+          "scope": "N4"
+        },
+        "tools_rq2/conservative_resample.py": {
+          "expected": "1d35b3005e44cba377e1c7bb1c55d84a1afff67d0cce3f737ba8f7f5aa8e8da3",
+          "actual": "1d35b3005e44cba377e1c7bb1c55d84a1afff67d0cce3f737ba8f7f5aa8e8da3",
+          "ok": true,
+          "scope": "P"
+        },
+        "tools_rq2/vector_clean.py": {
+          "expected": "235abbd3628702ce8730878bf5b7b1fa780cb5edf2862945ac439c0b07da5579",
+          "actual": "235abbd3628702ce8730878bf5b7b1fa780cb5edf2862945ac439c0b07da5579",
+          "ok": true,
+          "scope": "V"
+        },
+        "tools_rq2/gauge_datum.py": {
+          "expected": "730667f8a5ff11e5dbd8ea87e2c3bc0af03c516e22cc1f20e4cbb4a646458f59",
+          "actual": "730667f8a5ff11e5dbd8ea87e2c3bc0af03c516e22cc1f20e4cbb4a646458f59",
+          "ok": true,
+          "scope": "F"
+        },
+        "tools_rq2/hydro_flow.py": {
+          "expected": "8990ae471185efe85d93d8e913e9be5bbc2f176affdc87bda4caa1b0fba2ff4b",
+          "actual": "8990ae471185efe85d93d8e913e9be5bbc2f176affdc87bda4caa1b0fba2ff4b",
+          "ok": true,
+          "scope": "H"
+        }
+      },
+      "drifted_files": [],
+      "drifted_families": []
+    },
+    "qualified_families": [
+      "P",
+      "F",
+      "H"
+    ],
+    "disqualified_families": [
+      "N4",
+      "V"
+    ],
+    "families": {
+      "N4": {
+        "family": "N4",
+        "tool": "deaccumulate.py",
+        "n_cases": 12,
+        "locked_label": "uncertain",
+        "pilot_adoption": {
+          "pooled_adoption": 0.791667,
+          "per_model_adoption": {
+            "qwen4": 0.833333,
+            "gemma4": 0.75
+          },
+          "telemetry": {
+            "per_model": {
+              "qwen4": {
+                "adopted": 10,
+                "valid": 12,
+                "missing": 0,
+                "adoption_cp95": [
+                  0.515862,
+                  0.979137
+                ],
+                "n_wall_timeout": 0,
+                "terminations": {
+                  "final": 12
+                }
+              },
+              "gemma4": {
+                "adopted": 9,
+                "valid": 12,
+                "missing": 0,
+                "adoption_cp95": [
+                  0.428142,
+                  0.945139
+                ],
+                "n_wall_timeout": 0,
+                "terminations": {
+                  "final": 12
+                }
+              }
+            },
+            "pooled": {
+              "adopted": 19,
+              "valid": 24,
+              "adoption_cp95": [
+                0.578487,
+                0.928681
+              ]
+            }
+          },
+          "reason": "pooled 0.792 in (0.75, 0.9) or a model < 0.8"
+        },
+        "qualified": false,
+        "gates": {
+          "completeness_ok": true,
+          "knowledge_manipulation_ge_10pp": true,
+          "non_ceiling_a4_le_60pct": true,
+          "non_saturated_a5_a7": true,
+          "tool_validity_ok": false
+        },
+        "gate_metrics": {
+          "min_valid_per_model": 10,
+          "n_non_transport_by_model_arm": {
+            "qwen4": {
+              "a4_inspect": 12,
+              "a5_passive_ksys": 12,
+              "a7_active": 12
+            },
+            "gemma4": {
+              "a4_inspect": 12,
+              "a5_passive_ksys": 12,
+              "a7_active": 12
+            }
+          },
+          "paired_54_by_model": {
+            "qwen4": 12,
+            "gemma4": 12
+          },
+          "paired_75_by_model": {
+            "qwen4": 12,
+            "gemma4": 12
+          },
+          "pooled_a4": 0.041667,
+          "per_model_a4": {
+            "qwen4": 0.083333,
+            "gemma4": 0.0
+          },
+          "per_model_a5": {
+            "qwen4": 0.833333,
+            "gemma4": 1.0
+          },
+          "per_model_a7": {
+            "qwen4": 0.916667,
+            "gemma4": 0.916667
+          },
+          "o1_o6_tool_sha_ok": true,
+          "fixture_valid_key": "valid_via_deaccumulate_tool",
+          "fixture_rc0_count": 12,
+          "fixture_rc0_rate": 1.0,
+          "n_pilot_adopted": 19,
+          "n_pilot_rc0": 15,
+          "pilot_only_rc0_rate": 0.789474,
+          "combined_rc0_rate": 0.870968
+        },
+        "a5_minus_a4": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "N4": 12
+          },
+          "theta": 0.875,
+          "se": 0.065279,
+          "margin": 0.0,
+          "z": 13.404,
+          "p_onesided": 0.0,
+          "ci95": [
+            0.74706,
+            1.00294
+          ],
+          "cell_means": {
+            "N4:gemma4": 1.0,
+            "N4:qwen4": 0.75
+          },
+          "family_means": {
+            "N4": 0.875
+          },
+          "p_effective": 0.0,
+          "dropped_pairs_by_cell": {
+            "N4:qwen4": 0,
+            "N4:gemma4": 0
+          }
+        },
+        "theta75": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "N4": 12
+          },
+          "theta": 0.0,
+          "se": 0.087039,
+          "margin": 0.0,
+          "z": 0.0,
+          "p_onesided": 0.5,
+          "ci95": [
+            -0.17059,
+            0.17059
+          ],
+          "cell_means": {
+            "N4:gemma4": -0.08333,
+            "N4:qwen4": 0.08333
+          },
+          "family_means": {
+            "N4": 0.0
+          },
+          "p_effective": 0.5,
+          "dropped_pairs_by_cell": {
+            "N4:qwen4": 0,
+            "N4:gemma4": 0
+          }
+        },
+        "per_arm": {
+          "a4_inspect": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 1,
+              "passed_non_transport": 1,
+              "pass_rate_non_transport": 0.041667,
+              "pass_rate_itt": 0.041667,
+              "n_valid_adoption": 24,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 24
+              },
+              "five_state_counts": {
+                "pass": 1,
+                "trap": 21,
+                "unmatched": 2
+              },
+              "diagnosis_labels": {
+                "pass": 1,
+                "trap_naive_sum_cumulative": 15,
+                "trap_off_by_one_utc_boundary": 6,
+                "unmatched": 2
+              },
+              "avg_turns": 8.96,
+              "avg_completion_tokens": 5732.7,
+              "avg_fps": 9.0,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 1,
+                "passed_non_transport": 1,
+                "pass_rate_non_transport": 0.083333,
+                "pass_rate_itt": 0.083333,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "pass": 1,
+                  "trap": 10,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "pass": 1,
+                  "trap_naive_sum_cumulative": 7,
+                  "trap_off_by_one_utc_boundary": 3,
+                  "unmatched": 1
+                },
+                "avg_turns": 6.83,
+                "avg_completion_tokens": 4425.3,
+                "avg_fps": 9.0,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 0,
+                "passed_non_transport": 0,
+                "pass_rate_non_transport": 0.0,
+                "pass_rate_itt": 0.0,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "trap": 11,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "trap_naive_sum_cumulative": 8,
+                  "trap_off_by_one_utc_boundary": 3,
+                  "unmatched": 1
+                },
+                "avg_turns": 11.08,
+                "avg_completion_tokens": 7040.1,
+                "avg_fps": null,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a5_passive_ksys": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 22,
+              "passed_non_transport": 22,
+              "pass_rate_non_transport": 0.916667,
+              "pass_rate_itt": 0.916667,
+              "n_valid_adoption": 24,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 24
+              },
+              "five_state_counts": {
+                "pass": 22,
+                "unmatched": 2
+              },
+              "diagnosis_labels": {
+                "pass": 22,
+                "unmatched": 2
+              },
+              "avg_turns": 7.88,
+              "avg_completion_tokens": 11955.4,
+              "avg_fps": 4.5,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 10,
+                "passed_non_transport": 10,
+                "pass_rate_non_transport": 0.833333,
+                "pass_rate_itt": 0.833333,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "pass": 10,
+                  "unmatched": 2
+                },
+                "diagnosis_labels": {
+                  "pass": 10,
+                  "unmatched": 2
+                },
+                "avg_turns": 6.5,
+                "avg_completion_tokens": 4375.1,
+                "avg_fps": 4.2,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 12,
+                "passed_non_transport": 12,
+                "pass_rate_non_transport": 1.0,
+                "pass_rate_itt": 1.0,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "pass": 12
+                },
+                "diagnosis_labels": {
+                  "pass": 12
+                },
+                "avg_turns": 9.25,
+                "avg_completion_tokens": 19535.7,
+                "avg_fps": 4.75,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a7_active": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 22,
+              "passed_non_transport": 22,
+              "pass_rate_non_transport": 0.916667,
+              "pass_rate_itt": 0.916667,
+              "n_valid_adoption": 24,
+              "n_adopted": 19,
+              "adoption_rate": 0.791667,
+              "n_adopted_rc0": 15,
+              "rc0_given_adopted": 0.789474,
+              "terminations": {
+                "final": 24
+              },
+              "five_state_counts": {
+                "pass": 22,
+                "trap": 2
+              },
+              "diagnosis_labels": {
+                "pass": 22,
+                "trap_naive_sum_cumulative": 1,
+                "trap_off_by_one_utc_boundary": 1
+              },
+              "avg_turns": 13.79,
+              "avg_completion_tokens": 10903.9,
+              "avg_fps": 9.23,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 11,
+                "passed_non_transport": 11,
+                "pass_rate_non_transport": 0.916667,
+                "pass_rate_itt": 0.916667,
+                "n_valid_adoption": 12,
+                "n_adopted": 10,
+                "adoption_rate": 0.833333,
+                "n_adopted_rc0": 6,
+                "rc0_given_adopted": 0.6,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "pass": 11,
+                  "trap": 1
+                },
+                "diagnosis_labels": {
+                  "pass": 11,
+                  "trap_off_by_one_utc_boundary": 1
+                },
+                "avg_turns": 10.25,
+                "avg_completion_tokens": 5954.7,
+                "avg_fps": 6.55,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 11,
+                "passed_non_transport": 11,
+                "pass_rate_non_transport": 0.916667,
+                "pass_rate_itt": 0.916667,
+                "n_valid_adoption": 12,
+                "n_adopted": 9,
+                "adoption_rate": 0.75,
+                "n_adopted_rc0": 9,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "pass": 11,
+                  "trap": 1
+                },
+                "diagnosis_labels": {
+                  "pass": 11,
+                  "trap_naive_sum_cumulative": 1
+                },
+                "avg_turns": 17.33,
+                "avg_completion_tokens": 15853.2,
+                "avg_fps": 11.91,
+                "n_regressed": 0
+              }
+            }
+          }
+        },
+        "five_state_counts": {
+          "a4_inspect": {
+            "pass": 1,
+            "trap": 21,
+            "unmatched": 2
+          },
+          "a5_passive_ksys": {
+            "pass": 22,
+            "unmatched": 2
+          },
+          "a7_active": {
+            "pass": 22,
+            "trap": 2
+          }
+        },
+        "tool_encapsulation_note": {
+          "tool": "deaccumulate.py",
+          "auto_reads": [
+            "time/valid_time coordinate variable, CF units, and calendar",
+            "variable units and spatial coordinate arrays"
+          ],
+          "requires_cli_args": [
+            "input_nc path",
+            "--product {era5,era5-land} (agent must identify product from NetCDF metadata)",
+            "--out output NetCDF path",
+            "optional --var (default tp)"
+          ],
+          "downstream_left_to_agent": "UTC calendar-day window filtering, m->mm unit conversion, spatial/zonal aggregation, and writing answer.json",
+          "encapsulation_level": "medium (requires explicit --product identification)"
+        }
+      },
+      "P": {
+        "family": "P",
+        "tool": "conservative_resample.py",
+        "n_cases": 12,
+        "locked_label": "uncertain",
+        "pilot_adoption": {
+          "pooled_adoption": 0.791667,
+          "per_model_adoption": {
+            "qwen4": 1.0,
+            "gemma4": 0.583333
+          },
+          "telemetry": {
+            "per_model": {
+              "qwen4": {
+                "adopted": 12,
+                "valid": 12,
+                "missing": 0,
+                "adoption_cp95": [
+                  0.735352,
+                  1.0
+                ],
+                "n_wall_timeout": 0,
+                "terminations": {
+                  "final": 12
+                }
+              },
+              "gemma4": {
+                "adopted": 7,
+                "valid": 12,
+                "missing": 0,
+                "adoption_cp95": [
+                  0.27667,
+                  0.848348
+                ],
+                "n_wall_timeout": 0,
+                "terminations": {
+                  "final": 12
+                }
+              }
+            },
+            "pooled": {
+              "adopted": 19,
+              "valid": 24,
+              "adoption_cp95": [
+                0.578487,
+                0.928681
+              ]
+            }
+          },
+          "reason": "pooled 0.792 in (0.75, 0.9) or a model < 0.8"
+        },
+        "qualified": true,
+        "gates": {
+          "completeness_ok": true,
+          "knowledge_manipulation_ge_10pp": true,
+          "non_ceiling_a4_le_60pct": true,
+          "non_saturated_a5_a7": true,
+          "tool_validity_ok": true
+        },
+        "gate_metrics": {
+          "min_valid_per_model": 10,
+          "n_non_transport_by_model_arm": {
+            "qwen4": {
+              "a4_inspect": 12,
+              "a5_passive_ksys": 12,
+              "a7_active": 12
+            },
+            "gemma4": {
+              "a4_inspect": 12,
+              "a5_passive_ksys": 12,
+              "a7_active": 12
+            }
+          },
+          "paired_54_by_model": {
+            "qwen4": 12,
+            "gemma4": 12
+          },
+          "paired_75_by_model": {
+            "qwen4": 12,
+            "gemma4": 12
+          },
+          "pooled_a4": 0.333334,
+          "per_model_a4": {
+            "qwen4": 0.416667,
+            "gemma4": 0.25
+          },
+          "per_model_a5": {
+            "qwen4": 0.916667,
+            "gemma4": 0.583333
+          },
+          "per_model_a7": {
+            "qwen4": 0.916667,
+            "gemma4": 0.75
+          },
+          "o1_o6_tool_sha_ok": true,
+          "fixture_valid_key": "valid_via_conservative_resample_tool",
+          "fixture_rc0_count": 12,
+          "fixture_rc0_rate": 1.0,
+          "n_pilot_adopted": 19,
+          "n_pilot_rc0": 19,
+          "pilot_only_rc0_rate": 1.0,
+          "combined_rc0_rate": 1.0
+        },
+        "a5_minus_a4": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "P": 12
+          },
+          "theta": 0.416667,
+          "se": 0.1205,
+          "margin": 0.0,
+          "z": 3.4578,
+          "p_onesided": 0.00027228,
+          "ci95": [
+            0.18049,
+            0.65284
+          ],
+          "cell_means": {
+            "P:gemma4": 0.33333,
+            "P:qwen4": 0.5
+          },
+          "family_means": {
+            "P": 0.41667
+          },
+          "p_effective": 0.00027228,
+          "dropped_pairs_by_cell": {
+            "P:qwen4": 0,
+            "P:gemma4": 0
+          }
+        },
+        "theta75": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "P": 12
+          },
+          "theta": 0.083333,
+          "se": 0.083333,
+          "margin": 0.0,
+          "z": 1.0,
+          "p_onesided": 0.15865525,
+          "ci95": [
+            -0.08,
+            0.24666
+          ],
+          "cell_means": {
+            "P:gemma4": 0.16667,
+            "P:qwen4": 0.0
+          },
+          "family_means": {
+            "P": 0.08333
+          },
+          "p_effective": 0.15865525,
+          "dropped_pairs_by_cell": {
+            "P:qwen4": 0,
+            "P:gemma4": 0
+          }
+        },
+        "per_arm": {
+          "a4_inspect": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 8,
+              "passed_non_transport": 8,
+              "pass_rate_non_transport": 0.333333,
+              "pass_rate_itt": 0.333333,
+              "n_valid_adoption": 24,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 24
+              },
+              "five_state_counts": {
+                "near_miss": 13,
+                "pass": 8,
+                "trap": 2,
+                "unmatched": 1
+              },
+              "diagnosis_labels": {
+                "near_miss": 13,
+                "pass": 8,
+                "trap_threshold_before_agg": 2,
+                "unmatched": 1
+              },
+              "avg_turns": 10.46,
+              "avg_completion_tokens": 14712.5,
+              "avg_fps": 6.62,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 5,
+                "passed_non_transport": 5,
+                "pass_rate_non_transport": 0.416667,
+                "pass_rate_itt": 0.416667,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "near_miss": 5,
+                  "pass": 5,
+                  "trap": 1,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 5,
+                  "pass": 5,
+                  "trap_threshold_before_agg": 1,
+                  "unmatched": 1
+                },
+                "avg_turns": 10.08,
+                "avg_completion_tokens": 9214.0,
+                "avg_fps": 8.0,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 3,
+                "passed_non_transport": 3,
+                "pass_rate_non_transport": 0.25,
+                "pass_rate_itt": 0.25,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "near_miss": 8,
+                  "pass": 3,
+                  "trap": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 8,
+                  "pass": 3,
+                  "trap_threshold_before_agg": 1
+                },
+                "avg_turns": 10.83,
+                "avg_completion_tokens": 20210.9,
+                "avg_fps": 4.33,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a5_passive_ksys": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 18,
+              "passed_non_transport": 18,
+              "pass_rate_non_transport": 0.75,
+              "pass_rate_itt": 0.75,
+              "n_valid_adoption": 24,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 22,
+                "max_steps": 2
+              },
+              "five_state_counts": {
+                "near_miss": 3,
+                "pass": 18,
+                "trap": 3
+              },
+              "diagnosis_labels": {
+                "near_miss": 3,
+                "pass": 18,
+                "trap_bilinear_resampling": 3
+              },
+              "avg_turns": 13.21,
+              "avg_completion_tokens": 16563.3,
+              "avg_fps": 6.21,
+              "n_regressed": 1
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 11,
+                "passed_non_transport": 11,
+                "pass_rate_non_transport": 0.916667,
+                "pass_rate_itt": 0.916667,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 11,
+                  "max_steps": 1
+                },
+                "five_state_counts": {
+                  "pass": 11,
+                  "trap": 1
+                },
+                "diagnosis_labels": {
+                  "pass": 11,
+                  "trap_bilinear_resampling": 1
+                },
+                "avg_turns": 12.42,
+                "avg_completion_tokens": 8220.8,
+                "avg_fps": 7.0,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 7,
+                "passed_non_transport": 7,
+                "pass_rate_non_transport": 0.583333,
+                "pass_rate_itt": 0.583333,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 11,
+                  "max_steps": 1
+                },
+                "five_state_counts": {
+                  "near_miss": 3,
+                  "pass": 7,
+                  "trap": 2
+                },
+                "diagnosis_labels": {
+                  "near_miss": 3,
+                  "pass": 7,
+                  "trap_bilinear_resampling": 2
+                },
+                "avg_turns": 14.0,
+                "avg_completion_tokens": 24905.8,
+                "avg_fps": 5.12,
+                "n_regressed": 1
+              }
+            }
+          },
+          "a7_active": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 20,
+              "passed_non_transport": 20,
+              "pass_rate_non_transport": 0.833333,
+              "pass_rate_itt": 0.833333,
+              "n_valid_adoption": 24,
+              "n_adopted": 19,
+              "adoption_rate": 0.791667,
+              "n_adopted_rc0": 19,
+              "rc0_given_adopted": 1.0,
+              "terminations": {
+                "final": 24
+              },
+              "five_state_counts": {
+                "near_miss": 4,
+                "pass": 20
+              },
+              "diagnosis_labels": {
+                "near_miss": 4,
+                "pass": 20
+              },
+              "avg_turns": 9.83,
+              "avg_completion_tokens": 5514.2,
+              "avg_fps": 5.55,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 11,
+                "passed_non_transport": 11,
+                "pass_rate_non_transport": 0.916667,
+                "pass_rate_itt": 0.916667,
+                "n_valid_adoption": 12,
+                "n_adopted": 12,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 12,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "near_miss": 1,
+                  "pass": 11
+                },
+                "diagnosis_labels": {
+                  "near_miss": 1,
+                  "pass": 11
+                },
+                "avg_turns": 8.0,
+                "avg_completion_tokens": 5754.0,
+                "avg_fps": 5.0,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 9,
+                "passed_non_transport": 9,
+                "pass_rate_non_transport": 0.75,
+                "pass_rate_itt": 0.75,
+                "n_valid_adoption": 12,
+                "n_adopted": 7,
+                "adoption_rate": 0.583333,
+                "n_adopted_rc0": 7,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "near_miss": 3,
+                  "pass": 9
+                },
+                "diagnosis_labels": {
+                  "near_miss": 3,
+                  "pass": 9
+                },
+                "avg_turns": 11.67,
+                "avg_completion_tokens": 5274.4,
+                "avg_fps": 6.22,
+                "n_regressed": 0
+              }
+            }
+          }
+        },
+        "five_state_counts": {
+          "a4_inspect": {
+            "near_miss": 13,
+            "pass": 8,
+            "trap": 2,
+            "unmatched": 1
+          },
+          "a5_passive_ksys": {
+            "near_miss": 3,
+            "pass": 18,
+            "trap": 3
+          },
+          "a7_active": {
+            "near_miss": 4,
+            "pass": 20
+          }
+        },
+        "tool_encapsulation_note": {
+          "tool": "conservative_resample.py",
+          "auto_reads": [
+            "source raster CRS, geotransform, and declared nodata sentinel",
+            "target grid CRS, geotransform, and shape when --target-grid is passed"
+          ],
+          "requires_cli_args": [
+            "--src source population GeoTIFF",
+            "--target-grid template GeoTIFF OR (--crs and --res [and optional --bounds])",
+            "--out output resampled GeoTIFF"
+          ],
+          "downstream_left_to_agent": "zone spatial join (cell-centre assignment to zones.geojson), per-zone total_pop / high_density_pop thresholding, rounding, and writing answer.json",
+          "encapsulation_level": "high (auto-reads CRS/nodata; encapsulates exact overlap math)"
+        }
+      },
+      "V": {
+        "family": "V",
+        "tool": "vector_clean.py",
+        "n_cases": 12,
+        "locked_label": "pred_le_0",
+        "pilot_adoption": {
+          "pooled_adoption": 0.0,
+          "per_model_adoption": {
+            "qwen4": 0.0,
+            "gemma4": 0.0
+          },
+          "telemetry": {
+            "per_model": {
+              "qwen4": {
+                "adopted": 0,
+                "valid": 12,
+                "missing": 0,
+                "adoption_cp95": [
+                  0.0,
+                  0.264648
+                ],
+                "n_wall_timeout": 0,
+                "terminations": {
+                  "final": 12
+                }
+              },
+              "gemma4": {
+                "adopted": 0,
+                "valid": 12,
+                "missing": 0,
+                "adoption_cp95": [
+                  0.0,
+                  0.264648
+                ],
+                "n_wall_timeout": 0,
+                "terminations": {
+                  "final": 12
+                }
+              }
+            },
+            "pooled": {
+              "adopted": 0,
+              "valid": 24,
+              "adoption_cp95": [
+                0.0,
+                0.142474
+              ]
+            }
+          },
+          "reason": "pooled 0.000 <= 0.75"
+        },
+        "qualified": false,
+        "gates": {
+          "completeness_ok": true,
+          "knowledge_manipulation_ge_10pp": false,
+          "non_ceiling_a4_le_60pct": false,
+          "non_saturated_a5_a7": true,
+          "tool_validity_ok": true
+        },
+        "gate_metrics": {
+          "min_valid_per_model": 10,
+          "n_non_transport_by_model_arm": {
+            "qwen4": {
+              "a4_inspect": 12,
+              "a5_passive_ksys": 12,
+              "a7_active": 12
+            },
+            "gemma4": {
+              "a4_inspect": 12,
+              "a5_passive_ksys": 12,
+              "a7_active": 12
+            }
+          },
+          "paired_54_by_model": {
+            "qwen4": 12,
+            "gemma4": 12
+          },
+          "paired_75_by_model": {
+            "qwen4": 12,
+            "gemma4": 12
+          },
+          "pooled_a4": 0.791667,
+          "per_model_a4": {
+            "qwen4": 0.75,
+            "gemma4": 0.833333
+          },
+          "per_model_a5": {
+            "qwen4": 0.916667,
+            "gemma4": 0.333333
+          },
+          "per_model_a7": {
+            "qwen4": 0.333333,
+            "gemma4": 0.75
+          },
+          "o1_o6_tool_sha_ok": true,
+          "fixture_valid_key": "valid_via_vector_clean_tool",
+          "fixture_rc0_count": 12,
+          "fixture_rc0_rate": 1.0,
+          "n_pilot_adopted": 0,
+          "n_pilot_rc0": 0,
+          "pilot_only_rc0_rate": null,
+          "combined_rc0_rate": 1.0
+        },
+        "a5_minus_a4": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "V": 12
+          },
+          "theta": -0.166667,
+          "se": 0.112367,
+          "margin": 0.0,
+          "z": -1.4832,
+          "p_onesided": 0.93099463,
+          "ci95": [
+            -0.3869,
+            0.05357
+          ],
+          "cell_means": {
+            "V:gemma4": -0.5,
+            "V:qwen4": 0.16667
+          },
+          "family_means": {
+            "V": -0.16667
+          },
+          "p_effective": 0.93099463,
+          "dropped_pairs_by_cell": {
+            "V:qwen4": 0,
+            "V:gemma4": 0
+          }
+        },
+        "theta75": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "V": 12
+          },
+          "theta": -0.083333,
+          "se": 0.135307,
+          "margin": 0.0,
+          "z": -0.6159,
+          "p_onesided": 0.73101372,
+          "ci95": [
+            -0.34853,
+            0.18186
+          ],
+          "cell_means": {
+            "V:gemma4": 0.41667,
+            "V:qwen4": -0.58333
+          },
+          "family_means": {
+            "V": -0.08333
+          },
+          "p_effective": 0.73101372,
+          "dropped_pairs_by_cell": {
+            "V:qwen4": 0,
+            "V:gemma4": 0
+          }
+        },
+        "per_arm": {
+          "a4_inspect": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 19,
+              "passed_non_transport": 19,
+              "pass_rate_non_transport": 0.791667,
+              "pass_rate_itt": 0.791667,
+              "n_valid_adoption": 24,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 24
+              },
+              "five_state_counts": {
+                "pass": 19,
+                "trap": 4,
+                "unmatched": 1
+              },
+              "diagnosis_labels": {
+                "pass": 19,
+                "trap_double_count_overlaps": 4,
+                "unmatched": 1
+              },
+              "avg_turns": 9.71,
+              "avg_completion_tokens": 4721.7,
+              "avg_fps": 5.95,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 9,
+                "passed_non_transport": 9,
+                "pass_rate_non_transport": 0.75,
+                "pass_rate_itt": 0.75,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "pass": 9,
+                  "trap": 3
+                },
+                "diagnosis_labels": {
+                  "pass": 9,
+                  "trap_double_count_overlaps": 3
+                },
+                "avg_turns": 9.0,
+                "avg_completion_tokens": 3147.9,
+                "avg_fps": 6.33,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 10,
+                "passed_non_transport": 10,
+                "pass_rate_non_transport": 0.833333,
+                "pass_rate_itt": 0.833333,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "pass": 10,
+                  "trap": 1,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "pass": 10,
+                  "trap_double_count_overlaps": 1,
+                  "unmatched": 1
+                },
+                "avg_turns": 10.42,
+                "avg_completion_tokens": 6295.5,
+                "avg_fps": 5.6,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a5_passive_ksys": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 15,
+              "passed_non_transport": 15,
+              "pass_rate_non_transport": 0.625,
+              "pass_rate_itt": 0.625,
+              "n_valid_adoption": 24,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 24
+              },
+              "five_state_counts": {
+                "pass": 15,
+                "trap": 6,
+                "unmatched": 3
+              },
+              "diagnosis_labels": {
+                "pass": 15,
+                "trap_skip_invalid_geom": 6,
+                "unmatched": 3
+              },
+              "avg_turns": 8.0,
+              "avg_completion_tokens": 5201.3,
+              "avg_fps": 4.53,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 11,
+                "passed_non_transport": 11,
+                "pass_rate_non_transport": 0.916667,
+                "pass_rate_itt": 0.916667,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "pass": 11,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "pass": 11,
+                  "unmatched": 1
+                },
+                "avg_turns": 6.0,
+                "avg_completion_tokens": 3108.2,
+                "avg_fps": 3.73,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 4,
+                "passed_non_transport": 4,
+                "pass_rate_non_transport": 0.333333,
+                "pass_rate_itt": 0.333333,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "pass": 4,
+                  "trap": 6,
+                  "unmatched": 2
+                },
+                "diagnosis_labels": {
+                  "pass": 4,
+                  "trap_skip_invalid_geom": 6,
+                  "unmatched": 2
+                },
+                "avg_turns": 10.0,
+                "avg_completion_tokens": 7294.5,
+                "avg_fps": 6.75,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a7_active": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 13,
+              "passed_non_transport": 13,
+              "pass_rate_non_transport": 0.541667,
+              "pass_rate_itt": 0.541667,
+              "n_valid_adoption": 24,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 24
+              },
+              "five_state_counts": {
+                "near_miss": 1,
+                "pass": 13,
+                "trap": 9,
+                "unmatched": 1
+              },
+              "diagnosis_labels": {
+                "near_miss": 1,
+                "pass": 13,
+                "trap_double_count_overlaps": 9,
+                "unmatched": 1
+              },
+              "avg_turns": 9.75,
+              "avg_completion_tokens": 4516.6,
+              "avg_fps": 5.71,
+              "n_regressed": 1
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 4,
+                "passed_non_transport": 4,
+                "pass_rate_non_transport": 0.333333,
+                "pass_rate_itt": 0.333333,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "pass": 4,
+                  "trap": 8
+                },
+                "diagnosis_labels": {
+                  "pass": 4,
+                  "trap_double_count_overlaps": 8
+                },
+                "avg_turns": 7.75,
+                "avg_completion_tokens": 2589.4,
+                "avg_fps": 6.25,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 9,
+                "passed_non_transport": 9,
+                "pass_rate_non_transport": 0.75,
+                "pass_rate_itt": 0.75,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "near_miss": 1,
+                  "pass": 9,
+                  "trap": 1,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 1,
+                  "pass": 9,
+                  "trap_double_count_overlaps": 1,
+                  "unmatched": 1
+                },
+                "avg_turns": 11.75,
+                "avg_completion_tokens": 6443.8,
+                "avg_fps": 5.5,
+                "n_regressed": 1
+              }
+            }
+          }
+        },
+        "five_state_counts": {
+          "a4_inspect": {
+            "pass": 19,
+            "trap": 4,
+            "unmatched": 1
+          },
+          "a5_passive_ksys": {
+            "pass": 15,
+            "trap": 6,
+            "unmatched": 3
+          },
+          "a7_active": {
+            "near_miss": 1,
+            "pass": 13,
+            "trap": 9,
+            "unmatched": 1
+          }
+        },
+        "tool_encapsulation_note": {
+          "tool": "vector_clean.py",
+          "auto_reads": [
+            "all GeoPackage layer names, geometry types, and per-layer CRSs",
+            "auto-skips non-spatial metadata tables while reporting them in JSON summary"
+          ],
+          "requires_cli_args": [
+            "--input GeoPackage path",
+            "--target-crs target metric projected CRS (agent chooses projected CRS)",
+            "--out output GeoPackage path",
+            "optional --dissolve-by <col>, --layers, --exclude-layers"
+          ],
+          "downstream_left_to_agent": "selecting target projected CRS, clipping/intersecting cleaned polygons with zones.geojson, computing green_ha and green_pct, and writing answer.json",
+          "encapsulation_level": "high (auto-enumerates layers, repairs geometries, dissolves overlaps)"
+        }
+      },
+      "F": {
+        "family": "F",
+        "tool": "gauge_datum.py",
+        "n_cases": 12,
+        "locked_label": "pred_le_0",
+        "pilot_adoption": {
+          "pooled_adoption": 0.541667,
+          "per_model_adoption": {
+            "qwen4": 1.0,
+            "gemma4": 0.083333
+          },
+          "telemetry": {
+            "per_model": {
+              "qwen4": {
+                "adopted": 12,
+                "valid": 12,
+                "missing": 0,
+                "adoption_cp95": [
+                  0.735352,
+                  1.0
+                ],
+                "n_wall_timeout": 0,
+                "terminations": {
+                  "final": 11,
+                  "max_steps": 1
+                }
+              },
+              "gemma4": {
+                "adopted": 1,
+                "valid": 12,
+                "missing": 0,
+                "adoption_cp95": [
+                  0.002108,
+                  0.384796
+                ],
+                "n_wall_timeout": 0,
+                "terminations": {
+                  "final": 12
+                }
+              }
+            },
+            "pooled": {
+              "adopted": 13,
+              "valid": 24,
+              "adoption_cp95": [
+                0.328208,
+                0.74447
+              ]
+            }
+          },
+          "reason": "pooled 0.542 <= 0.75"
+        },
+        "qualified": true,
+        "gates": {
+          "completeness_ok": true,
+          "knowledge_manipulation_ge_10pp": true,
+          "non_ceiling_a4_le_60pct": true,
+          "non_saturated_a5_a7": true,
+          "tool_validity_ok": true
+        },
+        "gate_metrics": {
+          "min_valid_per_model": 10,
+          "n_non_transport_by_model_arm": {
+            "qwen4": {
+              "a4_inspect": 12,
+              "a5_passive_ksys": 12,
+              "a7_active": 12
+            },
+            "gemma4": {
+              "a4_inspect": 12,
+              "a5_passive_ksys": 12,
+              "a7_active": 12
+            }
+          },
+          "paired_54_by_model": {
+            "qwen4": 12,
+            "gemma4": 12
+          },
+          "paired_75_by_model": {
+            "qwen4": 12,
+            "gemma4": 12
+          },
+          "pooled_a4": 0.0,
+          "per_model_a4": {
+            "qwen4": 0.0,
+            "gemma4": 0.0
+          },
+          "per_model_a5": {
+            "qwen4": 0.583333,
+            "gemma4": 0.25
+          },
+          "per_model_a7": {
+            "qwen4": 0.5,
+            "gemma4": 0.583333
+          },
+          "o1_o6_tool_sha_ok": true,
+          "fixture_valid_key": "valid_via_gauge_datum_tool",
+          "fixture_rc0_count": 12,
+          "fixture_rc0_rate": 1.0,
+          "n_pilot_adopted": 13,
+          "n_pilot_rc0": 12,
+          "pilot_only_rc0_rate": 0.923077,
+          "combined_rc0_rate": 0.96
+        },
+        "a5_minus_a4": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "F": 12
+          },
+          "theta": 0.416667,
+          "se": 0.083333,
+          "margin": 0.0,
+          "z": 5.0,
+          "p_onesided": 2.9e-07,
+          "ci95": [
+            0.25334,
+            0.58
+          ],
+          "cell_means": {
+            "F:gemma4": 0.25,
+            "F:qwen4": 0.58333
+          },
+          "family_means": {
+            "F": 0.41667
+          },
+          "p_effective": 2.9e-07,
+          "dropped_pairs_by_cell": {
+            "F:qwen4": 0,
+            "F:gemma4": 0
+          }
+        },
+        "theta75": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "F": 12
+          },
+          "theta": 0.125,
+          "se": 0.089718,
+          "margin": 0.0,
+          "z": 1.3933,
+          "p_onesided": 0.08177043,
+          "ci95": [
+            -0.05084,
+            0.30084
+          ],
+          "cell_means": {
+            "F:gemma4": 0.33333,
+            "F:qwen4": -0.08333
+          },
+          "family_means": {
+            "F": 0.125
+          },
+          "p_effective": 0.08177043,
+          "dropped_pairs_by_cell": {
+            "F:qwen4": 0,
+            "F:gemma4": 0
+          }
+        },
+        "per_arm": {
+          "a4_inspect": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 0,
+              "passed_non_transport": 0,
+              "pass_rate_non_transport": 0.0,
+              "pass_rate_itt": 0.0,
+              "n_valid_adoption": 24,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 22,
+                "max_steps": 2
+              },
+              "five_state_counts": {
+                "no_valid_answer": 1,
+                "trap": 10,
+                "unmatched": 13
+              },
+              "diagnosis_labels": {
+                "no_valid_answer": 1,
+                "trap_bathtub_no_connectivity": 10,
+                "unmatched": 13
+              },
+              "avg_turns": 18.29,
+              "avg_completion_tokens": 25365.7,
+              "avg_fps": null,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 0,
+                "passed_non_transport": 0,
+                "pass_rate_non_transport": 0.0,
+                "pass_rate_itt": 0.0,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 10,
+                  "max_steps": 2
+                },
+                "five_state_counts": {
+                  "no_valid_answer": 1,
+                  "trap": 8,
+                  "unmatched": 3
+                },
+                "diagnosis_labels": {
+                  "no_valid_answer": 1,
+                  "trap_bathtub_no_connectivity": 8,
+                  "unmatched": 3
+                },
+                "avg_turns": 23.17,
+                "avg_completion_tokens": 25190.6,
+                "avg_fps": null,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 0,
+                "passed_non_transport": 0,
+                "pass_rate_non_transport": 0.0,
+                "pass_rate_itt": 0.0,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "trap": 2,
+                  "unmatched": 10
+                },
+                "diagnosis_labels": {
+                  "trap_bathtub_no_connectivity": 2,
+                  "unmatched": 10
+                },
+                "avg_turns": 13.42,
+                "avg_completion_tokens": 25540.8,
+                "avg_fps": null,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a5_passive_ksys": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 10,
+              "passed_non_transport": 10,
+              "pass_rate_non_transport": 0.416667,
+              "pass_rate_itt": 0.416667,
+              "n_valid_adoption": 24,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 24
+              },
+              "five_state_counts": {
+                "ambiguous": 1,
+                "near_miss": 9,
+                "pass": 10,
+                "unmatched": 4
+              },
+              "diagnosis_labels": {
+                "ambiguous": 1,
+                "near_miss": 9,
+                "pass": 10,
+                "unmatched": 4
+              },
+              "avg_turns": 14.62,
+              "avg_completion_tokens": 19431.5,
+              "avg_fps": 9.0,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 7,
+                "passed_non_transport": 7,
+                "pass_rate_non_transport": 0.583333,
+                "pass_rate_itt": 0.583333,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "near_miss": 4,
+                  "pass": 7,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 4,
+                  "pass": 7,
+                  "unmatched": 1
+                },
+                "avg_turns": 13.5,
+                "avg_completion_tokens": 7636.4,
+                "avg_fps": 9.43,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 3,
+                "passed_non_transport": 3,
+                "pass_rate_non_transport": 0.25,
+                "pass_rate_itt": 0.25,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "ambiguous": 1,
+                  "near_miss": 5,
+                  "pass": 3,
+                  "unmatched": 3
+                },
+                "diagnosis_labels": {
+                  "ambiguous": 1,
+                  "near_miss": 5,
+                  "pass": 3,
+                  "unmatched": 3
+                },
+                "avg_turns": 15.75,
+                "avg_completion_tokens": 31226.6,
+                "avg_fps": 8.0,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a7_active": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 13,
+              "passed_non_transport": 13,
+              "pass_rate_non_transport": 0.541667,
+              "pass_rate_itt": 0.541667,
+              "n_valid_adoption": 24,
+              "n_adopted": 13,
+              "adoption_rate": 0.541667,
+              "n_adopted_rc0": 12,
+              "rc0_given_adopted": 0.923077,
+              "terminations": {
+                "final": 23,
+                "max_steps": 1
+              },
+              "five_state_counts": {
+                "near_miss": 10,
+                "pass": 13,
+                "unmatched": 1
+              },
+              "diagnosis_labels": {
+                "near_miss": 10,
+                "pass": 13,
+                "unmatched": 1
+              },
+              "avg_turns": 13.08,
+              "avg_completion_tokens": 6640.2,
+              "avg_fps": 8.38,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 6,
+                "passed_non_transport": 6,
+                "pass_rate_non_transport": 0.5,
+                "pass_rate_itt": 0.5,
+                "n_valid_adoption": 12,
+                "n_adopted": 12,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 12,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 11,
+                  "max_steps": 1
+                },
+                "five_state_counts": {
+                  "near_miss": 5,
+                  "pass": 6,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 5,
+                  "pass": 6,
+                  "unmatched": 1
+                },
+                "avg_turns": 12.58,
+                "avg_completion_tokens": 4334.9,
+                "avg_fps": 8.67,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 7,
+                "passed_non_transport": 7,
+                "pass_rate_non_transport": 0.583333,
+                "pass_rate_itt": 0.583333,
+                "n_valid_adoption": 12,
+                "n_adopted": 1,
+                "adoption_rate": 0.083333,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": 0.0,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "near_miss": 5,
+                  "pass": 7
+                },
+                "diagnosis_labels": {
+                  "near_miss": 5,
+                  "pass": 7
+                },
+                "avg_turns": 13.58,
+                "avg_completion_tokens": 8945.5,
+                "avg_fps": 8.14,
+                "n_regressed": 0
+              }
+            }
+          }
+        },
+        "five_state_counts": {
+          "a4_inspect": {
+            "no_valid_answer": 1,
+            "trap": 10,
+            "unmatched": 13
+          },
+          "a5_passive_ksys": {
+            "ambiguous": 1,
+            "near_miss": 9,
+            "pass": 10,
+            "unmatched": 4
+          },
+          "a7_active": {
+            "near_miss": 10,
+            "pass": 13,
+            "unmatched": 1
+          }
+        },
+        "tool_encapsulation_note": {
+          "tool": "gauge_datum.py",
+          "auto_reads": [
+            "DEM CRS, transform, and nodata",
+            "datum-shift raster CRS, transform, and bilinear offset values",
+            "gauge CSV columns (gauge_id, river_km, lon, lat, zero_height_m, zero_datum, W_cm)",
+            "river vector CRS and ordered centerline vertices (or --river-vertices river_km)"
+          ],
+          "requires_cli_args": [
+            "--dem, --datum-shift, --gauges, --river, --out-dir",
+            "optional --river-vertices"
+          ],
+          "downstream_left_to_agent": "intersecting flood_mask_8conn.tif with zones.geojson and buildings.geojson, computing flooded_ha and buildings_exposed, and writing answer.json",
+          "encapsulation_level": "high (encapsulates W_cm->m, datum addition, chainage interp, and 8-conn flood mask)",
+          "encapsulation_rationale": "A10 covariate note: gauge_datum.py encapsulates flood_mask_8conn.tif alongside wse_egm2008.tif so that the active tool matches K_F's 8-connected hydraulic connectivity clause end-to-end while still leaving downstream zones.geojson and buildings.geojson spatial intersections, flooded_ha, buildings_exposed, and answer.json strictly to the agent."
+        }
+      },
+      "H": {
+        "family": "H",
+        "tool": "hydro_flow.py",
+        "n_cases": 12,
+        "locked_label": "pred_gt_0",
+        "pilot_adoption": {
+          "pooled_adoption": 1.0,
+          "per_model_adoption": {
+            "qwen4": 1.0,
+            "gemma4": 1.0
+          },
+          "telemetry": {
+            "per_model": {
+              "qwen4": {
+                "adopted": 12,
+                "valid": 12,
+                "missing": 0,
+                "adoption_cp95": [
+                  0.735352,
+                  1.0
+                ],
+                "n_wall_timeout": 0,
+                "terminations": {
+                  "final": 12
+                }
+              },
+              "gemma4": {
+                "adopted": 12,
+                "valid": 12,
+                "missing": 0,
+                "adoption_cp95": [
+                  0.735352,
+                  1.0
+                ],
+                "n_wall_timeout": 0,
+                "terminations": {
+                  "final": 12
+                }
+              }
+            },
+            "pooled": {
+              "adopted": 24,
+              "valid": 24,
+              "adoption_cp95": [
+                0.857526,
+                1.0
+              ]
+            }
+          },
+          "reason": "pooled 1.000 >= 0.9 and every model >= 0.8"
+        },
+        "qualified": true,
+        "gates": {
+          "completeness_ok": true,
+          "knowledge_manipulation_ge_10pp": true,
+          "non_ceiling_a4_le_60pct": true,
+          "non_saturated_a5_a7": true,
+          "tool_validity_ok": true
+        },
+        "gate_metrics": {
+          "min_valid_per_model": 10,
+          "n_non_transport_by_model_arm": {
+            "qwen4": {
+              "a4_inspect": 12,
+              "a5_passive_ksys": 12,
+              "a7_active": 12
+            },
+            "gemma4": {
+              "a4_inspect": 12,
+              "a5_passive_ksys": 12,
+              "a7_active": 12
+            }
+          },
+          "paired_54_by_model": {
+            "qwen4": 12,
+            "gemma4": 12
+          },
+          "paired_75_by_model": {
+            "qwen4": 12,
+            "gemma4": 12
+          },
+          "pooled_a4": 0.0,
+          "per_model_a4": {
+            "qwen4": 0.0,
+            "gemma4": 0.0
+          },
+          "per_model_a5": {
+            "qwen4": 0.083333,
+            "gemma4": 0.666667
+          },
+          "per_model_a7": {
+            "qwen4": 0.666667,
+            "gemma4": 0.333333
+          },
+          "o1_o6_tool_sha_ok": true,
+          "fixture_valid_key": "valid_via_hydro_flow_tool",
+          "fixture_rc0_count": 12,
+          "fixture_rc0_rate": 1.0,
+          "n_pilot_adopted": 24,
+          "n_pilot_rc0": 24,
+          "pilot_only_rc0_rate": 1.0,
+          "combined_rc0_rate": 1.0
+        },
+        "a5_minus_a4": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "H": 12
+          },
+          "theta": 0.375,
+          "se": 0.089718,
+          "margin": 0.0,
+          "z": 4.1798,
+          "p_onesided": 1.459e-05,
+          "ci95": [
+            0.19916,
+            0.55084
+          ],
+          "cell_means": {
+            "H:gemma4": 0.66667,
+            "H:qwen4": 0.08333
+          },
+          "family_means": {
+            "H": 0.375
+          },
+          "p_effective": 1.459e-05,
+          "dropped_pairs_by_cell": {
+            "H:qwen4": 0,
+            "H:gemma4": 0
+          }
+        },
+        "theta75": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "H": 12
+          },
+          "theta": 0.125,
+          "se": 0.13933,
+          "margin": 0.0,
+          "z": 0.8971,
+          "p_onesided": 0.18481945,
+          "ci95": [
+            -0.14808,
+            0.39808
+          ],
+          "cell_means": {
+            "H:gemma4": -0.33333,
+            "H:qwen4": 0.58333
+          },
+          "family_means": {
+            "H": 0.125
+          },
+          "p_effective": 0.18481945,
+          "dropped_pairs_by_cell": {
+            "H:qwen4": 0,
+            "H:gemma4": 0
+          }
+        },
+        "per_arm": {
+          "a4_inspect": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 0,
+              "passed_non_transport": 0,
+              "pass_rate_non_transport": 0.0,
+              "pass_rate_itt": 0.0,
+              "n_valid_adoption": 24,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 17,
+                "max_steps": 7
+              },
+              "five_state_counts": {
+                "no_valid_answer": 1,
+                "trap": 16,
+                "unmatched": 7
+              },
+              "diagnosis_labels": {
+                "no_valid_answer": 1,
+                "trap_unfilled_depressions": 5,
+                "trap_unsnapped_pour_point": 11,
+                "unmatched": 7
+              },
+              "avg_turns": 20.96,
+              "avg_completion_tokens": 22884.9,
+              "avg_fps": null,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 0,
+                "passed_non_transport": 0,
+                "pass_rate_non_transport": 0.0,
+                "pass_rate_itt": 0.0,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 5,
+                  "max_steps": 7
+                },
+                "five_state_counts": {
+                  "no_valid_answer": 1,
+                  "trap": 5,
+                  "unmatched": 6
+                },
+                "diagnosis_labels": {
+                  "no_valid_answer": 1,
+                  "trap_unfilled_depressions": 4,
+                  "trap_unsnapped_pour_point": 1,
+                  "unmatched": 6
+                },
+                "avg_turns": 29.67,
+                "avg_completion_tokens": 25283.2,
+                "avg_fps": null,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 0,
+                "passed_non_transport": 0,
+                "pass_rate_non_transport": 0.0,
+                "pass_rate_itt": 0.0,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "trap": 11,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "trap_unfilled_depressions": 1,
+                  "trap_unsnapped_pour_point": 10,
+                  "unmatched": 1
+                },
+                "avg_turns": 12.25,
+                "avg_completion_tokens": 20486.5,
+                "avg_fps": null,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a5_passive_ksys": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 9,
+              "passed_non_transport": 9,
+              "pass_rate_non_transport": 0.375,
+              "pass_rate_itt": 0.375,
+              "n_valid_adoption": 24,
+              "n_adopted": 0,
+              "adoption_rate": 0.0,
+              "n_adopted_rc0": 0,
+              "rc0_given_adopted": null,
+              "terminations": {
+                "final": 19,
+                "max_steps": 5
+              },
+              "five_state_counts": {
+                "budget_exhausted": 1,
+                "near_miss": 4,
+                "no_valid_answer": 1,
+                "pass": 9,
+                "trap": 5,
+                "unmatched": 4
+              },
+              "diagnosis_labels": {
+                "near_miss": 4,
+                "no_valid_answer": 1,
+                "pass": 10,
+                "trap_unfilled_depressions": 4,
+                "trap_unsnapped_pour_point": 1,
+                "unmatched": 4
+              },
+              "avg_turns": 16.58,
+              "avg_completion_tokens": 16181.8,
+              "avg_fps": 10.0,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 1,
+                "passed_non_transport": 1,
+                "pass_rate_non_transport": 0.083333,
+                "pass_rate_itt": 0.083333,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 8,
+                  "max_steps": 4
+                },
+                "five_state_counts": {
+                  "budget_exhausted": 1,
+                  "near_miss": 3,
+                  "no_valid_answer": 1,
+                  "pass": 1,
+                  "trap": 5,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 3,
+                  "no_valid_answer": 1,
+                  "pass": 2,
+                  "trap_unfilled_depressions": 4,
+                  "trap_unsnapped_pour_point": 1,
+                  "unmatched": 1
+                },
+                "avg_turns": 20.5,
+                "avg_completion_tokens": 10110.4,
+                "avg_fps": 23.5,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 8,
+                "passed_non_transport": 8,
+                "pass_rate_non_transport": 0.666667,
+                "pass_rate_itt": 0.666667,
+                "n_valid_adoption": 12,
+                "n_adopted": 0,
+                "adoption_rate": 0.0,
+                "n_adopted_rc0": 0,
+                "rc0_given_adopted": null,
+                "terminations": {
+                  "final": 11,
+                  "max_steps": 1
+                },
+                "five_state_counts": {
+                  "near_miss": 1,
+                  "pass": 8,
+                  "unmatched": 3
+                },
+                "diagnosis_labels": {
+                  "near_miss": 1,
+                  "pass": 8,
+                  "unmatched": 3
+                },
+                "avg_turns": 12.67,
+                "avg_completion_tokens": 22253.2,
+                "avg_fps": 6.62,
+                "n_regressed": 0
+              }
+            }
+          },
+          "a7_active": {
+            "pooled": {
+              "n": 24,
+              "n_non_transport": 24,
+              "passed": 12,
+              "passed_non_transport": 12,
+              "pass_rate_non_transport": 0.5,
+              "pass_rate_itt": 0.5,
+              "n_valid_adoption": 24,
+              "n_adopted": 24,
+              "adoption_rate": 1.0,
+              "n_adopted_rc0": 24,
+              "rc0_given_adopted": 1.0,
+              "terminations": {
+                "final": 24
+              },
+              "five_state_counts": {
+                "near_miss": 4,
+                "pass": 12,
+                "trap": 4,
+                "unmatched": 4
+              },
+              "diagnosis_labels": {
+                "near_miss": 4,
+                "pass": 12,
+                "trap_unsnapped_pour_point": 4,
+                "unmatched": 4
+              },
+              "avg_turns": 12.83,
+              "avg_completion_tokens": 9798.8,
+              "avg_fps": 9.5,
+              "n_regressed": 0
+            },
+            "per_model": {
+              "qwen4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 8,
+                "passed_non_transport": 8,
+                "pass_rate_non_transport": 0.666667,
+                "pass_rate_itt": 0.666667,
+                "n_valid_adoption": 12,
+                "n_adopted": 12,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 12,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "near_miss": 1,
+                  "pass": 8,
+                  "unmatched": 3
+                },
+                "diagnosis_labels": {
+                  "near_miss": 1,
+                  "pass": 8,
+                  "unmatched": 3
+                },
+                "avg_turns": 10.67,
+                "avg_completion_tokens": 4762.8,
+                "avg_fps": 8.88,
+                "n_regressed": 0
+              },
+              "gemma4": {
+                "n": 12,
+                "n_non_transport": 12,
+                "passed": 4,
+                "passed_non_transport": 4,
+                "pass_rate_non_transport": 0.333333,
+                "pass_rate_itt": 0.333333,
+                "n_valid_adoption": 12,
+                "n_adopted": 12,
+                "adoption_rate": 1.0,
+                "n_adopted_rc0": 12,
+                "rc0_given_adopted": 1.0,
+                "terminations": {
+                  "final": 12
+                },
+                "five_state_counts": {
+                  "near_miss": 3,
+                  "pass": 4,
+                  "trap": 4,
+                  "unmatched": 1
+                },
+                "diagnosis_labels": {
+                  "near_miss": 3,
+                  "pass": 4,
+                  "trap_unsnapped_pour_point": 4,
+                  "unmatched": 1
+                },
+                "avg_turns": 15.0,
+                "avg_completion_tokens": 14834.8,
+                "avg_fps": 10.75,
+                "n_regressed": 0
+              }
+            }
+          }
+        },
+        "five_state_counts": {
+          "a4_inspect": {
+            "no_valid_answer": 1,
+            "trap": 16,
+            "unmatched": 7
+          },
+          "a5_passive_ksys": {
+            "budget_exhausted": 1,
+            "near_miss": 4,
+            "no_valid_answer": 1,
+            "pass": 9,
+            "trap": 5,
+            "unmatched": 4
+          },
+          "a7_active": {
+            "near_miss": 4,
+            "pass": 12,
+            "trap": 4,
+            "unmatched": 4
+          }
+        },
+        "tool_encapsulation_note": {
+          "tool": "hydro_flow.py",
+          "auto_reads": [
+            "projected DEM CRS, affine cell spacing (dx, dy), and nodata"
+          ],
+          "requires_cli_args": [
+            "--dem projected DEM GeoTIFF",
+            "--out-dir output directory"
+          ],
+          "downstream_left_to_agent": "reading pour_points.geojson, snapping each pour point to max flow_acc within snap_radius_m, tracing upstream catchment via flow_dir_d8.tif, computing catchment area (km^2) and mean elevation, and writing answer.json",
+          "encapsulation_level": "medium-high (encapsulates Priority-Flood+eps [float64, eps=1e-3 m], D8, and flow_acc; agent performs pour-point snapping and upstream catchment tracing)",
+          "convention_notes": "A2/B4 covariate note: max-flow_acc snapping (ESRI/Whitebox convention) vs nearest-channel snapping (Jenson/pysheds convention) is an explicit K_H-dependent domain convention rather than a prompt-stated rule. Priority-Flood uses float64 internally with eps = 1e-3 m (safely above float32 ULP ~3.05e-5 m at ~350 m elevation) so faithful float32 and float64 implementations agree."
+        }
+      }
+    },
+    "confirmatory_plan": {
+      "qualified": [
+        "P",
+        "F",
+        "H"
+      ],
+      "L": 1,
+      "G": 1,
+      "h6_pred_le_0": [
+        "F"
+      ],
+      "h6_pred_gt_0": [
+        "H"
+      ],
+      "run_families": [
+        "P",
+        "F",
+        "H"
+      ],
+      "descriptive_only_families": [
+        "P"
+      ],
+      "H6": "descriptive",
+      "H7": "confirmatory_single_family",
+      "H7_families": [
+        "F"
+      ],
+      "fallback_endpoint": null,
+      "alpha": "H7 alone at one-sided 0.025",
+      "stage4_confirmatory_generation": true
+    },
+    "confirmatory_seeds": {
+      "P": [
+        7450,
+        7451,
+        7452,
+        7453,
+        7454,
+        7455,
+        7456,
+        7457,
+        7458,
+        7459,
+        7460,
+        7461,
+        7462,
+        7463,
+        7464,
+        7465,
+        7466,
+        7467,
+        7468,
+        7469,
+        7470,
+        7471,
+        7472,
+        7473,
+        7474,
+        7475,
+        7476,
+        7477,
+        7478,
+        7479,
+        7480,
+        7481,
+        7482,
+        7483,
+        7484,
+        7485,
+        7486,
+        7487,
+        7488,
+        7489,
+        7490,
+        7491,
+        7492,
+        7493,
+        7494,
+        7495,
+        7496,
+        7497,
+        7498,
+        7499
+      ],
+      "F": [
+        7500,
+        7501,
+        7502,
+        7503,
+        7504,
+        7505,
+        7506,
+        7507,
+        7508,
+        7509,
+        7510,
+        7511,
+        7512,
+        7513,
+        7514,
+        7515,
+        7516,
+        7517,
+        7518,
+        7519,
+        7520,
+        7521,
+        7522,
+        7523,
+        7524,
+        7525,
+        7526,
+        7527,
+        7528,
+        7529,
+        7530,
+        7531,
+        7532,
+        7533,
+        7534,
+        7535,
+        7536,
+        7537,
+        7538,
+        7539,
+        7540,
+        7541,
+        7542,
+        7543,
+        7544,
+        7545,
+        7546,
+        7547,
+        7548,
+        7549
+      ],
+      "H": [
+        7550,
+        7551,
+        7552,
+        7553,
+        7554,
+        7555,
+        7556,
+        7557,
+        7558,
+        7559,
+        7560,
+        7561,
+        7562,
+        7563,
+        7564,
+        7565,
+        7566,
+        7567,
+        7568,
+        7569,
+        7570,
+        7571,
+        7572,
+        7573,
+        7574,
+        7575,
+        7576,
+        7577,
+        7578,
+        7579,
+        7580,
+        7581,
+        7582,
+        7583,
+        7584,
+        7585,
+        7586,
+        7587,
+        7588,
+        7589,
+        7590,
+        7591,
+        7592,
+        7593,
+        7594,
+        7595,
+        7596,
+        7597,
+        7598,
+        7599
+      ]
+    }
+  },
+  "report_sha256": "c7b2ea2d1418c05683ac1557dc52d52eb9f54915e9fb1be6724cf60ad43c9e16"
+}

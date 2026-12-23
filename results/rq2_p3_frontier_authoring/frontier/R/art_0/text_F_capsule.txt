@@ -1,0 +1,9 @@
+Optical surface-reflectance preprocessing standardizes Sentinel-2 Level-2A and Landsat Collection 2 Level-2 scene directories into calibrated Float32 GeoTIFFs (`nodata=NaN`), UInt8 clear masks (`1=clear`, `0=masked`), and an acquisition manifest.
+
+**Detection and Validation**: Each scene directory must contain either Sentinel-2 (`MTD_MSIL2A.xml`, `SCL.tif`, band GeoTIFFs) or Landsat C2 L2 (`*MTL.xml`, `*QA_PIXEL.TIF`, `*SR_B*.TIF`). Missing or unsupported metadata, bands, or quality layers trigger a non-zero exit.
+
+**Sentinel-2 Level-2A**: Parse `BOA_QUANTIFICATION_VALUE` and per-band `BOA_ADD_OFFSET` (default `0.0` when absent, e.g., pre-baseline 04.00; typically `-1000` in baseline 04.00+) from `MTD_MSIL2A.xml`. Compute surface reflectance `SR = (DN + BOA_ADD_OFFSET) / BOA_QUANTIFICATION_VALUE` for `DN > 0` (`NaN` for `DN == 0`). Resample `SCL.tif` via nearest-neighbor and retain only clear land/water classes `{4, 5, 6}`. Parse `DATATAKE_IDENTIFIER`, `DATATAKE_SENSING_START` (UTC), and `PROCESSING_BASELINE`. When an inclusive UTC date window is specified, exclude acquisitions outside `[start, end]`. Group folders sharing `(DATATAKE_IDENTIFIER, DATATAKE_SENSING_START)` into one acquisition, compositing onto the output grid so higher `PROCESSING_BASELINE` overwrites lower baselines on overlap while filling complementary tiles.
+
+**Landsat Collection 2 Level-2**: Parse per-band `REFLECTANCE_MULT_BAND_<n>` and `REFLECTANCE_ADD_BAND_<n>` from `*MTL.xml`. Compute `SR = DN * mult + add` for `DN > 0` (`NaN` for `DN == 0`). From `*QA_PIXEL.TIF`, exclude pixels with Fill (bit 0), Dilated Cloud (bit 1), Cloud (bit 3), or Cloud Shadow (bit 4) set (`(qa & 0x1B) != 0`).
+
+**Grid Alignment**: If a target-grid GeoTIFF is supplied, reproject continuous reflectance bands with bilinear resampling and quality layers with nearest-neighbor before applying the clear mask.

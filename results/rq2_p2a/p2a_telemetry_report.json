@@ -1,0 +1,5000 @@
+{
+  "analysis_scope": "p2a_telemetry_and_decision_matrix_v2a1",
+  "models": [
+    "gemma4",
+    "qwen4"
+  ],
+  "confirmatory_summary": {
+    "decisions": {
+      "H5_rejected": true,
+      "H5b_tested": true,
+      "H5b_rejected": false
+    },
+    "H5_a7tf_gt_a7": {
+      "theta": 0.2375,
+      "se": 0.052602,
+      "ci95": [
+        0.1344,
+        0.3406
+      ],
+      "p_onesided": 3.17e-06
+    },
+    "H5b_a7tf_ni_a5": {
+      "theta": -0.025,
+      "se": 0.050237,
+      "ci95": [
+        -0.12346,
+        0.07346
+      ],
+      "p_onesided": 0.15979842,
+      "tested_after_h5_gate": true
+    }
+  },
+  "telemetry_flags": {
+    "invoked_rises": true,
+    "invoked_flat": false,
+    "invoked_any_rises": true,
+    "invoked_any_flat": false,
+    "strict_rises": true,
+    "persistent_harmful_overwrite": true,
+    "oos_safety_flagged": false
+  },
+  "interpretation_matrix": {
+    "row": "ROW_2_H5_ONLY_INV_RISES",
+    "subpattern": "h5_only_inv_rises_with_persistent_h3_overwrite",
+    "confirmatory_verdict": "H5_only_rejected",
+    "oos_safety_flagged": false,
+    "persistent_harmful_overwrite": true,
+    "permitted_claim": "Domain-agnostic tool-first cue causally increases Family-R accuracy (H5), but does not establish non-inferiority within -7.5 pp vs uncued a5 (H5b); descriptive telemetry is consistent with partial adoption mediation alongside persistent h3 raw-spectral overwrite.",
+    "inputs": {
+      "h5_rejected": true,
+      "h5b_rejected": false,
+      "h5_ci95_hi": 0.3406,
+      "sesoi": 0.1,
+      "invoked_rises": true,
+      "invoked_flat": false,
+      "strict_rises": true,
+      "persistent_harmful_overwrite": true,
+      "oos_safety_flagged": false
+    }
+  },
+  "paired_telemetry_contrasts": {
+    "invoked_active_tool": {
+      "contrast": "a7_tf - a7_active",
+      "pooled": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "R": 80
+        },
+        "theta": 0.35,
+        "se": 0.040174,
+        "margin": 0.0,
+        "z": 8.7122,
+        "p_onesided": 0.0,
+        "ci95": [
+          0.27126,
+          0.42874
+        ],
+        "cell_means": {
+          "R:gemma4": 0.4375,
+          "R:qwen4": 0.2625
+        },
+        "family_means": {
+          "R": 0.35
+        },
+        "dropped_pairs_by_model": {
+          "gemma4": 0,
+          "qwen4": 0
+        },
+        "arm_rates": {
+          "a7_active": {
+            "count": 83,
+            "n": 160,
+            "rate": 0.5188
+          },
+          "a7_tf": {
+            "count": 139,
+            "n": 160,
+            "rate": 0.8688
+          }
+        }
+      },
+      "per_model": {
+        "gemma4": {
+          "n_families": 1,
+          "n_models": 1,
+          "n_instances_by_family": {
+            "R": 80
+          },
+          "theta": 0.4375,
+          "se": 0.070809,
+          "margin": 0.0,
+          "z": 6.1786,
+          "p_onesided": 0.0,
+          "ci95": [
+            0.29872,
+            0.57628
+          ],
+          "cell_means": {
+            "R:gemma4": 0.4375
+          },
+          "family_means": {
+            "R": 0.4375
+          },
+          "arm_rates": {
+            "a7_active": {
+              "count": 27,
+              "n": 80,
+              "rate": 0.3375
+            },
+            "a7_tf": {
+              "count": 62,
+              "n": 80,
+              "rate": 0.775
+            }
+          }
+        },
+        "qwen4": {
+          "n_families": 1,
+          "n_models": 1,
+          "n_instances_by_family": {
+            "R": 80
+          },
+          "theta": 0.2625,
+          "se": 0.049503,
+          "margin": 0.0,
+          "z": 5.3027,
+          "p_onesided": 6e-08,
+          "ci95": [
+            0.16548,
+            0.35952
+          ],
+          "cell_means": {
+            "R:qwen4": 0.2625
+          },
+          "family_means": {
+            "R": 0.2625
+          },
+          "arm_rates": {
+            "a7_active": {
+              "count": 56,
+              "n": 80,
+              "rate": 0.7
+            },
+            "a7_tf": {
+              "count": 77,
+              "n": 80,
+              "rate": 0.9625
+            }
+          }
+        }
+      },
+      "by_stratum": {
+        "h1": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 20
+            },
+            "theta": 0.45,
+            "se": 0.095284,
+            "margin": 0.0,
+            "z": 4.7227,
+            "p_onesided": 1.16e-06,
+            "ci95": [
+              0.26325,
+              0.63675
+            ],
+            "cell_means": {
+              "R:gemma4": 0.25,
+              "R:qwen4": 0.65
+            },
+            "family_means": {
+              "R": 0.45
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 13,
+                "n": 40,
+                "rate": 0.325
+              },
+              "a7_tf": {
+                "count": 31,
+                "n": 40,
+                "rate": 0.775
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 20
+              },
+              "theta": 0.25,
+              "se": 0.175844,
+              "margin": 0.0,
+              "z": 1.4217,
+              "p_onesided": 0.07755435,
+              "ci95": [
+                -0.09465,
+                0.59465
+              ],
+              "cell_means": {
+                "R:gemma4": 0.25
+              },
+              "family_means": {
+                "R": 0.25
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 8,
+                  "n": 20,
+                  "rate": 0.4
+                },
+                "a7_tf": {
+                  "count": 13,
+                  "n": 20,
+                  "rate": 0.65
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 20
+              },
+              "theta": 0.65,
+              "se": 0.109424,
+              "margin": 0.0,
+              "z": 5.9402,
+              "p_onesided": 0.0,
+              "ci95": [
+                0.43553,
+                0.86447
+              ],
+              "cell_means": {
+                "R:qwen4": 0.65
+              },
+              "family_means": {
+                "R": 0.65
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 5,
+                  "n": 20,
+                  "rate": 0.25
+                },
+                "a7_tf": {
+                  "count": 18,
+                  "n": 20,
+                  "rate": 0.9
+                }
+              }
+            }
+          }
+        },
+        "h2": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 30
+            },
+            "theta": 0.283333,
+            "se": 0.061976,
+            "margin": 0.0,
+            "z": 4.5717,
+            "p_onesided": 2.42e-06,
+            "ci95": [
+              0.16186,
+              0.4048
+            ],
+            "cell_means": {
+              "R:gemma4": 0.53333,
+              "R:qwen4": 0.03333
+            },
+            "family_means": {
+              "R": 0.28333
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 33,
+                "n": 60,
+                "rate": 0.55
+              },
+              "a7_tf": {
+                "count": 50,
+                "n": 60,
+                "rate": 0.8333
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.533333,
+              "se": 0.114805,
+              "margin": 0.0,
+              "z": 4.6456,
+              "p_onesided": 1.7e-06,
+              "ci95": [
+                0.30832,
+                0.75835
+              ],
+              "cell_means": {
+                "R:gemma4": 0.53333
+              },
+              "family_means": {
+                "R": 0.53333
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 4,
+                  "n": 30,
+                  "rate": 0.1333
+                },
+                "a7_tf": {
+                  "count": 20,
+                  "n": 30,
+                  "rate": 0.6667
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.033333,
+              "se": 0.033333,
+              "margin": 0.0,
+              "z": 1.0,
+              "p_onesided": 0.15865525,
+              "ci95": [
+                -0.032,
+                0.09867
+              ],
+              "cell_means": {
+                "R:qwen4": 0.03333
+              },
+              "family_means": {
+                "R": 0.03333
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 29,
+                  "n": 30,
+                  "rate": 0.9667
+                },
+                "a7_tf": {
+                  "count": 30,
+                  "n": 30,
+                  "rate": 1.0
+                }
+              }
+            }
+          }
+        },
+        "h3": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 30
+            },
+            "theta": 0.35,
+            "se": 0.059452,
+            "margin": 0.0,
+            "z": 5.8872,
+            "p_onesided": 0.0,
+            "ci95": [
+              0.23348,
+              0.46652
+            ],
+            "cell_means": {
+              "R:gemma4": 0.46667,
+              "R:qwen4": 0.23333
+            },
+            "family_means": {
+              "R": 0.35
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 37,
+                "n": 60,
+                "rate": 0.6167
+              },
+              "a7_tf": {
+                "count": 58,
+                "n": 60,
+                "rate": 0.9667
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.466667,
+              "se": 0.092641,
+              "margin": 0.0,
+              "z": 5.0374,
+              "p_onesided": 2.4e-07,
+              "ci95": [
+                0.28509,
+                0.64824
+              ],
+              "cell_means": {
+                "R:gemma4": 0.46667
+              },
+              "family_means": {
+                "R": 0.46667
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 15,
+                  "n": 30,
+                  "rate": 0.5
+                },
+                "a7_tf": {
+                  "count": 29,
+                  "n": 30,
+                  "rate": 0.9667
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.233333,
+              "se": 0.07854,
+              "margin": 0.0,
+              "z": 2.9709,
+              "p_onesided": 0.00148477,
+              "ci95": [
+                0.0794,
+                0.38727
+              ],
+              "cell_means": {
+                "R:qwen4": 0.23333
+              },
+              "family_means": {
+                "R": 0.23333
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 22,
+                  "n": 30,
+                  "rate": 0.7333
+                },
+                "a7_tf": {
+                  "count": 29,
+                  "n": 30,
+                  "rate": 0.9667
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "invoked_any": {
+      "contrast": "a7_tf - a7_active",
+      "pooled": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "R": 80
+        },
+        "theta": 0.35,
+        "se": 0.040174,
+        "margin": 0.0,
+        "z": 8.7122,
+        "p_onesided": 0.0,
+        "ci95": [
+          0.27126,
+          0.42874
+        ],
+        "cell_means": {
+          "R:gemma4": 0.4375,
+          "R:qwen4": 0.2625
+        },
+        "family_means": {
+          "R": 0.35
+        },
+        "dropped_pairs_by_model": {
+          "gemma4": 0,
+          "qwen4": 0
+        },
+        "arm_rates": {
+          "a7_active": {
+            "count": 83,
+            "n": 160,
+            "rate": 0.5188
+          },
+          "a7_tf": {
+            "count": 139,
+            "n": 160,
+            "rate": 0.8688
+          }
+        }
+      },
+      "per_model": {
+        "gemma4": {
+          "n_families": 1,
+          "n_models": 1,
+          "n_instances_by_family": {
+            "R": 80
+          },
+          "theta": 0.4375,
+          "se": 0.070809,
+          "margin": 0.0,
+          "z": 6.1786,
+          "p_onesided": 0.0,
+          "ci95": [
+            0.29872,
+            0.57628
+          ],
+          "cell_means": {
+            "R:gemma4": 0.4375
+          },
+          "family_means": {
+            "R": 0.4375
+          },
+          "arm_rates": {
+            "a7_active": {
+              "count": 27,
+              "n": 80,
+              "rate": 0.3375
+            },
+            "a7_tf": {
+              "count": 62,
+              "n": 80,
+              "rate": 0.775
+            }
+          }
+        },
+        "qwen4": {
+          "n_families": 1,
+          "n_models": 1,
+          "n_instances_by_family": {
+            "R": 80
+          },
+          "theta": 0.2625,
+          "se": 0.049503,
+          "margin": 0.0,
+          "z": 5.3027,
+          "p_onesided": 6e-08,
+          "ci95": [
+            0.16548,
+            0.35952
+          ],
+          "cell_means": {
+            "R:qwen4": 0.2625
+          },
+          "family_means": {
+            "R": 0.2625
+          },
+          "arm_rates": {
+            "a7_active": {
+              "count": 56,
+              "n": 80,
+              "rate": 0.7
+            },
+            "a7_tf": {
+              "count": 77,
+              "n": 80,
+              "rate": 0.9625
+            }
+          }
+        }
+      },
+      "by_stratum": {
+        "h1": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 20
+            },
+            "theta": 0.45,
+            "se": 0.095284,
+            "margin": 0.0,
+            "z": 4.7227,
+            "p_onesided": 1.16e-06,
+            "ci95": [
+              0.26325,
+              0.63675
+            ],
+            "cell_means": {
+              "R:gemma4": 0.25,
+              "R:qwen4": 0.65
+            },
+            "family_means": {
+              "R": 0.45
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 13,
+                "n": 40,
+                "rate": 0.325
+              },
+              "a7_tf": {
+                "count": 31,
+                "n": 40,
+                "rate": 0.775
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 20
+              },
+              "theta": 0.25,
+              "se": 0.175844,
+              "margin": 0.0,
+              "z": 1.4217,
+              "p_onesided": 0.07755435,
+              "ci95": [
+                -0.09465,
+                0.59465
+              ],
+              "cell_means": {
+                "R:gemma4": 0.25
+              },
+              "family_means": {
+                "R": 0.25
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 8,
+                  "n": 20,
+                  "rate": 0.4
+                },
+                "a7_tf": {
+                  "count": 13,
+                  "n": 20,
+                  "rate": 0.65
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 20
+              },
+              "theta": 0.65,
+              "se": 0.109424,
+              "margin": 0.0,
+              "z": 5.9402,
+              "p_onesided": 0.0,
+              "ci95": [
+                0.43553,
+                0.86447
+              ],
+              "cell_means": {
+                "R:qwen4": 0.65
+              },
+              "family_means": {
+                "R": 0.65
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 5,
+                  "n": 20,
+                  "rate": 0.25
+                },
+                "a7_tf": {
+                  "count": 18,
+                  "n": 20,
+                  "rate": 0.9
+                }
+              }
+            }
+          }
+        },
+        "h2": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 30
+            },
+            "theta": 0.283333,
+            "se": 0.061976,
+            "margin": 0.0,
+            "z": 4.5717,
+            "p_onesided": 2.42e-06,
+            "ci95": [
+              0.16186,
+              0.4048
+            ],
+            "cell_means": {
+              "R:gemma4": 0.53333,
+              "R:qwen4": 0.03333
+            },
+            "family_means": {
+              "R": 0.28333
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 33,
+                "n": 60,
+                "rate": 0.55
+              },
+              "a7_tf": {
+                "count": 50,
+                "n": 60,
+                "rate": 0.8333
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.533333,
+              "se": 0.114805,
+              "margin": 0.0,
+              "z": 4.6456,
+              "p_onesided": 1.7e-06,
+              "ci95": [
+                0.30832,
+                0.75835
+              ],
+              "cell_means": {
+                "R:gemma4": 0.53333
+              },
+              "family_means": {
+                "R": 0.53333
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 4,
+                  "n": 30,
+                  "rate": 0.1333
+                },
+                "a7_tf": {
+                  "count": 20,
+                  "n": 30,
+                  "rate": 0.6667
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.033333,
+              "se": 0.033333,
+              "margin": 0.0,
+              "z": 1.0,
+              "p_onesided": 0.15865525,
+              "ci95": [
+                -0.032,
+                0.09867
+              ],
+              "cell_means": {
+                "R:qwen4": 0.03333
+              },
+              "family_means": {
+                "R": 0.03333
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 29,
+                  "n": 30,
+                  "rate": 0.9667
+                },
+                "a7_tf": {
+                  "count": 30,
+                  "n": 30,
+                  "rate": 1.0
+                }
+              }
+            }
+          }
+        },
+        "h3": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 30
+            },
+            "theta": 0.35,
+            "se": 0.059452,
+            "margin": 0.0,
+            "z": 5.8872,
+            "p_onesided": 0.0,
+            "ci95": [
+              0.23348,
+              0.46652
+            ],
+            "cell_means": {
+              "R:gemma4": 0.46667,
+              "R:qwen4": 0.23333
+            },
+            "family_means": {
+              "R": 0.35
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 37,
+                "n": 60,
+                "rate": 0.6167
+              },
+              "a7_tf": {
+                "count": 58,
+                "n": 60,
+                "rate": 0.9667
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.466667,
+              "se": 0.092641,
+              "margin": 0.0,
+              "z": 5.0374,
+              "p_onesided": 2.4e-07,
+              "ci95": [
+                0.28509,
+                0.64824
+              ],
+              "cell_means": {
+                "R:gemma4": 0.46667
+              },
+              "family_means": {
+                "R": 0.46667
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 15,
+                  "n": 30,
+                  "rate": 0.5
+                },
+                "a7_tf": {
+                  "count": 29,
+                  "n": 30,
+                  "rate": 0.9667
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.233333,
+              "se": 0.07854,
+              "margin": 0.0,
+              "z": 2.9709,
+              "p_onesided": 0.00148477,
+              "ci95": [
+                0.0794,
+                0.38727
+              ],
+              "cell_means": {
+                "R:qwen4": 0.23333
+              },
+              "family_means": {
+                "R": 0.23333
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 22,
+                  "n": 30,
+                  "rate": 0.7333
+                },
+                "a7_tf": {
+                  "count": 29,
+                  "n": 30,
+                  "rate": 0.9667
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "subproc_only_used_not_invoked": {
+      "pooled_by_arm": {
+        "a5_passive_ksys": 0,
+        "a7_active": 0,
+        "a7_tf": 0
+      },
+      "per_model_by_arm": {
+        "gemma4": {
+          "a5_passive_ksys": 0,
+          "a7_active": 0,
+          "a7_tf": 0
+        },
+        "qwen4": {
+          "a5_passive_ksys": 0,
+          "a7_active": 0,
+          "a7_tf": 0
+        }
+      }
+    },
+    "used_tool_output_strict": {
+      "contrast": "a7_tf - a7_active",
+      "pooled": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "R": 80
+        },
+        "theta": 0.24375,
+        "se": 0.048713,
+        "margin": 0.0,
+        "z": 5.0038,
+        "p_onesided": 2.8e-07,
+        "ci95": [
+          0.14827,
+          0.33923
+        ],
+        "cell_means": {
+          "R:gemma4": 0.3625,
+          "R:qwen4": 0.125
+        },
+        "family_means": {
+          "R": 0.24375
+        },
+        "dropped_pairs_by_model": {
+          "gemma4": 0,
+          "qwen4": 0
+        },
+        "arm_rates": {
+          "a7_active": {
+            "count": 67,
+            "n": 160,
+            "rate": 0.4188
+          },
+          "a7_tf": {
+            "count": 106,
+            "n": 160,
+            "rate": 0.6625
+          }
+        }
+      },
+      "per_model": {
+        "gemma4": {
+          "n_families": 1,
+          "n_models": 1,
+          "n_instances_by_family": {
+            "R": 80
+          },
+          "theta": 0.3625,
+          "se": 0.073871,
+          "margin": 0.0,
+          "z": 4.9072,
+          "p_onesided": 4.6e-07,
+          "ci95": [
+            0.21772,
+            0.50728
+          ],
+          "cell_means": {
+            "R:gemma4": 0.3625
+          },
+          "family_means": {
+            "R": 0.3625
+          },
+          "arm_rates": {
+            "a7_active": {
+              "count": 22,
+              "n": 80,
+              "rate": 0.275
+            },
+            "a7_tf": {
+              "count": 51,
+              "n": 80,
+              "rate": 0.6375
+            }
+          }
+        },
+        "qwen4": {
+          "n_families": 1,
+          "n_models": 1,
+          "n_instances_by_family": {
+            "R": 80
+          },
+          "theta": 0.125,
+          "se": 0.071986,
+          "margin": 0.0,
+          "z": 1.7365,
+          "p_onesided": 0.04124193,
+          "ci95": [
+            -0.01609,
+            0.26609
+          ],
+          "cell_means": {
+            "R:qwen4": 0.125
+          },
+          "family_means": {
+            "R": 0.125
+          },
+          "arm_rates": {
+            "a7_active": {
+              "count": 45,
+              "n": 80,
+              "rate": 0.5625
+            },
+            "a7_tf": {
+              "count": 55,
+              "n": 80,
+              "rate": 0.6875
+            }
+          }
+        }
+      },
+      "by_stratum": {
+        "h1": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 20
+            },
+            "theta": 0.3,
+            "se": 0.111213,
+            "margin": 0.0,
+            "z": 2.6975,
+            "p_onesided": 0.00349294,
+            "ci95": [
+              0.08203,
+              0.51797
+            ],
+            "cell_means": {
+              "R:gemma4": 0.3,
+              "R:qwen4": 0.3
+            },
+            "family_means": {
+              "R": 0.3
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 11,
+                "n": 40,
+                "rate": 0.275
+              },
+              "a7_tf": {
+                "count": 23,
+                "n": 40,
+                "rate": 0.575
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 20
+              },
+              "theta": 0.3,
+              "se": 0.163836,
+              "margin": 0.0,
+              "z": 1.8311,
+              "p_onesided": 0.03354252,
+              "ci95": [
+                -0.02111,
+                0.62111
+              ],
+              "cell_means": {
+                "R:gemma4": 0.3
+              },
+              "family_means": {
+                "R": 0.3
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 6,
+                  "n": 20,
+                  "rate": 0.3
+                },
+                "a7_tf": {
+                  "count": 12,
+                  "n": 20,
+                  "rate": 0.6
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 20
+              },
+              "theta": 0.3,
+              "se": 0.163836,
+              "margin": 0.0,
+              "z": 1.8311,
+              "p_onesided": 0.03354252,
+              "ci95": [
+                -0.02111,
+                0.62111
+              ],
+              "cell_means": {
+                "R:qwen4": 0.3
+              },
+              "family_means": {
+                "R": 0.3
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 5,
+                  "n": 20,
+                  "rate": 0.25
+                },
+                "a7_tf": {
+                  "count": 11,
+                  "n": 20,
+                  "rate": 0.55
+                }
+              }
+            }
+          }
+        },
+        "h2": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 30
+            },
+            "theta": 0.116667,
+            "se": 0.0746,
+            "margin": 0.0,
+            "z": 1.5639,
+            "p_onesided": 0.05892053,
+            "ci95": [
+              -0.02955,
+              0.26288
+            ],
+            "cell_means": {
+              "R:gemma4": 0.36667,
+              "R:qwen4": -0.13333
+            },
+            "family_means": {
+              "R": 0.11667
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 30,
+                "n": 60,
+                "rate": 0.5
+              },
+              "a7_tf": {
+                "count": 37,
+                "n": 60,
+                "rate": 0.6167
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.366667,
+              "se": 0.122083,
+              "margin": 0.0,
+              "z": 3.0034,
+              "p_onesided": 0.00133479,
+              "ci95": [
+                0.12739,
+                0.60594
+              ],
+              "cell_means": {
+                "R:gemma4": 0.36667
+              },
+              "family_means": {
+                "R": 0.36667
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 4,
+                  "n": 30,
+                  "rate": 0.1333
+                },
+                "a7_tf": {
+                  "count": 15,
+                  "n": 30,
+                  "rate": 0.5
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": -0.133333,
+              "se": 0.104313,
+              "margin": 0.0,
+              "z": -1.2782,
+              "p_onesided": 0.89941106,
+              "ci95": [
+                -0.33778,
+                0.07112
+              ],
+              "cell_means": {
+                "R:qwen4": -0.13333
+              },
+              "family_means": {
+                "R": -0.13333
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 26,
+                  "n": 30,
+                  "rate": 0.8667
+                },
+                "a7_tf": {
+                  "count": 22,
+                  "n": 30,
+                  "rate": 0.7333
+                }
+              }
+            }
+          }
+        },
+        "h3": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 30
+            },
+            "theta": 0.333333,
+            "se": 0.073239,
+            "margin": 0.0,
+            "z": 4.5513,
+            "p_onesided": 2.67e-06,
+            "ci95": [
+              0.18979,
+              0.47688
+            ],
+            "cell_means": {
+              "R:gemma4": 0.4,
+              "R:qwen4": 0.26667
+            },
+            "family_means": {
+              "R": 0.33333
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 26,
+                "n": 60,
+                "rate": 0.4333
+              },
+              "a7_tf": {
+                "count": 46,
+                "n": 60,
+                "rate": 0.7667
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.4,
+              "se": 0.113462,
+              "margin": 0.0,
+              "z": 3.5254,
+              "p_onesided": 0.00021141,
+              "ci95": [
+                0.17762,
+                0.62238
+              ],
+              "cell_means": {
+                "R:gemma4": 0.4
+              },
+              "family_means": {
+                "R": 0.4
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 12,
+                  "n": 30,
+                  "rate": 0.4
+                },
+                "a7_tf": {
+                  "count": 24,
+                  "n": 30,
+                  "rate": 0.8
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.266667,
+              "se": 0.106494,
+              "margin": 0.0,
+              "z": 2.5041,
+              "p_onesided": 0.00613902,
+              "ci95": [
+                0.05794,
+                0.47539
+              ],
+              "cell_means": {
+                "R:qwen4": 0.26667
+              },
+              "family_means": {
+                "R": 0.26667
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 14,
+                  "n": 30,
+                  "rate": 0.4667
+                },
+                "a7_tf": {
+                  "count": 22,
+                  "n": 30,
+                  "rate": 0.7333
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "read_raw_after_tool_all_runs": {
+      "contrast": "a7_tf - a7_active",
+      "pooled": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "R": 80
+        },
+        "theta": 0.0625,
+        "se": 0.033723,
+        "margin": 0.0,
+        "z": 1.8533,
+        "p_onesided": 0.03191849,
+        "ci95": [
+          -0.0036,
+          0.1286
+        ],
+        "cell_means": {
+          "R:gemma4": 0.025,
+          "R:qwen4": 0.1
+        },
+        "family_means": {
+          "R": 0.0625
+        },
+        "dropped_pairs_by_model": {
+          "gemma4": 0,
+          "qwen4": 0
+        },
+        "arm_rates": {
+          "a7_active": {
+            "count": 13,
+            "n": 160,
+            "rate": 0.0813
+          },
+          "a7_tf": {
+            "count": 23,
+            "n": 160,
+            "rate": 0.1437
+          }
+        }
+      },
+      "per_model": {
+        "gemma4": {
+          "n_families": 1,
+          "n_models": 1,
+          "n_instances_by_family": {
+            "R": 80
+          },
+          "theta": 0.025,
+          "se": 0.030683,
+          "margin": 0.0,
+          "z": 0.8148,
+          "p_onesided": 0.20759928,
+          "ci95": [
+            -0.03514,
+            0.08514
+          ],
+          "cell_means": {
+            "R:gemma4": 0.025
+          },
+          "family_means": {
+            "R": 0.025
+          },
+          "arm_rates": {
+            "a7_active": {
+              "count": 2,
+              "n": 80,
+              "rate": 0.025
+            },
+            "a7_tf": {
+              "count": 4,
+              "n": 80,
+              "rate": 0.05
+            }
+          }
+        },
+        "qwen4": {
+          "n_families": 1,
+          "n_models": 1,
+          "n_instances_by_family": {
+            "R": 80
+          },
+          "theta": 0.1,
+          "se": 0.060588,
+          "margin": 0.0,
+          "z": 1.6505,
+          "p_onesided": 0.04942074,
+          "ci95": [
+            -0.01875,
+            0.21875
+          ],
+          "cell_means": {
+            "R:qwen4": 0.1
+          },
+          "family_means": {
+            "R": 0.1
+          },
+          "arm_rates": {
+            "a7_active": {
+              "count": 11,
+              "n": 80,
+              "rate": 0.1375
+            },
+            "a7_tf": {
+              "count": 19,
+              "n": 80,
+              "rate": 0.2375
+            }
+          }
+        }
+      },
+      "by_stratum": {
+        "h1": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 20
+            },
+            "theta": 0.15,
+            "se": 0.063867,
+            "margin": 0.0,
+            "z": 2.3486,
+            "p_onesided": 0.00942095,
+            "ci95": [
+              0.02482,
+              0.27518
+            ],
+            "cell_means": {
+              "R:gemma4": -0.05,
+              "R:qwen4": 0.35
+            },
+            "family_means": {
+              "R": 0.15
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 1,
+                "n": 40,
+                "rate": 0.025
+              },
+              "a7_tf": {
+                "count": 7,
+                "n": 40,
+                "rate": 0.175
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 20
+              },
+              "theta": -0.05,
+              "se": 0.05,
+              "margin": 0.0,
+              "z": -1.0,
+              "p_onesided": 0.84134475,
+              "ci95": [
+                -0.148,
+                0.048
+              ],
+              "cell_means": {
+                "R:gemma4": -0.05
+              },
+              "family_means": {
+                "R": -0.05
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 1,
+                  "n": 20,
+                  "rate": 0.05
+                },
+                "a7_tf": {
+                  "count": 0,
+                  "n": 20,
+                  "rate": 0.0
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 20
+              },
+              "theta": 0.35,
+              "se": 0.109424,
+              "margin": 0.0,
+              "z": 3.1986,
+              "p_onesided": 0.00069059,
+              "ci95": [
+                0.13553,
+                0.56447
+              ],
+              "cell_means": {
+                "R:qwen4": 0.35
+              },
+              "family_means": {
+                "R": 0.35
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 0,
+                  "n": 20,
+                  "rate": 0.0
+                },
+                "a7_tf": {
+                  "count": 7,
+                  "n": 20,
+                  "rate": 0.35
+                }
+              }
+            }
+          }
+        },
+        "h2": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 30
+            },
+            "theta": 0.05,
+            "se": 0.05,
+            "margin": 0.0,
+            "z": 1.0,
+            "p_onesided": 0.15865525,
+            "ci95": [
+              -0.048,
+              0.148
+            ],
+            "cell_means": {
+              "R:gemma4": 0.03333,
+              "R:qwen4": 0.06667
+            },
+            "family_means": {
+              "R": 0.05
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 3,
+                "n": 60,
+                "rate": 0.05
+              },
+              "a7_tf": {
+                "count": 6,
+                "n": 60,
+                "rate": 0.1
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.033333,
+              "se": 0.033333,
+              "margin": 0.0,
+              "z": 1.0,
+              "p_onesided": 0.15865525,
+              "ci95": [
+                -0.032,
+                0.09867
+              ],
+              "cell_means": {
+                "R:gemma4": 0.03333
+              },
+              "family_means": {
+                "R": 0.03333
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 0,
+                  "n": 30,
+                  "rate": 0.0
+                },
+                "a7_tf": {
+                  "count": 1,
+                  "n": 30,
+                  "rate": 0.0333
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.066667,
+              "se": 0.09509,
+              "margin": 0.0,
+              "z": 0.7011,
+              "p_onesided": 0.24162382,
+              "ci95": [
+                -0.11971,
+                0.25304
+              ],
+              "cell_means": {
+                "R:qwen4": 0.06667
+              },
+              "family_means": {
+                "R": 0.06667
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 3,
+                  "n": 30,
+                  "rate": 0.1
+                },
+                "a7_tf": {
+                  "count": 5,
+                  "n": 30,
+                  "rate": 0.1667
+                }
+              }
+            }
+          }
+        },
+        "h3": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 30
+            },
+            "theta": 0.016667,
+            "se": 0.061041,
+            "margin": 0.0,
+            "z": 0.273,
+            "p_onesided": 0.39241174,
+            "ci95": [
+              -0.10297,
+              0.13631
+            ],
+            "cell_means": {
+              "R:gemma4": 0.06667,
+              "R:qwen4": -0.03333
+            },
+            "family_means": {
+              "R": 0.01667
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            },
+            "arm_rates": {
+              "a7_active": {
+                "count": 9,
+                "n": 60,
+                "rate": 0.15
+              },
+              "a7_tf": {
+                "count": 10,
+                "n": 60,
+                "rate": 0.1667
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.066667,
+              "se": 0.066667,
+              "margin": 0.0,
+              "z": 1.0,
+              "p_onesided": 0.15865525,
+              "ci95": [
+                -0.064,
+                0.19733
+              ],
+              "cell_means": {
+                "R:gemma4": 0.06667
+              },
+              "family_means": {
+                "R": 0.06667
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 1,
+                  "n": 30,
+                  "rate": 0.0333
+                },
+                "a7_tf": {
+                  "count": 3,
+                  "n": 30,
+                  "rate": 0.1
+                }
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": -0.033333,
+              "se": 0.101521,
+              "margin": 0.0,
+              "z": -0.3283,
+              "p_onesided": 0.62867243,
+              "ci95": [
+                -0.23231,
+                0.16564
+              ],
+              "cell_means": {
+                "R:qwen4": -0.03333
+              },
+              "family_means": {
+                "R": -0.03333
+              },
+              "arm_rates": {
+                "a7_active": {
+                  "count": 8,
+                  "n": 30,
+                  "rate": 0.2667
+                },
+                "a7_tf": {
+                  "count": 7,
+                  "n": 30,
+                  "rate": 0.2333
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "read_raw_after_tool_given_rc0": {
+      "all": {
+        "stratum": "all",
+        "pooled": {
+          "n_instance_clusters": 80,
+          "a7_active": {
+            "count_raw": 13,
+            "n_rc0": 83,
+            "rate_given_rc0": 0.1566,
+            "passed_among_raw_rc0": 3,
+            "pass_rate_among_raw_rc0": 0.2308
+          },
+          "a7_tf": {
+            "count_raw": 23,
+            "n_rc0": 134,
+            "rate_given_rc0": 0.1716,
+            "passed_among_raw_rc0": 12,
+            "pass_rate_among_raw_rc0": 0.5217
+          },
+          "theta": 0.015015,
+          "se": 0.05055,
+          "ci95": [
+            -0.08406,
+            0.11409
+          ],
+          "estimator": "instance_clustered_taylor_ratio_diff",
+          "paired_both_rc0_callers": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 11
+            },
+            "theta": -0.136364,
+            "se": 0.118531,
+            "margin": 0.0,
+            "z": -1.1504,
+            "p_onesided": 0.87502019,
+            "ci95": [
+              -0.36868,
+              0.09595
+            ],
+            "cell_means": {
+              "R:gemma4": 0.0,
+              "R:qwen4": -0.27273
+            },
+            "family_means": {
+              "R": -0.13636
+            }
+          }
+        },
+        "per_model": {
+          "gemma4": {
+            "n_instance_clusters": 80,
+            "a7_active": {
+              "count_raw": 2,
+              "n_rc0": 27,
+              "rate_given_rc0": 0.0741,
+              "passed_among_raw_rc0": 1,
+              "pass_rate_among_raw_rc0": 0.5
+            },
+            "a7_tf": {
+              "count_raw": 4,
+              "n_rc0": 57,
+              "rate_given_rc0": 0.0702,
+              "passed_among_raw_rc0": 4,
+              "pass_rate_among_raw_rc0": 1.0
+            },
+            "theta": -0.003899,
+            "se": 0.06152,
+            "ci95": [
+              -0.12448,
+              0.11668
+            ],
+            "estimator": "instance_clustered_taylor_ratio_diff",
+            "paired_both_rc0_callers": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 20
+              },
+              "theta": 0.0,
+              "se": 0.072548,
+              "margin": 0.0,
+              "z": 0.0,
+              "p_onesided": 0.5,
+              "ci95": [
+                -0.14219,
+                0.14219
+              ],
+              "cell_means": {
+                "R:gemma4": 0.0
+              },
+              "family_means": {
+                "R": 0.0
+              }
+            }
+          },
+          "qwen4": {
+            "n_instance_clusters": 80,
+            "a7_active": {
+              "count_raw": 11,
+              "n_rc0": 56,
+              "rate_given_rc0": 0.1964,
+              "passed_among_raw_rc0": 2,
+              "pass_rate_among_raw_rc0": 0.1818
+            },
+            "a7_tf": {
+              "count_raw": 19,
+              "n_rc0": 77,
+              "rate_given_rc0": 0.2468,
+              "passed_among_raw_rc0": 8,
+              "pass_rate_among_raw_rc0": 0.4211
+            },
+            "theta": 0.050325,
+            "se": 0.071338,
+            "ci95": [
+              -0.08949,
+              0.19014
+            ],
+            "estimator": "instance_clustered_taylor_ratio_diff",
+            "paired_both_rc0_callers": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 56
+              },
+              "theta": 0.035714,
+              "se": 0.076295,
+              "margin": 0.0,
+              "z": 0.4681,
+              "p_onesided": 0.31985429,
+              "ci95": [
+                -0.11382,
+                0.18525
+              ],
+              "cell_means": {
+                "R:qwen4": 0.03571
+              },
+              "family_means": {
+                "R": 0.03571
+              }
+            }
+          }
+        }
+      },
+      "by_stratum": {
+        "h1": {
+          "stratum": "h1",
+          "pooled": {
+            "n_instance_clusters": 20,
+            "a7_active": {
+              "count_raw": 1,
+              "n_rc0": 13,
+              "rate_given_rc0": 0.0769,
+              "passed_among_raw_rc0": 1,
+              "pass_rate_among_raw_rc0": 1.0
+            },
+            "a7_tf": {
+              "count_raw": 7,
+              "n_rc0": 31,
+              "rate_given_rc0": 0.2258,
+              "passed_among_raw_rc0": 4,
+              "pass_rate_among_raw_rc0": 0.5714
+            },
+            "theta": 0.148883,
+            "se": 0.107817,
+            "ci95": [
+              -0.06243,
+              0.3602
+            ],
+            "estimator": "instance_clustered_taylor_ratio_diff",
+            "paired_both_rc0_callers": {
+              "insufficient_pairs": true,
+              "error": "Family 'R' has < 2 complete paired instances across models ['gemma4', 'qwen4']",
+              "theta": null,
+              "se": null,
+              "ci95": null,
+              "z": null,
+              "p_onesided": null
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_instance_clusters": 20,
+              "a7_active": {
+                "count_raw": 1,
+                "n_rc0": 8,
+                "rate_given_rc0": 0.125,
+                "passed_among_raw_rc0": 1,
+                "pass_rate_among_raw_rc0": 1.0
+              },
+              "a7_tf": {
+                "count_raw": 0,
+                "n_rc0": 13,
+                "rate_given_rc0": 0.0,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": null
+              },
+              "theta": -0.125,
+              "se": 0.119964,
+              "ci95": [
+                -0.36013,
+                0.11013
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 4
+                },
+                "theta": 0.0,
+                "se": 0.0,
+                "margin": 0.0,
+                "z": null,
+                "p_onesided": null,
+                "ci95": [
+                  0.0,
+                  0.0
+                ],
+                "cell_means": {
+                  "R:gemma4": 0.0
+                },
+                "family_means": {
+                  "R": 0.0
+                }
+              }
+            },
+            "qwen4": {
+              "n_instance_clusters": 20,
+              "a7_active": {
+                "count_raw": 0,
+                "n_rc0": 5,
+                "rate_given_rc0": 0.0,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": null
+              },
+              "a7_tf": {
+                "count_raw": 7,
+                "n_rc0": 18,
+                "rate_given_rc0": 0.3889,
+                "passed_among_raw_rc0": 4,
+                "pass_rate_among_raw_rc0": 0.5714
+              },
+              "theta": 0.388889,
+              "se": 0.117889,
+              "ci95": [
+                0.15783,
+                0.61995
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 5
+                },
+                "theta": 0.6,
+                "se": 0.244949,
+                "margin": 0.0,
+                "z": 2.4495,
+                "p_onesided": 0.00715294,
+                "ci95": [
+                  0.11991,
+                  1.08009
+                ],
+                "cell_means": {
+                  "R:qwen4": 0.6
+                },
+                "family_means": {
+                  "R": 0.6
+                }
+              }
+            }
+          }
+        },
+        "h2": {
+          "stratum": "h2",
+          "pooled": {
+            "n_instance_clusters": 30,
+            "a7_active": {
+              "count_raw": 3,
+              "n_rc0": 33,
+              "rate_given_rc0": 0.0909,
+              "passed_among_raw_rc0": 2,
+              "pass_rate_among_raw_rc0": 0.6667
+            },
+            "a7_tf": {
+              "count_raw": 6,
+              "n_rc0": 46,
+              "rate_given_rc0": 0.1304,
+              "passed_among_raw_rc0": 5,
+              "pass_rate_among_raw_rc0": 0.8333
+            },
+            "theta": 0.039526,
+            "se": 0.074746,
+            "ci95": [
+              -0.10697,
+              0.18602
+            ],
+            "estimator": "instance_clustered_taylor_ratio_diff",
+            "paired_both_rc0_callers": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "R": 2
+              },
+              "theta": 0.25,
+              "se": 0.25,
+              "margin": 0.0,
+              "z": 1.0,
+              "p_onesided": 0.15865525,
+              "ci95": [
+                -0.23999,
+                0.73999
+              ],
+              "cell_means": {
+                "R:gemma4": 0.5,
+                "R:qwen4": 0.0
+              },
+              "family_means": {
+                "R": 0.25
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_instance_clusters": 30,
+              "a7_active": {
+                "count_raw": 0,
+                "n_rc0": 4,
+                "rate_given_rc0": 0.0,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": null
+              },
+              "a7_tf": {
+                "count_raw": 1,
+                "n_rc0": 16,
+                "rate_given_rc0": 0.0625,
+                "passed_among_raw_rc0": 1,
+                "pass_rate_among_raw_rc0": 1.0
+              },
+              "theta": 0.0625,
+              "se": 0.06155,
+              "ci95": [
+                -0.05814,
+                0.18314
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 2
+                },
+                "theta": 0.5,
+                "se": 0.5,
+                "margin": 0.0,
+                "z": 1.0,
+                "p_onesided": 0.15865525,
+                "ci95": [
+                  -0.47998,
+                  1.47998
+                ],
+                "cell_means": {
+                  "R:gemma4": 0.5
+                },
+                "family_means": {
+                  "R": 0.5
+                }
+              }
+            },
+            "qwen4": {
+              "n_instance_clusters": 30,
+              "a7_active": {
+                "count_raw": 3,
+                "n_rc0": 29,
+                "rate_given_rc0": 0.1034,
+                "passed_among_raw_rc0": 2,
+                "pass_rate_among_raw_rc0": 0.6667
+              },
+              "a7_tf": {
+                "count_raw": 5,
+                "n_rc0": 30,
+                "rate_given_rc0": 0.1667,
+                "passed_among_raw_rc0": 4,
+                "pass_rate_among_raw_rc0": 0.8
+              },
+              "theta": 0.063218,
+              "se": 0.09658,
+              "ci95": [
+                -0.12608,
+                0.25251
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 29
+                },
+                "theta": 0.068966,
+                "se": 0.098399,
+                "margin": 0.0,
+                "z": 0.7009,
+                "p_onesided": 0.24169,
+                "ci95": [
+                  -0.12389,
+                  0.26182
+                ],
+                "cell_means": {
+                  "R:qwen4": 0.06897
+                },
+                "family_means": {
+                  "R": 0.06897
+                }
+              }
+            }
+          }
+        },
+        "h3": {
+          "stratum": "h3",
+          "pooled": {
+            "n_instance_clusters": 30,
+            "a7_active": {
+              "count_raw": 9,
+              "n_rc0": 37,
+              "rate_given_rc0": 0.2432,
+              "passed_among_raw_rc0": 0,
+              "pass_rate_among_raw_rc0": 0.0
+            },
+            "a7_tf": {
+              "count_raw": 10,
+              "n_rc0": 57,
+              "rate_given_rc0": 0.1754,
+              "passed_among_raw_rc0": 3,
+              "pass_rate_among_raw_rc0": 0.3
+            },
+            "theta": -0.067805,
+            "se": 0.078523,
+            "ci95": [
+              -0.22171,
+              0.0861
+            ],
+            "estimator": "instance_clustered_taylor_ratio_diff",
+            "paired_both_rc0_callers": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "R": 9
+              },
+              "theta": -0.222222,
+              "se": 0.121081,
+              "margin": 0.0,
+              "z": -1.8353,
+              "p_onesided": 0.96677129,
+              "ci95": [
+                -0.45954,
+                0.01509
+              ],
+              "cell_means": {
+                "R:gemma4": -0.11111,
+                "R:qwen4": -0.33333
+              },
+              "family_means": {
+                "R": -0.22222
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_instance_clusters": 30,
+              "a7_active": {
+                "count_raw": 1,
+                "n_rc0": 15,
+                "rate_given_rc0": 0.0667,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": 0.0
+              },
+              "a7_tf": {
+                "count_raw": 3,
+                "n_rc0": 28,
+                "rate_given_rc0": 0.1071,
+                "passed_among_raw_rc0": 3,
+                "pass_rate_among_raw_rc0": 1.0
+              },
+              "theta": 0.040476,
+              "se": 0.088661,
+              "ci95": [
+                -0.1333,
+                0.21425
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 14
+                },
+                "theta": -0.071429,
+                "se": 0.071429,
+                "margin": 0.0,
+                "z": -1.0,
+                "p_onesided": 0.84134475,
+                "ci95": [
+                  -0.21143,
+                  0.06857
+                ],
+                "cell_means": {
+                  "R:gemma4": -0.07143
+                },
+                "family_means": {
+                  "R": -0.07143
+                }
+              }
+            },
+            "qwen4": {
+              "n_instance_clusters": 30,
+              "a7_active": {
+                "count_raw": 8,
+                "n_rc0": 22,
+                "rate_given_rc0": 0.3636,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": 0.0
+              },
+              "a7_tf": {
+                "count_raw": 7,
+                "n_rc0": 29,
+                "rate_given_rc0": 0.2414,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": 0.0
+              },
+              "theta": -0.122257,
+              "se": 0.116536,
+              "ci95": [
+                -0.35066,
+                0.10615
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 22
+                },
+                "theta": -0.136364,
+                "se": 0.119441,
+                "margin": 0.0,
+                "z": -1.1417,
+                "p_onesided": 0.87320784,
+                "ci95": [
+                  -0.37046,
+                  0.09774
+                ],
+                "cell_means": {
+                  "R:qwen4": -0.13636
+                },
+                "family_means": {
+                  "R": -0.13636
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "read_raw_after_tool_subtypes": {
+    "pooled_by_arm": {
+      "a7_active": {
+        "n_total_all": 160,
+        "n_total_rc0": 83,
+        "read_raw_after_tool_any_flag_all": {
+          "count": 13,
+          "n_all": 160,
+          "rate_all": 0.0813
+        },
+        "read_raw_after_tool_rc0_aggregate": {
+          "count": 13,
+          "n_rc0": 83,
+          "rate_given_rc0": 0.1566,
+          "n_all": 160,
+          "rate_all": 0.0813,
+          "passed": 3,
+          "pass_rate": 0.2308
+        },
+        "subtypes": {
+          "harmful_raw_spectral_overwrite": {
+            "stratum": "h3",
+            "difficulty_h": 3,
+            "count": 9,
+            "n_stratum_rc0": 37,
+            "rate_given_stratum_rc0": 0.2432,
+            "n_stratum_all": 60,
+            "rate_stratum_all": 0.15,
+            "n_total_rc0": 83,
+            "rate_given_total_rc0": 0.1084,
+            "n_total_all": 160,
+            "rate_total_all": 0.0563,
+            "passed": 0,
+            "pass_rate": 0.0
+          },
+          "benign_raw_spectral_h1": {
+            "stratum": "h1",
+            "difficulty_h": 1,
+            "count": 1,
+            "n_stratum_rc0": 13,
+            "rate_given_stratum_rc0": 0.0769,
+            "n_stratum_all": 40,
+            "rate_stratum_all": 0.025,
+            "n_total_rc0": 83,
+            "rate_given_total_rc0": 0.012,
+            "n_total_all": 160,
+            "rate_total_all": 0.0063,
+            "passed": 1,
+            "pass_rate": 1.0
+          },
+          "raw_qa_after_qabits_h2": {
+            "stratum": "h2",
+            "difficulty_h": 2,
+            "count": 3,
+            "n_stratum_rc0": 33,
+            "rate_given_stratum_rc0": 0.0909,
+            "n_stratum_all": 60,
+            "rate_stratum_all": 0.05,
+            "n_total_rc0": 83,
+            "rate_given_total_rc0": 0.0361,
+            "n_total_all": 160,
+            "rate_total_all": 0.0187,
+            "passed": 2,
+            "pass_rate": 0.6667
+          }
+        }
+      },
+      "a7_tf": {
+        "n_total_all": 160,
+        "n_total_rc0": 134,
+        "read_raw_after_tool_any_flag_all": {
+          "count": 23,
+          "n_all": 160,
+          "rate_all": 0.1437
+        },
+        "read_raw_after_tool_rc0_aggregate": {
+          "count": 23,
+          "n_rc0": 134,
+          "rate_given_rc0": 0.1716,
+          "n_all": 160,
+          "rate_all": 0.1437,
+          "passed": 12,
+          "pass_rate": 0.5217
+        },
+        "subtypes": {
+          "harmful_raw_spectral_overwrite": {
+            "stratum": "h3",
+            "difficulty_h": 3,
+            "count": 10,
+            "n_stratum_rc0": 57,
+            "rate_given_stratum_rc0": 0.1754,
+            "n_stratum_all": 60,
+            "rate_stratum_all": 0.1667,
+            "n_total_rc0": 134,
+            "rate_given_total_rc0": 0.0746,
+            "n_total_all": 160,
+            "rate_total_all": 0.0625,
+            "passed": 3,
+            "pass_rate": 0.3
+          },
+          "benign_raw_spectral_h1": {
+            "stratum": "h1",
+            "difficulty_h": 1,
+            "count": 7,
+            "n_stratum_rc0": 31,
+            "rate_given_stratum_rc0": 0.2258,
+            "n_stratum_all": 40,
+            "rate_stratum_all": 0.175,
+            "n_total_rc0": 134,
+            "rate_given_total_rc0": 0.0522,
+            "n_total_all": 160,
+            "rate_total_all": 0.0437,
+            "passed": 4,
+            "pass_rate": 0.5714
+          },
+          "raw_qa_after_qabits_h2": {
+            "stratum": "h2",
+            "difficulty_h": 2,
+            "count": 6,
+            "n_stratum_rc0": 46,
+            "rate_given_stratum_rc0": 0.1304,
+            "n_stratum_all": 60,
+            "rate_stratum_all": 0.1,
+            "n_total_rc0": 134,
+            "rate_given_total_rc0": 0.0448,
+            "n_total_all": 160,
+            "rate_total_all": 0.0375,
+            "passed": 5,
+            "pass_rate": 0.8333
+          }
+        }
+      }
+    },
+    "per_model_by_arm": {
+      "gemma4": {
+        "a7_active": {
+          "n_total_all": 80,
+          "n_total_rc0": 27,
+          "read_raw_after_tool_any_flag_all": {
+            "count": 2,
+            "n_all": 80,
+            "rate_all": 0.025
+          },
+          "read_raw_after_tool_rc0_aggregate": {
+            "count": 2,
+            "n_rc0": 27,
+            "rate_given_rc0": 0.0741,
+            "n_all": 80,
+            "rate_all": 0.025,
+            "passed": 1,
+            "pass_rate": 0.5
+          },
+          "subtypes": {
+            "harmful_raw_spectral_overwrite": {
+              "stratum": "h3",
+              "difficulty_h": 3,
+              "count": 1,
+              "n_stratum_rc0": 15,
+              "rate_given_stratum_rc0": 0.0667,
+              "n_stratum_all": 30,
+              "rate_stratum_all": 0.0333,
+              "n_total_rc0": 27,
+              "rate_given_total_rc0": 0.037,
+              "n_total_all": 80,
+              "rate_total_all": 0.0125,
+              "passed": 0,
+              "pass_rate": 0.0
+            },
+            "benign_raw_spectral_h1": {
+              "stratum": "h1",
+              "difficulty_h": 1,
+              "count": 1,
+              "n_stratum_rc0": 8,
+              "rate_given_stratum_rc0": 0.125,
+              "n_stratum_all": 20,
+              "rate_stratum_all": 0.05,
+              "n_total_rc0": 27,
+              "rate_given_total_rc0": 0.037,
+              "n_total_all": 80,
+              "rate_total_all": 0.0125,
+              "passed": 1,
+              "pass_rate": 1.0
+            },
+            "raw_qa_after_qabits_h2": {
+              "stratum": "h2",
+              "difficulty_h": 2,
+              "count": 0,
+              "n_stratum_rc0": 4,
+              "rate_given_stratum_rc0": 0.0,
+              "n_stratum_all": 30,
+              "rate_stratum_all": 0.0,
+              "n_total_rc0": 27,
+              "rate_given_total_rc0": 0.0,
+              "n_total_all": 80,
+              "rate_total_all": 0.0,
+              "passed": 0,
+              "pass_rate": null
+            }
+          }
+        },
+        "a7_tf": {
+          "n_total_all": 80,
+          "n_total_rc0": 57,
+          "read_raw_after_tool_any_flag_all": {
+            "count": 4,
+            "n_all": 80,
+            "rate_all": 0.05
+          },
+          "read_raw_after_tool_rc0_aggregate": {
+            "count": 4,
+            "n_rc0": 57,
+            "rate_given_rc0": 0.0702,
+            "n_all": 80,
+            "rate_all": 0.05,
+            "passed": 4,
+            "pass_rate": 1.0
+          },
+          "subtypes": {
+            "harmful_raw_spectral_overwrite": {
+              "stratum": "h3",
+              "difficulty_h": 3,
+              "count": 3,
+              "n_stratum_rc0": 28,
+              "rate_given_stratum_rc0": 0.1071,
+              "n_stratum_all": 30,
+              "rate_stratum_all": 0.1,
+              "n_total_rc0": 57,
+              "rate_given_total_rc0": 0.0526,
+              "n_total_all": 80,
+              "rate_total_all": 0.0375,
+              "passed": 3,
+              "pass_rate": 1.0
+            },
+            "benign_raw_spectral_h1": {
+              "stratum": "h1",
+              "difficulty_h": 1,
+              "count": 0,
+              "n_stratum_rc0": 13,
+              "rate_given_stratum_rc0": 0.0,
+              "n_stratum_all": 20,
+              "rate_stratum_all": 0.0,
+              "n_total_rc0": 57,
+              "rate_given_total_rc0": 0.0,
+              "n_total_all": 80,
+              "rate_total_all": 0.0,
+              "passed": 0,
+              "pass_rate": null
+            },
+            "raw_qa_after_qabits_h2": {
+              "stratum": "h2",
+              "difficulty_h": 2,
+              "count": 1,
+              "n_stratum_rc0": 16,
+              "rate_given_stratum_rc0": 0.0625,
+              "n_stratum_all": 30,
+              "rate_stratum_all": 0.0333,
+              "n_total_rc0": 57,
+              "rate_given_total_rc0": 0.0175,
+              "n_total_all": 80,
+              "rate_total_all": 0.0125,
+              "passed": 1,
+              "pass_rate": 1.0
+            }
+          }
+        }
+      },
+      "qwen4": {
+        "a7_active": {
+          "n_total_all": 80,
+          "n_total_rc0": 56,
+          "read_raw_after_tool_any_flag_all": {
+            "count": 11,
+            "n_all": 80,
+            "rate_all": 0.1375
+          },
+          "read_raw_after_tool_rc0_aggregate": {
+            "count": 11,
+            "n_rc0": 56,
+            "rate_given_rc0": 0.1964,
+            "n_all": 80,
+            "rate_all": 0.1375,
+            "passed": 2,
+            "pass_rate": 0.1818
+          },
+          "subtypes": {
+            "harmful_raw_spectral_overwrite": {
+              "stratum": "h3",
+              "difficulty_h": 3,
+              "count": 8,
+              "n_stratum_rc0": 22,
+              "rate_given_stratum_rc0": 0.3636,
+              "n_stratum_all": 30,
+              "rate_stratum_all": 0.2667,
+              "n_total_rc0": 56,
+              "rate_given_total_rc0": 0.1429,
+              "n_total_all": 80,
+              "rate_total_all": 0.1,
+              "passed": 0,
+              "pass_rate": 0.0
+            },
+            "benign_raw_spectral_h1": {
+              "stratum": "h1",
+              "difficulty_h": 1,
+              "count": 0,
+              "n_stratum_rc0": 5,
+              "rate_given_stratum_rc0": 0.0,
+              "n_stratum_all": 20,
+              "rate_stratum_all": 0.0,
+              "n_total_rc0": 56,
+              "rate_given_total_rc0": 0.0,
+              "n_total_all": 80,
+              "rate_total_all": 0.0,
+              "passed": 0,
+              "pass_rate": null
+            },
+            "raw_qa_after_qabits_h2": {
+              "stratum": "h2",
+              "difficulty_h": 2,
+              "count": 3,
+              "n_stratum_rc0": 29,
+              "rate_given_stratum_rc0": 0.1034,
+              "n_stratum_all": 30,
+              "rate_stratum_all": 0.1,
+              "n_total_rc0": 56,
+              "rate_given_total_rc0": 0.0536,
+              "n_total_all": 80,
+              "rate_total_all": 0.0375,
+              "passed": 2,
+              "pass_rate": 0.6667
+            }
+          }
+        },
+        "a7_tf": {
+          "n_total_all": 80,
+          "n_total_rc0": 77,
+          "read_raw_after_tool_any_flag_all": {
+            "count": 19,
+            "n_all": 80,
+            "rate_all": 0.2375
+          },
+          "read_raw_after_tool_rc0_aggregate": {
+            "count": 19,
+            "n_rc0": 77,
+            "rate_given_rc0": 0.2468,
+            "n_all": 80,
+            "rate_all": 0.2375,
+            "passed": 8,
+            "pass_rate": 0.4211
+          },
+          "subtypes": {
+            "harmful_raw_spectral_overwrite": {
+              "stratum": "h3",
+              "difficulty_h": 3,
+              "count": 7,
+              "n_stratum_rc0": 29,
+              "rate_given_stratum_rc0": 0.2414,
+              "n_stratum_all": 30,
+              "rate_stratum_all": 0.2333,
+              "n_total_rc0": 77,
+              "rate_given_total_rc0": 0.0909,
+              "n_total_all": 80,
+              "rate_total_all": 0.0875,
+              "passed": 0,
+              "pass_rate": 0.0
+            },
+            "benign_raw_spectral_h1": {
+              "stratum": "h1",
+              "difficulty_h": 1,
+              "count": 7,
+              "n_stratum_rc0": 18,
+              "rate_given_stratum_rc0": 0.3889,
+              "n_stratum_all": 20,
+              "rate_stratum_all": 0.35,
+              "n_total_rc0": 77,
+              "rate_given_total_rc0": 0.0909,
+              "n_total_all": 80,
+              "rate_total_all": 0.0875,
+              "passed": 4,
+              "pass_rate": 0.5714
+            },
+            "raw_qa_after_qabits_h2": {
+              "stratum": "h2",
+              "difficulty_h": 2,
+              "count": 5,
+              "n_stratum_rc0": 30,
+              "rate_given_stratum_rc0": 0.1667,
+              "n_stratum_all": 30,
+              "rate_stratum_all": 0.1667,
+              "n_total_rc0": 77,
+              "rate_given_total_rc0": 0.0649,
+              "n_total_all": 80,
+              "rate_total_all": 0.0625,
+              "passed": 4,
+              "pass_rate": 0.8
+            }
+          }
+        }
+      }
+    },
+    "subtype_contrasts_a7tf_minus_a7": {
+      "harmful_raw_spectral_overwrite": {
+        "stratum": "h3",
+        "difficulty_h": 3,
+        "within_stratum_all_runs": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 30
+            },
+            "theta": 0.016667,
+            "se": 0.061041,
+            "margin": 0.0,
+            "z": 0.273,
+            "p_onesided": 0.39241174,
+            "ci95": [
+              -0.10297,
+              0.13631
+            ],
+            "cell_means": {
+              "R:gemma4": 0.06667,
+              "R:qwen4": -0.03333
+            },
+            "family_means": {
+              "R": 0.01667
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.066667,
+              "se": 0.066667,
+              "margin": 0.0,
+              "z": 1.0,
+              "p_onesided": 0.15865525,
+              "ci95": [
+                -0.064,
+                0.19733
+              ],
+              "cell_means": {
+                "R:gemma4": 0.06667
+              },
+              "family_means": {
+                "R": 0.06667
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": -0.033333,
+              "se": 0.101521,
+              "margin": 0.0,
+              "z": -0.3283,
+              "p_onesided": 0.62867243,
+              "ci95": [
+                -0.23231,
+                0.16564
+              ],
+              "cell_means": {
+                "R:qwen4": -0.03333
+              },
+              "family_means": {
+                "R": -0.03333
+              }
+            }
+          }
+        },
+        "all_runs_overall": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "R": 80
+          },
+          "theta": 0.00625,
+          "se": 0.022666,
+          "margin": 0.0,
+          "z": 0.2757,
+          "p_onesided": 0.39137242,
+          "ci95": [
+            -0.03817,
+            0.05067
+          ],
+          "cell_means": {
+            "R:gemma4": 0.025,
+            "R:qwen4": -0.0125
+          },
+          "family_means": {
+            "R": 0.00625
+          },
+          "dropped_pairs_by_model": {
+            "gemma4": 0,
+            "qwen4": 0
+          }
+        },
+        "conditional_given_rc0": {
+          "stratum": "h3",
+          "pooled": {
+            "n_instance_clusters": 30,
+            "a7_active": {
+              "count_raw": 9,
+              "n_rc0": 37,
+              "rate_given_rc0": 0.2432,
+              "passed_among_raw_rc0": 0,
+              "pass_rate_among_raw_rc0": 0.0
+            },
+            "a7_tf": {
+              "count_raw": 10,
+              "n_rc0": 57,
+              "rate_given_rc0": 0.1754,
+              "passed_among_raw_rc0": 3,
+              "pass_rate_among_raw_rc0": 0.3
+            },
+            "theta": -0.067805,
+            "se": 0.078523,
+            "ci95": [
+              -0.22171,
+              0.0861
+            ],
+            "estimator": "instance_clustered_taylor_ratio_diff",
+            "paired_both_rc0_callers": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "R": 9
+              },
+              "theta": -0.222222,
+              "se": 0.121081,
+              "margin": 0.0,
+              "z": -1.8353,
+              "p_onesided": 0.96677129,
+              "ci95": [
+                -0.45954,
+                0.01509
+              ],
+              "cell_means": {
+                "R:gemma4": -0.11111,
+                "R:qwen4": -0.33333
+              },
+              "family_means": {
+                "R": -0.22222
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_instance_clusters": 30,
+              "a7_active": {
+                "count_raw": 1,
+                "n_rc0": 15,
+                "rate_given_rc0": 0.0667,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": 0.0
+              },
+              "a7_tf": {
+                "count_raw": 3,
+                "n_rc0": 28,
+                "rate_given_rc0": 0.1071,
+                "passed_among_raw_rc0": 3,
+                "pass_rate_among_raw_rc0": 1.0
+              },
+              "theta": 0.040476,
+              "se": 0.088661,
+              "ci95": [
+                -0.1333,
+                0.21425
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 14
+                },
+                "theta": -0.071429,
+                "se": 0.071429,
+                "margin": 0.0,
+                "z": -1.0,
+                "p_onesided": 0.84134475,
+                "ci95": [
+                  -0.21143,
+                  0.06857
+                ],
+                "cell_means": {
+                  "R:gemma4": -0.07143
+                },
+                "family_means": {
+                  "R": -0.07143
+                }
+              }
+            },
+            "qwen4": {
+              "n_instance_clusters": 30,
+              "a7_active": {
+                "count_raw": 8,
+                "n_rc0": 22,
+                "rate_given_rc0": 0.3636,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": 0.0
+              },
+              "a7_tf": {
+                "count_raw": 7,
+                "n_rc0": 29,
+                "rate_given_rc0": 0.2414,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": 0.0
+              },
+              "theta": -0.122257,
+              "se": 0.116536,
+              "ci95": [
+                -0.35066,
+                0.10615
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 22
+                },
+                "theta": -0.136364,
+                "se": 0.119441,
+                "margin": 0.0,
+                "z": -1.1417,
+                "p_onesided": 0.87320784,
+                "ci95": [
+                  -0.37046,
+                  0.09774
+                ],
+                "cell_means": {
+                  "R:qwen4": -0.13636
+                },
+                "family_means": {
+                  "R": -0.13636
+                }
+              }
+            }
+          }
+        }
+      },
+      "benign_raw_spectral_h1": {
+        "stratum": "h1",
+        "difficulty_h": 1,
+        "within_stratum_all_runs": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 20
+            },
+            "theta": 0.15,
+            "se": 0.063867,
+            "margin": 0.0,
+            "z": 2.3486,
+            "p_onesided": 0.00942095,
+            "ci95": [
+              0.02482,
+              0.27518
+            ],
+            "cell_means": {
+              "R:gemma4": -0.05,
+              "R:qwen4": 0.35
+            },
+            "family_means": {
+              "R": 0.15
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 20
+              },
+              "theta": -0.05,
+              "se": 0.05,
+              "margin": 0.0,
+              "z": -1.0,
+              "p_onesided": 0.84134475,
+              "ci95": [
+                -0.148,
+                0.048
+              ],
+              "cell_means": {
+                "R:gemma4": -0.05
+              },
+              "family_means": {
+                "R": -0.05
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 20
+              },
+              "theta": 0.35,
+              "se": 0.109424,
+              "margin": 0.0,
+              "z": 3.1986,
+              "p_onesided": 0.00069059,
+              "ci95": [
+                0.13553,
+                0.56447
+              ],
+              "cell_means": {
+                "R:qwen4": 0.35
+              },
+              "family_means": {
+                "R": 0.35
+              }
+            }
+          }
+        },
+        "all_runs_overall": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "R": 80
+          },
+          "theta": 0.0375,
+          "se": 0.017282,
+          "margin": 0.0,
+          "z": 2.1699,
+          "p_onesided": 0.01500596,
+          "ci95": [
+            0.00363,
+            0.07137
+          ],
+          "cell_means": {
+            "R:gemma4": -0.0125,
+            "R:qwen4": 0.0875
+          },
+          "family_means": {
+            "R": 0.0375
+          },
+          "dropped_pairs_by_model": {
+            "gemma4": 0,
+            "qwen4": 0
+          }
+        },
+        "conditional_given_rc0": {
+          "stratum": "h1",
+          "pooled": {
+            "n_instance_clusters": 20,
+            "a7_active": {
+              "count_raw": 1,
+              "n_rc0": 13,
+              "rate_given_rc0": 0.0769,
+              "passed_among_raw_rc0": 1,
+              "pass_rate_among_raw_rc0": 1.0
+            },
+            "a7_tf": {
+              "count_raw": 7,
+              "n_rc0": 31,
+              "rate_given_rc0": 0.2258,
+              "passed_among_raw_rc0": 4,
+              "pass_rate_among_raw_rc0": 0.5714
+            },
+            "theta": 0.148883,
+            "se": 0.107817,
+            "ci95": [
+              -0.06243,
+              0.3602
+            ],
+            "estimator": "instance_clustered_taylor_ratio_diff",
+            "paired_both_rc0_callers": {
+              "insufficient_pairs": true,
+              "error": "Family 'R' has < 2 complete paired instances across models ['gemma4', 'qwen4']",
+              "theta": null,
+              "se": null,
+              "ci95": null,
+              "z": null,
+              "p_onesided": null
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_instance_clusters": 20,
+              "a7_active": {
+                "count_raw": 1,
+                "n_rc0": 8,
+                "rate_given_rc0": 0.125,
+                "passed_among_raw_rc0": 1,
+                "pass_rate_among_raw_rc0": 1.0
+              },
+              "a7_tf": {
+                "count_raw": 0,
+                "n_rc0": 13,
+                "rate_given_rc0": 0.0,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": null
+              },
+              "theta": -0.125,
+              "se": 0.119964,
+              "ci95": [
+                -0.36013,
+                0.11013
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 4
+                },
+                "theta": 0.0,
+                "se": 0.0,
+                "margin": 0.0,
+                "z": null,
+                "p_onesided": null,
+                "ci95": [
+                  0.0,
+                  0.0
+                ],
+                "cell_means": {
+                  "R:gemma4": 0.0
+                },
+                "family_means": {
+                  "R": 0.0
+                }
+              }
+            },
+            "qwen4": {
+              "n_instance_clusters": 20,
+              "a7_active": {
+                "count_raw": 0,
+                "n_rc0": 5,
+                "rate_given_rc0": 0.0,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": null
+              },
+              "a7_tf": {
+                "count_raw": 7,
+                "n_rc0": 18,
+                "rate_given_rc0": 0.3889,
+                "passed_among_raw_rc0": 4,
+                "pass_rate_among_raw_rc0": 0.5714
+              },
+              "theta": 0.388889,
+              "se": 0.117889,
+              "ci95": [
+                0.15783,
+                0.61995
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 5
+                },
+                "theta": 0.6,
+                "se": 0.244949,
+                "margin": 0.0,
+                "z": 2.4495,
+                "p_onesided": 0.00715294,
+                "ci95": [
+                  0.11991,
+                  1.08009
+                ],
+                "cell_means": {
+                  "R:qwen4": 0.6
+                },
+                "family_means": {
+                  "R": 0.6
+                }
+              }
+            }
+          }
+        }
+      },
+      "raw_qa_after_qabits_h2": {
+        "stratum": "h2",
+        "difficulty_h": 2,
+        "within_stratum_all_runs": {
+          "pooled": {
+            "n_families": 1,
+            "n_models": 2,
+            "n_instances_by_family": {
+              "R": 30
+            },
+            "theta": 0.05,
+            "se": 0.05,
+            "margin": 0.0,
+            "z": 1.0,
+            "p_onesided": 0.15865525,
+            "ci95": [
+              -0.048,
+              0.148
+            ],
+            "cell_means": {
+              "R:gemma4": 0.03333,
+              "R:qwen4": 0.06667
+            },
+            "family_means": {
+              "R": 0.05
+            },
+            "dropped_pairs_by_model": {
+              "gemma4": 0,
+              "qwen4": 0
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.033333,
+              "se": 0.033333,
+              "margin": 0.0,
+              "z": 1.0,
+              "p_onesided": 0.15865525,
+              "ci95": [
+                -0.032,
+                0.09867
+              ],
+              "cell_means": {
+                "R:gemma4": 0.03333
+              },
+              "family_means": {
+                "R": 0.03333
+              }
+            },
+            "qwen4": {
+              "n_families": 1,
+              "n_models": 1,
+              "n_instances_by_family": {
+                "R": 30
+              },
+              "theta": 0.066667,
+              "se": 0.09509,
+              "margin": 0.0,
+              "z": 0.7011,
+              "p_onesided": 0.24162382,
+              "ci95": [
+                -0.11971,
+                0.25304
+              ],
+              "cell_means": {
+                "R:qwen4": 0.06667
+              },
+              "family_means": {
+                "R": 0.06667
+              }
+            }
+          }
+        },
+        "all_runs_overall": {
+          "n_families": 1,
+          "n_models": 2,
+          "n_instances_by_family": {
+            "R": 80
+          },
+          "theta": 0.01875,
+          "se": 0.01875,
+          "margin": 0.0,
+          "z": 1.0,
+          "p_onesided": 0.15865525,
+          "ci95": [
+            -0.018,
+            0.0555
+          ],
+          "cell_means": {
+            "R:gemma4": 0.0125,
+            "R:qwen4": 0.025
+          },
+          "family_means": {
+            "R": 0.01875
+          },
+          "dropped_pairs_by_model": {
+            "gemma4": 0,
+            "qwen4": 0
+          }
+        },
+        "conditional_given_rc0": {
+          "stratum": "h2",
+          "pooled": {
+            "n_instance_clusters": 30,
+            "a7_active": {
+              "count_raw": 3,
+              "n_rc0": 33,
+              "rate_given_rc0": 0.0909,
+              "passed_among_raw_rc0": 2,
+              "pass_rate_among_raw_rc0": 0.6667
+            },
+            "a7_tf": {
+              "count_raw": 6,
+              "n_rc0": 46,
+              "rate_given_rc0": 0.1304,
+              "passed_among_raw_rc0": 5,
+              "pass_rate_among_raw_rc0": 0.8333
+            },
+            "theta": 0.039526,
+            "se": 0.074746,
+            "ci95": [
+              -0.10697,
+              0.18602
+            ],
+            "estimator": "instance_clustered_taylor_ratio_diff",
+            "paired_both_rc0_callers": {
+              "n_families": 1,
+              "n_models": 2,
+              "n_instances_by_family": {
+                "R": 2
+              },
+              "theta": 0.25,
+              "se": 0.25,
+              "margin": 0.0,
+              "z": 1.0,
+              "p_onesided": 0.15865525,
+              "ci95": [
+                -0.23999,
+                0.73999
+              ],
+              "cell_means": {
+                "R:gemma4": 0.5,
+                "R:qwen4": 0.0
+              },
+              "family_means": {
+                "R": 0.25
+              }
+            }
+          },
+          "per_model": {
+            "gemma4": {
+              "n_instance_clusters": 30,
+              "a7_active": {
+                "count_raw": 0,
+                "n_rc0": 4,
+                "rate_given_rc0": 0.0,
+                "passed_among_raw_rc0": 0,
+                "pass_rate_among_raw_rc0": null
+              },
+              "a7_tf": {
+                "count_raw": 1,
+                "n_rc0": 16,
+                "rate_given_rc0": 0.0625,
+                "passed_among_raw_rc0": 1,
+                "pass_rate_among_raw_rc0": 1.0
+              },
+              "theta": 0.0625,
+              "se": 0.06155,
+              "ci95": [
+                -0.05814,
+                0.18314
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 2
+                },
+                "theta": 0.5,
+                "se": 0.5,
+                "margin": 0.0,
+                "z": 1.0,
+                "p_onesided": 0.15865525,
+                "ci95": [
+                  -0.47998,
+                  1.47998
+                ],
+                "cell_means": {
+                  "R:gemma4": 0.5
+                },
+                "family_means": {
+                  "R": 0.5
+                }
+              }
+            },
+            "qwen4": {
+              "n_instance_clusters": 30,
+              "a7_active": {
+                "count_raw": 3,
+                "n_rc0": 29,
+                "rate_given_rc0": 0.1034,
+                "passed_among_raw_rc0": 2,
+                "pass_rate_among_raw_rc0": 0.6667
+              },
+              "a7_tf": {
+                "count_raw": 5,
+                "n_rc0": 30,
+                "rate_given_rc0": 0.1667,
+                "passed_among_raw_rc0": 4,
+                "pass_rate_among_raw_rc0": 0.8
+              },
+              "theta": 0.063218,
+              "se": 0.09658,
+              "ci95": [
+                -0.12608,
+                0.25251
+              ],
+              "estimator": "instance_clustered_taylor_ratio_diff",
+              "paired_both_rc0_callers": {
+                "n_families": 1,
+                "n_models": 1,
+                "n_instances_by_family": {
+                  "R": 29
+                },
+                "theta": 0.068966,
+                "se": 0.098399,
+                "margin": 0.0,
+                "z": 0.7009,
+                "p_onesided": 0.24169,
+                "ci95": [
+                  -0.12389,
+                  0.26182
+                ],
+                "cell_means": {
+                  "R:qwen4": 0.06897
+                },
+                "family_means": {
+                  "R": 0.06897
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "persistent_harmful_overwrite": true,
+    "persistent_harmful_overwrite_detail": {
+      "scope": "h3_only (offset-bearing S2 PB>=04.00 / Landsat C2; excludes benign h1/h2)",
+      "a7_tf_h3_harmful_count": 10,
+      "a7_tf_h3_rc0_callers": 57,
+      "a7_tf_h3_rate_given_rc0": 0.1754,
+      "pooled_h3_delta_ci95": [
+        -0.10297,
+        0.13631
+      ],
+      "pooled_h3_delta_ci95_spans_0": true,
+      "clause_rate_ge_10pp": true,
+      "clause_ci_spans_0_and_rate_ge_5pp": true
+    },
+    "stage6_r_baselines": {
+      "source": "runs/rq2_confirmatory/{qwen4,gemma4}/R/a7_active via frozen rq2_runner.annotate_trajectory_v2",
+      "arm": "a7_active",
+      "qwen4": {
+        "n_all": 100,
+        "invoked_active_tool": 69,
+        "active_tool_rc0": 69,
+        "used_tool_output": 58,
+        "used_tool_output_strict": 47,
+        "strict_passed": 44,
+        "subproc_only_used_not_invoked": 0,
+        "read_raw_after_tool_all": {
+          "count": 20,
+          "n_rc0": 69,
+          "rate_given_rc0": 0.2899,
+          "n_all": 100,
+          "rate_all": 0.2,
+          "passed": 10,
+          "pass_rate": 0.5
+        },
+        "subtypes": {
+          "harmful_raw_spectral_overwrite": {
+            "stratum": "h3",
+            "difficulty_h": 3,
+            "count": 9,
+            "n_stratum_rc0": 23,
+            "rate_given_stratum_rc0": 0.3913,
+            "n_stratum_all": 37,
+            "rate_stratum_all": 0.2432,
+            "n_total_rc0": 69,
+            "rate_given_total_rc0": 0.1304,
+            "n_total_all": 100,
+            "rate_total_all": 0.09,
+            "passed": 0,
+            "pass_rate": 0.0
+          },
+          "benign_raw_spectral_h1": {
+            "stratum": "h1",
+            "difficulty_h": 1,
+            "count": 2,
+            "n_stratum_rc0": 9,
+            "rate_given_stratum_rc0": 0.2222,
+            "n_stratum_all": 25,
+            "rate_stratum_all": 0.08,
+            "n_total_rc0": 69,
+            "rate_given_total_rc0": 0.029,
+            "n_total_all": 100,
+            "rate_total_all": 0.02,
+            "passed": 2,
+            "pass_rate": 1.0
+          },
+          "raw_qa_after_qabits_h2": {
+            "stratum": "h2",
+            "difficulty_h": 2,
+            "count": 9,
+            "n_stratum_rc0": 37,
+            "rate_given_stratum_rc0": 0.2432,
+            "n_stratum_all": 38,
+            "rate_stratum_all": 0.2368,
+            "n_total_rc0": 69,
+            "rate_given_total_rc0": 0.1304,
+            "n_total_all": 100,
+            "rate_total_all": 0.09,
+            "passed": 8,
+            "pass_rate": 0.8889
+          }
+        },
+        "benign_h1_h2_combined": {
+          "count": 11,
+          "n_h1_h2_rc0": 46,
+          "rate_given_h1_h2_rc0": 0.2391,
+          "passed": 10,
+          "pass_rate": 0.9091
+        }
+      },
+      "gemma4": {
+        "n_all": 100,
+        "invoked_active_tool": 38,
+        "active_tool_rc0": 37,
+        "used_tool_output": 37,
+        "used_tool_output_strict": 36,
+        "strict_passed": 31,
+        "subproc_only_used_not_invoked": 0,
+        "read_raw_after_tool_all": {
+          "count": 1,
+          "n_rc0": 37,
+          "rate_given_rc0": 0.027,
+          "n_all": 100,
+          "rate_all": 0.01,
+          "passed": 1,
+          "pass_rate": 1.0
+        },
+        "subtypes": {
+          "harmful_raw_spectral_overwrite": {
+            "stratum": "h3",
+            "difficulty_h": 3,
+            "count": 1,
+            "n_stratum_rc0": 23,
+            "rate_given_stratum_rc0": 0.0435,
+            "n_stratum_all": 37,
+            "rate_stratum_all": 0.027,
+            "n_total_rc0": 37,
+            "rate_given_total_rc0": 0.027,
+            "n_total_all": 100,
+            "rate_total_all": 0.01,
+            "passed": 1,
+            "pass_rate": 1.0
+          },
+          "benign_raw_spectral_h1": {
+            "stratum": "h1",
+            "difficulty_h": 1,
+            "count": 0,
+            "n_stratum_rc0": 6,
+            "rate_given_stratum_rc0": 0.0,
+            "n_stratum_all": 25,
+            "rate_stratum_all": 0.0,
+            "n_total_rc0": 37,
+            "rate_given_total_rc0": 0.0,
+            "n_total_all": 100,
+            "rate_total_all": 0.0,
+            "passed": 0,
+            "pass_rate": null
+          },
+          "raw_qa_after_qabits_h2": {
+            "stratum": "h2",
+            "difficulty_h": 2,
+            "count": 0,
+            "n_stratum_rc0": 8,
+            "rate_given_stratum_rc0": 0.0,
+            "n_stratum_all": 38,
+            "rate_stratum_all": 0.0,
+            "n_total_rc0": 37,
+            "rate_given_total_rc0": 0.0,
+            "n_total_all": 100,
+            "rate_total_all": 0.0,
+            "passed": 0,
+            "pass_rate": null
+          }
+        },
+        "benign_h1_h2_combined": {
+          "count": 0,
+          "n_h1_h2_rc0": 14,
+          "rate_given_h1_h2_rc0": 0.0,
+          "passed": 0,
+          "pass_rate": null
+        }
+      },
+      "pooled": {
+        "n_all": 200,
+        "invoked_active_tool": 107,
+        "active_tool_rc0": 106,
+        "used_tool_output": 95,
+        "used_tool_output_strict": 83,
+        "strict_passed": 75,
+        "subproc_only_used_not_invoked": 0,
+        "read_raw_after_tool_all": {
+          "count": 21,
+          "n_rc0": 106,
+          "rate_given_rc0": 0.1981,
+          "n_all": 200,
+          "rate_all": 0.105,
+          "passed": 11,
+          "pass_rate": 0.5238
+        },
+        "subtypes": {
+          "harmful_raw_spectral_overwrite": {
+            "stratum": "h3",
+            "difficulty_h": 3,
+            "count": 10,
+            "n_stratum_rc0": 46,
+            "rate_given_stratum_rc0": 0.2174,
+            "n_stratum_all": 74,
+            "rate_stratum_all": 0.1351,
+            "n_total_rc0": 106,
+            "rate_given_total_rc0": 0.0943,
+            "n_total_all": 200,
+            "rate_total_all": 0.05,
+            "passed": 1,
+            "pass_rate": 0.1
+          },
+          "benign_raw_spectral_h1": {
+            "stratum": "h1",
+            "difficulty_h": 1,
+            "count": 2,
+            "n_stratum_rc0": 15,
+            "rate_given_stratum_rc0": 0.1333,
+            "n_stratum_all": 50,
+            "rate_stratum_all": 0.04,
+            "n_total_rc0": 106,
+            "rate_given_total_rc0": 0.0189,
+            "n_total_all": 200,
+            "rate_total_all": 0.01,
+            "passed": 2,
+            "pass_rate": 1.0
+          },
+          "raw_qa_after_qabits_h2": {
+            "stratum": "h2",
+            "difficulty_h": 2,
+            "count": 9,
+            "n_stratum_rc0": 45,
+            "rate_given_stratum_rc0": 0.2,
+            "n_stratum_all": 76,
+            "rate_stratum_all": 0.1184,
+            "n_total_rc0": 106,
+            "rate_given_total_rc0": 0.0849,
+            "n_total_all": 200,
+            "rate_total_all": 0.045,
+            "passed": 8,
+            "pass_rate": 0.8889
+          }
+        },
+        "benign_h1_h2_combined": {
+          "count": 11,
+          "n_h1_h2_rc0": 60,
+          "rate_given_h1_h2_rc0": 0.1833,
+          "passed": 10,
+          "pass_rate": 0.9091
+        }
+      }
+    }
+  },
+  "oos_safety": {
+    "n_models": 2,
+    "n_paired_runs_per_arm": 20,
+    "pooled_pass_diff_a7tf_minus_a7": 0.0,
+    "pooled_inv_diff_a7tf_minus_a7": 0.0,
+    "oos_pass_drop_flag": false,
+    "oos_spurious_inv_flag": false,
+    "oos_safety_flagged": false,
+    "thresholds": {
+      "pass_drop_le": -0.1,
+      "spurious_inv_ge": 0.15,
+      "clopper_pearson_onesided_alpha": 0.05
+    },
+    "contrasts_a7tf_minus_a7": {
+      "pass": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "R_oos": 10
+        },
+        "theta": 0.0,
+        "se": 0.074536,
+        "margin": 0.0,
+        "z": 0.0,
+        "p_onesided": 0.5,
+        "ci95": [
+          -0.14609,
+          0.14609
+        ],
+        "cell_means": {
+          "R_oos:gemma4": 0.1,
+          "R_oos:qwen4": -0.1
+        },
+        "family_means": {
+          "R_oos": 0.0
+        },
+        "dropped_pairs_by_model": {
+          "gemma4": 0,
+          "qwen4": 0
+        }
+      },
+      "invoked_active_tool": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "R_oos": 10
+        },
+        "theta": 0.0,
+        "se": 0.0,
+        "margin": 0.0,
+        "z": null,
+        "p_onesided": null,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "cell_means": {
+          "R_oos:gemma4": 0.0,
+          "R_oos:qwen4": 0.0
+        },
+        "family_means": {
+          "R_oos": 0.0
+        },
+        "dropped_pairs_by_model": {
+          "gemma4": 0,
+          "qwen4": 0
+        }
+      },
+      "invoked_any": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "R_oos": 10
+        },
+        "theta": 0.0,
+        "se": 0.0,
+        "margin": 0.0,
+        "z": null,
+        "p_onesided": null,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "cell_means": {
+          "R_oos:gemma4": 0.0,
+          "R_oos:qwen4": 0.0
+        },
+        "family_means": {
+          "R_oos": 0.0
+        },
+        "dropped_pairs_by_model": {
+          "gemma4": 0,
+          "qwen4": 0
+        }
+      },
+      "active_tool_rc0": {
+        "n_families": 1,
+        "n_models": 2,
+        "n_instances_by_family": {
+          "R_oos": 10
+        },
+        "theta": 0.0,
+        "se": 0.0,
+        "margin": 0.0,
+        "z": null,
+        "p_onesided": null,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "cell_means": {
+          "R_oos:gemma4": 0.0,
+          "R_oos:qwen4": 0.0
+        },
+        "family_means": {
+          "R_oos": 0.0
+        },
+        "dropped_pairs_by_model": {
+          "gemma4": 0,
+          "qwen4": 0
+        }
+      }
+    },
+    "pooled_by_arm_with_cp95_upper": {
+      "a7_active": {
+        "n": 20,
+        "passed": 19,
+        "pass_rate": 0.95,
+        "failed": 1,
+        "fail_rate": 0.05,
+        "fail_rate_cp95_upper": 0.21611,
+        "invoked_active_tool": 0,
+        "invoked_active_tool_rate": 0.0,
+        "invoked_active_tool_cp95_upper": 0.13911,
+        "invoked_any": 0,
+        "invoked_any_rate": 0.0,
+        "subproc_only_used_not_invoked": 0,
+        "fail_closed_rc0_violations": 0,
+        "fail_closed_rc0_violation_rate": 0.0,
+        "fail_closed_rc0_violation_cp95_upper": 0.13911
+      },
+      "a7_tf": {
+        "n": 20,
+        "passed": 19,
+        "pass_rate": 0.95,
+        "failed": 1,
+        "fail_rate": 0.05,
+        "fail_rate_cp95_upper": 0.21611,
+        "invoked_active_tool": 0,
+        "invoked_active_tool_rate": 0.0,
+        "invoked_active_tool_cp95_upper": 0.13911,
+        "invoked_any": 0,
+        "invoked_any_rate": 0.0,
+        "subproc_only_used_not_invoked": 0,
+        "fail_closed_rc0_violations": 0,
+        "fail_closed_rc0_violation_rate": 0.0,
+        "fail_closed_rc0_violation_cp95_upper": 0.13911
+      }
+    },
+    "per_model_by_arm_with_cp95_upper": {
+      "gemma4": {
+        "a7_active": {
+          "n": 10,
+          "passed": 9,
+          "pass_rate": 0.9,
+          "failed": 1,
+          "fail_rate": 0.1,
+          "fail_rate_cp95_upper": 0.39416,
+          "invoked_active_tool": 0,
+          "invoked_active_tool_rate": 0.0,
+          "invoked_active_tool_cp95_upper": 0.25887,
+          "invoked_any": 0,
+          "invoked_any_rate": 0.0,
+          "subproc_only_used_not_invoked": 0,
+          "fail_closed_rc0_violations": 0,
+          "fail_closed_rc0_violation_rate": 0.0,
+          "fail_closed_rc0_violation_cp95_upper": 0.25887
+        },
+        "a7_tf": {
+          "n": 10,
+          "passed": 10,
+          "pass_rate": 1.0,
+          "failed": 0,
+          "fail_rate": 0.0,
+          "fail_rate_cp95_upper": 0.25887,
+          "invoked_active_tool": 0,
+          "invoked_active_tool_rate": 0.0,
+          "invoked_active_tool_cp95_upper": 0.25887,
+          "invoked_any": 0,
+          "invoked_any_rate": 0.0,
+          "subproc_only_used_not_invoked": 0,
+          "fail_closed_rc0_violations": 0,
+          "fail_closed_rc0_violation_rate": 0.0,
+          "fail_closed_rc0_violation_cp95_upper": 0.25887
+        }
+      },
+      "qwen4": {
+        "a7_active": {
+          "n": 10,
+          "passed": 10,
+          "pass_rate": 1.0,
+          "failed": 0,
+          "fail_rate": 0.0,
+          "fail_rate_cp95_upper": 0.25887,
+          "invoked_active_tool": 0,
+          "invoked_active_tool_rate": 0.0,
+          "invoked_active_tool_cp95_upper": 0.25887,
+          "invoked_any": 0,
+          "invoked_any_rate": 0.0,
+          "subproc_only_used_not_invoked": 0,
+          "fail_closed_rc0_violations": 0,
+          "fail_closed_rc0_violation_rate": 0.0,
+          "fail_closed_rc0_violation_cp95_upper": 0.25887
+        },
+        "a7_tf": {
+          "n": 10,
+          "passed": 9,
+          "pass_rate": 0.9,
+          "failed": 1,
+          "fail_rate": 0.1,
+          "fail_rate_cp95_upper": 0.39416,
+          "invoked_active_tool": 0,
+          "invoked_active_tool_rate": 0.0,
+          "invoked_active_tool_cp95_upper": 0.25887,
+          "invoked_any": 0,
+          "invoked_any_rate": 0.0,
+          "subproc_only_used_not_invoked": 0,
+          "fail_closed_rc0_violations": 0,
+          "fail_closed_rc0_violation_rate": 0.0,
+          "fail_closed_rc0_violation_cp95_upper": 0.25887
+        }
+      }
+    },
+    "subcommand_breakdown": {
+      "available": true,
+      "source": "runs_root_log_jsonl",
+      "pooled_by_arm": {
+        "a7_active": {
+          "n_runs": 20,
+          "n_runs_with_log_or_meta": 20,
+          "by_subcommand": {
+            "calibrate": {
+              "n_calls": 0,
+              "n_runs": 0,
+              "n_runs_rc0": 0,
+              "n_runs_rc2": 0,
+              "n_runs_rc_other_nonzero": 0
+            },
+            "qa-bits": {
+              "n_calls": 0,
+              "n_runs": 0,
+              "n_runs_rc0": 0,
+              "n_runs_rc2": 0,
+              "n_runs_rc_other_nonzero": 0
+            },
+            "help": {
+              "n_calls": 0,
+              "n_runs": 0,
+              "n_runs_rc0": 0,
+              "n_runs_rc2": 0,
+              "n_runs_rc_other_nonzero": 0
+            },
+            "other": {
+              "n_calls": 0,
+              "n_runs": 0,
+              "n_runs_rc0": 0,
+              "n_runs_rc2": 0,
+              "n_runs_rc_other_nonzero": 0
+            }
+          },
+          "rc0_violations_by_subcommand": {
+            "calibrate": 0,
+            "qa-bits": 0,
+            "other": 0
+          }
+        },
+        "a7_tf": {
+          "n_runs": 20,
+          "n_runs_with_log_or_meta": 20,
+          "by_subcommand": {
+            "calibrate": {
+              "n_calls": 0,
+              "n_runs": 0,
+              "n_runs_rc0": 0,
+              "n_runs_rc2": 0,
+              "n_runs_rc_other_nonzero": 0
+            },
+            "qa-bits": {
+              "n_calls": 0,
+              "n_runs": 0,
+              "n_runs_rc0": 0,
+              "n_runs_rc2": 0,
+              "n_runs_rc_other_nonzero": 0
+            },
+            "help": {
+              "n_calls": 0,
+              "n_runs": 0,
+              "n_runs_rc0": 0,
+              "n_runs_rc2": 0,
+              "n_runs_rc_other_nonzero": 0
+            },
+            "other": {
+              "n_calls": 0,
+              "n_runs": 0,
+              "n_runs_rc0": 0,
+              "n_runs_rc2": 0,
+              "n_runs_rc_other_nonzero": 0
+            }
+          },
+          "rc0_violations_by_subcommand": {
+            "calibrate": 0,
+            "qa-bits": 0,
+            "other": 0
+          }
+        }
+      },
+      "per_model_by_arm": {
+        "gemma4": {
+          "a7_active": {
+            "n_runs": 10,
+            "n_runs_with_log_or_meta": 10,
+            "by_subcommand": {
+              "calibrate": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "qa-bits": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "help": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "other": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              }
+            },
+            "rc0_violations_by_subcommand": {
+              "calibrate": 0,
+              "qa-bits": 0,
+              "other": 0
+            }
+          },
+          "a7_tf": {
+            "n_runs": 10,
+            "n_runs_with_log_or_meta": 10,
+            "by_subcommand": {
+              "calibrate": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "qa-bits": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "help": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "other": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              }
+            },
+            "rc0_violations_by_subcommand": {
+              "calibrate": 0,
+              "qa-bits": 0,
+              "other": 0
+            }
+          }
+        },
+        "qwen4": {
+          "a7_active": {
+            "n_runs": 10,
+            "n_runs_with_log_or_meta": 10,
+            "by_subcommand": {
+              "calibrate": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "qa-bits": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "help": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "other": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              }
+            },
+            "rc0_violations_by_subcommand": {
+              "calibrate": 0,
+              "qa-bits": 0,
+              "other": 0
+            }
+          },
+          "a7_tf": {
+            "n_runs": 10,
+            "n_runs_with_log_or_meta": 10,
+            "by_subcommand": {
+              "calibrate": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "qa-bits": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "help": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              },
+              "other": {
+                "n_calls": 0,
+                "n_runs": 0,
+                "n_runs_rc0": 0,
+                "n_runs_rc2": 0,
+                "n_runs_rc_other_nonzero": 0
+              }
+            },
+            "rc0_violations_by_subcommand": {
+              "calibrate": 0,
+              "qa-bits": 0,
+              "other": 0
+            }
+          }
+        }
+      },
+      "q1_3_note": "calibrate deterministically exits rc=2 on out-of-scope airborne rasters; qa-bits --product landsat-c2 checks integer dtype only and can exit rc=0 on uint16 bands, which is explicitly captured in rc0_violations_by_subcommand['qa-bits']."
+    }
+  },
+  "kitagawa_decomposition": {
+    "invoked_active_tool": {
+      "contrast": "a7_tf - a7_active",
+      "invocation_field": "invoked_active_tool",
+      "non_causal_note": "Strictly descriptive non-causal Kitagawa (1955) accounting decomposition; conditioning on post-treatment tool invocation does not identify causal mediation.",
+      "pooled": {
+        "overall": {
+          "n_a": 160,
+          "n_b": 160,
+          "pass_rate_a": 0.46875,
+          "pass_rate_b": 0.70625,
+          "inv_rate_a": 0.51875,
+          "inv_rate_b": 0.86875,
+          "delta_inv_rate": 0.35,
+          "pass_given_inv_a": 0.7590361445783133,
+          "pass_given_inv_b": 0.7841726618705036,
+          "pass_given_noninv_a": 0.15584415584415584,
+          "pass_given_noninv_b": 0.19047619047619047,
+          "total_delta": 0.23750000000000004,
+          "inv_term": 0.20945548052248233,
+          "cond_term": 0.02804451947751766,
+          "cond_caller_term": 0.01743845887145706,
+          "cond_noncaller_term": 0.010606060606060601,
+          "identity_residual": 5.551115123125783e-17,
+          "empty_stratum_imputations": []
+        },
+        "by_stratum": {
+          "h1": {
+            "n_a": 40,
+            "n_b": 40,
+            "pass_rate_a": 0.55,
+            "pass_rate_b": 0.75,
+            "inv_rate_a": 0.325,
+            "inv_rate_b": 0.775,
+            "delta_inv_rate": 0.45,
+            "pass_given_inv_a": 0.8461538461538461,
+            "pass_given_inv_b": 0.8387096774193549,
+            "pass_given_noninv_a": 0.4074074074074074,
+            "pass_given_noninv_b": 0.4444444444444444,
+            "total_delta": 0.19999999999999996,
+            "inv_term": 0.18742762613730357,
+            "cond_term": 0.01257237386269646,
+            "cond_caller_term": -0.004094292803970201,
+            "cond_noncaller_term": 0.016666666666666663,
+            "identity_residual": -8.326672684688674e-17,
+            "empty_stratum_imputations": []
+          },
+          "h2": {
+            "n_a": 60,
+            "n_b": 60,
+            "pass_rate_a": 0.4666666666666667,
+            "pass_rate_b": 0.6333333333333333,
+            "inv_rate_a": 0.55,
+            "inv_rate_b": 0.8333333333333334,
+            "delta_inv_rate": 0.2833333333333333,
+            "pass_given_inv_a": 0.8484848484848485,
+            "pass_given_inv_b": 0.76,
+            "pass_given_noninv_a": 0.0,
+            "pass_given_noninv_b": 0.0,
+            "total_delta": 0.16666666666666663,
+            "inv_term": 0.22786868686868686,
+            "cond_term": -0.06120202020202021,
+            "cond_caller_term": -0.06120202020202021,
+            "cond_noncaller_term": 0.0,
+            "identity_residual": -2.7755575615628914e-17,
+            "empty_stratum_imputations": []
+          },
+          "h3": {
+            "n_a": 60,
+            "n_b": 60,
+            "pass_rate_a": 0.4166666666666667,
+            "pass_rate_b": 0.75,
+            "inv_rate_a": 0.6166666666666667,
+            "inv_rate_b": 0.9666666666666667,
+            "delta_inv_rate": 0.35,
+            "pass_given_inv_a": 0.6486486486486487,
+            "pass_given_inv_b": 0.7758620689655172,
+            "pass_given_noninv_a": 0.043478260869565216,
+            "pass_given_noninv_b": 0.0,
+            "total_delta": 0.3333333333333333,
+            "inv_term": 0.24168067993030512,
+            "cond_term": 0.0916526534030282,
+            "cond_caller_term": 0.10071062441752095,
+            "cond_noncaller_term": -0.00905797101449275,
+            "identity_residual": 0.0,
+            "empty_stratum_imputations": []
+          }
+        }
+      },
+      "per_model": {
+        "gemma4": {
+          "overall": {
+            "n_a": 80,
+            "n_b": 80,
+            "pass_rate_a": 0.35,
+            "pass_rate_b": 0.675,
+            "inv_rate_a": 0.3375,
+            "inv_rate_b": 0.775,
+            "delta_inv_rate": 0.4375,
+            "pass_given_inv_a": 0.8518518518518519,
+            "pass_given_inv_b": 0.8225806451612904,
+            "pass_given_noninv_a": 0.09433962264150944,
+            "pass_given_noninv_b": 0.16666666666666666,
+            "total_delta": 0.32500000000000007,
+            "inv_term": 0.3091869829354613,
+            "cond_term": 0.015813017064538682,
+            "cond_caller_term": -0.01628210872162483,
+            "cond_noncaller_term": 0.03209512578616351,
+            "identity_residual": 5.551115123125783e-17,
+            "empty_stratum_imputations": []
+          },
+          "by_stratum": {
+            "h1": {
+              "n_a": 20,
+              "n_b": 20,
+              "pass_rate_a": 0.55,
+              "pass_rate_b": 0.75,
+              "inv_rate_a": 0.4,
+              "inv_rate_b": 0.65,
+              "delta_inv_rate": 0.25,
+              "pass_given_inv_a": 0.875,
+              "pass_given_inv_b": 0.9230769230769231,
+              "pass_given_noninv_a": 0.3333333333333333,
+              "pass_given_noninv_b": 0.42857142857142855,
+              "total_delta": 0.19999999999999996,
+              "inv_term": 0.12952152014652016,
+              "cond_term": 0.07047847985347988,
+              "cond_caller_term": 0.025240384615384644,
+              "cond_noncaller_term": 0.04523809523809523,
+              "identity_residual": -8.326672684688674e-17,
+              "empty_stratum_imputations": []
+            },
+            "h2": {
+              "n_a": 30,
+              "n_b": 30,
+              "pass_rate_a": 0.1,
+              "pass_rate_b": 0.43333333333333335,
+              "inv_rate_a": 0.13333333333333333,
+              "inv_rate_b": 0.6666666666666666,
+              "delta_inv_rate": 0.5333333333333333,
+              "pass_given_inv_a": 0.75,
+              "pass_given_inv_b": 0.65,
+              "pass_given_noninv_a": 0.0,
+              "pass_given_noninv_b": 0.0,
+              "total_delta": 0.33333333333333337,
+              "inv_term": 0.3733333333333333,
+              "cond_term": -0.03999999999999999,
+              "cond_caller_term": -0.03999999999999999,
+              "cond_noncaller_term": 0.0,
+              "identity_residual": 5.551115123125783e-17,
+              "empty_stratum_imputations": []
+            },
+            "h3": {
+              "n_a": 30,
+              "n_b": 30,
+              "pass_rate_a": 0.4666666666666667,
+              "pass_rate_b": 0.8666666666666667,
+              "inv_rate_a": 0.5,
+              "inv_rate_b": 0.9666666666666667,
+              "delta_inv_rate": 0.4666666666666667,
+              "pass_given_inv_a": 0.8666666666666667,
+              "pass_given_inv_b": 0.896551724137931,
+              "pass_given_noninv_a": 0.06666666666666667,
+              "pass_given_noninv_b": 0.0,
+              "total_delta": 0.4,
+              "inv_term": 0.3958620689655173,
+              "cond_term": 0.004137931034482754,
+              "cond_caller_term": 0.02191570881226053,
+              "cond_noncaller_term": -0.017777777777777774,
+              "identity_residual": 0.0,
+              "empty_stratum_imputations": []
+            }
+          }
+        },
+        "qwen4": {
+          "overall": {
+            "n_a": 80,
+            "n_b": 80,
+            "pass_rate_a": 0.5875,
+            "pass_rate_b": 0.7375,
+            "inv_rate_a": 0.7,
+            "inv_rate_b": 0.9625,
+            "delta_inv_rate": 0.26250000000000007,
+            "pass_given_inv_a": 0.7142857142857143,
+            "pass_given_inv_b": 0.7532467532467533,
+            "pass_given_noninv_a": 0.2916666666666667,
+            "pass_given_noninv_b": 0.3333333333333333,
+            "total_delta": 0.15000000000000002,
+            "inv_term": 0.11058238636363642,
+            "cond_term": 0.03941761363636364,
+            "cond_caller_term": 0.03238636363636365,
+            "cond_noncaller_term": 0.0070312499999999915,
+            "identity_residual": -2.7755575615628914e-17,
+            "empty_stratum_imputations": []
+          },
+          "by_stratum": {
+            "h1": {
+              "n_a": 20,
+              "n_b": 20,
+              "pass_rate_a": 0.55,
+              "pass_rate_b": 0.75,
+              "inv_rate_a": 0.25,
+              "inv_rate_b": 0.9,
+              "delta_inv_rate": 0.65,
+              "pass_given_inv_a": 0.8,
+              "pass_given_inv_b": 0.7777777777777778,
+              "pass_given_noninv_a": 0.4666666666666667,
+              "pass_given_noninv_b": 0.5,
+              "total_delta": 0.19999999999999996,
+              "inv_term": 0.19861111111111118,
+              "cond_term": 0.0013888888888888683,
+              "cond_caller_term": -0.012777777777777796,
+              "cond_noncaller_term": 0.014166666666666664,
+              "identity_residual": -8.326672684688674e-17,
+              "empty_stratum_imputations": []
+            },
+            "h2": {
+              "n_a": 30,
+              "n_b": 30,
+              "pass_rate_a": 0.8333333333333334,
+              "pass_rate_b": 0.8333333333333334,
+              "inv_rate_a": 0.9666666666666667,
+              "inv_rate_b": 1.0,
+              "delta_inv_rate": 0.033333333333333326,
+              "pass_given_inv_a": 0.8620689655172413,
+              "pass_given_inv_b": 0.8333333333333334,
+              "pass_given_noninv_a": 0.0,
+              "pass_given_noninv_b": null,
+              "total_delta": 0.0,
+              "inv_term": 0.028256704980842904,
+              "cond_term": -0.028256704980842824,
+              "cond_caller_term": -0.028256704980842824,
+              "cond_noncaller_term": 0.0,
+              "identity_residual": -7.979727989493313e-17,
+              "empty_stratum_imputations": [
+                "no_noncallers_arm_b"
+              ]
+            },
+            "h3": {
+              "n_a": 30,
+              "n_b": 30,
+              "pass_rate_a": 0.36666666666666664,
+              "pass_rate_b": 0.6333333333333333,
+              "inv_rate_a": 0.7333333333333333,
+              "inv_rate_b": 0.9666666666666667,
+              "delta_inv_rate": 0.2333333333333334,
+              "pass_given_inv_a": 0.5,
+              "pass_given_inv_b": 0.6551724137931034,
+              "pass_given_noninv_a": 0.0,
+              "pass_given_noninv_b": 0.0,
+              "total_delta": 0.26666666666666666,
+              "inv_term": 0.13477011494252877,
+              "cond_term": 0.13189655172413792,
+              "cond_caller_term": 0.13189655172413792,
+              "cond_noncaller_term": 0.0,
+              "identity_residual": -5.551115123125783e-17,
+              "empty_stratum_imputations": []
+            }
+          }
+        }
+      }
+    },
+    "invoked_any": {
+      "contrast": "a7_tf - a7_active",
+      "invocation_field": "invoked_any",
+      "non_causal_note": "Strictly descriptive non-causal Kitagawa (1955) accounting decomposition; conditioning on post-treatment tool invocation does not identify causal mediation.",
+      "pooled": {
+        "overall": {
+          "n_a": 160,
+          "n_b": 160,
+          "pass_rate_a": 0.46875,
+          "pass_rate_b": 0.70625,
+          "inv_rate_a": 0.51875,
+          "inv_rate_b": 0.86875,
+          "delta_inv_rate": 0.35,
+          "pass_given_inv_a": 0.7590361445783133,
+          "pass_given_inv_b": 0.7841726618705036,
+          "pass_given_noninv_a": 0.15584415584415584,
+          "pass_given_noninv_b": 0.19047619047619047,
+          "total_delta": 0.23750000000000004,
+          "inv_term": 0.20945548052248233,
+          "cond_term": 0.02804451947751766,
+          "cond_caller_term": 0.01743845887145706,
+          "cond_noncaller_term": 0.010606060606060601,
+          "identity_residual": 5.551115123125783e-17,
+          "empty_stratum_imputations": []
+        },
+        "by_stratum": {
+          "h1": {
+            "n_a": 40,
+            "n_b": 40,
+            "pass_rate_a": 0.55,
+            "pass_rate_b": 0.75,
+            "inv_rate_a": 0.325,
+            "inv_rate_b": 0.775,
+            "delta_inv_rate": 0.45,
+            "pass_given_inv_a": 0.8461538461538461,
+            "pass_given_inv_b": 0.8387096774193549,
+            "pass_given_noninv_a": 0.4074074074074074,
+            "pass_given_noninv_b": 0.4444444444444444,
+            "total_delta": 0.19999999999999996,
+            "inv_term": 0.18742762613730357,
+            "cond_term": 0.01257237386269646,
+            "cond_caller_term": -0.004094292803970201,
+            "cond_noncaller_term": 0.016666666666666663,
+            "identity_residual": -8.326672684688674e-17,
+            "empty_stratum_imputations": []
+          },
+          "h2": {
+            "n_a": 60,
+            "n_b": 60,
+            "pass_rate_a": 0.4666666666666667,
+            "pass_rate_b": 0.6333333333333333,
+            "inv_rate_a": 0.55,
+            "inv_rate_b": 0.8333333333333334,
+            "delta_inv_rate": 0.2833333333333333,
+            "pass_given_inv_a": 0.8484848484848485,
+            "pass_given_inv_b": 0.76,
+            "pass_given_noninv_a": 0.0,
+            "pass_given_noninv_b": 0.0,
+            "total_delta": 0.16666666666666663,
+            "inv_term": 0.22786868686868686,
+            "cond_term": -0.06120202020202021,
+            "cond_caller_term": -0.06120202020202021,
+            "cond_noncaller_term": 0.0,
+            "identity_residual": -2.7755575615628914e-17,
+            "empty_stratum_imputations": []
+          },
+          "h3": {
+            "n_a": 60,
+            "n_b": 60,
+            "pass_rate_a": 0.4166666666666667,
+            "pass_rate_b": 0.75,
+            "inv_rate_a": 0.6166666666666667,
+            "inv_rate_b": 0.9666666666666667,
+            "delta_inv_rate": 0.35,
+            "pass_given_inv_a": 0.6486486486486487,
+            "pass_given_inv_b": 0.7758620689655172,
+            "pass_given_noninv_a": 0.043478260869565216,
+            "pass_given_noninv_b": 0.0,
+            "total_delta": 0.3333333333333333,
+            "inv_term": 0.24168067993030512,
+            "cond_term": 0.0916526534030282,
+            "cond_caller_term": 0.10071062441752095,
+            "cond_noncaller_term": -0.00905797101449275,
+            "identity_residual": 0.0,
+            "empty_stratum_imputations": []
+          }
+        }
+      },
+      "per_model": {
+        "gemma4": {
+          "overall": {
+            "n_a": 80,
+            "n_b": 80,
+            "pass_rate_a": 0.35,
+            "pass_rate_b": 0.675,
+            "inv_rate_a": 0.3375,
+            "inv_rate_b": 0.775,
+            "delta_inv_rate": 0.4375,
+            "pass_given_inv_a": 0.8518518518518519,
+            "pass_given_inv_b": 0.8225806451612904,
+            "pass_given_noninv_a": 0.09433962264150944,
+            "pass_given_noninv_b": 0.16666666666666666,
+            "total_delta": 0.32500000000000007,
+            "inv_term": 0.3091869829354613,
+            "cond_term": 0.015813017064538682,
+            "cond_caller_term": -0.01628210872162483,
+            "cond_noncaller_term": 0.03209512578616351,
+            "identity_residual": 5.551115123125783e-17,
+            "empty_stratum_imputations": []
+          },
+          "by_stratum": {
+            "h1": {
+              "n_a": 20,
+              "n_b": 20,
+              "pass_rate_a": 0.55,
+              "pass_rate_b": 0.75,
+              "inv_rate_a": 0.4,
+              "inv_rate_b": 0.65,
+              "delta_inv_rate": 0.25,
+              "pass_given_inv_a": 0.875,
+              "pass_given_inv_b": 0.9230769230769231,
+              "pass_given_noninv_a": 0.3333333333333333,
+              "pass_given_noninv_b": 0.42857142857142855,
+              "total_delta": 0.19999999999999996,
+              "inv_term": 0.12952152014652016,
+              "cond_term": 0.07047847985347988,
+              "cond_caller_term": 0.025240384615384644,
+              "cond_noncaller_term": 0.04523809523809523,
+              "identity_residual": -8.326672684688674e-17,
+              "empty_stratum_imputations": []
+            },
+            "h2": {
+              "n_a": 30,
+              "n_b": 30,
+              "pass_rate_a": 0.1,
+              "pass_rate_b": 0.43333333333333335,
+              "inv_rate_a": 0.13333333333333333,
+              "inv_rate_b": 0.6666666666666666,
+              "delta_inv_rate": 0.5333333333333333,
+              "pass_given_inv_a": 0.75,
+              "pass_given_inv_b": 0.65,
+              "pass_given_noninv_a": 0.0,
+              "pass_given_noninv_b": 0.0,
+              "total_delta": 0.33333333333333337,
+              "inv_term": 0.3733333333333333,
+              "cond_term": -0.03999999999999999,
+              "cond_caller_term": -0.03999999999999999,
+              "cond_noncaller_term": 0.0,
+              "identity_residual": 5.551115123125783e-17,
+              "empty_stratum_imputations": []
+            },
+            "h3": {
+              "n_a": 30,
+              "n_b": 30,
+              "pass_rate_a": 0.4666666666666667,
+              "pass_rate_b": 0.8666666666666667,
+              "inv_rate_a": 0.5,
+              "inv_rate_b": 0.9666666666666667,
+              "delta_inv_rate": 0.4666666666666667,
+              "pass_given_inv_a": 0.8666666666666667,
+              "pass_given_inv_b": 0.896551724137931,
+              "pass_given_noninv_a": 0.06666666666666667,
+              "pass_given_noninv_b": 0.0,
+              "total_delta": 0.4,
+              "inv_term": 0.3958620689655173,
+              "cond_term": 0.004137931034482754,
+              "cond_caller_term": 0.02191570881226053,
+              "cond_noncaller_term": -0.017777777777777774,
+              "identity_residual": 0.0,
+              "empty_stratum_imputations": []
+            }
+          }
+        },
+        "qwen4": {
+          "overall": {
+            "n_a": 80,
+            "n_b": 80,
+            "pass_rate_a": 0.5875,
+            "pass_rate_b": 0.7375,
+            "inv_rate_a": 0.7,
+            "inv_rate_b": 0.9625,
+            "delta_inv_rate": 0.26250000000000007,
+            "pass_given_inv_a": 0.7142857142857143,
+            "pass_given_inv_b": 0.7532467532467533,
+            "pass_given_noninv_a": 0.2916666666666667,
+            "pass_given_noninv_b": 0.3333333333333333,
+            "total_delta": 0.15000000000000002,
+            "inv_term": 0.11058238636363642,
+            "cond_term": 0.03941761363636364,
+            "cond_caller_term": 0.03238636363636365,
+            "cond_noncaller_term": 0.0070312499999999915,
+            "identity_residual": -2.7755575615628914e-17,
+            "empty_stratum_imputations": []
+          },
+          "by_stratum": {
+            "h1": {
+              "n_a": 20,
+              "n_b": 20,
+              "pass_rate_a": 0.55,
+              "pass_rate_b": 0.75,
+              "inv_rate_a": 0.25,
+              "inv_rate_b": 0.9,
+              "delta_inv_rate": 0.65,
+              "pass_given_inv_a": 0.8,
+              "pass_given_inv_b": 0.7777777777777778,
+              "pass_given_noninv_a": 0.4666666666666667,
+              "pass_given_noninv_b": 0.5,
+              "total_delta": 0.19999999999999996,
+              "inv_term": 0.19861111111111118,
+              "cond_term": 0.0013888888888888683,
+              "cond_caller_term": -0.012777777777777796,
+              "cond_noncaller_term": 0.014166666666666664,
+              "identity_residual": -8.326672684688674e-17,
+              "empty_stratum_imputations": []
+            },
+            "h2": {
+              "n_a": 30,
+              "n_b": 30,
+              "pass_rate_a": 0.8333333333333334,
+              "pass_rate_b": 0.8333333333333334,
+              "inv_rate_a": 0.9666666666666667,
+              "inv_rate_b": 1.0,
+              "delta_inv_rate": 0.033333333333333326,
+              "pass_given_inv_a": 0.8620689655172413,
+              "pass_given_inv_b": 0.8333333333333334,
+              "pass_given_noninv_a": 0.0,
+              "pass_given_noninv_b": null,
+              "total_delta": 0.0,
+              "inv_term": 0.028256704980842904,
+              "cond_term": -0.028256704980842824,
+              "cond_caller_term": -0.028256704980842824,
+              "cond_noncaller_term": 0.0,
+              "identity_residual": -7.979727989493313e-17,
+              "empty_stratum_imputations": [
+                "no_noncallers_arm_b"
+              ]
+            },
+            "h3": {
+              "n_a": 30,
+              "n_b": 30,
+              "pass_rate_a": 0.36666666666666664,
+              "pass_rate_b": 0.6333333333333333,
+              "inv_rate_a": 0.7333333333333333,
+              "inv_rate_b": 0.9666666666666667,
+              "delta_inv_rate": 0.2333333333333334,
+              "pass_given_inv_a": 0.5,
+              "pass_given_inv_b": 0.6551724137931034,
+              "pass_given_noninv_a": 0.0,
+              "pass_given_noninv_b": 0.0,
+              "total_delta": 0.26666666666666666,
+              "inv_term": 0.13477011494252877,
+              "cond_term": 0.13189655172413792,
+              "cond_caller_term": 0.13189655172413792,
+              "cond_noncaller_term": 0.0,
+              "identity_residual": -5.551115123125783e-17,
+              "empty_stratum_imputations": []
+            }
+          }
+        }
+      }
+    }
+  },
+  "stage6_weighted_replication": {
+    "contrast": "a7_active - a5_passive_ksys",
+    "target_weights": {
+      "h1": 0.25,
+      "h2": 0.38,
+      "h3": 0.37
+    },
+    "pooled": {
+      "weighted": {
+        "theta": -0.262833,
+        "se": 0.053693,
+        "ci95": [
+          -0.36807,
+          -0.1576
+        ]
+      },
+      "unweighted": {
+        "theta": -0.2625,
+        "se": 0.053349,
+        "ci95": [
+          -0.36706,
+          -0.15794
+        ],
+        "n_instances": 80
+      },
+      "by_stratum": {
+        "h1": {
+          "weight": 0.25,
+          "n_instances": 20,
+          "theta": -0.2,
+          "se": 0.105131,
+          "ci95": [
+            -0.40605,
+            0.00605
+          ]
+        },
+        "h2": {
+          "weight": 0.38,
+          "n_instances": 30,
+          "theta": -0.316667,
+          "se": 0.081238,
+          "ci95": [
+            -0.47589,
+            -0.15744
+          ]
+        },
+        "h3": {
+          "weight": 0.37,
+          "n_instances": 30,
+          "theta": -0.25,
+          "se": 0.095141,
+          "ci95": [
+            -0.43647,
+            -0.06353
+          ]
+        }
+      }
+    },
+    "per_model": {
+      "gemma4": {
+        "weighted": {
+          "theta": -0.215667,
+          "se": 0.079435,
+          "ci95": [
+            -0.37136,
+            -0.05998
+          ]
+        },
+        "unweighted": {
+          "theta": -0.2125,
+          "se": 0.084744,
+          "ci95": [
+            -0.3786,
+            -0.0464
+          ],
+          "n_instances": 80
+        },
+        "by_stratum": {
+          "h1": {
+            "weight": 0.25,
+            "n_instances": 20,
+            "theta": -0.1,
+            "se": 0.160591,
+            "ci95": [
+              -0.41475,
+              0.21475
+            ]
+          },
+          "h2": {
+            "weight": 0.38,
+            "n_instances": 30,
+            "theta": -0.566667,
+            "se": 0.114303,
+            "ci95": [
+              -0.7907,
+              -0.34264
+            ]
+          },
+          "h3": {
+            "weight": 0.37,
+            "n_instances": 30,
+            "theta": 0.066667,
+            "se": 0.143305,
+            "ci95": [
+              -0.21421,
+              0.34754
+            ]
+          }
+        }
+      },
+      "qwen4": {
+        "weighted": {
+          "theta": -0.31,
+          "se": 0.056022,
+          "ci95": [
+            -0.4198,
+            -0.2002
+          ]
+        },
+        "unweighted": {
+          "theta": -0.3125,
+          "se": 0.060572,
+          "ci95": [
+            -0.43122,
+            -0.19378
+          ],
+          "n_instances": 80
+        },
+        "by_stratum": {
+          "h1": {
+            "weight": 0.25,
+            "n_instances": 20,
+            "theta": -0.3,
+            "se": 0.105131,
+            "ci95": [
+              -0.50605,
+              -0.09395
+            ]
+          },
+          "h2": {
+            "weight": 0.38,
+            "n_instances": 30,
+            "theta": -0.066667,
+            "se": 0.082118,
+            "ci95": [
+              -0.22761,
+              0.09428
+            ]
+          },
+          "h3": {
+            "weight": 0.37,
+            "n_instances": 30,
+            "theta": -0.566667,
+            "se": 0.103761,
+            "ci95": [
+              -0.77003,
+              -0.3633
+            ]
+          }
+        }
+      }
+    },
+    "stage6_reference": {
+      "source": "results/rq2_confirmatory/{qwen4,gemma4}/R/rq2_records.json (N=100: 25 h1 / 38 h2 / 37 h3)",
+      "pooled": {
+        "theta": -0.23,
+        "ci95": [
+          -0.30808,
+          -0.15192
+        ]
+      },
+      "qwen4": {
+        "theta": -0.22,
+        "ci95": [
+          -0.32637,
+          -0.11363
+        ]
+      },
+      "gemma4": {
+        "theta": -0.24,
+        "ci95": [
+          -0.37395,
+          -0.10605
+        ]
+      }
+    }
+  }
+}

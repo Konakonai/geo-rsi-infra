@@ -1,0 +1,1660 @@
+{
+  "schema": "p2b-npi-authoring-manifest-v1",
+  "author_mode": "blinded_dual_model_one_shot",
+  "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+  "n_scripts": 16,
+  "all_tool_calls_zero": true,
+  "all_canonical_match": true,
+  "est_total_cost_usd_all_paid_calls_neon_flex_rates": 6.6043,
+  "jobs": [
+    {
+      "family": "R",
+      "author": "a",
+      "model": "gemini-4-neon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "rq2_r_001_vie_h1",
+      "task_material_sha256": "7665943f7a0a0ecafc7155194e85d034afd9de65179343bd1e748cbd5919bb9a",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T004121Z",
+      "segments": 1,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdzOUlsYV9LckFkWGFzTllQMHF2am1RZxIXczlJbGFfS3JBZFhhc05ZUDBxdmptUWc",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 32698,
+            "total_input_tokens": 1329,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 1329
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 6554,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 6554
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 24815,
+            "initial_input_tokens": 1329
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.237261,
+          "file": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_a/transcript.jsonl",
+          "file_sha256": "1f2c76411783f01cd4ba1431466696ef275939a461e288266270a990e6100701"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.237261,
+      "script_source": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_a/script.py",
+      "script_sha256": "7a3008b70d8511025d711d43fe0b7622eb976c62a6057f67f081f564d4135a78",
+      "canonical_path": "benchmarks/p2b_npi_scripts/R/naive_a.py",
+      "canonical_sha256": "7a3008b70d8511025d711d43fe0b7622eb976c62a6057f67f081f564d4135a78",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/R_naive_a/transcript.jsonl",
+          "sha256": "1f2c76411783f01cd4ba1431466696ef275939a461e288266270a990e6100701",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_a/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/R_naive_a/task_material.txt",
+          "sha256": "7665943f7a0a0ecafc7155194e85d034afd9de65179343bd1e748cbd5919bb9a",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_a/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/R_naive_a/script.py",
+          "sha256": "7a3008b70d8511025d711d43fe0b7622eb976c62a6057f67f081f564d4135a78",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_a/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/R_naive_a/response_text.md",
+          "sha256": "c55015155246b15654c1aaedea07cd652485b1d1014116ccd2a2938232f00330",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_a/response_text.md"
+        }
+      ]
+    },
+    {
+      "family": "R",
+      "author": "b",
+      "model": "gemini-4-carbon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "rq2_r_001_vie_h1",
+      "task_material_sha256": "7665943f7a0a0ecafc7155194e85d034afd9de65179343bd1e748cbd5919bb9a",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T004121Z",
+      "segments": 2,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdkdG9sYTVqbUZwZmJqZG9Qbzd1T3NRYxIXZHRvbGE1am1GcGZiamRvUG83dU9zUWM",
+          "status": "requires_continuation",
+          "usage": {
+            "total_tokens": 34098,
+            "total_input_tokens": 1329,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 1329
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 0,
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 32769,
+            "initial_input_tokens": 1329
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.247761,
+          "file": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/transcript.jsonl",
+          "file_sha256": "e7125a615646ee51b9f330893ca94c4f3f53d69e1396342d43e40b1442e4db54"
+        },
+        {
+          "interaction_id": "v1_ChdkdG9sYTVqbUZwZmJqZG9Qbzd1T3NRYxIXQXVRbGEtYXRJTjZ2bTljUDRiT09rQWc",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 66168,
+            "total_input_tokens": 34098,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 34098
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 7828,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 7828
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 24242,
+            "initial_input_tokens": 1329
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.291672,
+          "file": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/continuation_20261219T015507Z/segment_01.json",
+          "file_sha256": "b9e4d3eb0f2ab3f8aedf067c3450099ac4b5475cc9db2ce9ddc7a8a117f93651"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.539433,
+      "script_source": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/continuation_20261219T015507Z/script.py",
+      "script_sha256": "49a674a39b4b207e5a249bb5f64f0e22c1344dbe444ff67f373455dd1bab163d",
+      "canonical_path": "benchmarks/p2b_npi_scripts/R/naive_b.py",
+      "canonical_sha256": "49a674a39b4b207e5a249bb5f64f0e22c1344dbe444ff67f373455dd1bab163d",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/R_naive_b/transcript.jsonl",
+          "sha256": "e7125a615646ee51b9f330893ca94c4f3f53d69e1396342d43e40b1442e4db54",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/R_naive_b/task_material.txt",
+          "sha256": "7665943f7a0a0ecafc7155194e85d034afd9de65179343bd1e748cbd5919bb9a",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/R_naive_b/segment_01.json",
+          "sha256": "b9e4d3eb0f2ab3f8aedf067c3450099ac4b5475cc9db2ce9ddc7a8a117f93651",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/continuation_20261219T015507Z/segment_01.json"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/R_naive_b/continuation_20261219T015507Z__script.py",
+          "sha256": "49a674a39b4b207e5a249bb5f64f0e22c1344dbe444ff67f373455dd1bab163d",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/continuation_20261219T015507Z/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/R_naive_b/continuation_20261219T015507Z__response_text_merged.md",
+          "sha256": "d979a9bce8099442a39b1b1ad24e4e2c4e1bea6d8ed684d8cc67897588042e15",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/continuation_20261219T015507Z/response_text_merged.md"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/R_naive_b/continuation_20261219T015507Z__record.json",
+          "sha256": "961d701404e65440dfd46534ec0c15fc65da3b9494d924c74b6bb7a6b441ac90",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/continuation_20261219T015507Z/record.json"
+        }
+      ]
+    },
+    {
+      "family": "N",
+      "author": "a",
+      "model": "gemini-4-neon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "rq2_n_001_vie_h1",
+      "task_material_sha256": "283f660e8af4be712aa072424267a677b03884167c0b3dfa2bf6fa029cb1fcd6",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T004121Z",
+      "segments": 1,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdQZDBsYTZLeE5kekJuODhQN29YZDRRdxIXUGQwbGE2S3hOZHpCbjg4UDdvWGQ0UXc",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 33585,
+            "total_input_tokens": 603,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 603
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 5955,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 5955
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 27027,
+            "initial_input_tokens": 603
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.24827,
+          "file": "runs/p2b_npi_authoring/20261219T004121Z/N/naive_a/transcript.jsonl",
+          "file_sha256": "843d674f5ae3f20b310c52c7973b245502e4e261fd3785f1dd0a5c56f8e8a013"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.24827,
+      "script_source": "runs/p2b_npi_authoring/20261219T004121Z/N/naive_a/script.py",
+      "script_sha256": "f9049b19b635042472a82955f8e2103821536c71d9eb9985e48c94511865cbdb",
+      "canonical_path": "benchmarks/p2b_npi_scripts/N/naive_a.py",
+      "canonical_sha256": "f9049b19b635042472a82955f8e2103821536c71d9eb9985e48c94511865cbdb",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N_naive_a/transcript.jsonl",
+          "sha256": "843d674f5ae3f20b310c52c7973b245502e4e261fd3785f1dd0a5c56f8e8a013",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/N/naive_a/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N_naive_a/task_material.txt",
+          "sha256": "283f660e8af4be712aa072424267a677b03884167c0b3dfa2bf6fa029cb1fcd6",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/N/naive_a/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N_naive_a/script.py",
+          "sha256": "f9049b19b635042472a82955f8e2103821536c71d9eb9985e48c94511865cbdb",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/N/naive_a/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N_naive_a/response_text.md",
+          "sha256": "ba4a58005725013a2ae4285f00124b9ca4a481edc5814a221a49b86d74097e2b",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/N/naive_a/response_text.md"
+        }
+      ]
+    },
+    {
+      "family": "N",
+      "author": "b",
+      "model": "gemini-4-carbon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "rq2_n_001_vie_h1",
+      "task_material_sha256": "283f660e8af4be712aa072424267a677b03884167c0b3dfa2bf6fa029cb1fcd6",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T015600Z",
+      "segments": 2,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdNZVFsYTRfS0J1NkYwUEVQZ0pTaHlBWRIXTWVRbGE0X0tCdTZGMFBFUGdKU2h5QVk",
+          "status": "requires_continuation",
+          "usage": {
+            "total_tokens": 33374,
+            "total_input_tokens": 603,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 603
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 0,
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 32771,
+            "initial_input_tokens": 603
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.246687,
+          "file": "runs/p2b_npi_authoring/20261219T015600Z/N/naive_b/transcript.jsonl",
+          "file_sha256": "2288ddc56713a9a3e5d931b18f4e97049e71b27dbe45159322416ecf102c1a4c"
+        },
+        {
+          "interaction_id": "v1_ChdNZVFsYTRfS0J1NkYwUEVQZ0pTaHlBWRIXVS1ZbGE1UGxDN1Bpc05ZUDNPelF1QWc",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 63909,
+            "total_input_tokens": 33374,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 33374
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 8807,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 8807
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 21728,
+            "initial_input_tokens": 603
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.279073,
+          "file": "runs/p2b_npi_authoring/20261219T015600Z/N/naive_b/continuation_20261219T020504Z/segment_01.json",
+          "file_sha256": "85cec215ef6d58a16cc4a51df260dc9d53ee578a13167fd30c0ee7628a9193f0"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.52576,
+      "script_source": "runs/p2b_npi_authoring/20261219T015600Z/N/naive_b/continuation_20261219T020504Z/script.py",
+      "script_sha256": "82a2be3151d28a41059475d66148ba12afd1f242a3852ccb6bb0b3062ac24215",
+      "canonical_path": "benchmarks/p2b_npi_scripts/N/naive_b.py",
+      "canonical_sha256": "82a2be3151d28a41059475d66148ba12afd1f242a3852ccb6bb0b3062ac24215",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N_naive_b/transcript.jsonl",
+          "sha256": "2288ddc56713a9a3e5d931b18f4e97049e71b27dbe45159322416ecf102c1a4c",
+          "from": "runs/p2b_npi_authoring/20261219T015600Z/N/naive_b/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N_naive_b/task_material.txt",
+          "sha256": "283f660e8af4be712aa072424267a677b03884167c0b3dfa2bf6fa029cb1fcd6",
+          "from": "runs/p2b_npi_authoring/20261219T015600Z/N/naive_b/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N_naive_b/segment_01.json",
+          "sha256": "85cec215ef6d58a16cc4a51df260dc9d53ee578a13167fd30c0ee7628a9193f0",
+          "from": "runs/p2b_npi_authoring/20261219T015600Z/N/naive_b/continuation_20261219T020504Z/segment_01.json"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N_naive_b/continuation_20261219T020504Z__script.py",
+          "sha256": "82a2be3151d28a41059475d66148ba12afd1f242a3852ccb6bb0b3062ac24215",
+          "from": "runs/p2b_npi_authoring/20261219T015600Z/N/naive_b/continuation_20261219T020504Z/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N_naive_b/continuation_20261219T020504Z__response_text_merged.md",
+          "sha256": "1dbe8b8f25463985f31827def5e929445cb968dfd3f07b4ad04ea9e4954c2dae",
+          "from": "runs/p2b_npi_authoring/20261219T015600Z/N/naive_b/continuation_20261219T020504Z/response_text_merged.md"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N_naive_b/continuation_20261219T020504Z__record.json",
+          "sha256": "d9504326deb3ff449f642e55028af953567a1e9a371f86ec7b3d10d7f8c95dd5",
+          "from": "runs/p2b_npi_authoring/20261219T015600Z/N/naive_b/continuation_20261219T020504Z/record.json"
+        }
+      ]
+    },
+    {
+      "family": "S",
+      "author": "a",
+      "model": "gemini-4-neon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "rq2_s_001_vie_h1",
+      "task_material_sha256": "fe048eb741b385001f339a90755630d54a9f17ce4d77a85ae4357df724a0d371",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T004121Z",
+      "segments": 1,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdXZU1sYV95UE1mRDNzTllQbDRxcHFBZxIXV2VNbGFfeVBNZkQzc05ZUGw0cXBxQWc",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 31968,
+            "total_input_tokens": 660,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 660
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 4754,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 4754
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 26554,
+            "initial_input_tokens": 660
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.2358,
+          "file": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_a/transcript.jsonl",
+          "file_sha256": "eb645f1d90b438cca41b6e09b91a7c2edb6f740d3bcace36552738687aa6e9a1"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.2358,
+      "script_source": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_a/script.py",
+      "script_sha256": "4f1a3b46b99411097dc61f11dc5f2e82a0a94c692ba7218b2b07b10f6531df6c",
+      "canonical_path": "benchmarks/p2b_npi_scripts/S/naive_a.py",
+      "canonical_sha256": "4f1a3b46b99411097dc61f11dc5f2e82a0a94c692ba7218b2b07b10f6531df6c",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/S_naive_a/transcript.jsonl",
+          "sha256": "eb645f1d90b438cca41b6e09b91a7c2edb6f740d3bcace36552738687aa6e9a1",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_a/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/S_naive_a/task_material.txt",
+          "sha256": "fe048eb741b385001f339a90755630d54a9f17ce4d77a85ae4357df724a0d371",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_a/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/S_naive_a/script.py",
+          "sha256": "4f1a3b46b99411097dc61f11dc5f2e82a0a94c692ba7218b2b07b10f6531df6c",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_a/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/S_naive_a/response_text.md",
+          "sha256": "1973537624d90d6724a35481d7477fb53509b55ae91cdad2ba455d6f60d85c45",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_a/response_text.md"
+        }
+      ]
+    },
+    {
+      "family": "S",
+      "author": "b",
+      "model": "gemini-4-carbon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "rq2_s_001_vie_h1",
+      "task_material_sha256": "fe048eb741b385001f339a90755630d54a9f17ce4d77a85ae4357df724a0d371",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T004121Z",
+      "segments": 2,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdLZVFsYTZibkNZX00wUEVQNWJ1bnlRWRIXS2VRbGE2Ym5DWV9NMFBFUDVidW55UVk",
+          "status": "requires_continuation",
+          "usage": {
+            "total_tokens": 33428,
+            "total_input_tokens": 660,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 660
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 0,
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 32768,
+            "initial_input_tokens": 660
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.24675,
+          "file": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_b/transcript.jsonl",
+          "file_sha256": "12777ebf0332636282eda9b7f3a7827fbe6f17817e4b68ebcfba9bbf41035e92"
+        },
+        {
+          "interaction_id": "v1_ChdLZVFsYTZibkNZX00wUEVQNWJ1bnlRWRIXNmVVbGE4blhJT09DMFBFUHA4M2hpQUU",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 50490,
+            "total_input_tokens": 33428,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 33428
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 5418,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 5418
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 11644,
+            "initial_input_tokens": 660
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.178107,
+          "file": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_b/continuation_20261219T020319Z/segment_01.json",
+          "file_sha256": "3de4e773b8b3bba1649391dc1f717e52f1a17879c427f4d8331be6ac495864fa"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.424857,
+      "script_source": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_b/continuation_20261219T020319Z/script.py",
+      "script_sha256": "8b77dd0a3fbf65b207c02dbcbc0e09e97776f3dcff1553452db0cef429d35b67",
+      "canonical_path": "benchmarks/p2b_npi_scripts/S/naive_b.py",
+      "canonical_sha256": "8b77dd0a3fbf65b207c02dbcbc0e09e97776f3dcff1553452db0cef429d35b67",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/S_naive_b/transcript.jsonl",
+          "sha256": "12777ebf0332636282eda9b7f3a7827fbe6f17817e4b68ebcfba9bbf41035e92",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_b/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/S_naive_b/task_material.txt",
+          "sha256": "fe048eb741b385001f339a90755630d54a9f17ce4d77a85ae4357df724a0d371",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_b/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/S_naive_b/segment_01.json",
+          "sha256": "3de4e773b8b3bba1649391dc1f717e52f1a17879c427f4d8331be6ac495864fa",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_b/continuation_20261219T020319Z/segment_01.json"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/S_naive_b/continuation_20261219T020319Z__script.py",
+          "sha256": "8b77dd0a3fbf65b207c02dbcbc0e09e97776f3dcff1553452db0cef429d35b67",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_b/continuation_20261219T020319Z/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/S_naive_b/continuation_20261219T020319Z__response_text_merged.md",
+          "sha256": "42b5f1f1716f16d6005a9477058945d17fefdef6afcd00b4990e844b6f27f8ae",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_b/continuation_20261219T020319Z/response_text_merged.md"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/S_naive_b/continuation_20261219T020319Z__record.json",
+          "sha256": "4a2fd4f99cf90a8444104d20ccc5999df313cf03c82f8ea9a451af2e104775f5",
+          "from": "runs/p2b_npi_authoring/20261219T004121Z/S/naive_b/continuation_20261219T020319Z/record.json"
+        }
+      ]
+    },
+    {
+      "family": "N4",
+      "author": "a",
+      "model": "gemini-4-neon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "p2b_n4_001_vie_e5l",
+      "task_material_sha256": "0dee6b928ed00b5c7ed78ba8e70d50ca588a084aae234f025d5d5e5f08b934ba",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T005137Z",
+      "segments": 1,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdtTllsYTVlUU5iMm5qZG9QdGFfbXFBVRIXbU5ZbGE1ZVFOYjJuamRvUHRhX21xQVU",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 37516,
+            "total_input_tokens": 577,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 577
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 7071,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 7071
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 29868,
+            "initial_input_tokens": 577
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.277908,
+          "file": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_a/transcript.jsonl",
+          "file_sha256": "26ad916a983ff1cbb4f93b2386f903e83fe2df0d7b6ade6f88632699a25d9dd8"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.277908,
+      "script_source": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_a/script.py",
+      "script_sha256": "9bc95b549a4e36094d365d8383df4a4c86122bfa7cabe873baf470ef2a490328",
+      "canonical_path": "benchmarks/p2b_npi_scripts/N4/naive_a.py",
+      "canonical_sha256": "9bc95b549a4e36094d365d8383df4a4c86122bfa7cabe873baf470ef2a490328",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_a/transcript.jsonl",
+          "sha256": "26ad916a983ff1cbb4f93b2386f903e83fe2df0d7b6ade6f88632699a25d9dd8",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_a/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_a/task_material.txt",
+          "sha256": "0dee6b928ed00b5c7ed78ba8e70d50ca588a084aae234f025d5d5e5f08b934ba",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_a/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_a/script.py",
+          "sha256": "9bc95b549a4e36094d365d8383df4a4c86122bfa7cabe873baf470ef2a490328",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_a/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_a/response_text.md",
+          "sha256": "d94241630ba82bb7561a1c619678c66b1a2bad0e547d7a4e1bafd922ebb37514",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_a/response_text.md"
+        }
+      ]
+    },
+    {
+      "family": "N4",
+      "author": "b",
+      "model": "gemini-4-carbon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "p2b_n4_001_vie_e5l",
+      "task_material_sha256": "0dee6b928ed00b5c7ed78ba8e70d50ca588a084aae234f025d5d5e5f08b934ba",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T005137Z",
+      "segments": 4,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_Chd4dHdsYV9DakVzVDhzTllQOC1HODRBbxIXeHR3bGFfQ2pFc1Q4c05ZUDgtRzg0QW8",
+          "status": "requires_continuation",
+          "usage": {
+            "total_tokens": 33347,
+            "total_input_tokens": 577,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 577
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 0,
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 32770,
+            "initial_input_tokens": 577
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.246641,
+          "file": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/transcript.jsonl",
+          "file_sha256": "b993fc270259f6504482850b9ec393455dcbb5c55bf869d335287c9e7555b73e"
+        },
+        {
+          "interaction_id": "v1_Chd4dHdsYV9DakVzVDhzTllQOC1HODRBbxIXWXVRbGFfZk1ONG1SbTljUGpKYTcwUUk",
+          "status": "incomplete",
+          "usage": {
+            "total_tokens": 66111,
+            "total_input_tokens": 33345,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 33345
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 0,
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 32766,
+            "initial_input_tokens": 577
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.295762,
+          "file": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T015648Z/segment_01.json",
+          "file_sha256": "eab3aa77f7067adc76e4db9e32d7c417c6447d2bcc89cfe0c42e5ab69e3b0476"
+        },
+        {
+          "interaction_id": "v1_Chd4dHdsYV9DakVzVDhzTllQOC1HODRBbxIXcHVVbGE3YURQZWF2c05ZUGpzRERnQUU",
+          "status": "requires_continuation",
+          "usage": {
+            "total_tokens": 98879,
+            "total_input_tokens": 66111,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 66111
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 0,
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 32768,
+            "initial_input_tokens": 577
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.344927,
+          "file": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T015648Z/segment_02.json",
+          "file_sha256": "b2c391f1c4c7e80d935d816f86ed1c201b815ce778f8e8c2886e4544956e833a"
+        },
+        {
+          "interaction_id": "v1_Chd4dHdsYV9DakVzVDhzTllQOC1HODRBbxIXdk9jbGEtTEhLTUsyMk9NUDNiVFoyUWc",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 116810,
+            "total_input_tokens": 98879,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 98879
+              }
+            ],
+            "total_cached_tokens": 33108,
+            "cached_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 33108
+              }
+            ],
+            "total_output_tokens": 5277,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 5277
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 12654,
+            "initial_input_tokens": 577
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.235622,
+          "file": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T015648Z/segment_03.json",
+          "file_sha256": "c29adf3d742a2df3012848a452f9bd935629563749856c930b4aeac4518f5d2e"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 1.122952,
+      "script_source": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T015648Z/script.py",
+      "script_sha256": "ca976e4c3f04870292d65d6836ca5f52698cd81a413b49afb3cbf2aa7ec4c4a1",
+      "canonical_path": "benchmarks/p2b_npi_scripts/N4/naive_b.py",
+      "canonical_sha256": "ca976e4c3f04870292d65d6836ca5f52698cd81a413b49afb3cbf2aa7ec4c4a1",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_b/transcript.jsonl",
+          "sha256": "b993fc270259f6504482850b9ec393455dcbb5c55bf869d335287c9e7555b73e",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_b/task_material.txt",
+          "sha256": "0dee6b928ed00b5c7ed78ba8e70d50ca588a084aae234f025d5d5e5f08b934ba",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_b/segment_01.json",
+          "sha256": "eab3aa77f7067adc76e4db9e32d7c417c6447d2bcc89cfe0c42e5ab69e3b0476",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T015648Z/segment_01.json"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_b/segment_02.json",
+          "sha256": "b2c391f1c4c7e80d935d816f86ed1c201b815ce778f8e8c2886e4544956e833a",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T015648Z/segment_02.json"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_b/segment_03.json",
+          "sha256": "c29adf3d742a2df3012848a452f9bd935629563749856c930b4aeac4518f5d2e",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T015648Z/segment_03.json"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_b/continuation_20261219T015648Z__script.py",
+          "sha256": "ca976e4c3f04870292d65d6836ca5f52698cd81a413b49afb3cbf2aa7ec4c4a1",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T015648Z/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_b/continuation_20261219T015648Z__response_text_merged.md",
+          "sha256": "07a3277ee7169f9d40caf3bab2556e7845a99a58d8394558602b0aae76d3a081",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T015648Z/response_text_merged.md"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/N4_naive_b/continuation_20261219T015648Z__record.json",
+          "sha256": "50d28b6ee579611349252fb9a39edcf78f7123b7cabb1ed7f81c3a9e42bcc9e8",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T015648Z/record.json"
+        }
+      ]
+    },
+    {
+      "family": "P",
+      "author": "a",
+      "model": "gemini-4-neon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "p2b_pop_001_vie_250m",
+      "task_material_sha256": "8fc1ed19e2d074d1f230db6ec47316f85f7bc9b1d25a0a27a5bd265f5e6d90a3",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T005137Z",
+      "segments": 1,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdlZUFsYTVPM0haUFFtOWNQM2VYRzJBURIXZWVBbGE1TzNIWlBRbTljUDNlWEcyQVE",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 32290,
+            "total_input_tokens": 713,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 713
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 3544,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 3544
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 28033,
+            "initial_input_tokens": 713
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.237897,
+          "file": "runs/p2b_npi_authoring/20261219T005137Z/P/naive_a/transcript.jsonl",
+          "file_sha256": "b37919e82638d9773b92af846d03cb6f063a2fbd74a31000f634fd68d7dddcca"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.237897,
+      "script_source": "runs/p2b_npi_authoring/20261219T005137Z/P/naive_a/script.py",
+      "script_sha256": "0c94f5310755547b7da35f8d31bd7fbf76bf267b33f4ca640dbc47fb2a91e804",
+      "canonical_path": "benchmarks/p2b_npi_scripts/P/naive_a.py",
+      "canonical_sha256": "0c94f5310755547b7da35f8d31bd7fbf76bf267b33f4ca640dbc47fb2a91e804",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/P_naive_a/transcript.jsonl",
+          "sha256": "b37919e82638d9773b92af846d03cb6f063a2fbd74a31000f634fd68d7dddcca",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/P/naive_a/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/P_naive_a/task_material.txt",
+          "sha256": "8fc1ed19e2d074d1f230db6ec47316f85f7bc9b1d25a0a27a5bd265f5e6d90a3",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/P/naive_a/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/P_naive_a/script.py",
+          "sha256": "0c94f5310755547b7da35f8d31bd7fbf76bf267b33f4ca640dbc47fb2a91e804",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/P/naive_a/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/P_naive_a/response_text.md",
+          "sha256": "13042f84376a89a20e1cbda97b846341c9b7864b75ce03bfa4c4e35e58625f51",
+          "from": "runs/p2b_npi_authoring/20261219T005137Z/P/naive_a/response_text.md"
+        }
+      ]
+    },
+    {
+      "family": "P",
+      "author": "b",
+      "model": "gemini-4-carbon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "p2b_pop_001_vie_250m",
+      "task_material_sha256": "8fc1ed19e2d074d1f230db6ec47316f85f7bc9b1d25a0a27a5bd265f5e6d90a3",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T015459Z",
+      "segments": 2,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdfT01sYTh2WEVOdWIyT01QeDZDNjhBYxIXX09NbGE4dlhFTnViMk9NUHg2QzY4QWM",
+          "status": "requires_continuation",
+          "usage": {
+            "total_tokens": 33483,
+            "total_input_tokens": 713,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 713
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 0,
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 32770,
+            "initial_input_tokens": 713
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.246844,
+          "file": "runs/p2b_npi_authoring/20261219T015459Z/P/naive_b/transcript.jsonl",
+          "file_sha256": "c8e85c4a9e5d165e7c6e69305d128eeb0abc74c014fad997949aa26aafc7ae07"
+        },
+        {
+          "interaction_id": "v1_ChdfT01sYTh2WEVOdWIyT01QeDZDNjhBYxIXRE9ZbGE4N1ZENnUwMFBFUDJzZVAyQVU",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 54035,
+            "total_input_tokens": 33483,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 33483
+              }
+            ],
+            "total_cached_tokens": 26077,
+            "cached_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 26077
+              }
+            ],
+            "total_output_tokens": 2797,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 2797
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 17755,
+            "initial_input_tokens": 713
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.167205,
+          "file": "runs/p2b_npi_authoring/20261219T015459Z/P/naive_b/continuation_20261219T020354Z/segment_01.json",
+          "file_sha256": "46d133360cba138c79b74172c683e0150c214400e75540a4a1ff4fa4037d795a"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.414049,
+      "script_source": "runs/p2b_npi_authoring/20261219T015459Z/P/naive_b/continuation_20261219T020354Z/script.py",
+      "script_sha256": "3679f0d1f3270b555c8c085c7c44a94bacc6ef0c7e05246700a9877dc89ebee4",
+      "canonical_path": "benchmarks/p2b_npi_scripts/P/naive_b.py",
+      "canonical_sha256": "3679f0d1f3270b555c8c085c7c44a94bacc6ef0c7e05246700a9877dc89ebee4",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/P_naive_b/transcript.jsonl",
+          "sha256": "c8e85c4a9e5d165e7c6e69305d128eeb0abc74c014fad997949aa26aafc7ae07",
+          "from": "runs/p2b_npi_authoring/20261219T015459Z/P/naive_b/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/P_naive_b/task_material.txt",
+          "sha256": "8fc1ed19e2d074d1f230db6ec47316f85f7bc9b1d25a0a27a5bd265f5e6d90a3",
+          "from": "runs/p2b_npi_authoring/20261219T015459Z/P/naive_b/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/P_naive_b/segment_01.json",
+          "sha256": "46d133360cba138c79b74172c683e0150c214400e75540a4a1ff4fa4037d795a",
+          "from": "runs/p2b_npi_authoring/20261219T015459Z/P/naive_b/continuation_20261219T020354Z/segment_01.json"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/P_naive_b/continuation_20261219T020354Z__script.py",
+          "sha256": "3679f0d1f3270b555c8c085c7c44a94bacc6ef0c7e05246700a9877dc89ebee4",
+          "from": "runs/p2b_npi_authoring/20261219T015459Z/P/naive_b/continuation_20261219T020354Z/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/P_naive_b/continuation_20261219T020354Z__response_text_merged.md",
+          "sha256": "64feb2ccd288c0f528965ea6ce60295e5ecbe2321c662614c62c65ca8ee9dbbf",
+          "from": "runs/p2b_npi_authoring/20261219T015459Z/P/naive_b/continuation_20261219T020354Z/response_text_merged.md"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/P_naive_b/continuation_20261219T020354Z__record.json",
+          "sha256": "6e5dfb5efc81f696c6dd9ff14849d1037312b637ef2ed14433ed79298c68bf2a",
+          "from": "runs/p2b_npi_authoring/20261219T015459Z/P/naive_b/continuation_20261219T020354Z/record.json"
+        }
+      ]
+    },
+    {
+      "family": "V",
+      "author": "a",
+      "model": "gemini-4-neon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "p2b_vec_001_vie",
+      "task_material_sha256": "d13e3b95ef31d0c51cf6a5fd35ce8af8fcf577c50536988df976b2384571a17d",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T005139Z",
+      "segments": 1,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdIZFVsYTgyYUI1Ty1uODhQdkxEZDhBZxIXSGRVbGE4MmFCNU8tbjg4UHZMRGQ4QWc",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 15140,
+            "total_input_tokens": 563,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 563
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 2687,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 2687
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 11890,
+            "initial_input_tokens": 563
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.110172,
+          "file": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_a/transcript.jsonl",
+          "file_sha256": "a5b767b2551aeb885894ac227d7143591d65c3d8f2c07f3a76354a8da9af58c5"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.110172,
+      "script_source": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_a/script.py",
+      "script_sha256": "03f57c1c4b6c757f5bf3f20e3ac06d92af3deff927490e9e5ee200573a4ece1b",
+      "canonical_path": "benchmarks/p2b_npi_scripts/V/naive_a.py",
+      "canonical_sha256": "03f57c1c4b6c757f5bf3f20e3ac06d92af3deff927490e9e5ee200573a4ece1b",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/V_naive_a/transcript.jsonl",
+          "sha256": "a5b767b2551aeb885894ac227d7143591d65c3d8f2c07f3a76354a8da9af58c5",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_a/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/V_naive_a/task_material.txt",
+          "sha256": "d13e3b95ef31d0c51cf6a5fd35ce8af8fcf577c50536988df976b2384571a17d",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_a/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/V_naive_a/script.py",
+          "sha256": "03f57c1c4b6c757f5bf3f20e3ac06d92af3deff927490e9e5ee200573a4ece1b",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_a/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/V_naive_a/response_text.md",
+          "sha256": "1206f6585d5443288c86365251d8e9956955412cdcfd9084f0a2890541919205",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_a/response_text.md"
+        }
+      ]
+    },
+    {
+      "family": "V",
+      "author": "b",
+      "model": "gemini-4-carbon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "p2b_vec_001_vie",
+      "task_material_sha256": "d13e3b95ef31d0c51cf6a5fd35ce8af8fcf577c50536988df976b2384571a17d",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T005139Z",
+      "segments": 2,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdyOVlsYS16aklQXzEyT01QamZUM3lBTRIXcjlZbGEtempJUF8xMk9NUGpmVDN5QU0",
+          "status": "requires_continuation",
+          "usage": {
+            "total_tokens": 33333,
+            "total_input_tokens": 563,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 563
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 0,
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 32770,
+            "initial_input_tokens": 563
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.246619,
+          "file": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_b/transcript.jsonl",
+          "file_sha256": "6cdb8b37ed54b10d29bba83bdc39ce8627df24d401637b92e91d4c66fa207ac1"
+        },
+        {
+          "interaction_id": "v1_ChdyOVlsYS16aklQXzEyT01QamZUM3lBTRIXbGRzbGEtYUVINzZUMFBFUHBObUZtQTg",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 43236,
+            "total_input_tokens": 33333,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 33333
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 3432,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 3432
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 6471,
+            "initial_input_tokens": 563
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.124272,
+          "file": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_b/continuation_20261219T011020Z/segment_01.json",
+          "file_sha256": "03158d44f369cb8a5d74e0258df4a6b841fd491631d701612563c557ea83c51f"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.370891,
+      "script_source": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_b/remerge_20261219T013143Z/script.py",
+      "script_sha256": "5bcbf426594e15a7d02b248aa2f652dee4c89c5b4aa7286fc8c63bf7290611ab",
+      "canonical_path": "benchmarks/p2b_npi_scripts/V/naive_b.py",
+      "canonical_sha256": "5bcbf426594e15a7d02b248aa2f652dee4c89c5b4aa7286fc8c63bf7290611ab",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/V_naive_b/transcript.jsonl",
+          "sha256": "6cdb8b37ed54b10d29bba83bdc39ce8627df24d401637b92e91d4c66fa207ac1",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_b/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/V_naive_b/task_material.txt",
+          "sha256": "d13e3b95ef31d0c51cf6a5fd35ce8af8fcf577c50536988df976b2384571a17d",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_b/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/V_naive_b/segment_01.json",
+          "sha256": "03158d44f369cb8a5d74e0258df4a6b841fd491631d701612563c557ea83c51f",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_b/continuation_20261219T011020Z/segment_01.json"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/V_naive_b/remerge_20261219T013143Z__script.py",
+          "sha256": "5bcbf426594e15a7d02b248aa2f652dee4c89c5b4aa7286fc8c63bf7290611ab",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_b/remerge_20261219T013143Z/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/V_naive_b/remerge_20261219T013143Z__response_text_merged.md",
+          "sha256": "4ddbce63804c525ed0976a5116e266f22037e7fa43ecdfa7cb71ff9462c89b99",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_b/remerge_20261219T013143Z/response_text_merged.md"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/V_naive_b/remerge_20261219T013143Z__record.json",
+          "sha256": "74f5df1d3176cf8d031213e68019a55c030406f9a0f45f08e5c5e12ab8289052",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_b/remerge_20261219T013143Z/record.json"
+        }
+      ]
+    },
+    {
+      "family": "F",
+      "author": "a",
+      "model": "gemini-4-neon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "p2b_flood_001_vie",
+      "task_material_sha256": "bebe0b128e2055764a2c71017600d9738e10223a8b81734e96b2b5d62b204c72",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T005139Z",
+      "segments": 1,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdhZGtsYTk3MEN2ZncwUEVQaE8ycmtBURIXYWRrbGE5NzBDdmZ3MFBFUGhPMnJrQVE",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 33739,
+            "total_input_tokens": 784,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 784
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 7483,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 7483
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 25472,
+            "initial_input_tokens": 784
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.248338,
+          "file": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_a/transcript.jsonl",
+          "file_sha256": "801963ee79de70ae1cfc23123eba6cfdc6fd72af6ba9b6e62107cc7724834558"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.248338,
+      "script_source": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_a/script.py",
+      "script_sha256": "3012ac4e4d647cc0855c556a01bfd2e8534ad930d5c5ee157eed152d1472a865",
+      "canonical_path": "benchmarks/p2b_npi_scripts/F/naive_a.py",
+      "canonical_sha256": "3012ac4e4d647cc0855c556a01bfd2e8534ad930d5c5ee157eed152d1472a865",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/F_naive_a/transcript.jsonl",
+          "sha256": "801963ee79de70ae1cfc23123eba6cfdc6fd72af6ba9b6e62107cc7724834558",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_a/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/F_naive_a/task_material.txt",
+          "sha256": "bebe0b128e2055764a2c71017600d9738e10223a8b81734e96b2b5d62b204c72",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_a/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/F_naive_a/script.py",
+          "sha256": "3012ac4e4d647cc0855c556a01bfd2e8534ad930d5c5ee157eed152d1472a865",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_a/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/F_naive_a/response_text.md",
+          "sha256": "3b45e04e3387534c0745bafa914eed2a980b455838fdf390f849ad512784fd75",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_a/response_text.md"
+        }
+      ]
+    },
+    {
+      "family": "F",
+      "author": "b",
+      "model": "gemini-4-carbon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "p2b_flood_001_vie",
+      "task_material_sha256": "bebe0b128e2055764a2c71017600d9738e10223a8b81734e96b2b5d62b204c72",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T005139Z",
+      "segments": 3,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdqdG9sYS12Wk5NLUMwUEVQM3BDc2dBaxIXanRvbGEtdlpOTS1DMFBFUDNwQ3NnQWs",
+          "status": "requires_continuation",
+          "usage": {
+            "total_tokens": 33552,
+            "total_input_tokens": 784,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 784
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 0,
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 32768,
+            "initial_input_tokens": 784
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.246936,
+          "file": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_b/transcript.jsonl",
+          "file_sha256": "6f8b2d9c6a9489bb5a03eb9ae9154157a4fee09554c162a27f5fe822dfd13f52"
+        },
+        {
+          "interaction_id": "v1_ChdqdG9sYS12Wk5NLUMwUEVQM3BDc2dBaxIXUTl3bGFfMmlNUGZSbTljUDRiV0QtQUk",
+          "status": "incomplete",
+          "usage": {
+            "total_tokens": 66320,
+            "total_input_tokens": 33552,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 33552
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 3001,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 3001
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 29767,
+            "initial_input_tokens": 784
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.296088,
+          "file": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_b/continuation_20261219T012209Z/segment_01.json",
+          "file_sha256": "6908c8eb9f8c1018a304ff22bf3ebf69801da0a097952d3e33da4c84aef27fa9"
+        },
+        {
+          "interaction_id": "v1_ChdqdG9sYS12Wk5NLUMwUEVQM3BDc2dBaxIXcE4wbGEtN2hNYlBpc05ZUDNPelF1QWc",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 73242,
+            "total_input_tokens": 66320,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 66320
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 6922,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 6922
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 0,
+            "initial_input_tokens": 784
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.151395,
+          "file": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_b/continuation_20261219T012209Z/segment_02.json",
+          "file_sha256": "dc11980218e20285006e9f587ff07a4a035d4314a43e5772f60d878eddca74fe"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.694419,
+      "script_source": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_b/remerge_20261219T013143Z/script.py",
+      "script_sha256": "f5824373e0b03c14644ea9cb46ff856b81201ff6689b4e5f19c5c079c466383f",
+      "canonical_path": "benchmarks/p2b_npi_scripts/F/naive_b.py",
+      "canonical_sha256": "f5824373e0b03c14644ea9cb46ff856b81201ff6689b4e5f19c5c079c466383f",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/F_naive_b/transcript.jsonl",
+          "sha256": "6f8b2d9c6a9489bb5a03eb9ae9154157a4fee09554c162a27f5fe822dfd13f52",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_b/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/F_naive_b/task_material.txt",
+          "sha256": "bebe0b128e2055764a2c71017600d9738e10223a8b81734e96b2b5d62b204c72",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_b/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/F_naive_b/segment_01.json",
+          "sha256": "6908c8eb9f8c1018a304ff22bf3ebf69801da0a097952d3e33da4c84aef27fa9",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_b/continuation_20261219T012209Z/segment_01.json"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/F_naive_b/segment_02.json",
+          "sha256": "dc11980218e20285006e9f587ff07a4a035d4314a43e5772f60d878eddca74fe",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_b/continuation_20261219T012209Z/segment_02.json"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/F_naive_b/remerge_20261219T013143Z__script.py",
+          "sha256": "f5824373e0b03c14644ea9cb46ff856b81201ff6689b4e5f19c5c079c466383f",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_b/remerge_20261219T013143Z/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/F_naive_b/remerge_20261219T013143Z__response_text_merged.md",
+          "sha256": "5f01f2bfb7aafe3f042b67d2aa49bc17a51912e0fdfef497cb93ba2a99fbd9ce",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_b/remerge_20261219T013143Z/response_text_merged.md"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/F_naive_b/remerge_20261219T013143Z__record.json",
+          "sha256": "fcd1fd484f2702b5fa983dbea11d07d660a56f6560a1e7a824edac08b8a397a2",
+          "from": "runs/p2b_npi_authoring/20261219T005139Z/F/naive_b/remerge_20261219T013143Z/record.json"
+        }
+      ]
+    },
+    {
+      "family": "H",
+      "author": "a",
+      "model": "gemini-4-neon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "p2b_hydro_001_vie",
+      "task_material_sha256": "6c02d616122477c6608f171992009b34e2fe89c3f1777adbdb78a141b2631247",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T005141Z",
+      "segments": 1,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_ChdIdFVsYTRpakY4YTcwUEVQOHRDMTRBTRIXSHRVbGE0aWpGOGE3MFBFUDh0QzE0QU0",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 25952,
+            "total_input_tokens": 579,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 579
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 5398,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 5398
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 19975,
+            "initial_input_tokens": 579
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.191166,
+          "file": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_a/transcript.jsonl",
+          "file_sha256": "4c2035664eaea78bea4cd2be1cd83d1e754efd54a42eb3dfda7106cc470a6ee1"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.191166,
+      "script_source": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_a/script.py",
+      "script_sha256": "6bcf2556aa5386bd17f80596e40d1e453173425764febdc198723dbf4d0041b0",
+      "canonical_path": "benchmarks/p2b_npi_scripts/H/naive_a.py",
+      "canonical_sha256": "6bcf2556aa5386bd17f80596e40d1e453173425764febdc198723dbf4d0041b0",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/H_naive_a/transcript.jsonl",
+          "sha256": "4c2035664eaea78bea4cd2be1cd83d1e754efd54a42eb3dfda7106cc470a6ee1",
+          "from": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_a/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/H_naive_a/task_material.txt",
+          "sha256": "6c02d616122477c6608f171992009b34e2fe89c3f1777adbdb78a141b2631247",
+          "from": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_a/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/H_naive_a/script.py",
+          "sha256": "6bcf2556aa5386bd17f80596e40d1e453173425764febdc198723dbf4d0041b0",
+          "from": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_a/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/H_naive_a/response_text.md",
+          "sha256": "50f1eec87fd72c7210bd3ea7cbce69c4d9a06fc72d6acea785f1d62d20724976",
+          "from": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_a/response_text.md"
+        }
+      ]
+    },
+    {
+      "family": "H",
+      "author": "b",
+      "model": "gemini-4-carbon",
+      "thinking_level": "high",
+      "service_tier": "flex",
+      "case": "p2b_hydro_001_vie",
+      "task_material_sha256": "6c02d616122477c6608f171992009b34e2fe89c3f1777adbdb78a141b2631247",
+      "prompt_sha256": "37abd3f41b26293004ed619fc2457bd6b3b9526520efca4d3b2be736f531d9c5",
+      "run": "20261219T005141Z",
+      "segments": 2,
+      "decode_chain": [
+        {
+          "interaction_id": "v1_Chd2dFlsYTdUSEVlbm9zTllQaWJ1SGtRTRIXdnRZbGE3VEhFZW5vc05ZUGlidUhrUU0",
+          "status": "requires_continuation",
+          "usage": {
+            "total_tokens": 33347,
+            "total_input_tokens": 579,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 579
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 0,
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 32768,
+            "initial_input_tokens": 579
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.246629,
+          "file": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_b/transcript.jsonl",
+          "file_sha256": "903bed902ed8e702a19a3baf515ac1852dc860f4a0f65b2b207371f2d528b838"
+        },
+        {
+          "interaction_id": "v1_Chd2dFlsYTdUSEVlbm9zTllQaWJ1SGtRTRIXWk5zbGE1MzVESmZiamRvUG83dU9zUWM",
+          "status": "completed",
+          "usage": {
+            "total_tokens": 57443,
+            "total_input_tokens": 33348,
+            "input_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 33348
+              }
+            ],
+            "total_cached_tokens": 0,
+            "total_output_tokens": 6944,
+            "output_tokens_by_modality": [
+              {
+                "modality": "text",
+                "tokens": 6944
+              }
+            ],
+            "total_tool_use_tokens": 0,
+            "total_thought_tokens": 17151,
+            "initial_input_tokens": 579
+          },
+          "tool_calls": 0,
+          "est_cost_usd": 0.230735,
+          "file": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_b/continuation_20261219T011044Z/segment_01.json",
+          "file_sha256": "e1647d80703b07a0a0ed03ffcf8b180ef9839ac19bfcd9138719bbaad1cbeb93"
+        }
+      ],
+      "tool_calls_total": 0,
+      "est_cost_usd": 0.477364,
+      "script_source": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_b/remerge_20261219T013143Z/script.py",
+      "script_sha256": "a2273b09b5cd155b4866775a8106ddadf1b568c1cf97da45c9116987d467359c",
+      "canonical_path": "benchmarks/p2b_npi_scripts/H/naive_b.py",
+      "canonical_sha256": "a2273b09b5cd155b4866775a8106ddadf1b568c1cf97da45c9116987d467359c",
+      "canonical_matches": true,
+      "archived_files": [
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/H_naive_b/transcript.jsonl",
+          "sha256": "903bed902ed8e702a19a3baf515ac1852dc860f4a0f65b2b207371f2d528b838",
+          "from": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_b/transcript.jsonl"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/H_naive_b/task_material.txt",
+          "sha256": "6c02d616122477c6608f171992009b34e2fe89c3f1777adbdb78a141b2631247",
+          "from": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_b/task_material.txt"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/H_naive_b/segment_01.json",
+          "sha256": "e1647d80703b07a0a0ed03ffcf8b180ef9839ac19bfcd9138719bbaad1cbeb93",
+          "from": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_b/continuation_20261219T011044Z/segment_01.json"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/H_naive_b/remerge_20261219T013143Z__script.py",
+          "sha256": "a2273b09b5cd155b4866775a8106ddadf1b568c1cf97da45c9116987d467359c",
+          "from": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_b/remerge_20261219T013143Z/script.py"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/H_naive_b/remerge_20261219T013143Z__response_text_merged.md",
+          "sha256": "384707713bcdfb2f51221f8bc32bbc4351d5d14277f4357e7bb174422740d2e9",
+          "from": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_b/remerge_20261219T013143Z/response_text_merged.md"
+        },
+        {
+          "path": "results/p2b_npi_pred_v1/authoring/H_naive_b/remerge_20261219T013143Z__record.json",
+          "sha256": "b39265a4f30d7b4762d0b96d1be90905e1db17be0c06794e8c768cb468ee1b2e",
+          "from": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_b/remerge_20261219T013143Z/record.json"
+        }
+      ]
+    }
+  ],
+  "other_attempts": [
+    {
+      "run": "20261219T002853Z",
+      "family": "R",
+      "author": "a",
+      "outcome": "no_script (first status incomplete)",
+      "interaction_id": "v1_Chc2YzhsYS12REhZX0wwUEVQMTllQzRROBIXNmM4bGEtdkRIWV9MMFBFUDE5ZUM0UTg"
+    },
+    {
+      "run": "20261219T002853Z",
+      "family": "R",
+      "author": "b",
+      "outcome": "interrupted_before_response",
+      "error": null
+    },
+    {
+      "run": "20261219T004121Z",
+      "family": "R",
+      "author": "b",
+      "outcome": "continuation_failed_no_segment",
+      "dir": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/continuation_20261219T012641Z",
+      "error": "RuntimeError: continuation transport failed after 6 retries: HTTP 503: {\"error\":{\"message\":\"gemini-4-carbon is currently experiencing high demand, spikes in demand are usually temporary. Please try ag"
+    },
+    {
+      "run": "20261219T004121Z",
+      "family": "R",
+      "author": "b",
+      "outcome": "continuation_failed_no_segment",
+      "dir": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/continuation_20261219T014427Z",
+      "error": "RuntimeError: continuation transport failed after 6 retries: HTTP 503: {\"error\":{\"message\":\"gemini-4-carbon is currently experiencing high demand, spikes in demand are usually temporary. Please try ag"
+    },
+    {
+      "run": "20261219T004121Z",
+      "family": "R",
+      "author": "b",
+      "outcome": "continuation_failed_no_segment",
+      "dir": "runs/p2b_npi_authoring/20261219T004121Z/R/naive_b/continuation_20261219T014935Z",
+      "error": "RuntimeError: continuation transport failed after 6 retries: HTTP 503: {\"error\":{\"message\":\"gemini-4-carbon is currently experiencing high demand, spikes in demand are usually temporary. Please try ag"
+    },
+    {
+      "run": "20261219T004121Z",
+      "family": "N",
+      "author": "b",
+      "outcome": "api_error",
+      "error": "TransportAPIError: Interactions v1 transport failed after 6 retries: HTTP 503: {\"error\":{\"message\":\"gemini-4-carbon is currently experiencing high demand, spikes in demand are usually temporary. Please try again later.\",\"code\":\"service_unavailable\"}}"
+    },
+    {
+      "run": "20261219T004121Z",
+      "family": "N4",
+      "author": "a",
+      "outcome": "interrupted_before_response",
+      "error": null
+    },
+    {
+      "run": "20261219T005137Z",
+      "family": "N4",
+      "author": "b",
+      "outcome": "continuation_failed_no_segment",
+      "dir": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T013715Z",
+      "error": "RuntimeError: continuation transport failed after 6 retries: HTTP 503: {\"error\":{\"message\":\"gemini-4-carbon is currently experiencing high demand, spikes in demand are usually temporary. Please try ag"
+    },
+    {
+      "run": "20261219T005137Z",
+      "family": "N4",
+      "author": "b",
+      "outcome": "continuation_failed_no_segment",
+      "dir": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T014611Z",
+      "error": "RuntimeError: continuation transport failed after 6 retries: HTTP 503: {\"error\":{\"message\":\"gemini-4-carbon is currently experiencing high demand, spikes in demand are usually temporary. Please try ag"
+    },
+    {
+      "run": "20261219T005137Z",
+      "family": "N4",
+      "author": "b",
+      "outcome": "continuation_failed_no_segment",
+      "dir": "runs/p2b_npi_authoring/20261219T005137Z/N4/naive_b/continuation_20261219T015124Z",
+      "error": "RuntimeError: continuation transport failed after 6 retries: HTTP 503: {\"error\":{\"message\":\"gemini-4-carbon is currently experiencing high demand, spikes in demand are usually temporary. Please try ag"
+    },
+    {
+      "run": "20261219T005137Z",
+      "family": "P",
+      "author": "b",
+      "outcome": "api_error",
+      "error": "TransportAPIError: Interactions v1 transport failed after 6 retries: HTTP 503: {\"error\":{\"message\":\"gemini-4-carbon is currently experiencing high demand, spikes in demand are usually temporary. Please try again later.\",\"code\":\"service_unavailable\"}}"
+    },
+    {
+      "run": "20261219T005139Z",
+      "family": "V",
+      "author": "b",
+      "outcome": "continuation_failed_no_segment",
+      "dir": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_b/continuation_20261219T010915Z",
+      "error": "RuntimeError: HTTP 400: {\"error\":{\"message\":\"The request input or conversation history does not match the continuation token. When resuming generation with a continuation token, pass the exact same in"
+    },
+    {
+      "run": "20261219T005139Z",
+      "family": "V",
+      "author": "b",
+      "outcome": "continuation_failed_no_segment",
+      "dir": "runs/p2b_npi_authoring/20261219T005139Z/V/naive_b/continuation_20261219T010940Z",
+      "error": "RuntimeError: HTTP 400: {\"error\":{\"message\":\"previous_interaction_id is required when continuation_token is set for a stored interaction (store=true).\",\"code\":\"invalid_request\"}}"
+    },
+    {
+      "run": "20261219T005141Z",
+      "family": "H",
+      "author": "b",
+      "outcome": "continuation_failed_no_segment",
+      "dir": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_b/continuation_20261219T010915Z",
+      "error": "RuntimeError: HTTP 400: {\"error\":{\"message\":\"The request input or conversation history does not match the continuation token. When resuming generation with a continuation token, pass the exact same in"
+    },
+    {
+      "run": "20261219T005141Z",
+      "family": "H",
+      "author": "b",
+      "outcome": "continuation_failed_no_segment",
+      "dir": "runs/p2b_npi_authoring/20261219T005141Z/H/naive_b/continuation_20261219T010940Z",
+      "error": "RuntimeError: HTTP 400: {\"error\":{\"message\":\"previous_interaction_id is required when continuation_token is set for a stored interaction (store=true).\",\"code\":\"invalid_request\"}}"
+    },
+    {
+      "run": "20261219T014807Z",
+      "family": "P",
+      "author": "b",
+      "outcome": "api_error",
+      "error": "TransportAPIError: Interactions v1 transport failed after 6 retries: HTTP 503: {\"error\":{\"message\":\"gemini-4-carbon is currently experiencing high demand, spikes in demand are usually temporary. Please try again later.\",\"code\":\"service_unavailable\"}}"
+    },
+    {
+      "run": "20261219T014847Z",
+      "family": "N",
+      "author": "b",
+      "outcome": "api_error",
+      "error": "TransportAPIError: Interactions v1 transport failed after 6 retries: HTTP 503: {\"error\":{\"message\":\"gemini-4-carbon is currently experiencing high demand, spikes in demand are usually temporary. Please try again later.\",\"code\":\"service_unavailable\"}}"
+    }
+  ]
+}

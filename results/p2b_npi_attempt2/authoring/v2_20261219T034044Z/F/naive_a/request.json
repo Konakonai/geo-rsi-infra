@@ -1,0 +1,14 @@
+{
+  "url": "aistudio:/v1/interactions",
+  "payload_without_texts": {
+    "model": "gemini-4-helium",
+    "service_tier": "flex",
+    "tools": [],
+    "generation_config": {
+      "thinking_level": "minimal",
+      "temperature": 0,
+      "max_output_tokens": 32768
+    },
+    "store": true
+  }
+}

@@ -1,0 +1,2213 @@
+{
+  "schema_version": "review2-remediation-report-v1",
+  "generated_at_utc": "2026-12-23T21:43:45Z",
+  "source_artifacts_sha256": {
+    "results/rq2_p3/p3_public_records.json": "93e0c3fc0ccbbdb581b92bf4ac3be3885d817fc3d616d9d7ebe07631192ce800",
+    "results/rq2_p3_n_v2/p3_n_v2_public_records.json": "bb849db86d0745da1cee6739514a824419db7ee3aab8dee072e2c93bd439fe05",
+    "results/rq2_p3/p3_public_manifest.json": "0fc0c07bb2dc3cd0f066277c87b5b624309ece251c8df73bf5a3628e564c9311",
+    "results/rq2_p3_n_v2/p3_n_v2_public_manifest.json": "71a24fe034b6e3f2fae145563df8c5e92fd82fa5bab9b1b02ff2004a91dab499",
+    "results/rq2_p3/p3_self_authoring_matrix_final.json": "89a532b0cda47a01cf9eee19d51e2954e1939e674a18916cacdc608753255827",
+    "results/rq2_p3_n_v2/p3_n_v2_authoring_matrix.json": "d090890e9f19b139a648d6340ea5be7a0ae8f6f15415cb987f405a4742141b01",
+    "results/rq2_p3_n_v2/p3_n_v2_standalone_report.json": "16c7e6d8c17d36f68197534c5442a53d1f9690e99d97804081008080aa274354",
+    "results/rq2_p3_n_v2/p3_v1_2_composite_report.json": "86c3401467f4ce55959429a687603ccc1082703b646983c55b55db51adf2c517",
+    "results/review_remediation_report.json": "ff61a908a80d9453b6d586a4af753675584e574dbac49a8805b243fe9828e1d5",
+    "results/rq2_p2b_confirmatory/p2b_f_boundary_rescore_report.json": "8765574808949c8f535ecbdc19c715a8b250691d0d13f789051d071b1cf4ad38",
+    "tools_rq2/radiometry.py": "452b0ac5c57c280b35909a0298f4d87be7e7e6426cf8d696f37d61e86bdb010f",
+    "tools_rq2/osm_graph.py": "b06f6602f8589b7b8a9b1e8d577dd87dccb33d07fdd97e2ab7a63a9ab4ae86ec",
+    "tools_rq2/gtfs_service.py": "4b9c490e6838c6b3e5c9fdfbdac6a6f2e3f647cc933c3584750d31443ee2039e"
+  },
+  "section_1_issue2_self_compile_descriptive_split": {
+    "framing_correction_note": "Post-hoc behavioral bucketing is descriptive only (non-randomized, non-causal). Losses concentrate in crashed, non-invoked, and empty-artifact buckets; the invoked_ok_consumed group is close to a5_H overall (56/119 vs 57/119, -0.84 pp) only because opposite-sign family subsets average out (N-v2 +17.95 pp vs R+S -10.00 pp), and independent artifact-level variance on N-v2 is extreme (0/13 to 13/14).",
+    "invoked_ok_consumed_by_family": {
+      "pooled_R_Nv2_S": {
+        "n": 119,
+        "strict_itt": {
+          "sc_passed": 56,
+          "a5_passed": 57,
+          "sc_rate_pct": 47.06,
+          "a5_rate_pct": 47.9,
+          "delta_pp": -0.84
+        },
+        "archived": {
+          "sc_passed": 56,
+          "a5_passed": 58,
+          "sc_rate_pct": 47.06,
+          "a5_rate_pct": 48.74,
+          "delta_pp": -1.68
+        }
+      },
+      "N_v2": {
+        "n": 39,
+        "strict_itt": {
+          "sc_passed": 23,
+          "a5_passed": 16,
+          "sc_rate_pct": 58.97,
+          "a5_rate_pct": 41.03,
+          "delta_pp": 17.95
+        },
+        "archived": {
+          "sc_passed": 23,
+          "a5_passed": 16,
+          "sc_rate_pct": 58.97,
+          "a5_rate_pct": 41.03,
+          "delta_pp": 17.95
+        }
+      },
+      "R_plus_S": {
+        "n": 80,
+        "strict_itt": {
+          "sc_passed": 33,
+          "a5_passed": 41,
+          "sc_rate_pct": 41.25,
+          "a5_rate_pct": 51.25,
+          "delta_pp": -10.0
+        },
+        "archived": {
+          "sc_passed": 33,
+          "a5_passed": 42,
+          "sc_rate_pct": 41.25,
+          "a5_rate_pct": 52.5,
+          "delta_pp": -11.25
+        }
+      },
+      "R": {
+        "n": 16,
+        "strict_itt": {
+          "sc_passed": 5,
+          "a5_passed": 9,
+          "sc_rate_pct": 31.25,
+          "a5_rate_pct": 56.25,
+          "delta_pp": -25.0
+        },
+        "archived": {
+          "sc_passed": 5,
+          "a5_passed": 9,
+          "sc_rate_pct": 31.25,
+          "a5_rate_pct": 56.25,
+          "delta_pp": -25.0
+        }
+      },
+      "S": {
+        "n": 64,
+        "strict_itt": {
+          "sc_passed": 28,
+          "a5_passed": 32,
+          "sc_rate_pct": 43.75,
+          "a5_rate_pct": 50.0,
+          "delta_pp": -6.25
+        },
+        "archived": {
+          "sc_passed": 28,
+          "a5_passed": 33,
+          "sc_rate_pct": 43.75,
+          "a5_rate_pct": 51.56,
+          "delta_pp": -7.81
+        }
+      }
+    },
+    "all_5_buckets_by_family": {
+      "not_invoked": {
+        "pooled": {
+          "n": 32,
+          "strict_itt": {
+            "sc_passed": 9,
+            "a5_passed": 23,
+            "sc_rate_pct": 28.12,
+            "a5_rate_pct": 71.88,
+            "delta_pp": -43.75
+          },
+          "archived": {
+            "sc_passed": 9,
+            "a5_passed": 23,
+            "sc_rate_pct": 28.12,
+            "a5_rate_pct": 71.88,
+            "delta_pp": -43.75
+          }
+        },
+        "N_v2": {
+          "n": 0,
+          "strict_itt": {
+            "sc_passed": 0,
+            "a5_passed": 0,
+            "sc_rate_pct": null,
+            "a5_rate_pct": null,
+            "delta_pp": null
+          },
+          "archived": {
+            "sc_passed": 0,
+            "a5_passed": 0,
+            "sc_rate_pct": null,
+            "a5_rate_pct": null,
+            "delta_pp": null
+          }
+        },
+        "R_plus_S": {
+          "n": 32,
+          "strict_itt": {
+            "sc_passed": 9,
+            "a5_passed": 23,
+            "sc_rate_pct": 28.12,
+            "a5_rate_pct": 71.88,
+            "delta_pp": -43.75
+          },
+          "archived": {
+            "sc_passed": 9,
+            "a5_passed": 23,
+            "sc_rate_pct": 28.12,
+            "a5_rate_pct": 71.88,
+            "delta_pp": -43.75
+          }
+        },
+        "R": {
+          "n": 32,
+          "strict_itt": {
+            "sc_passed": 9,
+            "a5_passed": 23,
+            "sc_rate_pct": 28.12,
+            "a5_rate_pct": 71.88,
+            "delta_pp": -43.75
+          },
+          "archived": {
+            "sc_passed": 9,
+            "a5_passed": 23,
+            "sc_rate_pct": 28.12,
+            "a5_rate_pct": 71.88,
+            "delta_pp": -43.75
+          }
+        },
+        "S": {
+          "n": 0,
+          "strict_itt": {
+            "sc_passed": 0,
+            "a5_passed": 0,
+            "sc_rate_pct": null,
+            "a5_rate_pct": null,
+            "delta_pp": null
+          },
+          "archived": {
+            "sc_passed": 0,
+            "a5_passed": 0,
+            "sc_rate_pct": null,
+            "a5_rate_pct": null,
+            "delta_pp": null
+          }
+        }
+      },
+      "empty_0byte": {
+        "pooled": {
+          "n": 27,
+          "strict_itt": {
+            "sc_passed": 14,
+            "a5_passed": 19,
+            "sc_rate_pct": 51.85,
+            "a5_rate_pct": 70.37,
+            "delta_pp": -18.52
+          },
+          "archived": {
+            "sc_passed": 14,
+            "a5_passed": 19,
+            "sc_rate_pct": 51.85,
+            "a5_rate_pct": 70.37,
+            "delta_pp": -18.52
+          }
+        },
+        "N_v2": {
+          "n": 14,
+          "strict_itt": {
+            "sc_passed": 6,
+            "a5_passed": 7,
+            "sc_rate_pct": 42.86,
+            "a5_rate_pct": 50.0,
+            "delta_pp": -7.14
+          },
+          "archived": {
+            "sc_passed": 6,
+            "a5_passed": 7,
+            "sc_rate_pct": 42.86,
+            "a5_rate_pct": 50.0,
+            "delta_pp": -7.14
+          }
+        },
+        "R_plus_S": {
+          "n": 13,
+          "strict_itt": {
+            "sc_passed": 8,
+            "a5_passed": 12,
+            "sc_rate_pct": 61.54,
+            "a5_rate_pct": 92.31,
+            "delta_pp": -30.77
+          },
+          "archived": {
+            "sc_passed": 8,
+            "a5_passed": 12,
+            "sc_rate_pct": 61.54,
+            "a5_rate_pct": 92.31,
+            "delta_pp": -30.77
+          }
+        },
+        "R": {
+          "n": 13,
+          "strict_itt": {
+            "sc_passed": 8,
+            "a5_passed": 12,
+            "sc_rate_pct": 61.54,
+            "a5_rate_pct": 92.31,
+            "delta_pp": -30.77
+          },
+          "archived": {
+            "sc_passed": 8,
+            "a5_passed": 12,
+            "sc_rate_pct": 61.54,
+            "a5_rate_pct": 92.31,
+            "delta_pp": -30.77
+          }
+        },
+        "S": {
+          "n": 0,
+          "strict_itt": {
+            "sc_passed": 0,
+            "a5_passed": 0,
+            "sc_rate_pct": null,
+            "a5_rate_pct": null,
+            "delta_pp": null
+          },
+          "archived": {
+            "sc_passed": 0,
+            "a5_passed": 0,
+            "sc_rate_pct": null,
+            "a5_rate_pct": null,
+            "delta_pp": null
+          }
+        }
+      },
+      "invoked_ok_not_consumed": {
+        "pooled": {
+          "n": 32,
+          "strict_itt": {
+            "sc_passed": 14,
+            "a5_passed": 17,
+            "sc_rate_pct": 43.75,
+            "a5_rate_pct": 53.12,
+            "delta_pp": -9.38
+          },
+          "archived": {
+            "sc_passed": 14,
+            "a5_passed": 17,
+            "sc_rate_pct": 43.75,
+            "a5_rate_pct": 53.12,
+            "delta_pp": -9.38
+          }
+        },
+        "N_v2": {
+          "n": 14,
+          "strict_itt": {
+            "sc_passed": 11,
+            "a5_passed": 8,
+            "sc_rate_pct": 78.57,
+            "a5_rate_pct": 57.14,
+            "delta_pp": 21.43
+          },
+          "archived": {
+            "sc_passed": 11,
+            "a5_passed": 8,
+            "sc_rate_pct": 78.57,
+            "a5_rate_pct": 57.14,
+            "delta_pp": 21.43
+          }
+        },
+        "R_plus_S": {
+          "n": 18,
+          "strict_itt": {
+            "sc_passed": 3,
+            "a5_passed": 9,
+            "sc_rate_pct": 16.67,
+            "a5_rate_pct": 50.0,
+            "delta_pp": -33.33
+          },
+          "archived": {
+            "sc_passed": 3,
+            "a5_passed": 9,
+            "sc_rate_pct": 16.67,
+            "a5_rate_pct": 50.0,
+            "delta_pp": -33.33
+          }
+        },
+        "R": {
+          "n": 2,
+          "strict_itt": {
+            "sc_passed": 0,
+            "a5_passed": 2,
+            "sc_rate_pct": 0.0,
+            "a5_rate_pct": 100.0,
+            "delta_pp": -100.0
+          },
+          "archived": {
+            "sc_passed": 0,
+            "a5_passed": 2,
+            "sc_rate_pct": 0.0,
+            "a5_rate_pct": 100.0,
+            "delta_pp": -100.0
+          }
+        },
+        "S": {
+          "n": 16,
+          "strict_itt": {
+            "sc_passed": 3,
+            "a5_passed": 7,
+            "sc_rate_pct": 18.75,
+            "a5_rate_pct": 43.75,
+            "delta_pp": -25.0
+          },
+          "archived": {
+            "sc_passed": 3,
+            "a5_passed": 7,
+            "sc_rate_pct": 18.75,
+            "a5_rate_pct": 43.75,
+            "delta_pp": -25.0
+          }
+        }
+      },
+      "invoked_crashed": {
+        "pooled": {
+          "n": 30,
+          "strict_itt": {
+            "sc_passed": 10,
+            "a5_passed": 24,
+            "sc_rate_pct": 33.33,
+            "a5_rate_pct": 80.0,
+            "delta_pp": -46.67
+          },
+          "archived": {
+            "sc_passed": 11,
+            "a5_passed": 24,
+            "sc_rate_pct": 36.67,
+            "a5_rate_pct": 80.0,
+            "delta_pp": -43.33
+          }
+        },
+        "N_v2": {
+          "n": 13,
+          "strict_itt": {
+            "sc_passed": 0,
+            "a5_passed": 10,
+            "sc_rate_pct": 0.0,
+            "a5_rate_pct": 76.92,
+            "delta_pp": -76.92
+          },
+          "archived": {
+            "sc_passed": 0,
+            "a5_passed": 10,
+            "sc_rate_pct": 0.0,
+            "a5_rate_pct": 76.92,
+            "delta_pp": -76.92
+          }
+        },
+        "R_plus_S": {
+          "n": 17,
+          "strict_itt": {
+            "sc_passed": 10,
+            "a5_passed": 14,
+            "sc_rate_pct": 58.82,
+            "a5_rate_pct": 82.35,
+            "delta_pp": -23.53
+          },
+          "archived": {
+            "sc_passed": 11,
+            "a5_passed": 14,
+            "sc_rate_pct": 64.71,
+            "a5_rate_pct": 82.35,
+            "delta_pp": -17.65
+          }
+        },
+        "R": {
+          "n": 17,
+          "strict_itt": {
+            "sc_passed": 10,
+            "a5_passed": 14,
+            "sc_rate_pct": 58.82,
+            "a5_rate_pct": 82.35,
+            "delta_pp": -23.53
+          },
+          "archived": {
+            "sc_passed": 11,
+            "a5_passed": 14,
+            "sc_rate_pct": 64.71,
+            "a5_rate_pct": 82.35,
+            "delta_pp": -17.65
+          }
+        },
+        "S": {
+          "n": 0,
+          "strict_itt": {
+            "sc_passed": 0,
+            "a5_passed": 0,
+            "sc_rate_pct": null,
+            "a5_rate_pct": null,
+            "delta_pp": null
+          },
+          "archived": {
+            "sc_passed": 0,
+            "a5_passed": 0,
+            "sc_rate_pct": null,
+            "a5_rate_pct": null,
+            "delta_pp": null
+          }
+        }
+      },
+      "invoked_ok_consumed": {
+        "pooled": {
+          "n": 119,
+          "strict_itt": {
+            "sc_passed": 56,
+            "a5_passed": 57,
+            "sc_rate_pct": 47.06,
+            "a5_rate_pct": 47.9,
+            "delta_pp": -0.84
+          },
+          "archived": {
+            "sc_passed": 56,
+            "a5_passed": 58,
+            "sc_rate_pct": 47.06,
+            "a5_rate_pct": 48.74,
+            "delta_pp": -1.68
+          }
+        },
+        "N_v2": {
+          "n": 39,
+          "strict_itt": {
+            "sc_passed": 23,
+            "a5_passed": 16,
+            "sc_rate_pct": 58.97,
+            "a5_rate_pct": 41.03,
+            "delta_pp": 17.95
+          },
+          "archived": {
+            "sc_passed": 23,
+            "a5_passed": 16,
+            "sc_rate_pct": 58.97,
+            "a5_rate_pct": 41.03,
+            "delta_pp": 17.95
+          }
+        },
+        "R_plus_S": {
+          "n": 80,
+          "strict_itt": {
+            "sc_passed": 33,
+            "a5_passed": 41,
+            "sc_rate_pct": 41.25,
+            "a5_rate_pct": 51.25,
+            "delta_pp": -10.0
+          },
+          "archived": {
+            "sc_passed": 33,
+            "a5_passed": 42,
+            "sc_rate_pct": 41.25,
+            "a5_rate_pct": 52.5,
+            "delta_pp": -11.25
+          }
+        },
+        "R": {
+          "n": 16,
+          "strict_itt": {
+            "sc_passed": 5,
+            "a5_passed": 9,
+            "sc_rate_pct": 31.25,
+            "a5_rate_pct": 56.25,
+            "delta_pp": -25.0
+          },
+          "archived": {
+            "sc_passed": 5,
+            "a5_passed": 9,
+            "sc_rate_pct": 31.25,
+            "a5_rate_pct": 56.25,
+            "delta_pp": -25.0
+          }
+        },
+        "S": {
+          "n": 64,
+          "strict_itt": {
+            "sc_passed": 28,
+            "a5_passed": 32,
+            "sc_rate_pct": 43.75,
+            "a5_rate_pct": 50.0,
+            "delta_pp": -6.25
+          },
+          "archived": {
+            "sc_passed": 28,
+            "a5_passed": 33,
+            "sc_rate_pct": 43.75,
+            "a5_rate_pct": 51.56,
+            "delta_pp": -7.81
+          }
+        }
+      }
+    },
+    "n_v2_per_artifact_6_clusters": [
+      {
+        "profile": "qwen4",
+        "artifact_slot": "art_0",
+        "n_tasks": 13,
+        "bucket_counts": {
+          "invoked_ok_consumed": 1,
+          "invoked_ok_not_consumed": 12
+        },
+        "n": 13,
+        "strict_itt": {
+          "sc_passed": 11,
+          "a5_passed": 9,
+          "sc_rate_pct": 84.62,
+          "a5_rate_pct": 69.23,
+          "delta_pp": 15.38
+        },
+        "archived": {
+          "sc_passed": 11,
+          "a5_passed": 9,
+          "sc_rate_pct": 84.62,
+          "a5_rate_pct": 69.23,
+          "delta_pp": 15.38
+        }
+      },
+      {
+        "profile": "qwen4",
+        "artifact_slot": "art_1",
+        "n_tasks": 13,
+        "bucket_counts": {
+          "invoked_crashed": 13
+        },
+        "n": 13,
+        "strict_itt": {
+          "sc_passed": 0,
+          "a5_passed": 10,
+          "sc_rate_pct": 0.0,
+          "a5_rate_pct": 76.92,
+          "delta_pp": -76.92
+        },
+        "archived": {
+          "sc_passed": 0,
+          "a5_passed": 10,
+          "sc_rate_pct": 0.0,
+          "a5_rate_pct": 76.92,
+          "delta_pp": -76.92
+        }
+      },
+      {
+        "profile": "qwen4",
+        "artifact_slot": "art_2",
+        "n_tasks": 14,
+        "bucket_counts": {
+          "empty_0byte": 14
+        },
+        "n": 14,
+        "strict_itt": {
+          "sc_passed": 6,
+          "a5_passed": 7,
+          "sc_rate_pct": 42.86,
+          "a5_rate_pct": 50.0,
+          "delta_pp": -7.14
+        },
+        "archived": {
+          "sc_passed": 6,
+          "a5_passed": 7,
+          "sc_rate_pct": 42.86,
+          "a5_rate_pct": 50.0,
+          "delta_pp": -7.14
+        }
+      },
+      {
+        "profile": "gemma4",
+        "artifact_slot": "art_0",
+        "n_tasks": 13,
+        "bucket_counts": {
+          "invoked_ok_consumed": 11,
+          "invoked_ok_not_consumed": 2
+        },
+        "n": 13,
+        "strict_itt": {
+          "sc_passed": 4,
+          "a5_passed": 4,
+          "sc_rate_pct": 30.77,
+          "a5_rate_pct": 30.77,
+          "delta_pp": 0.0
+        },
+        "archived": {
+          "sc_passed": 4,
+          "a5_passed": 4,
+          "sc_rate_pct": 30.77,
+          "a5_rate_pct": 30.77,
+          "delta_pp": 0.0
+        }
+      },
+      {
+        "profile": "gemma4",
+        "artifact_slot": "art_1",
+        "n_tasks": 13,
+        "bucket_counts": {
+          "invoked_ok_consumed": 13
+        },
+        "n": 13,
+        "strict_itt": {
+          "sc_passed": 6,
+          "a5_passed": 6,
+          "sc_rate_pct": 46.15,
+          "a5_rate_pct": 46.15,
+          "delta_pp": 0.0
+        },
+        "archived": {
+          "sc_passed": 6,
+          "a5_passed": 6,
+          "sc_rate_pct": 46.15,
+          "a5_rate_pct": 46.15,
+          "delta_pp": 0.0
+        }
+      },
+      {
+        "profile": "gemma4",
+        "artifact_slot": "art_2",
+        "n_tasks": 14,
+        "bucket_counts": {
+          "invoked_ok_consumed": 14
+        },
+        "n": 14,
+        "strict_itt": {
+          "sc_passed": 13,
+          "a5_passed": 5,
+          "sc_rate_pct": 92.86,
+          "a5_rate_pct": 35.71,
+          "delta_pp": 57.14
+        },
+        "archived": {
+          "sc_passed": 13,
+          "a5_passed": 5,
+          "sc_rate_pct": 92.86,
+          "a5_rate_pct": 35.71,
+          "delta_pp": 57.14
+        }
+      }
+    ],
+    "two_level_cluster_ci_summary": {
+      "n_v2_standalone_satterthwaite_pp": {
+        "theta_pp": -1.25,
+        "ci95_satterthwaite_t_pp": [
+          -82.73,
+          80.23
+        ],
+        "per_family_cluster_t_df2_pp": [
+          -83.42,
+          79.57
+        ]
+      },
+      "composite_120_satterthwaite_pp": {
+        "theta_pp": -15.42,
+        "ci95_satterthwaite_t_pp": [
+          -37.28,
+          6.45
+        ]
+      }
+    }
+  },
+  "section_2_issue3_per_model_breakeven_and_order": {
+    "offline_frontier_costs_composite": {
+      "completion_tokens_by_family": {
+        "R": 204523,
+        "N": 279008,
+        "S": 175201
+      },
+      "completion_tokens_total": 658732,
+      "wall_seconds_by_family": {
+        "R": 12377.64,
+        "N": 3320.77,
+        "S": 36356.23
+      },
+      "wall_seconds_total": 52054.64
+    },
+    "per_model_breakeven": {
+      "strict_itt_in_budget": {
+        "pooled_both_models": {
+          "profiles": [
+            "qwen4",
+            "gemma4"
+          ],
+          "n_tasks": 120,
+          "two_level_contrast_tool_F_minus_text_F": {
+            "theta_pp": 4.58,
+            "ci95_satterthwaite_t_pp": [
+              -5.79,
+              14.95
+            ],
+            "df_satterthwaite": 5.57,
+            "se_two_level_pp": 4.16
+          },
+          "breakeven_reuse_k": {
+            "n_boot": 10000,
+            "seed": 20261224,
+            "parity_gate_met": true,
+            "ni_7p5pp_gate_met": true,
+            "parity_status": "breaks_even",
+            "p_delta_ge_0": 0.8882,
+            "p_delta_ge_neg7_5pp": 0.9991,
+            "mean_comp_token_saving": 4713.7,
+            "mean_wall_second_saving": 67.43,
+            "cost_only_k_tokens": 140,
+            "cost_only_k_tokens_ci95": [
+              108,
+              200
+            ],
+            "cost_only_k_seconds": 773,
+            "cost_only_k_seconds_ci95": [
+              591,
+              1128
+            ],
+            "parity_gated_k_tokens": 140,
+            "parity_gated_k_seconds": 773
+          },
+          "by_family": {
+            "R": {
+              "delta_acc_pp": -15.0,
+              "ci95_cluster_t_df2_pp": [
+                -47.26,
+                17.77
+              ],
+              "parity_gate_met": false,
+              "mean_comp_token_saving": 1465.4,
+              "mean_wall_second_saving": 24.22,
+              "cost_only_k_tokens": 140,
+              "cost_only_k_tokens_ci95": [
+                56,
+                "inf"
+              ],
+              "cost_only_k_seconds": 512,
+              "cost_only_k_seconds_ci95": [
+                217,
+                "inf"
+              ]
+            },
+            "N": {
+              "delta_acc_pp": 17.5,
+              "ci95_cluster_t_df2_pp": [
+                -11.75,
+                46.37
+              ],
+              "parity_gate_met": true,
+              "mean_comp_token_saving": 7548.9,
+              "mean_wall_second_saving": 110.56,
+              "cost_only_k_tokens": 37,
+              "cost_only_k_tokens_ci95": [
+                28,
+                55
+              ],
+              "cost_only_k_seconds": 31,
+              "cost_only_k_seconds_ci95": [
+                23,
+                46
+              ]
+            },
+            "S": {
+              "delta_acc_pp": 11.25,
+              "ci95_cluster_t_df2_pp": [
+                1.11,
+                21.6
+              ],
+              "parity_gate_met": true,
+              "mean_comp_token_saving": 5126.81,
+              "mean_wall_second_saving": 67.5,
+              "cost_only_k_tokens": 35,
+              "cost_only_k_tokens_ci95": [
+                23,
+                67
+              ],
+              "cost_only_k_seconds": 539,
+              "cost_only_k_seconds_ci95": [
+                339,
+                1249
+              ]
+            }
+          }
+        },
+        "qwen4": {
+          "profiles": [
+            "qwen4"
+          ],
+          "n_tasks": 120,
+          "two_level_contrast_tool_F_minus_text_F": {
+            "theta_pp": -5.0,
+            "ci95_satterthwaite_t_pp": [
+              -23.59,
+              13.59
+            ],
+            "df_satterthwaite": 5.2,
+            "se_two_level_pp": 7.31
+          },
+          "breakeven_reuse_k": {
+            "n_boot": 10000,
+            "seed": 20261224,
+            "parity_gate_met": false,
+            "ni_7p5pp_gate_met": true,
+            "parity_status": "never_breaks_even_fails_accuracy_parity",
+            "p_delta_ge_0": 0.1893,
+            "p_delta_ge_neg7_5pp": 0.7103,
+            "mean_comp_token_saving": 2220.03,
+            "mean_wall_second_saving": 34.6,
+            "cost_only_k_tokens": 297,
+            "cost_only_k_tokens_ci95": [
+              187,
+              670
+            ],
+            "cost_only_k_seconds": 1505,
+            "cost_only_k_seconds_ci95": [
+              899,
+              4161
+            ],
+            "parity_gated_k_tokens": "never_breaks_even",
+            "parity_gated_k_seconds": "never_breaks_even"
+          },
+          "by_family": {
+            "R": {
+              "delta_acc_pp": -7.5,
+              "ci95_cluster_t_df2_pp": [
+                -26.63,
+                11.62
+              ],
+              "parity_gate_met": false,
+              "mean_comp_token_saving": -415.95,
+              "mean_wall_second_saving": -7.91,
+              "cost_only_k_tokens": null,
+              "cost_only_k_tokens_ci95": [
+                157,
+                "inf"
+              ],
+              "cost_only_k_seconds": null,
+              "cost_only_k_seconds_ci95": [
+                461,
+                "inf"
+              ]
+            },
+            "N": {
+              "delta_acc_pp": -7.5,
+              "ci95_cluster_t_df2_pp": [
+                -75.83,
+                59.71
+              ],
+              "parity_gate_met": false,
+              "mean_comp_token_saving": 2680.72,
+              "mean_wall_second_saving": 42.79,
+              "cost_only_k_tokens": 105,
+              "cost_only_k_tokens_ci95": [
+                57,
+                347
+              ],
+              "cost_only_k_seconds": 78,
+              "cost_only_k_seconds_ci95": [
+                40,
+                391
+              ]
+            },
+            "S": {
+              "delta_acc_pp": 0.0,
+              "ci95_cluster_t_df2_pp": [
+                -50.49,
+                50.12
+              ],
+              "parity_gate_met": true,
+              "mean_comp_token_saving": 4395.32,
+              "mean_wall_second_saving": 68.92,
+              "cost_only_k_tokens": 40,
+              "cost_only_k_tokens_ci95": [
+                24,
+                97
+              ],
+              "cost_only_k_seconds": 528,
+              "cost_only_k_seconds_ci95": [
+                306,
+                1446
+              ]
+            }
+          }
+        },
+        "gemma4": {
+          "profiles": [
+            "gemma4"
+          ],
+          "n_tasks": 120,
+          "two_level_contrast_tool_F_minus_text_F": {
+            "theta_pp": 14.17,
+            "ci95_satterthwaite_t_pp": [
+              -4.32,
+              32.66
+            ],
+            "df_satterthwaite": 5.1,
+            "se_two_level_pp": 7.24
+          },
+          "breakeven_reuse_k": {
+            "n_boot": 10000,
+            "seed": 20261224,
+            "parity_gate_met": true,
+            "ni_7p5pp_gate_met": true,
+            "parity_status": "breaks_even",
+            "p_delta_ge_0": 0.997,
+            "p_delta_ge_neg7_5pp": 1.0,
+            "mean_comp_token_saving": 7207.38,
+            "mean_wall_second_saving": 100.25,
+            "cost_only_k_tokens": 92,
+            "cost_only_k_tokens_ci95": [
+              67,
+              148
+            ],
+            "cost_only_k_seconds": 520,
+            "cost_only_k_seconds_ci95": [
+              373,
+              865
+            ],
+            "parity_gated_k_tokens": 92,
+            "parity_gated_k_seconds": 520
+          },
+          "by_family": {
+            "R": {
+              "delta_acc_pp": -22.5,
+              "ci95_cluster_t_df2_pp": [
+                -75.26,
+                31.31
+              ],
+              "parity_gate_met": false,
+              "mean_comp_token_saving": 3346.75,
+              "mean_wall_second_saving": 56.34,
+              "cost_only_k_tokens": 62,
+              "cost_only_k_tokens_ci95": [
+                26,
+                "inf"
+              ],
+              "cost_only_k_seconds": 220,
+              "cost_only_k_seconds_ci95": [
+                100,
+                "inf"
+              ]
+            },
+            "N": {
+              "delta_acc_pp": 42.5,
+              "ci95_cluster_t_df2_pp": [
+                27.7,
+                57.65
+              ],
+              "parity_gate_met": true,
+              "mean_comp_token_saving": 12417.08,
+              "mean_wall_second_saving": 178.33,
+              "cost_only_k_tokens": 23,
+              "cost_only_k_tokens_ci95": [
+                17,
+                37
+              ],
+              "cost_only_k_seconds": 19,
+              "cost_only_k_seconds_ci95": [
+                14,
+                31
+              ]
+            },
+            "S": {
+              "delta_acc_pp": 22.5,
+              "ci95_cluster_t_df2_pp": [
+                -43.7,
+                89.49
+              ],
+              "parity_gate_met": true,
+              "mean_comp_token_saving": 5858.3,
+              "mean_wall_second_saving": 66.09,
+              "cost_only_k_tokens": 30,
+              "cost_only_k_tokens_ci95": [
+                17,
+                133
+              ],
+              "cost_only_k_seconds": 551,
+              "cost_only_k_seconds_ci95": [
+                267,
+                "inf"
+              ]
+            }
+          }
+        }
+      },
+      "archived_answer_only": {
+        "pooled_both_models": {
+          "profiles": [
+            "qwen4",
+            "gemma4"
+          ],
+          "n_tasks": 120,
+          "two_level_contrast_tool_F_minus_text_F": {
+            "theta_pp": 4.58,
+            "ci95_satterthwaite_t_pp": [
+              -5.82,
+              14.98
+            ],
+            "df_satterthwaite": 5.61,
+            "se_two_level_pp": 4.18
+          },
+          "breakeven_reuse_k": {
+            "n_boot": 10000,
+            "seed": 20261224,
+            "parity_gate_met": true,
+            "ni_7p5pp_gate_met": true,
+            "parity_status": "breaks_even",
+            "p_delta_ge_0": 0.8831,
+            "p_delta_ge_neg7_5pp": 0.9992,
+            "mean_comp_token_saving": 4713.7,
+            "mean_wall_second_saving": 67.43,
+            "cost_only_k_tokens": 140,
+            "cost_only_k_tokens_ci95": [
+              108,
+              200
+            ],
+            "cost_only_k_seconds": 773,
+            "cost_only_k_seconds_ci95": [
+              591,
+              1128
+            ],
+            "parity_gated_k_tokens": 140,
+            "parity_gated_k_seconds": 773
+          },
+          "by_family": {
+            "R": {
+              "delta_acc_pp": -15.0,
+              "ci95_cluster_t_df2_pp": [
+                -47.26,
+                17.77
+              ],
+              "parity_gate_met": false,
+              "mean_comp_token_saving": 1465.4,
+              "mean_wall_second_saving": 24.22,
+              "cost_only_k_tokens": 140,
+              "cost_only_k_tokens_ci95": [
+                56,
+                "inf"
+              ],
+              "cost_only_k_seconds": 512,
+              "cost_only_k_seconds_ci95": [
+                217,
+                "inf"
+              ]
+            },
+            "N": {
+              "delta_acc_pp": 18.75,
+              "ci95_cluster_t_df2_pp": [
+                -4.98,
+                42.16
+              ],
+              "parity_gate_met": true,
+              "mean_comp_token_saving": 7548.9,
+              "mean_wall_second_saving": 110.56,
+              "cost_only_k_tokens": 37,
+              "cost_only_k_tokens_ci95": [
+                28,
+                55
+              ],
+              "cost_only_k_seconds": 31,
+              "cost_only_k_seconds_ci95": [
+                23,
+                46
+              ]
+            },
+            "S": {
+              "delta_acc_pp": 10.0,
+              "ci95_cluster_t_df2_pp": [
+                -4.8,
+                25.13
+              ],
+              "parity_gate_met": true,
+              "mean_comp_token_saving": 5126.81,
+              "mean_wall_second_saving": 67.5,
+              "cost_only_k_tokens": 35,
+              "cost_only_k_tokens_ci95": [
+                23,
+                67
+              ],
+              "cost_only_k_seconds": 539,
+              "cost_only_k_seconds_ci95": [
+                339,
+                1249
+              ]
+            }
+          }
+        },
+        "qwen4": {
+          "profiles": [
+            "qwen4"
+          ],
+          "n_tasks": 120,
+          "two_level_contrast_tool_F_minus_text_F": {
+            "theta_pp": -5.83,
+            "ci95_satterthwaite_t_pp": [
+              -24.29,
+              12.62
+            ],
+            "df_satterthwaite": 5.13,
+            "se_two_level_pp": 7.23
+          },
+          "breakeven_reuse_k": {
+            "n_boot": 10000,
+            "seed": 20261224,
+            "parity_gate_met": false,
+            "ni_7p5pp_gate_met": true,
+            "parity_status": "never_breaks_even_fails_accuracy_parity",
+            "p_delta_ge_0": 0.1468,
+            "p_delta_ge_neg7_5pp": 0.6567,
+            "mean_comp_token_saving": 2220.03,
+            "mean_wall_second_saving": 34.6,
+            "cost_only_k_tokens": 297,
+            "cost_only_k_tokens_ci95": [
+              187,
+              670
+            ],
+            "cost_only_k_seconds": 1505,
+            "cost_only_k_seconds_ci95": [
+              899,
+              4161
+            ],
+            "parity_gated_k_tokens": "never_breaks_even",
+            "parity_gated_k_seconds": "never_breaks_even"
+          },
+          "by_family": {
+            "R": {
+              "delta_acc_pp": -7.5,
+              "ci95_cluster_t_df2_pp": [
+                -26.63,
+                11.62
+              ],
+              "parity_gate_met": false,
+              "mean_comp_token_saving": -415.95,
+              "mean_wall_second_saving": -7.91,
+              "cost_only_k_tokens": null,
+              "cost_only_k_tokens_ci95": [
+                157,
+                "inf"
+              ],
+              "cost_only_k_seconds": null,
+              "cost_only_k_seconds_ci95": [
+                461,
+                "inf"
+              ]
+            },
+            "N": {
+              "delta_acc_pp": -7.5,
+              "ci95_cluster_t_df2_pp": [
+                -75.83,
+                59.71
+              ],
+              "parity_gate_met": false,
+              "mean_comp_token_saving": 2680.72,
+              "mean_wall_second_saving": 42.79,
+              "cost_only_k_tokens": 105,
+              "cost_only_k_tokens_ci95": [
+                57,
+                347
+              ],
+              "cost_only_k_seconds": 78,
+              "cost_only_k_seconds_ci95": [
+                40,
+                391
+              ]
+            },
+            "S": {
+              "delta_acc_pp": -2.5,
+              "ci95_cluster_t_df2_pp": [
+                -50.65,
+                45.53
+              ],
+              "parity_gate_met": false,
+              "mean_comp_token_saving": 4395.32,
+              "mean_wall_second_saving": 68.92,
+              "cost_only_k_tokens": 40,
+              "cost_only_k_tokens_ci95": [
+                24,
+                97
+              ],
+              "cost_only_k_seconds": 528,
+              "cost_only_k_seconds_ci95": [
+                306,
+                1446
+              ]
+            }
+          }
+        },
+        "gemma4": {
+          "profiles": [
+            "gemma4"
+          ],
+          "n_tasks": 120,
+          "two_level_contrast_tool_F_minus_text_F": {
+            "theta_pp": 15.0,
+            "ci95_satterthwaite_t_pp": [
+              -3.42,
+              33.42
+            ],
+            "df_satterthwaite": 4.93,
+            "se_two_level_pp": 7.13
+          },
+          "breakeven_reuse_k": {
+            "n_boot": 10000,
+            "seed": 20261224,
+            "parity_gate_met": true,
+            "ni_7p5pp_gate_met": true,
+            "parity_status": "breaks_even",
+            "p_delta_ge_0": 0.9984,
+            "p_delta_ge_neg7_5pp": 1.0,
+            "mean_comp_token_saving": 7207.38,
+            "mean_wall_second_saving": 100.25,
+            "cost_only_k_tokens": 92,
+            "cost_only_k_tokens_ci95": [
+              67,
+              148
+            ],
+            "cost_only_k_seconds": 520,
+            "cost_only_k_seconds_ci95": [
+              373,
+              865
+            ],
+            "parity_gated_k_tokens": 92,
+            "parity_gated_k_seconds": 520
+          },
+          "by_family": {
+            "R": {
+              "delta_acc_pp": -22.5,
+              "ci95_cluster_t_df2_pp": [
+                -75.26,
+                31.31
+              ],
+              "parity_gate_met": false,
+              "mean_comp_token_saving": 3346.75,
+              "mean_wall_second_saving": 56.34,
+              "cost_only_k_tokens": 62,
+              "cost_only_k_tokens_ci95": [
+                26,
+                "inf"
+              ],
+              "cost_only_k_seconds": 220,
+              "cost_only_k_seconds_ci95": [
+                100,
+                "inf"
+              ]
+            },
+            "N": {
+              "delta_acc_pp": 45.0,
+              "ci95_cluster_t_df2_pp": [
+                22.63,
+                67.85
+              ],
+              "parity_gate_met": true,
+              "mean_comp_token_saving": 12417.08,
+              "mean_wall_second_saving": 178.33,
+              "cost_only_k_tokens": 23,
+              "cost_only_k_tokens_ci95": [
+                17,
+                37
+              ],
+              "cost_only_k_seconds": 19,
+              "cost_only_k_seconds_ci95": [
+                14,
+                31
+              ]
+            },
+            "S": {
+              "delta_acc_pp": 22.5,
+              "ci95_cluster_t_df2_pp": [
+                -43.7,
+                89.49
+              ],
+              "parity_gate_met": true,
+              "mean_comp_token_saving": 5858.3,
+              "mean_wall_second_saving": 66.09,
+              "cost_only_k_tokens": 30,
+              "cost_only_k_tokens_ci95": [
+                17,
+                133
+              ],
+              "cost_only_k_seconds": 551,
+              "cost_only_k_seconds_ci95": [
+                267,
+                "inf"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "frontier_session_order_9_pairs": {
+      "strict_itt_in_budget": {
+        "n_pairs_total": 9,
+        "n_tool_first": 4,
+        "n_text_first": 5,
+        "raw_mean_tool_first_pp": 14.9,
+        "raw_mean_text_first_pp": -3.57,
+        "raw_diff_tool_first_minus_text_first_pp": 18.48,
+        "family_centered_diff_pp": 12.77,
+        "within_family_diffs_pp": {
+          "R": 22.12,
+          "N": 20.19,
+          "S": 0.27
+        },
+        "mean_within_family_diff_pp": 14.19,
+        "per_pair": [
+          {
+            "family": "R",
+            "artifact_slot": "art_0",
+            "generation_order": "text_first",
+            "n_tasks": 13,
+            "delta_pp": -19.23,
+            "family_centered_delta_pp": -4.49
+          },
+          {
+            "family": "R",
+            "artifact_slot": "art_1",
+            "generation_order": "tool_first",
+            "n_tasks": 13,
+            "delta_pp": 0.0,
+            "family_centered_delta_pp": 14.74
+          },
+          {
+            "family": "R",
+            "artifact_slot": "art_2",
+            "generation_order": "text_first",
+            "n_tasks": 14,
+            "delta_pp": -25.0,
+            "family_centered_delta_pp": -10.26
+          },
+          {
+            "family": "N",
+            "artifact_slot": "art_0",
+            "generation_order": "tool_first",
+            "n_tasks": 13,
+            "delta_pp": 23.08,
+            "family_centered_delta_pp": 5.77
+          },
+          {
+            "family": "N",
+            "artifact_slot": "art_1",
+            "generation_order": "text_first",
+            "n_tasks": 13,
+            "delta_pp": 3.85,
+            "family_centered_delta_pp": -13.46
+          },
+          {
+            "family": "N",
+            "artifact_slot": "art_2",
+            "generation_order": "tool_first",
+            "n_tasks": 14,
+            "delta_pp": 25.0,
+            "family_centered_delta_pp": 7.69
+          },
+          {
+            "family": "S",
+            "artifact_slot": "art_0",
+            "generation_order": "text_first",
+            "n_tasks": 13,
+            "delta_pp": 15.38,
+            "family_centered_delta_pp": 4.03
+          },
+          {
+            "family": "S",
+            "artifact_slot": "art_1",
+            "generation_order": "tool_first",
+            "n_tasks": 13,
+            "delta_pp": 11.54,
+            "family_centered_delta_pp": 0.18
+          },
+          {
+            "family": "S",
+            "artifact_slot": "art_2",
+            "generation_order": "text_first",
+            "n_tasks": 14,
+            "delta_pp": 7.14,
+            "family_centered_delta_pp": -4.21
+          }
+        ],
+        "limitation_note": "Across only 9 paired Frontier sessions (4 tool_first, 5 text_first), tool_first sessions show a ~14 pp larger tool_F - text_F gap after removing family means (+14.20 pp mean of within-family diffs; +12.77 pp family-centered). With 9 pairs, this order effect cannot be formally tested and must be reported as an explicit limitation."
+      },
+      "archived_answer_only": {
+        "n_pairs_total": 9,
+        "n_tool_first": 4,
+        "n_text_first": 5,
+        "raw_mean_tool_first_pp": 14.9,
+        "raw_mean_text_first_pp": -3.52,
+        "raw_diff_tool_first_minus_text_first_pp": 18.42,
+        "family_centered_diff_pp": 12.16,
+        "within_family_diffs_pp": {
+          "R": 22.12,
+          "N": 16.35,
+          "S": 2.06
+        },
+        "mean_within_family_diff_pp": 13.51,
+        "per_pair": [
+          {
+            "family": "R",
+            "artifact_slot": "art_0",
+            "generation_order": "text_first",
+            "n_tasks": 13,
+            "delta_pp": -19.23,
+            "family_centered_delta_pp": -4.49
+          },
+          {
+            "family": "R",
+            "artifact_slot": "art_1",
+            "generation_order": "tool_first",
+            "n_tasks": 13,
+            "delta_pp": 0.0,
+            "family_centered_delta_pp": 14.74
+          },
+          {
+            "family": "R",
+            "artifact_slot": "art_2",
+            "generation_order": "text_first",
+            "n_tasks": 14,
+            "delta_pp": -25.0,
+            "family_centered_delta_pp": -10.26
+          },
+          {
+            "family": "N",
+            "artifact_slot": "art_0",
+            "generation_order": "tool_first",
+            "n_tasks": 13,
+            "delta_pp": 23.08,
+            "family_centered_delta_pp": 4.49
+          },
+          {
+            "family": "N",
+            "artifact_slot": "art_1",
+            "generation_order": "text_first",
+            "n_tasks": 13,
+            "delta_pp": 7.69,
+            "family_centered_delta_pp": -10.9
+          },
+          {
+            "family": "N",
+            "artifact_slot": "art_2",
+            "generation_order": "tool_first",
+            "n_tasks": 14,
+            "delta_pp": 25.0,
+            "family_centered_delta_pp": 6.41
+          },
+          {
+            "family": "S",
+            "artifact_slot": "art_0",
+            "generation_order": "text_first",
+            "n_tasks": 13,
+            "delta_pp": 15.38,
+            "family_centered_delta_pp": 5.22
+          },
+          {
+            "family": "S",
+            "artifact_slot": "art_1",
+            "generation_order": "tool_first",
+            "n_tasks": 13,
+            "delta_pp": 11.54,
+            "family_centered_delta_pp": 1.37
+          },
+          {
+            "family": "S",
+            "artifact_slot": "art_2",
+            "generation_order": "text_first",
+            "n_tasks": 14,
+            "delta_pp": 3.57,
+            "family_centered_delta_pp": -6.59
+          }
+        ],
+        "limitation_note": "Across only 9 paired Frontier sessions (4 tool_first, 5 text_first), tool_first sessions show a ~14 pp larger tool_F - text_F gap after removing family means (+14.20 pp mean of within-family diffs; +12.77 pp family-centered). With 9 pairs, this order effect cannot be formally tested and must be reported as an explicit limitation."
+      }
+    }
+  },
+  "section_3_issue4_tool_F_vs_a7_H_and_output_scope": {
+    "tool_F_minus_a7_H_summary": {
+      "strict_itt_in_budget": {
+        "composite_120_pp": -5.83,
+        "composite_120_ci95_satt_pp": [
+          -14.99,
+          3.32
+        ],
+        "per_family_composite_cluster_t_df2_pp": {
+          "R": {
+            "theta_pp": 11.25,
+            "ci95_cluster_t_df2_pp": [
+              -17.12,
+              40.2
+            ]
+          },
+          "N": {
+            "theta_pp": -26.25,
+            "ci95_cluster_t_df2_pp": [
+              -44.98,
+              -7.95
+            ]
+          },
+          "S": {
+            "theta_pp": -2.5,
+            "ci95_cluster_t_df2_pp": [
+              -8.08,
+              2.95
+            ]
+          }
+        },
+        "n_v2_standalone_satterthwaite_pp": {
+          "theta_pp": -26.25,
+          "ci95_satterthwaite_t_pp": [
+            -46.69,
+            -5.81
+          ]
+        }
+      },
+      "archived_answer_only": {
+        "composite_120_pp": -5.0,
+        "composite_120_ci95_satt_pp": [
+          -14.12,
+          4.12
+        ],
+        "n_v2_standalone_satterthwaite_pp": {
+          "theta_pp": -25.0,
+          "ci95_satterthwaite_t_pp": [
+            -45.56,
+            -4.44
+          ]
+        }
+      }
+    },
+    "n_v2_h1_vs_h2_a7_H_vs_tool_F": {
+      "a7_H": {
+        "h1": {
+          "n": 32,
+          "passed_strict_itt": 32,
+          "pass_rate_strict_itt": 1.0,
+          "passed_archived": 32,
+          "pass_rate_archived": 1.0,
+          "by_model": {
+            "qwen4": {
+              "n": 16,
+              "passed_strict_itt": 16,
+              "pass_rate_strict_itt": 1.0,
+              "passed_archived": 16,
+              "pass_rate_archived": 1.0
+            },
+            "gemma4": {
+              "n": 16,
+              "passed_strict_itt": 16,
+              "pass_rate_strict_itt": 1.0,
+              "passed_archived": 16,
+              "pass_rate_archived": 1.0
+            }
+          }
+        },
+        "h2": {
+          "n": 48,
+          "passed_strict_itt": 47,
+          "pass_rate_strict_itt": 0.9792,
+          "passed_archived": 47,
+          "pass_rate_archived": 0.9792,
+          "by_model": {
+            "qwen4": {
+              "n": 24,
+              "passed_strict_itt": 23,
+              "pass_rate_strict_itt": 0.9583,
+              "passed_archived": 23,
+              "pass_rate_archived": 0.9583
+            },
+            "gemma4": {
+              "n": 24,
+              "passed_strict_itt": 24,
+              "pass_rate_strict_itt": 1.0,
+              "passed_archived": 24,
+              "pass_rate_archived": 1.0
+            }
+          }
+        },
+        "all": {
+          "n": 80,
+          "passed_strict_itt": 79,
+          "pass_rate_strict_itt": 0.9875,
+          "passed_archived": 79,
+          "pass_rate_archived": 0.9875,
+          "by_model": {
+            "qwen4": {
+              "n": 40,
+              "passed_strict_itt": 39,
+              "pass_rate_strict_itt": 0.975,
+              "passed_archived": 39,
+              "pass_rate_archived": 0.975
+            },
+            "gemma4": {
+              "n": 40,
+              "passed_strict_itt": 40,
+              "pass_rate_strict_itt": 1.0,
+              "passed_archived": 40,
+              "pass_rate_archived": 1.0
+            }
+          }
+        }
+      },
+      "tool_F": {
+        "h1": {
+          "n": 32,
+          "passed_strict_itt": 29,
+          "pass_rate_strict_itt": 0.9062,
+          "passed_archived": 30,
+          "pass_rate_archived": 0.9375,
+          "by_model": {
+            "qwen4": {
+              "n": 16,
+              "passed_strict_itt": 14,
+              "pass_rate_strict_itt": 0.875,
+              "passed_archived": 14,
+              "pass_rate_archived": 0.875
+            },
+            "gemma4": {
+              "n": 16,
+              "passed_strict_itt": 15,
+              "pass_rate_strict_itt": 0.9375,
+              "passed_archived": 16,
+              "pass_rate_archived": 1.0
+            }
+          }
+        },
+        "h2": {
+          "n": 48,
+          "passed_strict_itt": 29,
+          "pass_rate_strict_itt": 0.6042,
+          "passed_archived": 29,
+          "pass_rate_archived": 0.6042,
+          "by_model": {
+            "qwen4": {
+              "n": 24,
+              "passed_strict_itt": 10,
+              "pass_rate_strict_itt": 0.4167,
+              "passed_archived": 10,
+              "pass_rate_archived": 0.4167
+            },
+            "gemma4": {
+              "n": 24,
+              "passed_strict_itt": 19,
+              "pass_rate_strict_itt": 0.7917,
+              "passed_archived": 19,
+              "pass_rate_archived": 0.7917
+            }
+          }
+        },
+        "all": {
+          "n": 80,
+          "passed_strict_itt": 58,
+          "pass_rate_strict_itt": 0.725,
+          "passed_archived": 59,
+          "pass_rate_archived": 0.7375,
+          "by_model": {
+            "qwen4": {
+              "n": 40,
+              "passed_strict_itt": 24,
+              "pass_rate_strict_itt": 0.6,
+              "passed_archived": 24,
+              "pass_rate_archived": 0.6
+            },
+            "gemma4": {
+              "n": 40,
+              "passed_strict_itt": 34,
+              "pass_rate_strict_itt": 0.85,
+              "passed_archived": 35,
+              "pass_rate_archived": 0.875
+            }
+          }
+        }
+      }
+    },
+    "tool_abstraction_output_scope_matrix": {
+      "abstraction_scope_finding": "Across the 3 P3 families, the sign of `tool_F - a7_H` tracks tool abstraction/encapsulation scope rather than author identity alone: on `R` (+11.25 pp), all 3 Frontier tools encapsulate clear-masking and dedup/alignment beyond `radiometry.py`; on `S` (-2.50 pp), both output matched UTC departure CSVs; on `N-v2` (-26.25 pp), reference `osm_graph.py` pre-expands illegal-turn-pruned `turn_graph.csv` (enabling plain Dijkstra -> 47/48 `N-h2`), whereas all 3 Frontier `N-v2` tools stop at raw `nodes.csv` + `edges.csv` + `turn_restrictions.csv` / `restrictions.csv`, leaving edge-state turn-restricted Dijkstra to the 30B agent (29/48 `N-h2`; `qwen4` 10/24 vs 23/24).",
+      "reference_a7_H_3_tools": [
+        {
+          "family": "R",
+          "arm": "a7_H",
+          "artifact_id": "tools_rq2/radiometry.py",
+          "sha256": "452b0ac5c57c280b35909a0298f4d87be7e7e6426cf8d696f37d61e86bdb010f",
+          "bytes": 15546,
+          "lines": 365,
+          "outputs": [
+            "calibrated Float32 reflectance GeoTIFFs",
+            "unpacked Landsat QA bitmask GeoTIFFs"
+          ],
+          "encapsulated_in_tool": "DN -> BOA surface reflectance calibration (S2 PSD-14 offset/quant, Landsat mult/add) and Landsat QA_PIXEL bit unpacking (`calibrate`, `qa-bits`).",
+          "left_to_eval_agent": "Sentinel-2 SCL resampling & clear-masking (`{4,5,6}`), `DATATAKE_IDENTIFIER` deduplication, Landsat-to-S2 grid alignment, NDVI/ΔNDVI zonal means."
+        },
+        {
+          "family": "N",
+          "arm": "a7_H",
+          "artifact_id": "tools_rq2/osm_graph.py",
+          "sha256": "b06f6602f8589b7b8a9b1e8d577dd87dccb33d07fdd97e2ab7a63a9ab4ae86ec",
+          "bytes": 18753,
+          "lines": 437,
+          "outputs": [
+            "nodes.csv",
+            "edges.csv",
+            "restrictions_parsed.csv",
+            "turn_graph.csv (pre-expanded edge-to-edge legal transitions)"
+          ],
+          "encapsulated_in_tool": "OSM XML/GPKG highway & access filtering, oneway/roundabout directionality, metric edge lengths, `type=restriction` parsing, AND pre-expansion into an illegal-turn-pruned edge-transition graph `turn_graph.csv`.",
+          "left_to_eval_agent": "Standard Dijkstra shortest path on `turn_graph.csv` (no custom turn-restricted state machine needed) and reachability threshold formatting."
+        },
+        {
+          "family": "S",
+          "arm": "a7_H",
+          "artifact_id": "tools_rq2/gtfs_service.py",
+          "sha256": "4b9c490e6838c6b3e5c9fdfbdac6a6f2e3f647cc933c3584750d31443ee2039e",
+          "bytes": 17687,
+          "lines": 389,
+          "outputs": [
+            "departures.csv (active service-day UTC departure rows)",
+            "optional stop_events.csv"
+          ],
+          "encapsulated_in_tool": "Multi-feed GTFS active service resolution (`calendar.txt` + `calendar_dates.txt`), `>=24:00:00` wrap + `--prev-day` D-1 rollover, `frequencies.txt` expansion, agency timezone & DST `noon - 12h` UTC anchoring.",
+          "left_to_eval_agent": "Stop-to-zone spatial joins, UTC time-window filtering, headway/count aggregation."
+        }
+      ],
+      "frontier_tool_F_9_tools": [
+        {
+          "family": "R",
+          "arm": "tool_F",
+          "artifact_slot": "art_0",
+          "generation_order": "text_first",
+          "sha256": "1f76c8109bb30d4340ace4cd5cbe081b77ef1aa425b485ada2773b6aeaea926f",
+          "bytes": 21539,
+          "outputs": [
+            "*_sr.tif (Float32)",
+            "clear_mask.tif (UInt8)",
+            "manifest.json"
+          ],
+          "encapsulated_in_tool": "S2/Landsat SR calibration + S2 SCL/Landsat QA clear masks + DATATAKE_IDENTIFIER dedup (broader than `radiometry.py`).",
+          "left_to_eval_agent": "Grid alignment (paired Landsat/S2) and zonal NDVI/ΔNDVI aggregation.",
+          "pre_expands_turn_graph": null
+        },
+        {
+          "family": "R",
+          "arm": "tool_F",
+          "artifact_slot": "art_1",
+          "generation_order": "tool_first",
+          "sha256": "75b90e42f5a8980dc126a398497fc985faf1c860348d1224ee240667a00fbe99",
+          "bytes": 14982,
+          "outputs": [
+            "*_sr.tif (Float32)",
+            "valid_mask.tif (UInt8)",
+            "manifest.json"
+          ],
+          "encapsulated_in_tool": "S2/Landsat SR calibration + clear/valid masks + optional target-grid alignment (broader than `radiometry.py`).",
+          "left_to_eval_agent": "Zonal NDVI/ΔNDVI aggregation.",
+          "pre_expands_turn_graph": null
+        },
+        {
+          "family": "R",
+          "arm": "tool_F",
+          "artifact_slot": "art_2",
+          "generation_order": "text_first",
+          "sha256": "c21b754750722504b395ea6e0f857739d103560f737ff518def8004a5614ea1a",
+          "bytes": 21051,
+          "outputs": [
+            "*_sr.tif (Float32)",
+            "clear_mask.tif (UInt8)",
+            "manifest.json"
+          ],
+          "encapsulated_in_tool": "S2/Landsat SR calibration + clear masks + date filtering + DATATAKE_IDENTIFIER dedup + optional target-grid alignment (broader than `radiometry.py`).",
+          "left_to_eval_agent": "Zonal NDVI/ΔNDVI aggregation.",
+          "pre_expands_turn_graph": null
+        },
+        {
+          "family": "N",
+          "arm": "tool_F",
+          "artifact_slot": "art_0",
+          "generation_order": "tool_first",
+          "sha256": "995e65cf582d7bbde7d0b3b570963beb0c17094c84de6a190a2396e46e531d86",
+          "bytes": 14541,
+          "outputs": [
+            "nodes.csv",
+            "edges.csv",
+            "turn_restrictions.csv"
+          ],
+          "encapsulated_in_tool": "OSM XML/GPKG legal motor-vehicle road filtering, oneway/roundabout directionality, metric edge lengths, and raw `type=restriction` CSV export (NO pre-expanded `turn_graph.csv`).",
+          "left_to_eval_agent": "Edge-state turn-restricted Dijkstra shortest-path implementation + reachability threshold formatting.",
+          "pre_expands_turn_graph": false
+        },
+        {
+          "family": "N",
+          "arm": "tool_F",
+          "artifact_slot": "art_1",
+          "generation_order": "text_first",
+          "sha256": "b88a66e3438d4c799243c94b230ce45ef5b00b4b8082ce90795729a8db601fb2",
+          "bytes": 15811,
+          "outputs": [
+            "nodes.csv",
+            "edges.csv",
+            "restrictions.csv"
+          ],
+          "encapsulated_in_tool": "OSM XML/GPKG legal motor-vehicle road filtering, oneway/roundabout directionality, metric edge lengths, and raw `type=restriction` CSV export (NO pre-expanded `turn_graph.csv`).",
+          "left_to_eval_agent": "Edge-state turn-restricted Dijkstra shortest-path implementation + reachability threshold formatting.",
+          "pre_expands_turn_graph": false
+        },
+        {
+          "family": "N",
+          "arm": "tool_F",
+          "artifact_slot": "art_2",
+          "generation_order": "tool_first",
+          "sha256": "76687b86c4f2bf03c350e9670a3a4040c75737e4c3cd26ba7f3c33ee1d007484",
+          "bytes": 15124,
+          "outputs": [
+            "nodes.csv",
+            "edges.csv",
+            "turn_restrictions.csv"
+          ],
+          "encapsulated_in_tool": "OSM XML/GPKG legal motor-vehicle road filtering, oneway/roundabout directionality, metric edge lengths, and raw `type=restriction` CSV export (NO pre-expanded `turn_graph.csv`).",
+          "left_to_eval_agent": "Edge-state turn-restricted Dijkstra shortest-path implementation + reachability threshold formatting.",
+          "pre_expands_turn_graph": false
+        },
+        {
+          "family": "S",
+          "arm": "tool_F",
+          "artifact_slot": "art_0",
+          "generation_order": "text_first",
+          "sha256": "35279d783c83d5162256f9f79c3a37732ed6ff30a5d98bfe1f62d8802e70332f",
+          "bytes": 14684,
+          "outputs": [
+            "UTC departures CSV (`--out`)"
+          ],
+          "encapsulated_in_tool": "Multi-feed GTFS calendar/exceptions, `>=24:00:00` + D-1 rollover, frequencies, agency timezone/DST UTC departure expansion (same scope as `gtfs_service.py`).",
+          "left_to_eval_agent": "Stop-to-zone spatial joins, UTC time-window filtering, headway/count aggregation.",
+          "pre_expands_turn_graph": null
+        },
+        {
+          "family": "S",
+          "arm": "tool_F",
+          "artifact_slot": "art_1",
+          "generation_order": "tool_first",
+          "sha256": "f6b1708d48d247282a5bad2dcbbf97ee65413d885558f7577015318136f7b0a2",
+          "bytes": 11950,
+          "outputs": [
+            "UTC departures CSV (`--out`)"
+          ],
+          "encapsulated_in_tool": "Multi-feed GTFS calendar/exceptions, `>=24:00:00` + D-1 rollover, frequencies, agency timezone/DST UTC departure expansion (same scope as `gtfs_service.py`).",
+          "left_to_eval_agent": "Stop-to-zone spatial joins, UTC time-window filtering, headway/count aggregation.",
+          "pre_expands_turn_graph": null
+        },
+        {
+          "family": "S",
+          "arm": "tool_F",
+          "artifact_slot": "art_2",
+          "generation_order": "text_first",
+          "sha256": "8d6613e0c23e8840774e66bfb6bd8bcf6da23ad361b741b664cc214e25cf1585",
+          "bytes": 12216,
+          "outputs": [
+            "UTC departures CSV (`--out`)"
+          ],
+          "encapsulated_in_tool": "Multi-feed GTFS calendar/exceptions, `>=24:00:00` + D-1 rollover, frequencies, agency timezone/DST UTC departure expansion (same scope as `gtfs_service.py`).",
+          "left_to_eval_agent": "Stop-to-zone spatial joins, UTC time-window filtering, headway/count aggregation.",
+          "pre_expands_turn_graph": null
+        }
+      ],
+      "self_compile_18_tools": [
+        {
+          "family": "R",
+          "arm": "tool_SelfCompile",
+          "profile": "qwen4",
+          "artifact_slot": "art_0",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "gate2_passed": false,
+          "usable_tool": false,
+          "output_scope_summary": "Empty 0-byte `<think>` truncation"
+        },
+        {
+          "family": "R",
+          "arm": "tool_SelfCompile",
+          "profile": "qwen4",
+          "artifact_slot": "art_1",
+          "sha256": "b6b2e9260663242493b3624b0209951bf696b01965f3d25e5771e8bc04953d08",
+          "bytes": 51040,
+          "gate2_passed": false,
+          "usable_tool": false,
+          "output_scope_summary": "Radiometric SR calibration + optional QA/SCL mask GeoTIFFs (qwen4 art_1/art_2 PEP 563 dataclass Gate-2 FN; gemma4 art_0 emits 0 files)"
+        },
+        {
+          "family": "R",
+          "arm": "tool_SelfCompile",
+          "profile": "qwen4",
+          "artifact_slot": "art_2",
+          "sha256": "c68e4e4403ddb1583b153ba10a4d4e594ee1f55c2b0fb6ad3a44707b6b027605",
+          "bytes": 44416,
+          "gate2_passed": false,
+          "usable_tool": false,
+          "output_scope_summary": "Radiometric SR calibration + optional QA/SCL mask GeoTIFFs (qwen4 art_1/art_2 PEP 563 dataclass Gate-2 FN; gemma4 art_0 emits 0 files)"
+        },
+        {
+          "family": "R",
+          "arm": "tool_SelfCompile",
+          "profile": "gemma4",
+          "artifact_slot": "art_0",
+          "sha256": "88f296719ef6ffdb5fd4df52650eddc70b119d92c79e5cc13a6d658947e03418",
+          "bytes": 9131,
+          "gate2_passed": true,
+          "usable_tool": true,
+          "output_scope_summary": "Radiometric SR calibration + optional QA/SCL mask GeoTIFFs (qwen4 art_1/art_2 PEP 563 dataclass Gate-2 FN; gemma4 art_0 emits 0 files)"
+        },
+        {
+          "family": "R",
+          "arm": "tool_SelfCompile",
+          "profile": "gemma4",
+          "artifact_slot": "art_1",
+          "sha256": "4d4f6b60201de53df091ff362fe8dc2c078691744be88bf4891141afad8bc2d1",
+          "bytes": 6657,
+          "gate2_passed": true,
+          "usable_tool": true,
+          "output_scope_summary": "Radiometric SR calibration + optional QA/SCL mask GeoTIFFs (qwen4 art_1/art_2 PEP 563 dataclass Gate-2 FN; gemma4 art_0 emits 0 files)"
+        },
+        {
+          "family": "R",
+          "arm": "tool_SelfCompile",
+          "profile": "gemma4",
+          "artifact_slot": "art_2",
+          "sha256": "c3801354cec873ced8f4050c8a822b056acbfd12fc52a8ebaf3ab1a615c62661",
+          "bytes": 7926,
+          "gate2_passed": true,
+          "usable_tool": true,
+          "output_scope_summary": "Radiometric SR calibration + optional QA/SCL mask GeoTIFFs (qwen4 art_1/art_2 PEP 563 dataclass Gate-2 FN; gemma4 art_0 emits 0 files)"
+        },
+        {
+          "family": "N",
+          "arm": "tool_SelfCompile",
+          "profile": "qwen4",
+          "artifact_slot": "art_0",
+          "sha256": "e4ec27aa1a14adf2040c646c8b9cc8861851aadb35545354c4f27a325ff8fc92",
+          "bytes": 33127,
+          "gate2_passed": true,
+          "usable_tool": true,
+          "output_scope_summary": "Outputs raw `nodes.csv` + `edges.csv` + `turn_restrictions.csv`/`restrictions.csv` (no pre-expanded `turn_graph.csv`)"
+        },
+        {
+          "family": "N",
+          "arm": "tool_SelfCompile",
+          "profile": "qwen4",
+          "artifact_slot": "art_1",
+          "sha256": "2b63e6ca2d1cc7ebf36c520b3dddcac261ede69d6568d00b1ea32587eb29d29b",
+          "bytes": 43282,
+          "gate2_passed": false,
+          "usable_tool": false,
+          "output_scope_summary": "Outputs raw `nodes.csv` + `edges.csv` + `turn_restrictions.csv`/`restrictions.csv` (no pre-expanded `turn_graph.csv`)"
+        },
+        {
+          "family": "N",
+          "arm": "tool_SelfCompile",
+          "profile": "qwen4",
+          "artifact_slot": "art_2",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "gate2_passed": false,
+          "usable_tool": false,
+          "output_scope_summary": "Empty 0-byte `<think>` truncation"
+        },
+        {
+          "family": "N",
+          "arm": "tool_SelfCompile",
+          "profile": "gemma4",
+          "artifact_slot": "art_0",
+          "sha256": "02da3e63a5e1d4778f3cfa1148497736690fd4d465f63b247e1f84d2ba332e00",
+          "bytes": 9499,
+          "gate2_passed": true,
+          "usable_tool": true,
+          "output_scope_summary": "Outputs raw `nodes.csv` + `edges.csv` + `turn_restrictions.csv`/`restrictions.csv` (no pre-expanded `turn_graph.csv`)"
+        },
+        {
+          "family": "N",
+          "arm": "tool_SelfCompile",
+          "profile": "gemma4",
+          "artifact_slot": "art_1",
+          "sha256": "708ee68259c72632448aa86b2cd26426522fc0c34bf057660bc5d8b16edfe491",
+          "bytes": 7595,
+          "gate2_passed": true,
+          "usable_tool": true,
+          "output_scope_summary": "Outputs raw `nodes.csv` + `edges.csv` + `turn_restrictions.csv`/`restrictions.csv` (no pre-expanded `turn_graph.csv`)"
+        },
+        {
+          "family": "N",
+          "arm": "tool_SelfCompile",
+          "profile": "gemma4",
+          "artifact_slot": "art_2",
+          "sha256": "28cb8d63846d1afd09f02a75d797fb9a55cf1df35a96f9c4fd924241001d58c3",
+          "bytes": 9001,
+          "gate2_passed": true,
+          "usable_tool": true,
+          "output_scope_summary": "Outputs raw `nodes.csv` + `edges.csv` + `turn_restrictions.csv`/`restrictions.csv` (no pre-expanded `turn_graph.csv`)"
+        },
+        {
+          "family": "S",
+          "arm": "tool_SelfCompile",
+          "profile": "qwen4",
+          "artifact_slot": "art_0",
+          "sha256": "addcf642ccdff8e82c1212544f615972c00a8afa4809ab1f88177d8467b32953",
+          "bytes": 41255,
+          "gate2_passed": false,
+          "usable_tool": false,
+          "output_scope_summary": "GTFS UTC departures CSV expansion (varying D-1 / DST / frequency fidelity)"
+        },
+        {
+          "family": "S",
+          "arm": "tool_SelfCompile",
+          "profile": "qwen4",
+          "artifact_slot": "art_1",
+          "sha256": "d3563e385817dcc9ef6996ec8720140b5b2224d1733e5815947b9a22459da928",
+          "bytes": 31389,
+          "gate2_passed": true,
+          "usable_tool": true,
+          "output_scope_summary": "GTFS UTC departures CSV expansion (varying D-1 / DST / frequency fidelity)"
+        },
+        {
+          "family": "S",
+          "arm": "tool_SelfCompile",
+          "profile": "qwen4",
+          "artifact_slot": "art_2",
+          "sha256": "74d68dfd5b2671c365e6e4cd2c839202fd029d5aab8e48f404f46cd1e9cd24be",
+          "bytes": 14530,
+          "gate2_passed": true,
+          "usable_tool": true,
+          "output_scope_summary": "GTFS UTC departures CSV expansion (varying D-1 / DST / frequency fidelity)"
+        },
+        {
+          "family": "S",
+          "arm": "tool_SelfCompile",
+          "profile": "gemma4",
+          "artifact_slot": "art_0",
+          "sha256": "3084e1f7cf935f857219cb196b7596c94f64fbb0e1dc45b2560aa9f41dde41e8",
+          "bytes": 9944,
+          "gate2_passed": true,
+          "usable_tool": false,
+          "output_scope_summary": "GTFS UTC departures CSV expansion (varying D-1 / DST / frequency fidelity)"
+        },
+        {
+          "family": "S",
+          "arm": "tool_SelfCompile",
+          "profile": "gemma4",
+          "artifact_slot": "art_1",
+          "sha256": "29f64dffde6cb9d3b740d4e4ea8bae72feb4ccbb2939ff00052cad5cca0b75cc",
+          "bytes": 8270,
+          "gate2_passed": true,
+          "usable_tool": false,
+          "output_scope_summary": "GTFS UTC departures CSV expansion (varying D-1 / DST / frequency fidelity)"
+        },
+        {
+          "family": "S",
+          "arm": "tool_SelfCompile",
+          "profile": "gemma4",
+          "artifact_slot": "art_2",
+          "sha256": "3089e9842f56b0dbd192d70cf2bc3546c6925785efa7a9f8174d54e480f2aeaf",
+          "bytes": 11052,
+          "gate2_passed": true,
+          "usable_tool": false,
+          "output_scope_summary": "GTFS UTC departures CSV expansion (varying D-1 / DST / frequency fidelity)"
+        }
+      ]
+    }
+  },
+  "section_4_issue1_p2b_f_boundary_crosslink": {
+    "report_path": "results/rq2_p2b_confirmatory/p2b_f_boundary_rescore_report.json",
+    "report_sha256": "96b454897b7c4016147d249ce02fcbc13a684097a6de96d260fc327c4d44dda8",
+    "summary_strict_itt": {
+      "orig_frozen": {
+        "F_a5_passed": 31,
+        "F_a7_passed": 54,
+        "F_a7_placebo_passed": 49,
+        "F_a7_tf_passed": 51,
+        "F_a7_minus_a5_pp": 23.0,
+        "F_a7_minus_a5_ci95_pp": [
+          12.08,
+          33.92
+        ],
+        "H7_pp": -3.0,
+        "H7_ci95_pp": [
+          -10.62,
+          4.62
+        ],
+        "H7_p_onesided": 0.77978114,
+        "six_family_mean_pp": 17.17,
+        "six_family_t5_ci95_pp": [
+          -7.12,
+          41.45
+        ],
+        "six_family_pi95_pp": [
+          -47.08,
+          81.41
+        ]
+      },
+      "global_3way": {
+        "F_a5_passed": 47,
+        "F_a7_passed": 76,
+        "F_a7_placebo_passed": 77,
+        "F_a7_tf_passed": 72,
+        "F_a7_minus_a5_pp": 29.0,
+        "F_a7_minus_a5_ci95_pp": [
+          17.09,
+          40.91
+        ],
+        "H7_pp": -4.0,
+        "H7_ci95_pp": [
+          -11.84,
+          3.84
+        ],
+        "H7_p_onesided": 0.84134475,
+        "six_family_mean_pp": 18.17,
+        "six_family_t5_ci95_pp": [
+          -6.56,
+          42.9
+        ],
+        "six_family_pi95_pp": [
+          -47.27,
+          83.6
+        ]
+      },
+      "disjoint_5way": {
+        "F_a5_passed": 51,
+        "F_a7_passed": 91,
+        "F_a7_placebo_passed": 87,
+        "F_a7_tf_passed": 84,
+        "F_a7_minus_a5_pp": 40.0,
+        "F_a7_minus_a5_ci95_pp": [
+          29.9,
+          50.1
+        ],
+        "H7_pp": -7.0,
+        "H7_ci95_pp": [
+          -15.4,
+          1.4
+        ],
+        "H7_p_onesided": 0.94870518,
+        "six_family_mean_pp": 20.0,
+        "six_family_t5_ci95_pp": [
+          -6.2,
+          46.2
+        ],
+        "six_family_pi95_pp": [
+          -49.31,
+          89.31
+        ]
+      },
+      "inclusive_8way": {
+        "F_a5_passed": 55,
+        "F_a7_passed": 93,
+        "F_a7_placebo_passed": 91,
+        "F_a7_tf_passed": 87,
+        "F_a7_minus_a5_pp": 38.0,
+        "F_a7_minus_a5_ci95_pp": [
+          28.9,
+          47.1
+        ],
+        "H7_pp": -6.0,
+        "H7_ci95_pp": [
+          -13.74,
+          1.74
+        ],
+        "H7_p_onesided": 0.93568249,
+        "six_family_mean_pp": 19.67,
+        "six_family_t5_ci95_pp": [
+          -6.21,
+          45.54
+        ],
+        "six_family_pi95_pp": [
+          -48.79,
+          88.12
+        ]
+      }
+    }
+  },
+  "report_sha256": "d0a5c69f2f3ab5d68d23edbb92dd54f6c6cf1a9aef49754a5efdf8366149d675"
+}

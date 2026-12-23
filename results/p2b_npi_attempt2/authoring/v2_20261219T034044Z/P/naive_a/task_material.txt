@@ -1,0 +1,24 @@
+Task specification (`prompt.md`):
+
+Municipal capacity planning requires consolidating the 100 m WorldPop resident population raster (`data/pop_100m.tif`, persons per pixel) onto the standardized 250 m metric grid (`data/target_grid_250m.tif`) for zone-level reporting.
+
+Files in `data/`:
+- `pop_100m.tif`: WorldPop 2020 constrained resident population raster (persons per pixel).
+- `target_grid_250m.tif`: standardized 250 m municipal grid template defining target CRS, extent, and cell alignment.
+- `zones.geojson`: municipal reporting zones (`ZONE_ID`).
+
+Task:
+1. Map `data/pop_100m.tif` onto the exact 250 m grid cells defined by `data/target_grid_250m.tif`.
+2. Assign each 250 m grid cell to the zone in `data/zones.geojson` containing its cell centre.
+3. For each `ZONE_ID`, compute:
+   - `total_pop`: total resident population across all 250 m cells in the zone (rounded to nearest integer);
+   - `high_density_pop`: total resident population in 250 m cells with `>= 400` residents (rounded to nearest integer).
+
+Write `answer.json` mapping each `ZONE_ID` (string) to `{"total_pop": int, "high_density_pop": int}`.
+
+Relative file listing inside `./data/` (output of `find data -maxdepth 3 | sort`):
+
+data
+data/pop_100m.tif
+data/target_grid_250m.tif
+data/zones.geojson

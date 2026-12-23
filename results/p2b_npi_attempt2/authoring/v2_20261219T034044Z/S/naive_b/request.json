@@ -1,0 +1,8 @@
+{
+  "url": "https://aiplatform.googleapis.com/v1/projects/gen-lang-client-0280760265/locations/global/endpoints/openapi/chat/completions",
+  "payload_without_texts": {
+    "model": "deepseek-ai/deepseek-v4.1-flash-maas",
+    "temperature": 0,
+    "max_tokens": 32768
+  }
+}

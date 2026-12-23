@@ -1,0 +1,888 @@
+{
+  "schema_version": 2,
+  "provenance": {
+    "git_head": "731584102dfe1da07e5202106ae4f0f9db12e463",
+    "git_dirty": false,
+    "contracts_sha256": {
+      "N": "17f2c0a2f764eff26974c364dd3a6af01bc8201c5693d782f9211b67bae743ea",
+      "R": "0faf75e3ee455338a03ecf7aea113685986c5f38fe7bc8e3c532a64d31df33a1",
+      "S": "990dbe8818e95d7c2d26406c5079be1693337bc0c1b6a2dfe1b986fc0e6ff1c3"
+    },
+    "contracts_bundle_sha256": "4204e378eea32a9cd1628a57c033911d0558378707149f0875e32055a6e3b942",
+    "authoring_script_sha256": "134ef733bb9ac8f0b26411d44785a1e4b0daeeed867185158baa1e015b071ee4"
+  },
+  "families": [
+    "R",
+    "N",
+    "S"
+  ],
+  "artifact_ids": [
+    "art_0",
+    "art_1",
+    "art_2"
+  ],
+  "frontier_order_schedule": {
+    "R": [
+      "text_first",
+      "tool_first",
+      "text_first"
+    ],
+    "N": [
+      "tool_first",
+      "text_first",
+      "tool_first"
+    ],
+    "S": [
+      "text_first",
+      "tool_first",
+      "text_first"
+    ]
+  },
+  "frontier": {
+    "R": {
+      "art_0": {
+        "author_type": "frontier",
+        "model": "gemini-4-neon",
+        "service_tier": "flex",
+        "thinking_level": "medium",
+        "saw_human_kf": false,
+        "family": "R",
+        "tool_filename": "radiometry.py",
+        "artifact_id": "art_0",
+        "generation_order": "text_first",
+        "generation_sequence": [
+          "text",
+          "tool"
+        ],
+        "selected_round": 1,
+        "text_F": {
+          "arm": "text_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_0/text_F_capsule.txt",
+          "artifact_sha256": "277d7262fff579a707412451596a2cbf04d56bb6182a6712022de851c8463a76",
+          "word_count": 236,
+          "soft_word_cap": 261,
+          "exceeds_soft_word_cap": false,
+          "format_report": {
+            "ok": true,
+            "errors": [],
+            "word_count": 236,
+            "soft_word_cap": 261,
+            "exceeds_soft_word_cap": false
+          },
+          "itt_retained": true
+        },
+        "tool_F": {
+          "arm": "tool_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_0/tool_F_artifact.py",
+          "artifact_sha256": "1f76c8109bb30d4340ace4cd5cbe081b77ef1aa425b485ada2773b6aeaea926f",
+          "linter_report": {
+            "ok": true,
+            "hard_errors": [],
+            "warnings": [],
+            "checks": {
+              "syntax_ok": true,
+              "has_cli_entrypoint": true,
+              "oracle_file_access": false,
+              "task_logic_leak": false,
+              "hardcoded_s2_offset": false,
+              "hardcoded_landsat_coeff": false
+            }
+          },
+          "gate2_passed": true,
+          "gate2_help_passed": true,
+          "examples_passed": null,
+          "examples_total": 6,
+          "usable_on_dev_passed": true,
+          "usable_tool": true,
+          "gate2_detail": {
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "dev_data_probe_passed": true,
+            "help_rc": 0,
+            "syntax_rc": 0,
+            "dev_probe_rc": 0,
+            "help_seconds": 0.72,
+            "output_snippet": "usage: radiometry.py [-h] -o OUTPUT_DIR [--target-grid TARGET_GRID]\n                     [--start-date START_DATE] [--end-date END_DATE]\n                     inputs [inputs ...]\n\nPreprocess Sentinel-2 L2A and Landsat C2 L2 scenes into calibrated surface-\nreflectance GeoTIFFs.\n\npositional arguments:\n  inputs                Input scene directory(ies) or parent directory\n                        containing scene subdirectories.\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT_DIR, --output-dir OUTPUT_DIR\n                        Output directory for calibrated GeoTIFFs, clear masks,\n                        and manifest.json.\n  --target-grid TARGET_GRID\n                        Optional reference GeoTIFF defining output CRS,\n                        transform, width, and height.\n  --start-date START_DATE\n                        Optional inclusive UTC start date (YYYY-MM-DD or\n                        ISO-8601).\n  --end-date END_DATE   Optional inclusive UTC end date",
+            "mode": "podman_oci"
+          },
+          "itt_retained": true
+        },
+        "max_rounds": 3,
+        "rounds_used": 1,
+        "authoring_tokens": {
+          "prompt_tokens": 538976,
+          "uncached_input_tokens": 435711,
+          "cached_tokens": 103265,
+          "completion_tokens": 65455,
+          "reasoning_tokens": 29096
+        },
+        "est_cost_usd": 1.152224,
+        "wall_seconds": 5090.69,
+        "round_history": [
+          {
+            "round": 1,
+            "code_extracted": true,
+            "verification_mode": "o2_lint_and_gate2_smoke",
+            "linter_ok": true,
+            "runnable_lint_ok": true,
+            "hard_errors": [],
+            "runnable_errors": [],
+            "gate2_passed": true,
+            "examples_passed": null,
+            "examples_total": 6
+          }
+        ]
+      },
+      "art_1": {
+        "author_type": "frontier",
+        "model": "gemini-4-neon",
+        "service_tier": "flex",
+        "thinking_level": "medium",
+        "saw_human_kf": false,
+        "family": "R",
+        "tool_filename": "radiometry.py",
+        "artifact_id": "art_1",
+        "generation_order": "tool_first",
+        "generation_sequence": [
+          "tool",
+          "text"
+        ],
+        "selected_round": 1,
+        "text_F": {
+          "arm": "text_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_1/text_F_capsule.txt",
+          "artifact_sha256": "7ac0397b3492d9ed1d444619e8ed39e6357ebad780d3d8d3d15c3188627cffe2",
+          "word_count": 227,
+          "soft_word_cap": 261,
+          "exceeds_soft_word_cap": false,
+          "format_report": {
+            "ok": true,
+            "errors": [],
+            "word_count": 227,
+            "soft_word_cap": 261,
+            "exceeds_soft_word_cap": false
+          },
+          "itt_retained": true
+        },
+        "tool_F": {
+          "arm": "tool_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_1/tool_F_artifact.py",
+          "artifact_sha256": "75b90e42f5a8980dc126a398497fc985faf1c860348d1224ee240667a00fbe99",
+          "linter_report": {
+            "ok": true,
+            "hard_errors": [],
+            "warnings": [],
+            "checks": {
+              "syntax_ok": true,
+              "has_cli_entrypoint": true,
+              "oracle_file_access": false,
+              "task_logic_leak": false,
+              "hardcoded_s2_offset": false,
+              "hardcoded_landsat_coeff": false
+            }
+          },
+          "gate2_passed": true,
+          "gate2_help_passed": true,
+          "examples_passed": null,
+          "examples_total": 6,
+          "usable_on_dev_passed": true,
+          "usable_tool": true,
+          "gate2_detail": {
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "dev_data_probe_passed": true,
+            "help_rc": 0,
+            "syntax_rc": 0,
+            "dev_probe_rc": 0,
+            "help_seconds": 0.58,
+            "output_snippet": "usage: radiometry.py [-h] -o OUTPUT_DIR [--target-grid TARGET_GRID]\n                     [--start-date START_DATE] [--end-date END_DATE]\n                     [--no-deduplicate]\n                     inputs [inputs ...]\n\nCalibrate surface reflectance, apply quality masks, and optionally align to a\ntarget grid.\n\npositional arguments:\n  inputs                Input scene directory(ies) or parent directory\n                        containing scene folders.\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT_DIR, --output-dir OUTPUT_DIR\n                        Output directory for GeoTIFFs.\n  --target-grid TARGET_GRID\n                        Optional reference GeoTIFF grid.\n  --start-date START_DATE\n                        Inclusive UTC start date (YYYY-MM-DD).\n  --end-date END_DATE   Inclusive UTC end date (YYYY-MM-DD).\n  --no-deduplicate      Disable deduplication across folders sharing the same\n                        acquisition identifier.",
+            "mode": "podman_oci"
+          },
+          "itt_retained": true
+        },
+        "max_rounds": 3,
+        "rounds_used": 1,
+        "authoring_tokens": {
+          "prompt_tokens": 649070,
+          "uncached_input_tokens": 370136,
+          "cached_tokens": 278934,
+          "completion_tokens": 70056,
+          "reasoning_tokens": 31405
+        },
+        "est_cost_usd": 1.101544,
+        "wall_seconds": 2472.9,
+        "round_history": [
+          {
+            "round": 1,
+            "code_extracted": true,
+            "verification_mode": "o2_lint_and_gate2_smoke",
+            "linter_ok": true,
+            "runnable_lint_ok": true,
+            "hard_errors": [],
+            "runnable_errors": [],
+            "gate2_passed": true,
+            "examples_passed": null,
+            "examples_total": 6
+          }
+        ]
+      },
+      "art_2": {
+        "author_type": "frontier",
+        "model": "gemini-4-neon",
+        "service_tier": "flex",
+        "thinking_level": "medium",
+        "saw_human_kf": false,
+        "family": "R",
+        "tool_filename": "radiometry.py",
+        "artifact_id": "art_2",
+        "generation_order": "text_first",
+        "generation_sequence": [
+          "text",
+          "tool"
+        ],
+        "selected_round": 1,
+        "text_F": {
+          "arm": "text_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_2/text_F_capsule.txt",
+          "artifact_sha256": "8419cde5f6b226b2e65d91f84be49cac1978ec7de6ce49eed2f484134a8e73f5",
+          "word_count": 256,
+          "soft_word_cap": 261,
+          "exceeds_soft_word_cap": false,
+          "format_report": {
+            "ok": true,
+            "errors": [],
+            "word_count": 256,
+            "soft_word_cap": 261,
+            "exceeds_soft_word_cap": false
+          },
+          "itt_retained": true
+        },
+        "tool_F": {
+          "arm": "tool_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/R/art_2/tool_F_artifact.py",
+          "artifact_sha256": "c21b754750722504b395ea6e0f857739d103560f737ff518def8004a5614ea1a",
+          "linter_report": {
+            "ok": true,
+            "hard_errors": [],
+            "warnings": [],
+            "checks": {
+              "syntax_ok": true,
+              "has_cli_entrypoint": true,
+              "oracle_file_access": false,
+              "task_logic_leak": false,
+              "hardcoded_s2_offset": false,
+              "hardcoded_landsat_coeff": false
+            }
+          },
+          "gate2_passed": true,
+          "gate2_help_passed": true,
+          "examples_passed": null,
+          "examples_total": 6,
+          "usable_on_dev_passed": true,
+          "usable_tool": true,
+          "gate2_detail": {
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "dev_data_probe_passed": true,
+            "help_rc": 0,
+            "syntax_rc": 0,
+            "dev_probe_rc": 0,
+            "help_seconds": 0.59,
+            "output_snippet": "usage: radiometry.py [-h] -o OUTPUT_DIR [--target-grid TARGET_GRID]\n                     [--start-date START_DATE] [--end-date END_DATE]\n                     inputs [inputs ...]\n\nPreprocess Sentinel-2 L2A and Landsat Collection 2 L2 scenes into quality-\nmasked surface-reflectance GeoTIFFs.\n\npositional arguments:\n  inputs                One or more scene directories (or parent directories\n                        of scene folders).\n\noptions:\n  -h, --help            show this help message and exit\n  -o OUTPUT_DIR, --output-dir OUTPUT_DIR\n                        Output directory for preprocessed GeoTIFFs and\n                        manifest.json.\n  --target-grid TARGET_GRID\n                        Optional reference GeoTIFF defining the output CRS,\n                        transform, and extent.\n  --start-date START_DATE\n                        Optional inclusive UTC start date filter (YYYY-MM-DD).\n  --end-date END_DATE   Optional inclusive UTC end date filter (YYYY-MM-DD).",
+            "mode": "podman_oci"
+          },
+          "itt_retained": true
+        },
+        "max_rounds": 3,
+        "rounds_used": 1,
+        "authoring_tokens": {
+          "prompt_tokens": 577578,
+          "uncached_input_tokens": 455283,
+          "cached_tokens": 122295,
+          "completion_tokens": 69012,
+          "reasoning_tokens": 30354
+        },
+        "est_cost_usd": 1.209687,
+        "wall_seconds": 4814.05,
+        "round_history": [
+          {
+            "round": 1,
+            "code_extracted": true,
+            "verification_mode": "o2_lint_and_gate2_smoke",
+            "linter_ok": true,
+            "runnable_lint_ok": true,
+            "hard_errors": [],
+            "runnable_errors": [],
+            "gate2_passed": true,
+            "examples_passed": null,
+            "examples_total": 6
+          }
+        ]
+      }
+    },
+    "N": {
+      "art_0": {
+        "author_type": "frontier",
+        "model": "gemini-4-neon",
+        "service_tier": "flex",
+        "thinking_level": "medium",
+        "saw_human_kf": false,
+        "family": "N",
+        "tool_filename": "osm_graph.py",
+        "artifact_id": "art_0",
+        "generation_order": "tool_first",
+        "generation_sequence": [
+          "tool",
+          "text"
+        ],
+        "selected_round": 1,
+        "text_F": {
+          "arm": "text_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/N/art_0/text_F_capsule.txt",
+          "artifact_sha256": "ff8c326eb5b46e2acdd3c0c3a15af5c6feaca4848de27f9141d120ec7977005c",
+          "word_count": 244,
+          "soft_word_cap": 256,
+          "exceeds_soft_word_cap": false,
+          "format_report": {
+            "ok": true,
+            "errors": [],
+            "word_count": 244,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": false
+          },
+          "itt_retained": true
+        },
+        "tool_F": {
+          "arm": "tool_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/N/art_0/tool_F_artifact.py",
+          "artifact_sha256": "d3325d7760e9866e42c657f14b59f3f2d887e66712173a89374beb14a4cab1e2",
+          "linter_report": {
+            "ok": true,
+            "hard_errors": [],
+            "warnings": [],
+            "checks": {
+              "syntax_ok": true,
+              "has_cli_entrypoint": true,
+              "oracle_file_access": false,
+              "task_logic_leak": false,
+              "hardcoded_s2_offset": false,
+              "hardcoded_landsat_coeff": false
+            }
+          },
+          "gate2_passed": true,
+          "gate2_help_passed": true,
+          "examples_passed": null,
+          "examples_total": 6,
+          "usable_on_dev_passed": true,
+          "usable_tool": true,
+          "gate2_detail": {
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "dev_data_probe_passed": true,
+            "help_rc": 0,
+            "syntax_rc": 0,
+            "dev_probe_rc": 0,
+            "help_seconds": 0.38,
+            "output_snippet": "usage: osm_graph.py [-h] input_file output_dir\n\nPreprocess an OpenStreetMap road file (.osm or .gpkg) into directed legal\nmotor-vehicle road-network CSV tables (nodes.csv, edges.csv).\n\npositional arguments:\n  input_file  Path to input OpenStreetMap road file (.osm or .gpkg).\n  output_dir  Directory where nodes.csv and edges.csv will be written.\n\noptions:\n  -h, --help  show this help message and exit",
+            "mode": "podman_oci"
+          },
+          "itt_retained": true
+        },
+        "max_rounds": 3,
+        "rounds_used": 1,
+        "authoring_tokens": {
+          "prompt_tokens": 834666,
+          "uncached_input_tokens": 648099,
+          "cached_tokens": 186567,
+          "completion_tokens": 90886,
+          "reasoning_tokens": 26393
+        },
+        "est_cost_usd": 1.667785,
+        "wall_seconds": 7864.29,
+        "round_history": [
+          {
+            "round": 1,
+            "code_extracted": true,
+            "verification_mode": "o2_lint_and_gate2_smoke",
+            "linter_ok": true,
+            "runnable_lint_ok": true,
+            "hard_errors": [],
+            "runnable_errors": [],
+            "gate2_passed": true,
+            "examples_passed": null,
+            "examples_total": 6
+          }
+        ]
+      },
+      "art_1": {
+        "author_type": "frontier",
+        "model": "gemini-4-neon",
+        "service_tier": "flex",
+        "thinking_level": "medium",
+        "saw_human_kf": false,
+        "family": "N",
+        "tool_filename": "osm_graph.py",
+        "artifact_id": "art_1",
+        "generation_order": "text_first",
+        "generation_sequence": [
+          "text",
+          "tool"
+        ],
+        "selected_round": 1,
+        "text_F": {
+          "arm": "text_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/N/art_1/text_F_capsule.txt",
+          "artifact_sha256": "671cbdcaffba21f1d3840b4e2e18c283194cbe7265e518db34adc85adb1111cd",
+          "word_count": 259,
+          "soft_word_cap": 256,
+          "exceeds_soft_word_cap": true,
+          "format_report": {
+            "ok": true,
+            "errors": [],
+            "word_count": 259,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": true
+          },
+          "itt_retained": true
+        },
+        "tool_F": {
+          "arm": "tool_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/N/art_1/tool_F_artifact.py",
+          "artifact_sha256": "357089bd15cfc23a7b59f44533826f72c3e991d5e4dc2764587ed55a7f3db17b",
+          "linter_report": {
+            "ok": true,
+            "hard_errors": [],
+            "warnings": [],
+            "checks": {
+              "syntax_ok": true,
+              "has_cli_entrypoint": true,
+              "oracle_file_access": false,
+              "task_logic_leak": false,
+              "hardcoded_s2_offset": false,
+              "hardcoded_landsat_coeff": false
+            }
+          },
+          "gate2_passed": true,
+          "gate2_help_passed": true,
+          "examples_passed": null,
+          "examples_total": 6,
+          "usable_on_dev_passed": true,
+          "usable_tool": true,
+          "gate2_detail": {
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "dev_data_probe_passed": true,
+            "help_rc": 0,
+            "syntax_rc": 0,
+            "dev_probe_rc": 0,
+            "help_seconds": 0.34,
+            "output_snippet": "usage: osm_graph.py [-h] input_path output_dir\n\nPreprocess an OSM (.osm) or GeoPackage (.gpkg) road dataset into directed\nmotor-vehicle CSV tables.\n\npositional arguments:\n  input_path  Path to input .osm or .gpkg road file.\n  output_dir  Directory where nodes.csv and edges.csv will be written.\n\noptions:\n  -h, --help  show this help message and exit",
+            "mode": "podman_oci"
+          },
+          "itt_retained": true
+        },
+        "max_rounds": 3,
+        "rounds_used": 1,
+        "authoring_tokens": {
+          "prompt_tokens": 364145,
+          "uncached_input_tokens": 263549,
+          "cached_tokens": 100596,
+          "completion_tokens": 53177,
+          "reasoning_tokens": 13269
+        },
+        "est_cost_usd": 0.801695,
+        "wall_seconds": 12510.64,
+        "round_history": [
+          {
+            "round": 1,
+            "code_extracted": true,
+            "verification_mode": "o2_lint_and_gate2_smoke",
+            "linter_ok": true,
+            "runnable_lint_ok": true,
+            "hard_errors": [],
+            "runnable_errors": [],
+            "gate2_passed": true,
+            "examples_passed": null,
+            "examples_total": 6
+          }
+        ]
+      },
+      "art_2": {
+        "author_type": "frontier",
+        "model": "gemini-4-neon",
+        "service_tier": "flex",
+        "thinking_level": "medium",
+        "saw_human_kf": false,
+        "family": "N",
+        "tool_filename": "osm_graph.py",
+        "artifact_id": "art_2",
+        "generation_order": "tool_first",
+        "generation_sequence": [
+          "tool",
+          "text"
+        ],
+        "selected_round": 1,
+        "text_F": {
+          "arm": "text_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/N/art_2/text_F_capsule.txt",
+          "artifact_sha256": "63a2e89ff1da6385e3ffcb0355a6b9fb433d4ff027d2b25f2b23e382d73d4dca",
+          "word_count": 238,
+          "soft_word_cap": 256,
+          "exceeds_soft_word_cap": false,
+          "format_report": {
+            "ok": true,
+            "errors": [],
+            "word_count": 238,
+            "soft_word_cap": 256,
+            "exceeds_soft_word_cap": false
+          },
+          "itt_retained": true
+        },
+        "tool_F": {
+          "arm": "tool_F",
+          "artifact_path": "runs/rq2_p3_artifacts/frontier/N/art_2/tool_F_artifact.py",
+          "artifact_sha256": "b28c5cf8a98046560abb5f817ca4df9fd1b68d3c1794dc07028f6db836db6d08",
+          "linter_report": {
+            "ok": true,
+            "hard_errors": [],
+            "warnings": [],
+            "checks": {
+              "syntax_ok": true,
+              "has_cli_entrypoint": true,
+              "oracle_file_access": false,
+              "task_logic_leak": false,
+              "hardcoded_s2_offset": false,
+              "hardcoded_landsat_coeff": false
+            }
+          },
+          "gate2_passed": true,
+          "gate2_help_passed": true,
+          "examples_passed": null,
+          "examples_total": 6,
+          "usable_on_dev_passed": true,
+          "usable_tool": true,
+          "gate2_detail": {
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "dev_data_probe_passed": true,
+            "help_rc": 0,
+            "syntax_rc": 0,
+            "dev_probe_rc": 0,
+            "help_seconds": 0.41,
+            "output_snippet": "usage: osm_graph.py [-h] input_path output_dir\n\nBuild directed legal motor-vehicle road-network CSV tables from .osm or .gpkg.\n\npositional arguments:\n  input_path  Input OpenStreetMap road file (.osm or .gpkg)\n  output_dir  Output directory for nodes.csv and edges.csv\n\noptions:\n  -h, --help  show this help message and exit",
+            "mode": "podman_oci"
+          },
+          "itt_retained": true
+        },
+        "max_rounds": 3,
+        "rounds_used": 1,
+        "authoring_tokens": {
+          "prompt_tokens": 323408,
+          "uncached_input_tokens": 279880,
+          "cached_tokens": 43528,
+          "completion_tokens": 64509,
+          "reasoning_tokens": 16477
+        },
+        "est_cost_usd": 0.906902,
+        "wall_seconds": 12801.29,
+        "round_history": [
+          {
+            "round": 1,
+            "code_extracted": true,
+            "verification_mode": "o2_lint_and_gate2_smoke",
+            "linter_ok": true,
+            "runnable_lint_ok": true,
+            "hard_errors": [],
+            "runnable_errors": [],
+            "gate2_passed": true,
+            "examples_passed": null,
+            "examples_total": 6
+          }
+        ]
+      }
+    },
+    "S": {
+      "art_0": {
+        "author_type": "frontier",
+        "model": "gemini-4-neon",
+        "service_tier": "flex",
+        "thinking_level": "medium",
+        "saw_human_kf": false,
+        "family": "S",
+        "tool_filename": "gtfs_service.py",
+        "artifact_id": "art_0",
+        "generation_order": "text_first",
+        "generation_sequence": [
+          "text",
+          "tool"
+        ],
+        "selected_round": 1,
+        "text_F": {
+          "arm": "text_F",
+          "artifact_path": "/home/lilya/Code/mine/geo-rsi-infra/runs/rq2_p3_artifacts/frontier/S/art_0/text_F_capsule.txt",
+          "artifact_sha256": "6d6715476f8d29ffe1b2905955f23b48b282697e646e16a7baa00c2bca04ec9c",
+          "word_count": 260,
+          "soft_word_cap": 280,
+          "exceeds_soft_word_cap": false,
+          "format_report": {
+            "ok": true,
+            "errors": [],
+            "word_count": 260,
+            "soft_word_cap": 280,
+            "exceeds_soft_word_cap": false
+          },
+          "itt_retained": true
+        },
+        "tool_F": {
+          "arm": "tool_F",
+          "artifact_path": "/home/lilya/Code/mine/geo-rsi-infra/runs/rq2_p3_artifacts/frontier/S/art_0/tool_F_artifact.py",
+          "artifact_sha256": "35279d783c83d5162256f9f79c3a37732ed6ff30a5d98bfe1f62d8802e70332f",
+          "linter_report": {
+            "ok": true,
+            "hard_errors": [],
+            "warnings": [],
+            "checks": {
+              "syntax_ok": true,
+              "has_cli_entrypoint": true,
+              "oracle_file_access": false,
+              "task_logic_leak": false,
+              "hardcoded_s2_offset": false,
+              "hardcoded_landsat_coeff": false
+            }
+          },
+          "gate2_passed": true,
+          "gate2_help_passed": true,
+          "examples_passed": null,
+          "examples_total": 6,
+          "usable_on_dev_passed": true,
+          "usable_tool": true,
+          "gate2_detail": {
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "dev_data_probe_passed": true,
+            "help_rc": 0,
+            "syntax_rc": 0,
+            "dev_probe_rc": 0,
+            "help_seconds": 0.43,
+            "output_snippet": "usage: gtfs_service.py [-h] -d SERVICE_DATE -o OUTPUT feeds [feeds ...]\n\nExpand GTFS Schedule vehicle departures (excluding terminal stops) into UTC\nCSV rows for a target service date (YYYYMMDD).\n\npositional arguments:\n  feeds                 One or more GTFS feed directories.\n\noptions:\n  -h, --help            show this help message and exit\n  -d SERVICE_DATE, --date SERVICE_DATE\n                        Target GTFS service date in YYYYMMDD format.\n  -o OUTPUT, --output OUTPUT\n                        Output CSV file path.",
+            "mode": "podman_oci"
+          },
+          "itt_retained": true
+        },
+        "max_rounds": 3,
+        "rounds_used": 1,
+        "authoring_tokens": {
+          "prompt_tokens": 310054,
+          "uncached_input_tokens": 250382,
+          "cached_tokens": 59672,
+          "completion_tokens": 52868,
+          "reasoning_tokens": 35264
+        },
+        "est_cost_usd": 0.776559,
+        "wall_seconds": 10933.93,
+        "round_history": [
+          {
+            "round": 1,
+            "code_extracted": true,
+            "verification_mode": "o2_lint_and_gate2_smoke",
+            "linter_ok": true,
+            "runnable_lint_ok": true,
+            "hard_errors": [],
+            "runnable_errors": [],
+            "gate2_passed": true,
+            "examples_passed": null,
+            "examples_total": 6
+          }
+        ]
+      },
+      "art_1": {
+        "author_type": "frontier",
+        "model": "gemini-4-neon",
+        "service_tier": "flex",
+        "thinking_level": "medium",
+        "saw_human_kf": false,
+        "family": "S",
+        "tool_filename": "gtfs_service.py",
+        "artifact_id": "art_1",
+        "generation_order": "tool_first",
+        "generation_sequence": [
+          "tool",
+          "text"
+        ],
+        "selected_round": 1,
+        "text_F": {
+          "arm": "text_F",
+          "artifact_path": "/home/lilya/Code/mine/geo-rsi-infra/runs/rq2_p3_artifacts/frontier/S/art_1/text_F_capsule.txt",
+          "artifact_sha256": "eec6b772c79f95ffaaeba4874fd3b8a74ff2648f2efa2f5d780254a831e9b3d7",
+          "word_count": 270,
+          "soft_word_cap": 280,
+          "exceeds_soft_word_cap": false,
+          "format_report": {
+            "ok": true,
+            "errors": [],
+            "word_count": 270,
+            "soft_word_cap": 280,
+            "exceeds_soft_word_cap": false
+          },
+          "itt_retained": true
+        },
+        "tool_F": {
+          "arm": "tool_F",
+          "artifact_path": "/home/lilya/Code/mine/geo-rsi-infra/runs/rq2_p3_artifacts/frontier/S/art_1/tool_F_artifact.py",
+          "artifact_sha256": "f6b1708d48d247282a5bad2dcbbf97ee65413d885558f7577015318136f7b0a2",
+          "linter_report": {
+            "ok": true,
+            "hard_errors": [],
+            "warnings": [],
+            "checks": {
+              "syntax_ok": true,
+              "has_cli_entrypoint": true,
+              "oracle_file_access": false,
+              "task_logic_leak": false,
+              "hardcoded_s2_offset": false,
+              "hardcoded_landsat_coeff": false
+            }
+          },
+          "gate2_passed": true,
+          "gate2_help_passed": true,
+          "examples_passed": null,
+          "examples_total": 6,
+          "usable_on_dev_passed": true,
+          "usable_tool": true,
+          "gate2_detail": {
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "dev_data_probe_passed": true,
+            "help_rc": 0,
+            "syntax_rc": 0,
+            "dev_probe_rc": 0,
+            "help_seconds": 0.37,
+            "output_snippet": "usage: gtfs_service.py [-h] -d DATE -o OUTPUT feeds [feeds ...]\n\nExpand GTFS Schedule feeds into UTC scheduled vehicle departures for a service\ndate.\n\npositional arguments:\n  feeds                 One or more GTFS feed directories.\n\noptions:\n  -h, --help            show this help message and exit\n  -d DATE, --date DATE  Target GTFS service date in YYYYMMDD format.\n  -o OUTPUT, --output OUTPUT\n                        Output CSV file path.",
+            "mode": "podman_oci"
+          },
+          "itt_retained": true
+        },
+        "max_rounds": 3,
+        "rounds_used": 1,
+        "authoring_tokens": {
+          "prompt_tokens": 378461,
+          "uncached_input_tokens": 359968,
+          "cached_tokens": 18493,
+          "completion_tokens": 69789,
+          "reasoning_tokens": 45224
+        },
+        "est_cost_usd": 1.064756,
+        "wall_seconds": 13962.29,
+        "round_history": [
+          {
+            "round": 1,
+            "code_extracted": true,
+            "verification_mode": "o2_lint_and_gate2_smoke",
+            "linter_ok": true,
+            "runnable_lint_ok": true,
+            "hard_errors": [],
+            "runnable_errors": [],
+            "gate2_passed": true,
+            "examples_passed": null,
+            "examples_total": 6
+          }
+        ]
+      },
+      "art_2": {
+        "author_type": "frontier",
+        "model": "gemini-4-neon",
+        "service_tier": "flex",
+        "thinking_level": "medium",
+        "saw_human_kf": false,
+        "family": "S",
+        "tool_filename": "gtfs_service.py",
+        "artifact_id": "art_2",
+        "generation_order": "text_first",
+        "generation_sequence": [
+          "text",
+          "tool"
+        ],
+        "selected_round": 1,
+        "text_F": {
+          "arm": "text_F",
+          "artifact_path": "/home/lilya/Code/mine/geo-rsi-infra/runs/rq2_p3_artifacts/frontier/S/art_2/text_F_capsule.txt",
+          "artifact_sha256": "69ee270d943d7ea150a25dedc2eee35794376162bb9a5e311dc1e7093f7d1292",
+          "word_count": 272,
+          "soft_word_cap": 280,
+          "exceeds_soft_word_cap": false,
+          "format_report": {
+            "ok": true,
+            "errors": [],
+            "word_count": 272,
+            "soft_word_cap": 280,
+            "exceeds_soft_word_cap": false
+          },
+          "itt_retained": true
+        },
+        "tool_F": {
+          "arm": "tool_F",
+          "artifact_path": "/home/lilya/Code/mine/geo-rsi-infra/runs/rq2_p3_artifacts/frontier/S/art_2/tool_F_artifact.py",
+          "artifact_sha256": "8d6613e0c23e8840774e66bfb6bd8bcf6da23ad361b741b664cc214e25cf1585",
+          "linter_report": {
+            "ok": true,
+            "hard_errors": [],
+            "warnings": [],
+            "checks": {
+              "syntax_ok": true,
+              "has_cli_entrypoint": true,
+              "oracle_file_access": false,
+              "task_logic_leak": false,
+              "hardcoded_s2_offset": false,
+              "hardcoded_landsat_coeff": false
+            }
+          },
+          "gate2_passed": true,
+          "gate2_help_passed": true,
+          "examples_passed": null,
+          "examples_total": 6,
+          "usable_on_dev_passed": true,
+          "usable_tool": true,
+          "gate2_detail": {
+            "gate2_passed": true,
+            "gate2_help_passed": true,
+            "dev_data_probe_passed": true,
+            "help_rc": 0,
+            "syntax_rc": 0,
+            "dev_probe_rc": 0,
+            "help_seconds": 0.56,
+            "output_snippet": "usage: gtfs_service.py [-h] --feeds FEEDS [FEEDS ...] --date DATE --output\n                       OUTPUT\n\nPreprocess one or more GTFS Schedule feed directories for a target service\ndate (YYYYMMDD) into UTC vehicle departure CSV rows.\n\noptions:\n  -h, --help            show this help message and exit\n  --feeds FEEDS [FEEDS ...], -f FEEDS [FEEDS ...]\n                        One or more GTFS feed directories.\n  --date DATE, -d DATE  Target GTFS service date in YYYYMMDD format.\n  --output OUTPUT, -o OUTPUT\n                        Output CSV file path.",
+            "mode": "podman_oci"
+          },
+          "itt_retained": true
+        },
+        "max_rounds": 3,
+        "rounds_used": 1,
+        "authoring_tokens": {
+          "prompt_tokens": 309873,
+          "uncached_input_tokens": 290316,
+          "cached_tokens": 19557,
+          "completion_tokens": 52544,
+          "reasoning_tokens": 31135
+        },
+        "est_cost_usd": 0.831022,
+        "wall_seconds": 11460.01,
+        "round_history": [
+          {
+            "round": 1,
+            "code_extracted": true,
+            "verification_mode": "o2_lint_and_gate2_smoke",
+            "linter_ok": true,
+            "runnable_lint_ok": true,
+            "hard_errors": [],
+            "runnable_errors": [],
+            "gate2_passed": true,
+            "examples_passed": null,
+            "examples_total": 6
+          }
+        ]
+      }
+    }
+  },
+  "tool_SelfCompile": {},
+  "text_SelfRefine": {}
+}
