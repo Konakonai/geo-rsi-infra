@@ -1,6 +1,8 @@
+> **已归档，不再更新。** 2026-12-10 的转向讨论，其中的计划已被取代。现行计划看 [RESEARCH_PLAN.md](../RESEARCH_PLAN.md)。
+
 # Week 1 实证复盘与研究转向决策备忘录（2026-12-10，初稿已由审稿修订版替代）
 
-> **状态提示**：本备忘录为 2026-12-10 晚初版记录，其中关于 `a4_tool - a2_rules` 归因、“观测≠利用”新颖性及效率显著性的部分表述已经过复审降级与修正；现行口径请以 [`WEEK1_POSTMORTEM_PLAN.md`](./WEEK1_POSTMORTEM_PLAN.md) 与修订后的 [`RESEARCH_PLAN.md`](./RESEARCH_PLAN.md) 为准。
+> **状态提示**：本备忘录为 2026-12-10 晚初版记录，其中关于 `a4_tool - a2_rules` 归因、“观测≠利用”新颖性及效率显著性的部分表述已经过复审降级与修正；现行口径请以 [`WEEK1_POSTMORTEM_PLAN.md`](WEEK1_POSTMORTEM_PLAN.md) 与修订后的 [`RESEARCH_PLAN.md`](../RESEARCH_PLAN.md) 为准。
 
 > 本文汇总 Week 1 已落盘的三份硬实证结果（均已归档于 `results/`，总花费 ¥6.77 百炼 + <$1 GCP + 12.86 Colab CU），说明为什么同时触发了 `RESEARCH_PLAN.md` 中预注册的**两道红线**，并列出三条可选转向路径供决策。当前 Colab 无运行中实例（余 **28.75 CU**，约两天内刷新）。
 
@@ -10,7 +12,7 @@
 
 ### 证据 1：RQ2 五臂配对实验（400 次运行）—— 初版“工具靠去截断胜规则”假说被显著反向证伪
 
-- **实验设置**：`qwen4-35b-a3b`，4 城（Vienna / Berlin / Helsinki / Melbourne 各 20 题）× 双层（40 原生 Sentinel-2 PB 05.11 + 40 蜕变探针，manifest SHA-256 `1979c7873fb3`，80/80 通过五态成对分离审计），同一批 80 实例在五臂各跑 1 次（总 400 次，0 报错，¥6.77）。完整数据见 [`results/rq2_t1_qwen4_paired80/SUMMARY.md`](../results/rq2_t1_qwen4_paired80/SUMMARY.md)。
+- **实验设置**：`qwen4-35b-a3b`，4 城（Vienna / Berlin / Helsinki / Melbourne 各 20 题）× 双层（40 原生 Sentinel-2 PB 05.11 + 40 蜕变探针，manifest SHA-256 `1979c7873fb3`，80/80 通过五态成对分离审计），同一批 80 实例在五臂各跑 1 次（总 400 次，0 报错，¥6.77）。完整数据见 [`results/rq2_t1_qwen4_paired80/SUMMARY.md`](../../results/rq2_t1_qwen4_paired80/SUMMARY.md)。
 
 | 臂 | 总体 (n/80) | 原生 PB05 (n/40) | 蜕变探针 (n/40) | `obs_in_ctx` | `self_trunc` | `used_in_code` | 平均轮数 | 花费 | `trap_no_offset` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -40,12 +42,12 @@
 
 ### 证据 2：Week 2 原型集饱和度预检——两个模型双向证实当前题目过易
 
-在 15 道审计通过（15/15 `quality_ok`）的非剧透多族原型集（[`benchmarks/gen_week2_proto15.py`](../benchmarks/gen_week2_proto15.py)）上，分别测了 `google/gemini-3.8-flash`（Podman OCI）和 `Qwen4-35B-A3B-FP8`（Colab G4 vLLM × 3 次）：
+在 15 道审计通过（15/15 `quality_ok`）的非剧透多族原型集（[`benchmarks/gen_week2_proto15.py`](../../benchmarks/gen_week2_proto15.py)）上，分别测了 `google/gemini-3.8-flash`（Podman OCI）和 `Qwen4-35B-A3B-FP8`（Colab G4 vLLM × 3 次）：
 
 | 模型 | 总体 | `near` (T3/T4) | `near_coupled` (T1+T2/T3) | `near_nongeo` (NC/CSV) | `far` (4 道远迁移) | 陷阱命中 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| **`google/gemini-3.8-flash`** ([报告](../results/proto15_gemini38_flash/SUMMARY.md)) | **13/15 (86.7%)** ⚠️ | 3/4 (75.0%) | 4/5 (80.0%) | **2/2 (100%)** | **4/4 (100%)** | **0/15**（2 次失败均为 25 步耗尽未写 `answer.json`） |
-| **`Qwen4-35B-A3B-FP8`** ×3 ([报告](../results/g4_proto15_qwen4_r3/SUMMARY.md)) | **30/45 (66.7%)** | 8/12 (66.7%) | **4/15 (26.7%)** | **6/6 (100%)** | **12/12 (100%)** | 12/45（其中 **11 次在 T1 偏移**，1 次在 T4 路网） |
+| **`google/gemini-3.8-flash`** ([报告](../../results/proto15_gemini38_flash/SUMMARY.md)) | **13/15 (86.7%)** ⚠️ | 3/4 (75.0%) | 4/5 (80.0%) | **2/2 (100%)** | **4/4 (100%)** | **0/15**（2 次失败均为 25 步耗尽未写 `answer.json`） |
+| **`Qwen4-35B-A3B-FP8`** ×3 ([报告](../../results/g4_proto15_qwen4_r3/SUMMARY.md)) | **30/45 (66.7%)** | 8/12 (66.7%) | **4/15 (26.7%)** | **6/6 (100%)** | **12/12 (100%)** | 12/45（其中 **11 次在 T1 偏移**，1 次在 T4 路网） |
 
 **核心诊断**：
 1. **触发 `< 85%` 饱和度红线**：只是 2026 年底 Flash 级模型（还没上 `gemini-4-carbon`），凡在 25 步内交卷的 **13/13 全对**，且 `self_trunc_rate = 0.0%`；代价是平均跑 **22.5 步 / 208s** 做大量自查。
