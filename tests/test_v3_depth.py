@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 from collections import Counter
 from pathlib import Path
 from unittest import mock
@@ -131,12 +132,27 @@ class TestVerifierSolvers(unittest.TestCase):
             return ver._instant(row, mode).strftime("%d %H:%M")
 
         self.assertEqual(at("rule", "20240331", "01:00:00"), "30 23:00")
-        self.assertEqual(at("local_subtraction", "20240331", "01:00:00"), "31 00:00")
-        self.assertEqual(at("ignore", "20240331", "04:00:00"), "31 03:00")
-        # After the switch the all-local reading is right again, which is how it can pass spring instances.
-        self.assertEqual(at("rule", "20240331", "04:00:00"), at("local_subtraction_all_local", "20240331", "04:00:00"))
+        self.assertEqual(at("local_noon_minus_12h", "20240331", "01:00:00"), "31 00:00")
+        self.assertEqual(at("midnight_utc_plus_seconds", "20240331", "04:00:00"), "31 03:00")
+        # After the switch the clock reading is right again; only the early trips give it away in spring.
+        self.assertEqual(at("rule", "20240331", "04:00:00"), at("local_clock", "20240331", "04:00:00"))
+        self.assertEqual((at("rule", "20240331", "00:03:00"), at("local_clock", "20240331", "00:03:00")), ("30 22:03", "30 23:03"))
+        row = {"service_date": "20240331", "gtfs_time": "02:30:00", "agency_timezone": "Europe/Vienna"}
+        self.assertIsNone(ver._instant(row, "local_clock_drop_nonexistent"))
         for mode in ver.MODES["S"]:
             self.assertEqual(at(mode, "20240324", "04:00:00"), "24 03:00")
+
+    def test_generator_and_verifier_agree_on_wrong_methods(self) -> None:
+        self.assertEqual(set(gen.S_WRONG_METHODS), set(ver.S_WRONG) - {"local_noon_minus_12h/late_utc"})
+        for tz in ("Europe/Vienna", "Europe/Helsinki", "Australia/Melbourne"):
+            for day in ("20240331", "20241027", "20241006", "20240407", "20240324"):
+                for minute in range(0, 28 * 60, 7):
+                    t = f"{minute // 60:02d}:{minute % 60:02d}:00"
+                    row = {"service_date": day, "gtfs_time": t, "agency_timezone": tz}
+                    args = (gen.datetime.strptime(day, "%Y%m%d"), gen.timedelta(minutes=minute), gen.ZoneInfo(tz))
+                    for name, fn in gen.S_WRONG_METHODS.items():
+                        self.assertEqual(fn(*args), ver._instant(row, name), (tz, day, t, name))
+                    self.assertEqual(ver._instant(row, "local_clock"), ver._instant(row, "local_noon_minus_12h/late_utc"))
 
 
 class TestGenerator(unittest.TestCase):
@@ -229,6 +245,50 @@ class TestGenerator(unittest.TestCase):
         self.assertEqual([k for _, k in plain], [k for _, k in moved])
         self.assertEqual(plain[0][0], "20290325")
         self.assertEqual(moved[0][0], "20290318")
+
+
+    def test_early_trips_wrap_only_the_two_files(self) -> None:
+        from benchmarks import gen_rq2_rns as g
+
+        before = g._write_csv
+        trips = [{"route_id": f"R{h}", "service_id": "S2", "trip_id": f"TF_{h}"} for h in ("01", "02")]
+        times = [{"trip_id": f"TF_{h}", "arrival_time": "00:00:00", "departure_time": "00:00:00", "stop_id": f"ST_{h}",
+                  "stop_sequence": 1} for h in ("01", "02")]
+        with tempfile.TemporaryDirectory() as td:
+            for enabled in (True, False):
+                with gen.early_trips_written(enabled):
+                    for feed in ("op_alpha", "op_beta"):
+                        g._write_csv(Path(td) / feed / "trips.txt", list(trips[0]), trips)
+                        g._write_csv(Path(td) / feed / "stop_times.txt", list(times[0]), times)
+                self.assertIs(g._write_csv, before)
+                n = {f: len((Path(td) / f / "stop_times.txt").read_text().splitlines()) - 1 for f in ("op_alpha", "op_beta")}
+                self.assertEqual(n, {"op_alpha": 2 + (12 if enabled else 0), "op_beta": 2})
+        self.assertEqual((len(trips), len(times)), (2, 2))
+        rows = gen.add_early_trips(Path("op_alpha/stop_times.txt"), times)
+        self.assertEqual([r["departure_time"] for r in rows if r["trip_id"].startswith("TN_01")],
+                         ["00:03:00", "00:13:00", "00:06:00", "00:16:00", "00:09:00", "00:19:00"])
+        self.assertEqual([r["trip_id"].split("_")[1] for r in rows], ["01"] * 7 + ["02"] * 7)
+
+    def test_s_pairs_reject_every_wrong_method(self) -> None:
+        """A burned spring pair is accepted with the early trips and rejected without them."""
+        with tempfile.TemporaryDirectory() as td, warnings.catch_warnings():
+            warnings.simplefilter("ignore", ResourceWarning)  # unclosed files in the frozen generator
+            job = {"family": "S", "position": 1, "seed": 7260, "seed_band": "rq2_confirmatory",
+                   "year_key": "v3_depth_offline", "ch_occ": 0, "staging": f"{td}/a"}
+            ok = gen._s_pair_job(job)
+            self.assertTrue(ok["ok"], ok.get("reason"))
+            self.assertEqual(ok["info"]["early_trips_per_hub"], 3)
+            for role in ("active", "twin"):
+                case = Path(ok[f"{role}_dir"])
+                truth = json.loads((case / "hidden/truth.json").read_text())["answer"]
+                sealed = json.loads((case / "hidden/local_clock.json").read_text())["values"]
+                self.assertEqual(sealed == truth, role == "twin")
+                self.assertEqual(ver.early_trip_problems(case, True), [])
+                self.assertTrue(ver.early_trip_problems(case, False))
+            with mock.patch.object(gen, "EARLY_TRIP_SECONDS", ()):
+                bad = gen._s_pair_job({**job, "staging": f"{td}/b"})
+        self.assertFalse(bad["ok"])
+        self.assertIn("local_clock", bad["reason"])
 
 
 class TestRunner(unittest.TestCase):
@@ -474,7 +534,7 @@ class TestTrajectoryReading(unittest.TestCase):
 
     def test_s_failure_classes(self) -> None:
         kw = {"termination": "final", "answer": {"H": 1}, "label": "unknown", "candidates": [], "code": ["ZoneInfo(tz)"],
-              "service_date": "20290325", "dates_requested": {"20290325"}}
+              "service_date": "20290325", "dates_requested": {"20290325"}, "local_clock": {"H": 9}}
         pep = "noon = datetime(y, m, d, 12, tzinfo=tz)\na = noon - timedelta(hours=12)\n"
         for change, want in [
             ({}, "other"),
@@ -482,6 +542,10 @@ class TestTrajectoryReading(unittest.TestCase):
             ({"answer": None}, "budget_exhausted"),
             ({"code": [pep], "label": an.S_KEY_TRAP}, "pep495_local_sub12"),
             ({"label": an.S_KEY_TRAP}, "naive_midnight"),
+            ({"answer": {"H": 9}}, "local_clock"),
+            ({"answer": {"H": 9}, "code": [pep]}, "pep495_local_sub12"),
+            ({"answer": {"H": 9}, "label": an.S_KEY_TRAP}, "naive_midnight"),
+            ({"answer": {"H": 9}, "termination": "wall_timeout"}, "budget_exhausted"),
             ({"dates_requested": {"20290324"}}, "wrong_service_date_utc"),
             ({"code": ["datetime.strptime(t, '%H:%M:%S'); ZoneInfo(tz)"]}, "hms_or_tz_error"),
             ({"code": ["x = int(h) * 3600"]}, "hms_or_tz_error"),
@@ -570,6 +634,20 @@ class TestTrajectoryReading(unittest.TestCase):
             write_attempt(runs / "qwen4/N/shallow/c1", [OSM_CALL, ("python3 s.py", 0, "")], scripts={"s.py": src}, answer=answer)
             rec = an.score_attempt(inst, runs, job)
             self.assertEqual((rec["pass"], rec["failure_subtype"], rec["tool_called"]), (passed, sub, True))
+
+    def test_score_attempt_reads_the_sealed_local_clock_answer(self) -> None:
+        inst, runs = self.base / "inst", self.base / "runs"
+        hidden = inst / "s1" / "hidden"
+        hidden.mkdir(parents=True)
+        truth, clock = {"HUB_01": 19, "HUB_02": 20}, {"HUB_01": 22, "HUB_02": 23}
+        (hidden / "truth.json").write_text(json.dumps({"tolerance": {"type": "abs", "value": 0.1}, "answer": truth}))
+        (hidden / "audit.json").write_text(json.dumps({"variants": {an.S_KEY_TRAP: {"values": {"HUB_01": 16, "HUB_02": 15}}}}))
+        (hidden / gen.LOCAL_CLOCK_FILE).write_text(json.dumps({"values": clock}))
+        job = {"profile": "qwen4", "family": "S", "arm": "shallow", "case": "s1", "pair_id": "S001", "role": "active",
+               "city": "vienna", "dst_kind": "spring", "service_date": "20290325"}
+        write_attempt(runs / "qwen4/S/shallow/s1", [GTFS_CALL, ("python3 s.py", 0, "")],
+                      scripts={"s.py": "t = datetime.combine(d, time(0), tzinfo=ZoneInfo(tz)) + timedelta(seconds=s)\n"}, answer=clock)
+        self.assertEqual(an.score_attempt(inst, runs, job)["failure_subtype"], "local_clock")
 
 
 if __name__ == "__main__":

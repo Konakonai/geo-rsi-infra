@@ -9,7 +9,7 @@ Usage (GIS python from `python3 scripts/repo_ops.py find-gis-python`):
   C shallow tool wording         I tools only process data
   D shared shallow/deep output   J change scope and repository guard
   E solver + shallow + rule      K unit tests
-  F solver + shallow, rule ignored or misapplied
+  F solver + shallow, wrong methods (N: ignore or over-block; S: four wrong time origins)
 
 The solvers below work only on tool CSVs, `input/` files and `prompt.md`. They share no code with
 `benchmarks/gen_rq2_rns.py`; hidden files are opened by the scorer alone, after an answer exists.
@@ -33,7 +33,7 @@ import subprocess
 import sys
 import time
 import tokenize
-from collections import Counter, defaultdict
+from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -264,7 +264,7 @@ def transit_tool_args(case_dir: Path, out: Path) -> list[str]:
             "--out", str(out / "departures.csv"), "--stop-events", str(out / "stop_events.csv")]
 
 
-def _instant(row: dict[str, str], mode: str) -> datetime:
+def _instant(row: dict[str, str], mode: str) -> datetime | None:
     if mode == "deep":
         return datetime.fromtimestamp(int(row["epoch_utc"]), tz=timezone.utc)
     h, m, s = (int(x) for x in row["gtfs_time"].split(":"))
@@ -274,12 +274,19 @@ def _instant(row: dict[str, str], mode: str) -> datetime:
     noon = day.replace(hour=12, tzinfo=tz)
     if mode == "rule":
         return noon.astimezone(timezone.utc) - timedelta(hours=12) + since
-    if mode == "local_subtraction":  # same-zone arithmetic keeps the wall clock, so this is local midnight
-        return (noon - timedelta(hours=12)).astimezone(timezone.utc) + since
-    if mode == "ignore":
+    # Wrong methods. Same-zone arithmetic in Python keeps the wall clock, so noon - 12 h is local midnight.
+    if mode == "midnight_utc_plus_seconds":
         return day.replace(tzinfo=tz).astimezone(timezone.utc) + since
-    if mode == "local_subtraction_all_local":  # as above, but seconds are added before converting to UTC
+    if mode == "local_noon_minus_12h":
+        return (noon - timedelta(hours=12)).astimezone(timezone.utc) + since
+    if mode == "local_noon_minus_12h/late_utc":  # seconds added before the conversion
         return (noon - timedelta(hours=12) + since).astimezone(timezone.utc)
+    clock = (day + since).replace(tzinfo=tz)
+    if mode == "local_clock":
+        return clock.astimezone(timezone.utc)
+    if mode == "local_clock_drop_nonexistent":
+        exists = clock.astimezone(timezone.utc).astimezone(tz).replace(tzinfo=None) == day + since
+        return clock.astimezone(timezone.utc) if exists else None
     raise ValueError(mode)
 
 
@@ -289,15 +296,33 @@ def transit_answer(folder: Path, case_dir: Path, mode: str) -> dict[str, int]:
     out = {h: 0 for h in hub_of.values()}
     for r in _rows(folder / "stop_events.csv"):
         hub = hub_of.get((r["feed_id"], r["stop_id"]))
-        if hub is not None and r["is_final_stop"] == "0" and t0 <= _instant(r, mode) < t1:
+        if hub is None or r["is_final_stop"] != "0":
+            continue
+        t = _instant(r, mode)
+        if t is not None and t0 <= t < t1:
             out[hub] += 1
     return out
+
+
+def early_trip_problems(case_dir: Path, spring: bool) -> list[str]:
+    """Spring instances carry S2 trips at 00:03, 00:06, 00:09 at every op_alpha hub; others have none."""
+    feed = case_dir / "input/data/feeds/op_alpha"
+    service = {r["trip_id"]: r["service_id"] for r in _rows(feed / "trips.txt")}
+    templates = {r["trip_id"] for r in _rows(feed / "frequencies.txt")}  # templates start at 00:00:00, not real trips
+    stops: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for r in _rows(feed / "stop_times.txt"):
+        stops[r["trip_id"]].append((r["stop_id"], r["departure_time"]))
+    got = sorted((service[t], *v) for t, v in stops.items() if t not in templates and v[0][1] < "00:15:00")
+    want = sorted(("S2", (f"ST_{h:02d}", f"00:0{m}:00"), ("ST_TERM", f"00:{m + 10}:00")) for h in range(1, 9) for m in (3, 6, 9))
+    return [] if got == (want if spring else []) else [f"{case_dir.name}: 早班车不符（{len(got)} 班）"]
 
 
 # ---------------------------------------------------------------------------
 # One pair
 # ---------------------------------------------------------------------------
-MODES = {"N": ("rule", "ignore", "overblock"), "S": ("rule", "ignore", "local_subtraction", "local_subtraction_all_local")}
+S_WRONG = ("midnight_utc_plus_seconds", "local_clock", "local_clock_drop_nonexistent",
+           "local_noon_minus_12h", "local_noon_minus_12h/late_utc")
+MODES = {"N": ("rule", "ignore", "overblock"), "S": ("rule", *S_WRONG)}
 
 
 def _correct(case_dir: Path, answer: dict[str, Any]) -> bool:
@@ -308,7 +333,7 @@ def _correct(case_dir: Path, answer: dict[str, Any]) -> bool:
 def check_pair(job: tuple[str, dict[str, Any], str]) -> dict[str, Any]:
     pool, pair, work = Path(job[0]), job[1], Path(job[2])
     fam = pair["family"]
-    res: dict[str, Any] = {"pair_id": pair["pair_id"], "family": fam, "ok": {}, "io": [], "shared": [], "text": [], "headers": []}
+    res: dict[str, Any] = {"pair_id": pair["pair_id"], "family": fam, "ok": {}, "io": [], "shared": [], "text": [], "headers": [], "s_data": []}
     nets: dict[str, RoadNetwork] = {}
     folders: dict[str, Path] = {}
     for role in ("active", "twin"):
@@ -336,6 +361,10 @@ def check_pair(job: tuple[str, dict[str, Any], str]) -> dict[str, Any]:
         else:
             answers = {m: transit_answer(folders["shallow"], case_dir, m) for m in MODES["S"]}
             answers["deep"] = transit_answer(folders["deep"], case_dir, "deep")
+            res["s_data"] += early_trip_problems(case_dir, pair["dst_kind"] == "spring")
+            sealed = json.loads((case_dir / "hidden/local_clock.json").read_text(encoding="utf-8"))["values"]
+            if sealed != answers["local_clock"]:
+                res["s_data"].append(f"{case_dir.name}: hidden 里的钟面答案与独立计算不同")
         for m, a in answers.items():
             res["ok"][f"{role}/{m}"] = _correct(case_dir, a)
     shutil.rmtree(work / pair["pair_id"], ignore_errors=True)
@@ -566,17 +595,15 @@ def main(argv: list[str] | None = None) -> int:
         )
         table["E"] = line([(f, f"{r}/rule", True) for f in ("N", "S") for r in ("active", "twin")])
         parts = {
-            "F①": line([(f, f"{r}/ignore", r == "twin") for f in ("N", "S") for r in ("active", "twin")]),
-            "F②": line([("N", "twin/overblock", True)]),
-            "F③ 先转 UTC 再加秒": line([("S", f"{r}/local_subtraction", r == "twin") for r in ("active", "twin")]),
-            "F③ 全程本地、最后转 UTC": line([("S", f"{r}/local_subtraction_all_local", r == "twin") for r in ("active", "twin")]),
+            "N 忽略规则": line([("N", f"{r}/ignore", r == "twin") for r in ("active", "twin")]),
+            "N 过度阻断": line([("N", "twin/overblock", True)]),
+            **{f"S {m}": line([("S", f"{r}/{m}", r == "twin") for r in ("active", "twin")]) for m in S_WRONG},
         }
-        kind = {p["pair_id"]: f"{p['city']} {p['dst_kind']}" for p in manifest["pairs"] if p["family"] == "S"}
-        leaks = Counter(kind[r["pair_id"]] for r in results if r["ok"].get("active/local_subtraction_all_local"))
+        s_data = [x for r in results for x in r["s_data"]]
         table["F"] = (
-            all(ok for ok, _ in parts.values()),
-            "；".join(f"{k}{'' if ok else '【未达标】'} {n}" for k, (ok, n) in parts.items())
-            + (f"；错误算法仍答对的起作用题 {dict(sorted(leaks.items()))}" if leaks else ""),
+            all(ok for ok, _ in parts.values()) and not s_data,
+            "；".join(f"{k}{'' if ok else '【未达标】'}: {n}" for k, (ok, n) in parts.items())
+            + "；" + ("；".join(s_data[:10]) or "春季题每枢纽恰好 3 班早班车，秋季题没有；hidden 里的钟面答案与独立计算一致"),
         )
         table["G"] = line([(f, f"{r}/deep", True) for f in ("N", "S") for r in ("active", "twin")])
         table["H"] = check_h(manifest, pool)

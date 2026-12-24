@@ -67,8 +67,12 @@ N_IGNORE_VARIANTS = (N_KEY_TRAP, "valid_ignore_turn_restrictions")
 
 N_SUBTYPES = ("budget_exhausted", "ignored_restrictions", "attempted_turn_logic_error",
               "global_or_overblock_bug", "global_edge_dijkstra_bug", "undetermined", "other")
-S_SUBTYPES = ("budget_exhausted", "pep495_local_sub12", "naive_midnight", "wrong_service_date_utc",
-              "hms_or_tz_error", "other")
+S_SUBTYPES = ("budget_exhausted", "pep495_local_sub12", "naive_midnight", "local_clock",
+              "wrong_service_date_utc", "hms_or_tz_error", "other")
+S_SUBTYPE_NOTE = (
+    "秋季换时日上，当地零点转 UTC 再加秒与当地钟面相加的计数相同，单看答案分不开，一律记为 naive_midnight；"
+    "local_clock 只会出现在春季换时日"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -619,7 +623,7 @@ _TZ_USE = re.compile(r"ZoneInfo|zoneinfo|pytz|astimezone|tz_localize|tz_convert|
 
 def classify_s_failure(
     *, termination: str, answer: dict[str, Any] | None, label: str, candidates: list[str],
-    code: list[str], service_date: str, dates_requested: set[str],
+    code: list[str], service_date: str, dates_requested: set[str], local_clock: dict[str, Any],
 ) -> str:
     if termination != "final" or answer is None:
         return "budget_exhausted"
@@ -627,6 +631,8 @@ def classify_s_failure(
         return "pep495_local_sub12"
     if label == S_KEY_TRAP or S_KEY_TRAP in candidates:
         return "naive_midnight"
+    if score_answer({"answer": local_clock, "tolerance": {"type": "abs", "value": 0.1}}, answer)["pass"]:
+        return "local_clock"
     if dates_requested and service_date not in dates_requested:
         return "wrong_service_date_utc"
     if any(has_hms_or_tz_problem(c) for c in code) or (code and not any(_TZ_USE.search(c) for c in code)):
@@ -711,6 +717,7 @@ def score_attempt(instances_dir: Path, runs_root: Path, job: dict[str, Any]) -> 
                     termination=str(res.get("termination")), answer=answer, label=scored["label"],
                     candidates=scored.get("ambiguous_candidates") or [], code=executed_code(adir),
                     service_date=str(job["service_date"]), dates_requested=requested_service_dates(adir),
+                    local_clock=json.loads((hidden / "local_clock.json").read_text(encoding="utf-8"))["values"],
                 )
     return rec
 
@@ -742,6 +749,11 @@ def mechanism_report(records: list[dict[str, Any]], manifest: dict[str, Any] | N
             k: dict(sorted(Counter(r["failure_subtype"] for r in v).items()))
             for k, v in _group(shallow, ("family", "arm", "role")).items()
         },
+        "s_failure_subtypes_by_transition": {
+            k: dict(sorted(Counter(r["failure_subtype"] for r in v).items()))
+            for k, v in _group([r for r in shallow if r["family"] == "S"], ("arm", "role", "dst_kind")).items()
+        },
+        "s_failure_subtype_note": S_SUBTYPE_NOTE,
         "completion_token_ratio_deep_over_shallow": token_ratio(records),
         "n_pair_median_distance_m": [
             {"pair_id": p["pair_id"], "city": p["city"], "active": p["median_distance_active_m"],

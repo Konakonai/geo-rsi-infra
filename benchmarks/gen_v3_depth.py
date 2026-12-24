@@ -16,6 +16,11 @@ Modes:
   - `formal`       : needs `--allow-formal`, tag `prereg-v3-depth`, frozen SHA-256 digests equal to
                      `docs/PREREG_V3_DEPTH.md`, and a clean working tree.
 
+S instances on spring transition days get three extra `op_alpha` trips per hub shortly after 00:00
+(`EARLY_TRIP_SECONDS`), so that adding GTFS times in local clock time no longer gives the right count.
+Every S pair is accepted only if each method in `S_WRONG_METHODS` fails the active instance and
+solves the twin.
+
 The frozen generator `gen_rq2_rns.py` is imported, never modified. A pair that cannot satisfy every
 gate is redrawn as a whole with the next backup seed; no tolerance is ever relaxed.
 """
@@ -24,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import csv
 import hashlib
 import io
 import json
@@ -35,9 +41,10 @@ import sys
 import tempfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
+from zoneinfo import ZoneInfo
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -58,6 +65,11 @@ YEAR_KEYS: dict[str, tuple[int, int]] = {
 
 N_KEY_TRAP = "trap_ignore_turn_restrictions"
 S_KEY_TRAP = "trap_midnight_plus_offset"
+# Extra S trips on spring transition days: GTFS departures 00:03, 00:06, 00:09 of service S2, ten minutes
+# to the terminus. The window opens at 00:15, so they never count; a one-hour error moves them inside.
+EARLY_TRIP_SECONDS = (180, 360, 540)
+EARLY_TRIP_RUN_SECONDS = 600
+LOCAL_CLOCK_FILE = "local_clock.json"
 N_HARD_TRAPS = frozenset({"trap_ignore_access_tags", "trap_strict_highway_no_service"})
 # Appended to `window` of the N twin so that its struct_key differs from its partner's.
 N_TWIN_WINDOW_MARK = "alt_targets"
@@ -174,6 +186,48 @@ def dst_dates_one_week_earlier() -> Iterator[None]:
         yield
     finally:
         g._discover_dst_dates = original
+
+
+def add_early_trips(path: Path, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Rows of `op_alpha/{trips,stop_times}.txt` plus the early trips, kept in hub order."""
+    if path.parent.name != "op_alpha" or path.name not in ("trips.txt", "stop_times.txt"):
+        return rows
+
+    def hub(row: dict[str, Any]) -> str:
+        return str(row["trip_id"]).split("_")[1]
+
+    def hms(sec: int) -> str:
+        return f"{sec // 3600:02d}:{sec % 3600 // 60:02d}:{sec % 60:02d}"
+
+    new: list[dict[str, Any]] = []
+    for h in sorted({hub(r) for r in rows}):
+        for k, dep in enumerate(EARLY_TRIP_SECONDS):
+            tid = f"TN_{h}_{k}"
+            if path.name == "trips.txt":
+                new.append({"route_id": f"R{h}", "service_id": "S2", "trip_id": tid})
+                continue
+            for seq, (stop, sec) in enumerate(((f"ST_{h}", dep), ("ST_TERM", dep + EARLY_TRIP_RUN_SECONDS)), 1):
+                new.append({"trip_id": tid, "arrival_time": hms(sec), "departure_time": hms(sec),
+                            "stop_id": stop, "stop_sequence": seq})
+    return sorted([*rows, *new], key=hub)
+
+
+@contextlib.contextmanager
+def early_trips_written(enabled: bool) -> Iterator[None]:
+    """Wrap the frozen CSV writer; truth and variants follow because the generator reads the files back."""
+    from benchmarks import gen_rq2_rns as g
+
+    original = g._write_csv
+
+    def wrapped(path: Path, fieldnames: list[str], rows: list[dict[str, Any]]) -> None:
+        original(path, fieldnames, add_early_trips(path, rows))
+
+    if enabled:
+        g._write_csv = wrapped
+    try:
+        yield
+    finally:
+        g._write_csv = original
 
 
 # ---------------------------------------------------------------------------
@@ -514,6 +568,55 @@ def _n_pair_job(job: dict[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Family S: same feeds and seed, service date one week earlier
 # ---------------------------------------------------------------------------
+def _local_clock(day: datetime, since: timedelta, tz: ZoneInfo) -> datetime:
+    return (day + since).replace(tzinfo=tz).astimezone(timezone.utc)
+
+
+def _local_clock_or_drop(day: datetime, since: timedelta, tz: ZoneInfo) -> datetime | None:
+    t = _local_clock(day, since, tz)
+    return t if t.astimezone(tz).replace(tzinfo=None) == day + since else None
+
+
+# Ways to miss the key rule: (service day at 00:00, GTFS time, zone) -> UTC instant or None (dropped).
+S_WRONG_METHODS: dict[str, Callable[[datetime, timedelta, ZoneInfo], datetime | None]] = {
+    "midnight_utc_plus_seconds": lambda day, since, tz: day.replace(tzinfo=tz).astimezone(timezone.utc) + since,
+    "local_clock": _local_clock,
+    "local_clock_drop_nonexistent": _local_clock_or_drop,
+    "local_noon_minus_12h": lambda day, since, tz: (
+        (day.replace(hour=12, tzinfo=tz) - timedelta(hours=12)).astimezone(timezone.utc) + since
+    ),
+}
+
+
+def s_wrong_answers(case_dir: Path, meta: dict[str, Any]) -> dict[str, dict[str, int]]:
+    """Answer of every wrong method, counted from the shallow tool's stop events."""
+    from tools_rq2.shallow.gtfs_service import expand_departures, parse_gtfs_hms
+
+    data = case_dir / "input" / "data"
+    t0, t1 = (datetime.fromisoformat(str(x).replace("Z", "+00:00")) for x in meta["window"][1:3])
+    with (data / "hub_crosswalk.csv").open(encoding="utf-8") as fh:
+        hub_of = {(r["feed_id"], r["stop_id"]): r["hub_id"] for r in csv.DictReader(fh)}
+    with tempfile.TemporaryDirectory() as td:
+        events = Path(td) / "stop_events.csv"
+        with contextlib.redirect_stdout(io.StringIO()):
+            expand_departures([str(p) for p in sorted((data / "feeds").iterdir())], str(meta["service_date"]),
+                              str(Path(td) / "departures.csv"), include_prev_day=True, stop_events_csv=str(events))
+        with events.open(encoding="utf-8") as fh:
+            rows = [r for r in csv.DictReader(fh) if r["is_final_stop"] == "0"]
+    out = {m: dict.fromkeys(sorted(hub_of.values()), 0) for m in S_WRONG_METHODS}
+    for r in rows:
+        hub = hub_of.get((r["feed_id"], r["stop_id"]))
+        if hub is None:
+            continue
+        args = (datetime.strptime(r["service_date"], "%Y%m%d"), timedelta(seconds=parse_gtfs_hms(r["gtfs_time"])),
+                ZoneInfo(r["agency_timezone"]))
+        for name, instant in S_WRONG_METHODS.items():
+            t = instant(*args)
+            if t is not None and t0 <= t < t1:
+                out[name][hub] += 1
+    return out
+
+
 def _s_pair_job(job: dict[str, Any]) -> dict[str, Any]:
     register_runtime_bands()
     from benchmarks import gen_rq2_rns as g
@@ -522,11 +625,12 @@ def _s_pair_job(job: dict[str, Any]) -> dict[str, Any]:
     staging.mkdir(parents=True, exist_ok=True)
     y0, y1 = YEAR_KEYS[job["year_key"]]
     city = CITIES[(job["position"] - 1) % 4]
+    spring = g._discover_dst_dates(g.CITY_TZ[city], y0, y1)[job["ch_occ"]][1] == "spring"
     metas: dict[str, dict[str, Any]] = {}
     try:
         for role in ("active", "twin"):
             shift = dst_dates_one_week_earlier() if role == "twin" else contextlib.nullcontext()
-            with contextlib.redirect_stdout(io.StringIO()), shift:
+            with contextlib.redirect_stdout(io.StringIO()), shift, early_trips_written(spring):
                 try:
                     m = g._build_s_single(
                         staging / role, job["position"], job["seed"], job["seed_band"], city, 3,
@@ -536,6 +640,8 @@ def _s_pair_job(job: dict[str, Any]) -> dict[str, Any]:
                     raise PairRejected(f"{role} generator: {exc}") from exc
             if not y0 <= int(m["service_date"][:4]) <= y1:
                 raise AssertionError(f"service date {m['service_date']} outside {y0}..{y1}")
+            if (m["dst_kind"] == "spring") != spring:
+                raise AssertionError(f"transition kind {m['dst_kind']} does not match the plan")
             metas[role] = m
         check_s_pair(metas["active"], metas["twin"], staging)
     except PairRejected as exc:
@@ -544,13 +650,15 @@ def _s_pair_job(job: dict[str, Any]) -> dict[str, Any]:
     return {
         **job, "ok": True,
         "info": {"service_date_active": metas["active"]["service_date"],
-                 "service_date_twin": metas["twin"]["service_date"], "dst_kind": metas["active"]["dst_kind"]},
+                 "service_date_twin": metas["twin"]["service_date"], "dst_kind": metas["active"]["dst_kind"],
+                 "early_trips_per_hub": len(EARLY_TRIP_SECONDS) if spring else 0},
         "active": metas["active"], "active_dir": str(staging / "active" / metas["active"]["case"]),
         "twin": metas["twin"], "twin_dir": str(staging / "twin" / metas["twin"]["case"]),
     }
 
 
 def check_s_pair(active: dict[str, Any], twin: dict[str, Any], staging: Path) -> None:
+    """Gates of one S pair; also seals the local-clock answer next to the truth."""
     if S_KEY_TRAP not in active["active_traps"]:
         raise PairRejected(f"{S_KEY_TRAP} is not active")
     if S_KEY_TRAP not in twin["weak_traps"]:
@@ -563,6 +671,16 @@ def check_s_pair(active: dict[str, Any], twin: dict[str, Any], staging: Path) ->
     others = {v for v in variants if v.startswith("trap_")} - {S_KEY_TRAP}
     if others - set(twin["active_traps"]):
         raise PairRejected(f"twin lost other traps: {sorted(others - set(twin['active_traps']))}")
+    for role, meta in (("active", active), ("twin", twin)):
+        case_dir = staging / role / meta["case"]
+        right = json.loads((case_dir / "hidden" / "truth.json").read_text(encoding="utf-8"))["answer"]
+        answers = s_wrong_answers(case_dir, meta)
+        bad = sorted(m for m, a in answers.items() if (a == right) != (role == "twin"))
+        if bad:
+            raise PairRejected(f"{role}: wrong methods {bad} {'pass' if role == 'active' else 'fail'}")
+        (case_dir / "hidden" / LOCAL_CLOCK_FILE).write_text(
+            json.dumps({"values": answers["local_clock"]}, indent=2) + "\n", encoding="utf-8"
+        )
 
 
 # ---------------------------------------------------------------------------
