@@ -78,9 +78,8 @@ S_SUBTYPES = ("budget_exhausted", "local_clock", "pep495_local_sub12", "naive_mi
 # Earlier spring instances of these cities could be solved with plain local clock arithmetic.
 SPRING_LOOPHOLE_CITIES = frozenset({"vienna", "berlin", "melbourne"})
 S_SUBTYPE_NOTE = (
-    "local_clock（当地钟面相加）只有在维也纳、柏林、墨尔本的春季题上能从答案认出来；"
-    "在其余换时日题上（四城的秋季题和赫尔辛基的春季题），它与 naive_midnight（当地零点转 UTC 再加秒）答案相同，"
-    "一律按后面几类归类"
+    "全部起作用题上都能从答案区分“钟面相加”（local_clock）和“零点转 UTC”（naive_midnight）；"
+    "但“零点转 UTC”和“当地正午减 12 小时”（pep495_local_sub12）答案相同，只能看代码"
 )
 
 

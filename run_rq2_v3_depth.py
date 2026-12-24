@@ -43,6 +43,7 @@ import eval_kernel  # noqa: E402
 from benchmarks.gen_v3_depth import (  # noqa: E402
     DEFAULT_OUT_DIRS,
     FROZEN_PATHS,
+    RUN_NAMES,
     assert_v3_depth_prereg_ready,
     planned_cases,
 )
@@ -66,7 +67,8 @@ FAMILIES: tuple[str, ...] = ("N", "S")
 PRIMARY_ARMS: tuple[str, ...] = ("shallow", "deep")
 EXTRA_ARM = "shallow_clear"
 TOOL_NAMES: dict[str, str] = {"N": "osm_graph.py", "S": "gtfs_service.py"}
-EXPECTED_JOBS_PER_PROFILE: dict[str, int] = {"pilot": 32, "formal": 288}
+# The pilot is the repeated transit half: 8 instances x 2 arms per model, 32 runs in all.
+EXPECTED_JOBS_PER_PROFILE: dict[str, int] = {"pilot": 16, "formal": 288}
 
 # Verbatim excerpts of the frozen capsules.
 KEY_RULES: dict[str, str] = {
@@ -504,7 +506,7 @@ def main(argv: list[str] | None = None) -> int:
     if len(profiles) != 1:
         raise SystemExit("ERROR: a live run takes exactly one --profiles value (one served model at a time)")
     inst = Path(args.instances_dir) if args.instances_dir else DEFAULT_OUT_DIRS[args.mode]
-    out = Path(args.out_root) if args.out_root else REPO_ROOT / "runs" / "rq2_v3_depth" / args.mode
+    out = Path(args.out_root) if args.out_root else REPO_ROOT / "runs" / "rq2_v3_depth" / RUN_NAMES[args.mode]
     summary = run_profile(
         args.mode, inst, out, profiles[0], allow_pilot=args.allow_pilot, allow_formal=args.allow_formal,
         workers=args.workers, memory_max=args.memory_max, model_override=args.model_override,

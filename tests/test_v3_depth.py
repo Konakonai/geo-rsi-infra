@@ -14,8 +14,10 @@ import tempfile
 import unittest
 import warnings
 from collections import Counter
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -28,6 +30,7 @@ import analyze_rq2_v3_depth as an  # noqa: E402
 import run_rq2_v3_depth as rn  # noqa: E402
 import verify_v3_depth_offline as ver  # noqa: E402
 from benchmarks import gen_v3_depth as gen  # noqa: E402
+from benchmarks import gen_v3_depth_transit as transit  # noqa: E402
 from benchmarks import registry  # noqa: E402
 
 
@@ -131,31 +134,46 @@ class TestVerifierSolvers(unittest.TestCase):
 
     def test_transit_instants_on_transition_days(self) -> None:
         def at(mode: str, day: str, t: str) -> str:
-            row = {"service_date": day, "gtfs_time": t, "agency_timezone": "Europe/Vienna"}
-            return ver._instant(row, mode).strftime("%d %H:%M")
+            d = datetime.strptime(day, "%Y%m%d").date()
+            placed = ver.place(d, ver._gtfs_seconds(t), ZoneInfo("Europe/Vienna"), mode, d, 0, 0)
+            return datetime.fromtimestamp(placed[0], tz=timezone.utc).strftime("%d %H:%M") if placed else "dropped"
 
         self.assertEqual(at("rule", "20240331", "01:00:00"), "30 23:00")
         self.assertEqual(at("local_noon_minus_12h", "20240331", "01:00:00"), "31 00:00")
         self.assertEqual(at("midnight_utc_plus_seconds", "20240331", "04:00:00"), "31 03:00")
-        # After the switch the clock reading is right again; only the early trips give it away in spring.
+        # After the switch the clock reading is right again.
         self.assertEqual(at("rule", "20240331", "04:00:00"), at("local_clock", "20240331", "04:00:00"))
         self.assertEqual((at("rule", "20240331", "00:03:00"), at("local_clock", "20240331", "00:03:00")), ("30 22:03", "30 23:03"))
-        row = {"service_date": "20240331", "gtfs_time": "02:30:00", "agency_timezone": "Europe/Vienna"}
-        self.assertIsNone(ver._instant(row, "local_clock_drop_nonexistent"))
-        for mode in ver.MODES["S"]:
+        self.assertEqual(at("local_clock_drop_nonexistent", "20240331", "02:30:00"), "dropped")
+        for mode in ("rule", *ver.S_WRONG[:6]):
             self.assertEqual(at(mode, "20240324", "04:00:00"), "24 03:00")
 
-    def test_generator_and_verifier_agree_on_wrong_methods(self) -> None:
-        self.assertEqual(set(gen.S_WRONG_METHODS), set(ver.S_WRONG) - {"local_noon_minus_12h/late_utc"})
-        for tz in ("Europe/Vienna", "Europe/Helsinki", "Australia/Melbourne"):
-            for day in ("20240331", "20241027", "20241006", "20240407", "20240324"):
-                for minute in range(0, 28 * 60, 7):
-                    t = f"{minute // 60:02d}:{minute % 60:02d}:00"
-                    row = {"service_date": day, "gtfs_time": t, "agency_timezone": tz}
-                    args = (gen.datetime.strptime(day, "%Y%m%d"), gen.timedelta(minutes=minute), gen.ZoneInfo(tz))
-                    for name, fn in gen.S_WRONG_METHODS.items():
-                        self.assertEqual(fn(*args), ver._instant(row, name), (tz, day, t, name))
-                    self.assertEqual(ver._instant(row, "local_clock"), ver._instant(row, "local_noon_minus_12h/late_utc"))
+    def test_generator_and_verifier_agree_on_every_method(self) -> None:
+        """Two separate implementations: time zone aware datetimes in the generator, whole seconds in the verifier."""
+        self.assertEqual(set(transit.WRONG_ORIGINS), set(ver.S_WRONG) - {"local_noon_minus_12h/late_utc"})
+        self.assertEqual((len(transit.WRONG_ORIGINS), len(transit.SKIPPED_STEPS)), (10, 11))
+        self.assertEqual(set(transit.SKIPPED_STEPS), set(ver.S_SKIPS))
+
+        def verdict(mode: str, d: date, s: int, tz: ZoneInfo, target: date, t0: datetime, t1: datetime) -> bool:
+            origin, on_day, before, left_out = ver.SKIP_RULES.get(mode, (mode, (True, True), (True, True), ""))
+            if left_out == ("target" if d == target else "previous"):
+                return False
+            got = ver.place(d, s, tz, origin, target, int(t0.timestamp()), int(t1.timestamp()))
+            use_lo, use_hi = on_day if d == target else before
+            return got is not None and (not use_lo or got[1] <= got[0]) and (not use_hi or got[0] < got[2])
+
+        for name, days in (("Europe/Vienna", ("20240331", "20241027", "20240324")), ("Europe/Helsinki", ("20250330", "20251026")),
+                           ("Australia/Melbourne", ("20241006", "20240407", "20240929"))):
+            tz = ZoneInfo(name)
+            for text in days:
+                day = datetime.strptime(text, "%Y%m%d").date()
+                t0 = transit.service_day_anchor_utc(day, name)[0] + timedelta(minutes=41)
+                t1 = t0 + timedelta(minutes=230)
+                for d, minutes in ((day, range(0, 420, 3)), (day - timedelta(days=1), range(1440, 1860, 3))):
+                    for m in minutes:
+                        for mode in transit.METHODS:
+                            self.assertEqual(transit.counts_event(mode, d, m * 60, tz, day, t0, t1),
+                                             verdict(mode, d, m * 60, tz, day, t0, t1), (name, text, d, m, mode))
 
 
 class TestGenerator(unittest.TestCase):
@@ -166,7 +184,14 @@ class TestGenerator(unittest.TestCase):
         self.assertEqual((formal["s_seeds"][0], formal["s_seeds"][-1], len(formal["s_seeds"])), (7872, 7903, 32))
         self.assertEqual((formal["backups"][0], formal["backups"][-1]), (7904, 7999))
         used = [s for m in (pilot, formal) for k in ("n_seeds", "s_seeds", "backups") for s in m[k]]
-        self.assertEqual(sorted(used), list(range(7820, 8000)))
+        # 7820..7828 belong to the first pilot. The repeated pilot has transit items only.
+        self.assertEqual(sorted(used), list(range(7829, 8000)))
+        self.assertEqual((pilot["n_seeds"], pilot["s_seeds"], pilot["s_ch_occ"]), ([], [7829, 7830, 7831, 7832], [1, 0, 1, 1]))
+        self.assertEqual(pilot["backups"], list(range(7833, 7840)))
+        from benchmarks import gen_rq2_rns as g
+
+        got = [g._discover_dst_dates(g.CITY_TZ[c], *gen.YEAR_KEYS["v3_depth_pilot"])[o] for c, o in zip(gen.CITIES, pilot["s_ch_occ"])]
+        self.assertEqual(got, [("20331030", "fallback"), ("20330327", "spring"), ("20331030", "fallback"), ("20331002", "spring")])
         for s in used:
             registry.assert_seed_band(s, gen.SEED_BAND)
         self.assertEqual(len(gen.planned_cases("formal")), 128)
@@ -187,8 +212,9 @@ class TestGenerator(unittest.TestCase):
             for mode in ("pilot", "formal"):
                 with self.assertRaisesRegex(SystemExit, "REFUSED"):
                     gen.generate(mode, out)
-            with self.assertRaisesRegex(SystemExit, "below /tmp"):
-                gen.generate("offline-check", Path("/nonexistent/pool"))
+            for mode in gen.OFFLINE_MODES:
+                with self.assertRaisesRegex(SystemExit, "below /tmp"):
+                    gen.generate(mode, Path("/nonexistent/pool"))
             self.assertFalse(out.exists())
 
     def test_formal_gate_checks_tag_digests_and_tree(self) -> None:
@@ -257,72 +283,168 @@ class TestGenerator(unittest.TestCase):
         self.assertEqual(gen.match_by_distance(d, [0, 2], [2500.0, 900.0]), [2, 0])
         self.assertIsNone(gen.match_by_distance(d, [0], [1000.0, 1000.0]))
 
-    def test_backup_seed_order_and_frozen_patch(self) -> None:
+    def test_backup_seed_order(self) -> None:
         b = gen.BackupSeeds(list(range(7160, 7200)), by_city=True)
         self.assertEqual([b.next(1), b.next(2), b.next(1), b.next(4)], [7160, 7161, 7164, 7163])
         shared = gen.BackupSeeds([1, 2], by_city=False)
         self.assertEqual([shared.next(3), shared.next(1)], [1, 2])
         with self.assertRaisesRegex(RuntimeError, "exhausted"):
             shared.next(1)
-        from benchmarks import gen_rq2_rns as g
-
-        before = g._discover_dst_dates
-        plain = before("Europe/Vienna", 2029, 2029)
-        with gen.dst_dates_one_week_earlier():
-            moved = g._discover_dst_dates("Europe/Vienna", 2029, 2029)
-        self.assertIs(g._discover_dst_dates, before)
-        self.assertEqual([k for _, k in plain], [k for _, k in moved])
-        self.assertEqual(plain[0][0], "20290325")
-        self.assertEqual(moved[0][0], "20290318")
 
 
-    def test_early_trips_wrap_only_the_two_files(self) -> None:
-        from benchmarks import gen_rq2_rns as g
+class TestTransitItems(unittest.TestCase):
+    """New transit items from burned seeds: one spring and one autumn pair."""
 
-        before = g._write_csv
-        trips = [{"route_id": f"R{h}", "service_id": "S2", "trip_id": f"TF_{h}"} for h in ("01", "02")]
-        times = [{"trip_id": f"TF_{h}", "arrival_time": "00:00:00", "departure_time": "00:00:00", "stop_id": f"ST_{h}",
-                  "stop_sequence": 1} for h in ("01", "02")]
-        with tempfile.TemporaryDirectory() as td:
-            for enabled in (True, False):
-                with gen.early_trips_written(enabled):
-                    for feed in ("op_alpha", "op_beta"):
-                        g._write_csv(Path(td) / feed / "trips.txt", list(trips[0]), trips)
-                        g._write_csv(Path(td) / feed / "stop_times.txt", list(times[0]), times)
-                self.assertIs(g._write_csv, before)
-                n = {f: len((Path(td) / f / "stop_times.txt").read_text().splitlines()) - 1 for f in ("op_alpha", "op_beta")}
-                self.assertEqual(n, {"op_alpha": 2 + (12 if enabled else 0), "op_beta": 2})
-        self.assertEqual((len(trips), len(times)), (2, 2))
-        rows = gen.add_early_trips(Path("op_alpha/stop_times.txt"), times)
-        self.assertEqual([r["departure_time"] for r in rows if r["trip_id"].startswith("TN_01")],
-                         ["00:03:00", "00:13:00", "00:06:00", "00:16:00", "00:09:00", "00:19:00"])
-        self.assertEqual([r["trip_id"].split("_")[1] for r in rows], ["01"] * 7 + ["02"] * 7)
+    JOBS = {"spring": (1, 7260, 0), "fallback": (1, 7260, 1)}  # kind -> (position, seed, which transition day)
 
-    def test_s_pairs_reject_every_wrong_method(self) -> None:
-        """A burned spring pair is accepted with the early trips and rejected without them."""
-        with tempfile.TemporaryDirectory() as td, warnings.catch_warnings():
-            warnings.simplefilter("ignore", ResourceWarning)  # unclosed files in the frozen generator
-            job = {"family": "S", "position": 1, "seed": 7260, "seed_band": "rq2_confirmatory",
-                   "year_key": "v3_depth_offline", "ch_occ": 0, "staging": f"{td}/a"}
-            ok = gen._s_pair_job(job)
+    def setUp(self) -> None:
+        self._td = tempfile.TemporaryDirectory(dir="/tmp")
+        self.addCleanup(self._td.cleanup)
+        self.base = Path(self._td.name)
+        catcher = warnings.catch_warnings()
+        catcher.__enter__()
+        self.addCleanup(catcher.__exit__, None, None, None)
+        warnings.simplefilter("ignore", ResourceWarning)  # unclosed files in the frozen generator
+
+    def job(self, kind: str, name: str) -> dict:
+        position, seed, occurrence = self.JOBS[kind]
+        return gen._s_pair_job({"family": "S", "position": position, "seed": seed, "seed_band": "rq2_confirmatory",
+                                "year_key": "v3_depth_offline", "ch_occ": occurrence, "staging": str(self.base / name)})
+
+    def test_all_conditions_hold_on_a_spring_and_an_autumn_pair(self) -> None:
+        for kind in self.JOBS:
+            ok = self.job(kind, kind)
             self.assertTrue(ok["ok"], ok.get("reason"))
-            self.assertEqual(ok["info"]["early_trips_per_hub"], 3)
+            info = ok["info"]
+            self.assertEqual((info["dst_kind"], "early_trips_per_hub" in info), (kind, False))
+            self.assertTrue(32 <= info["window_start_min"] <= 56 and 216 <= info["window_length_min"] <= 264)
+            self.assertGreaterEqual(info["hub_redraws"], 0)
+            truths = []
             for role in ("active", "twin"):
                 case = Path(ok[f"{role}_dir"])
                 truth = json.loads((case / "hidden/truth.json").read_text())["answer"]
-                sealed = json.loads((case / "hidden/local_clock.json").read_text())["values"]
-                self.assertEqual(sealed == truth, role == "twin")
-                self.assertEqual(ver.early_trip_problems(case, True), [])
-                self.assertTrue(ver.early_trip_problems(case, False))
-            with mock.patch.object(gen, "EARLY_TRIP_SECONDS", ()):
-                bad = gen._s_pair_job({**job, "staging": f"{td}/b"})
-        self.assertFalse(bad["ok"])
-        self.assertIn("local_clock", bad["reason"])
+                truths.append(truth)
+                # Count again with the solver of the verifier, from the real output of both command-line tools.
+                folders = {}
+                for depth in ("shallow", "deep"):
+                    folders[depth] = self.base / f"{kind}_{role}_{depth}"
+                    ver.run_tool("S", depth, case, folders[depth], ver.transit_tool_args(case, folders[depth]))
+                answers = {m: ver.transit_answer(folders["shallow"], case, m) for m in ver.MODES["S"]}
+                self.assertEqual(answers["rule"], truth)
+                self.assertEqual(ver.transit_answer(folders["deep"], case, "deep"), truth)
+                self.assertEqual(ver.transit_problems(case, role, folders["shallow"], answers), [])
+                for m in ver.S_WRONG:
+                    self.assertEqual(answers[m] == truth, role == "twin", (kind, role, m))
+                self.assertTrue(all(answers[m] != truth for m in ver.S_SKIPS))
+                self.assertEqual(ver.shared_output_problems("S", folders["shallow"], folders["deep"]), [])
+                sealed = json.loads((case / "hidden" / transit.LOCAL_CLOCK_FILE).read_text())["values"]
+                self.assertEqual(sealed, answers["local_clock"])
+                self.assertEqual(sealed == answers["midnight_utc_plus_seconds"], role == "twin")
+            self.assertEqual(truths[0], truths[1])
+
+    def test_refuses_the_old_window_and_missing_trips_outside_it(self) -> None:
+        real_hub, real_write = transit.draw_hub, transit.write_item
+
+        def inside_only(rng, a, b, spring):
+            h = real_hub(rng, a, b, spring)
+            return {**h, **{k: [m for m in h[k] if a <= m < b] for k in ("d", "prev")}}
+
+        def write_without_outside(dst, plan, day, city, seed):
+            hubs = [{**h, **{k: [m for m in h[k] if plan["start"] <= m < plan["end"]] for k in ("d", "prev")}} for h in plan["hubs"]]
+            return real_write(dst, {**plan, "hubs": hubs}, day, city, seed)
+
+        for kind in self.JOBS:
+            with mock.patch.multiple(transit, START_MIN=(15, 15), LENGTH_MIN=(210, 210)):
+                old = self.job(kind, f"{kind}_old")
+            self.assertFalse(old["ok"])
+            with mock.patch.object(transit, "draw_hub", inside_only):
+                bare = self.job(kind, f"{kind}_bare")
+            self.assertFalse(bare["ok"])
+            self.assertIn("no valid hub", bare["reason"])
+            # The check on the written files refuses it as well, whatever the plan said.
+            with mock.patch.object(transit, "write_item", write_without_outside):
+                cut = self.job(kind, f"{kind}_cut")
+            self.assertFalse(cut["ok"])
+            self.assertIn("no_window gives the right count", cut["reason"])
+
+    def test_the_old_window_alone_is_refused_for_its_fixed_interval(self) -> None:
+        # Same old window, but with boundary trips that respect the GTFS hours of their service day.
+        real_hub = transit.draw_hub
+
+        def legal_hours(rng, a, b, spring):
+            h = real_hub(rng, a, b, spring)
+            return {**h, "d": sorted({max(m, 1) for m in h["d"]})}
+
+        with mock.patch.multiple(transit, START_MIN=(15, 15), LENGTH_MIN=(210, 210), draw_hub=legal_hours):
+            spring = self.job("spring", "legal")
+        self.assertFalse(spring["ok"])
+        self.assertIn("old_fixed_interval_0015_0345", spring["reason"])
+
+    def test_edge_and_previous_day_checks(self) -> None:
+        ok = self.job("fallback", "edges")
+        case = Path(ok["active_dir"])
+        dst, meta = case / "input/data", json.loads((case / "hidden/meta.json").read_text())
+        day, window = datetime.strptime(meta["service_date"], "%Y%m%d").date(), tuple(meta["window"][1:3])
+        self.assertEqual(transit.file_problems(dst, window, day), [])
+        hubs = transit.hubs_of(dst)
+        first = next(e for e in transit.raw_events(dst, day) if (e[0], e[1]) in hubs and e[2] == day)
+        instant = transit._rule(first[2], first[4]) + timedelta(seconds=first[3])
+        moved = (instant.strftime("%Y-%m-%dT%H:%M:%SZ"), window[1])
+        self.assertIn("a departure falls on a window edge", transit.file_problems(dst, moved, day))
+        # Asked about the next day, today's early departures are "previous day before 24:00:00".
+        self.assertTrue(any("before 24:00:00" in p for p in transit.file_problems(dst, window, day + timedelta(days=1))))
+
+    def test_prompt_is_word_for_word_the_old_one(self) -> None:
+        from benchmarks import gen_rq2_rns as g
+
+        gen.register_runtime_bands()
+        with contextlib.redirect_stdout(io.StringIO()):
+            old = g._build_s_single(self.base / "frozen", 1, 7260, "rq2_confirmatory", "vienna", 3, year_key="v3_depth_offline", ch_occ=0)
+        text = (self.base / "frozen" / old["case"] / "input/prompt.md").read_text()
+        self.assertEqual(text, transit.PROMPT.format(start=old["window"][1], end=old["window"][2]).strip() + "\n")
+        new = self.job("spring", "new")
+        got = (Path(new["active_dir"]) / "input/prompt.md").read_text()
+        self.assertEqual(got.replace(new["active"]["window"][1], "A").replace(new["active"]["window"][2], "B"),
+                         text.replace(old["window"][1], "A").replace(old["window"][2], "B"))
+
+    def test_ids_do_not_reveal_the_role_of_a_trip(self) -> None:
+        case = Path(self.job("spring", "ids")["active_dir"])
+        for feed in ("op_alpha", "op_beta"):
+            for r in transit._csv(case / "input/data/feeds" / feed / "trips.txt"):
+                self.assertRegex(r["trip_id"], r"^T\d\d_\d\d$")
+                self.assertRegex(r["service_id"], r"^S\d$")
+
+    def test_repeating_the_pilot_leaves_the_first_pilot_untouched(self) -> None:
+        """Burned seeds stand in for the pilot seeds; the pilot pool itself is never generated in a test."""
+        self.assertEqual({m: d.name for m, d in gen.DEFAULT_OUT_DIRS.items()}, {"pilot": "instances_pilot_s2", "formal": "instances_formal"})
+        root = self.base / "runs"
+        for name in ("instances_pilot/v3d_s_001/input", "pilot/qwen4"):
+            (root / name).mkdir(parents=True)
+            (root / name / "keep.txt").write_text(name)
+
+        def digest() -> dict[str, tuple[bytes, int]]:
+            return {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns) for p in sorted(root.rglob("*"))
+                    if p.is_file() and "_s2" not in str(p)}
+
+        before = digest()
+        burned = {**gen.MODE_SPECS["pilot"], "seed_band": "rq2_confirmatory", "s_seeds": [7260, 7261, 7262, 7263],
+                  "backups": [7264], "year_key": "v3_depth_offline", "burned_suites": ("rq2_rns_confirmatory_7000",)}
+        out = {"pilot": root / "instances_pilot_s2"}
+        with mock.patch.dict(gen.MODE_SPECS, pilot=burned), mock.patch.dict(gen.DEFAULT_OUT_DIRS, out), \
+                mock.patch.object(gen, "city_osm_sha256", return_value={}), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(gen.main(["--mode", "pilot", "--allow-pilot", "--workers", "4"]), 0)
+            with self.assertRaisesRegex(FileExistsError, "not empty"):
+                gen.generate("pilot", root / "instances_pilot", allow_pilot=True)
+        self.assertEqual(digest(), before)
+        manifest = json.loads((root / "instances_pilot_s2/manifest.json").read_text())
+        self.assertEqual((manifest["n_pairs"], Counter(p["dst_kind"] for p in manifest["pairs"])), (4, {"spring": 2, "fallback": 2}))
+        self.assertEqual({m["rq2_family"] for m in manifest["instances"]}, {"S"})
+        self.assertEqual(rn.RUN_NAMES["pilot"], "pilot_s2")
 
 
 class TestRunner(unittest.TestCase):
     def test_dry_run_counts(self) -> None:
-        want = {"formal": (288, {"N": 128, "S": 128}, 32, 576), "pilot": (32, {"N": 16, "S": 16}, 0, 64)}
+        want = {"formal": (288, {"N": 128, "S": 128}, 32, 576), "pilot": (16, {"N": 0, "S": 16}, 0, 32)}
         for mode, exp in want.items():
             with contextlib.redirect_stdout(io.StringIO()) as buf:
                 r = rn.dry_run(mode, list(an.MODELS), schedule_seed=1)
@@ -429,7 +551,7 @@ class TestLiveRuns(unittest.TestCase):
             mixed: [404, *[200, 400] * 2, 200, 400, 400, 200, 400],  # first arm: one 404; second arm: one attempt without a reply
         }
         rep = self.run_pilot()
-        self.assertEqual(rep["terminations"], {"final": 24, "api_error": 8})
+        self.assertEqual(rep["terminations"], {"final": 8, "api_error": 8})
         self.assertEqual(rep["n_to_rerun"], 6)
         # 404, then success.
         self.assertEqual(sorted(r["attempt_retries_used"] for r in self.results(once)), [0, 1])
@@ -448,7 +570,7 @@ class TestLiveRuns(unittest.TestCase):
 
         self.requests.clear()
         rep = self.run_pilot()
-        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 30, "api_error": 2}, 0))
+        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 14, "api_error": 2}, 0))
         self.assertEqual(set(self.requests), {never, at_once, mixed})
         # The earlier attempts of the repeated runs are kept.
         self.assertEqual(len(list(self.out.glob(f"qwen4/*/*/{never}.transport_retry_*"))), 6)
@@ -458,7 +580,7 @@ class TestLiveRuns(unittest.TestCase):
         self.status = {at_once: ["long"] * 6, later: [200, "long"] * 2, recovers: ["long"],
                        mixed: ["long", 200, 400, 200, 400] * 2}
         rep = self.run_pilot()
-        self.assertEqual(rep["terminations"], {"final": 26, "context_overflow": 4, "api_error": 2})
+        self.assertEqual(rep["terminations"], {"final": 10, "context_overflow": 4, "api_error": 2})
         self.assertEqual(rep["n_to_rerun"], 4)
         for case, term, retries, turns, settled in ((at_once, "context_overflow", 2, 0, False),
                                                     (later, "context_overflow", 0, 1, True), (mixed, "api_error", 2, 1, False)):
@@ -470,16 +592,16 @@ class TestLiveRuns(unittest.TestCase):
             self.assertEqual([("maximum context length" in e["error"], e["llm_turns"]) for e in r["attempt_errors"]], [(True, 0)] * 3)
         self.requests.clear()
         rep = self.run_pilot()
-        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 30, "context_overflow": 2}, 0))
+        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 14, "context_overflow": 2}, 0))
         self.assertEqual(set(self.requests), {at_once, mixed})
 
     def test_transport_errors_are_repeated_on_resume(self) -> None:
         with mock.patch.object(rn, "evaluate_attempt", side_effect=OSError("no container")):
             rep = self.run_pilot()
-        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"transport_error": 32}, 32))
+        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"transport_error": 16}, 16))
         self.assertEqual(self.results(self.cases[0])[0]["attempt_errors"],
                          [{"error": "OSError: no container", "llm_turns": 0}] * 3)
-        self.assertEqual(self.run_pilot()["terminations"], {"final": 32})
+        self.assertEqual(self.run_pilot()["terminations"], {"final": 16})
 
     def test_config_records_the_sandbox_and_resume_compares_it(self) -> None:
         self.run_pilot()
@@ -831,7 +953,7 @@ class TestTrajectoryReading(unittest.TestCase):
             self.assertEqual(got, want, change)
             self.assertIn(got, an.S_SUBTYPES)
         self.assertEqual(an.S_SUBTYPES[:4], ("budget_exhausted", "local_clock", "pep495_local_sub12", "naive_midnight"))
-        for word in ("维也纳", "柏林", "墨尔本", "秋季", "赫尔辛基"):
+        for word in ("全部起作用题", "钟面相加", "零点转 UTC", "当地正午减 12 小时", "只能看代码"):
             self.assertIn(word, an.S_SUBTYPE_NOTE)
         d = write_attempt(self.base / "s", [GTFS_CALL])
         self.assertEqual(an.requested_service_dates(d), {"20290325"})
@@ -875,7 +997,7 @@ class TestTrajectoryReading(unittest.TestCase):
             for i, c in enumerate(instances):
                 for arm in rn.arms_for(c["rq2_family"], c["role"], "pilot"):
                     call = OSM_CALL if c["rq2_family"] == "N" else GTFS_CALL
-                    err = [("python3 -c 'x'", 1, "Traceback (most recent call last)\n  d = r['way_id']\nKeyError: 'way_id'")] if i == 0 else []
+                    err = [("python3 -c 'x'", 1, "Traceback (most recent call last)\n  d = r['gtfs_time']\nKeyError: 'gtfs_time'")] if i == 0 else []
                     write_attempt(runs / prof / c["rq2_family"] / arm / c["case"], [call, *err], answer={"T": 1},
                                   seconds=100.0, started_at=1000.0 + i, finished_at=1100.0 + i)
         real_read = Path.read_text
@@ -886,11 +1008,11 @@ class TestTrajectoryReading(unittest.TestCase):
 
         with mock.patch.object(Path, "read_text", guarded):
             rep = an.pilot_report(inst, runs)
-        self.assertEqual((rep["n_runs"], rep["n_expected"]), (64, 64))
-        self.assertEqual(rep["invocation_rate"]["deep/N"], {"k": 16, "n": 16, "rate": 1.0})
-        self.assertEqual(rep["deep_output_read_rate"]["N"]["k"], 0)
-        self.assertEqual(rep["shallow_format_errors"]["N"]["output_parse_error"], 2)
-        self.assertAlmostEqual(rep["cu"]["cu_total"]["qwen4"], 115 / 3600 * an.CU_PER_HOUR)
+        self.assertEqual((rep["n_runs"], rep["n_expected"]), (32, 32))
+        self.assertEqual(rep["invocation_rate"], {"deep/S": {"k": 16, "n": 16, "rate": 1.0}, "shallow/S": {"k": 16, "n": 16, "rate": 1.0}})
+        self.assertEqual(rep["deep_output_read_rate"]["S"]["k"], 0)
+        self.assertEqual(rep["shallow_format_errors"]["S"]["output_parse_error"], 2)
+        self.assertAlmostEqual(rep["cu"]["cu_total"]["qwen4"], 107 / 3600 * an.CU_PER_HOUR)
         self.assertEqual((rep["runs_to_repeat"], rep["cu"]["idle_gaps_removed_minutes"]), ([], {"qwen4": [], "gemma4": []}))
         self.assertNotRegex(json.dumps(rep), r"pass|truth|label|correct")
 
@@ -971,7 +1093,7 @@ class TestTrajectoryReading(unittest.TestCase):
             trap = an.N_KEY_TRAP if c["rq2_family"] == "N" else an.S_KEY_TRAP
             (hidden / "truth.json").write_text(json.dumps({"tolerance": {"type": "abs", "value": 1.0}, "answer": truth}))
             (hidden / "audit.json").write_text(json.dumps({"variants": {trap: {"values": wrong}}}))
-            (hidden / gen.LOCAL_CLOCK_FILE).write_text(json.dumps({"values": wrong}))
+            (hidden / transit.LOCAL_CLOCK_FILE).write_text(json.dumps({"values": wrong}))
         jobs = an.expected_jobs({"instances": instances}, "formal")
         for i, j in enumerate(jobs):
             ok = j["arm"] == "deep" or j["role"] == "twin" or i % 5 == 0
@@ -1020,7 +1142,7 @@ class TestTrajectoryReading(unittest.TestCase):
         truth, clock = {"HUB_01": 19, "HUB_02": 20}, {"HUB_01": 22, "HUB_02": 23}
         (hidden / "truth.json").write_text(json.dumps({"tolerance": {"type": "abs", "value": 0.1}, "answer": truth}))
         (hidden / "audit.json").write_text(json.dumps({"variants": {an.S_KEY_TRAP: {"values": {"HUB_01": 16, "HUB_02": 15}}}}))
-        (hidden / gen.LOCAL_CLOCK_FILE).write_text(json.dumps({"values": clock}))
+        (hidden / transit.LOCAL_CLOCK_FILE).write_text(json.dumps({"values": clock}))
         job = {"profile": "qwen4", "family": "S", "arm": "shallow", "case": "s1", "pair_id": "S001", "role": "active",
                "city": "vienna", "dst_kind": "spring", "service_date": "20290325"}
         write_attempt(runs / "qwen4/S/shallow/s1", [GTFS_CALL, ("python3 s.py", 0, "")],

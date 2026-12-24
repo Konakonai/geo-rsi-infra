@@ -7,19 +7,19 @@ Every pair holds two instances that share seed, data and prompt template:
   - `twin`: same data-handling work, but the key rule does not change the answer.
 
 Families and seeds (band `v3_depth` = 7820..7999, registered at run time only):
-  - pilot : N 7820..7823, S 7824..7827 (backups 7828..7839), 8 pairs = 16 instances;
+  - first pilot (done, 64 runs): N 7820..7823, S 7824..7827, backup 7828; its pool and runs are kept;
+  - pilot : the transit half again with the new items, S 7829..7832 (backups 7833..7839), 4 pairs = 8 instances;
   - formal: N 7840..7871, S 7872..7903 (backups 7904..7999), 64 pairs = 128 instances.
 
 Modes:
   - `offline-check`: burned seeds only (N 7140.., S 7260..7279), output restricted to /tmp;
+  - `offline-formal-dates`: burned seeds S 7260..7291 on the 32 formal transition days, also below /tmp;
   - `pilot`        : needs `--allow-pilot`;
   - `formal`       : needs `--allow-formal`, tag `prereg-v3-depth`, frozen SHA-256 digests equal to
                      `docs/PREREG_V3_DEPTH.md`, and a clean working tree.
 
-S instances on spring transition days get three extra `op_alpha` trips per hub shortly after 00:00
-(`EARLY_TRIP_SECONDS`), so that adding GTFS times in local clock time no longer gives the right count.
-Every S pair is accepted only if each method in `S_WRONG_METHODS` fails the active instance and
-solves the twin.
+S pairs come from `gen_v3_depth_transit.py`, which states their design and refuses any pair on which a
+wrong time origin or a skipped step still gives the right answer.
 
 The frozen generator `gen_rq2_rns.py` is imported, never modified. A pair that cannot satisfy every
 gate is redrawn as a whole with the next backup seed; no tolerance is ever relaxed.
@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import csv
 import hashlib
 import io
 import json
@@ -41,16 +40,15 @@ import sys
 import tempfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterator
-from zoneinfo import ZoneInfo
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from benchmarks import registry  # noqa: E402
+from benchmarks.gen_v3_depth_transit import PairRejected, build_pair  # noqa: E402
 
 CITIES: tuple[str, ...] = ("vienna", "berlin", "helsinki", "melbourne")
 CUTOFF_BY_REMAINDER: dict[int, float] = {1: 3500.0, 2: 4000.0, 3: 4500.0, 0: 3000.0}
@@ -64,12 +62,6 @@ YEAR_KEYS: dict[str, tuple[int, int]] = {
 }
 
 N_KEY_TRAP = "trap_ignore_turn_restrictions"
-S_KEY_TRAP = "trap_midnight_plus_offset"
-# Extra S trips on spring transition days: GTFS departures 00:03, 00:06, 00:09 of service S2, ten minutes
-# to the terminus. The window opens at 00:15, so they never count; a one-hour error moves them inside.
-EARLY_TRIP_SECONDS = (180, 360, 540)
-EARLY_TRIP_RUN_SECONDS = 600
-LOCAL_CLOCK_FILE = "local_clock.json"
 N_HARD_TRAPS = frozenset({"trap_ignore_access_tags", "trap_strict_highway_no_service"})
 # Appended to `window` of the N twin so that its struct_key differs from its partner's.
 N_TWIN_WINDOW_MARK = "alt_targets"
@@ -97,13 +89,24 @@ MODE_SPECS: dict[str, dict[str, Any]] = {
         "burned_suites": ("rq2_rns_confirmatory_7000",),
         "spring_fallback": None,
     },
+    "offline-formal-dates": {
+        "seed_band": "rq2_confirmatory",
+        "n_seeds": [],
+        "s_seeds": list(range(7260, 7292)),
+        "backups": list(range(7292, 7300)),
+        "backup_by_city": True,
+        "s_ch_occ": [i // 4 for i in range(32)],
+        "year_key": "v3_depth_formal",
+        "burned_suites": ("rq2_rns_confirmatory_7000",),
+        "spring_fallback": (16, 16),
+    },
     "pilot": {
         "seed_band": SEED_BAND,
-        "n_seeds": list(range(7820, 7824)),
-        "s_seeds": list(range(7824, 7828)),
-        "backups": list(range(7828, 7840)),
+        "n_seeds": [],
+        "s_seeds": list(range(7829, 7833)),
+        "backups": list(range(7833, 7840)),
         "backup_by_city": False,
-        "s_ch_occ": [0, 1, 0, 0],
+        "s_ch_occ": [1, 0, 1, 1],
         "year_key": "v3_depth_pilot",
         "burned_suites": (),
         "spring_fallback": (2, 2),
@@ -120,8 +123,11 @@ MODE_SPECS: dict[str, dict[str, Any]] = {
         "spring_fallback": (16, 16),
     },
 }
+OFFLINE_MODES = ("offline-check", "offline-formal-dates")
+# Folder names below `runs/rq2_v3_depth/`; `pilot` and `instances_pilot` hold the first pilot and stay as they are.
+RUN_NAMES = {"pilot": "pilot_s2", "formal": "formal"}
 # Ignored by git, so sealed instances cannot be committed by accident.
-DEFAULT_OUT_DIRS = {m: REPO_ROOT / "runs" / "rq2_v3_depth" / f"instances_{m}" for m in ("pilot", "formal")}
+DEFAULT_OUT_DIRS = {m: REPO_ROOT / "runs" / "rq2_v3_depth" / f"instances_{n}" for m, n in RUN_NAMES.items()}
 
 TAG_NAME = "prereg-v3-depth"
 PREREG_DOC = "docs/PREREG_V3_DEPTH.md"
@@ -132,6 +138,7 @@ FROZEN_PATHS: tuple[str, ...] = (
     "tools_rq2/gtfs_service.py",
     "tools_rq2/capsules.py",
     "benchmarks/gen_v3_depth.py",
+    "benchmarks/gen_v3_depth_transit.py",
     "benchmarks/gen_rq2_rns.py",
     "benchmarks/registry.py",
     "benchmarks/score.py",
@@ -151,10 +158,6 @@ FROZEN_PATHS: tuple[str, ...] = (
 )
 
 
-class PairRejected(RuntimeError):
-    """This seed cannot produce a valid pair; the whole pair moves to the next backup seed."""
-
-
 # ---------------------------------------------------------------------------
 # Run-time registration (frozen modules stay byte-identical)
 # ---------------------------------------------------------------------------
@@ -167,68 +170,6 @@ def register_runtime_bands() -> None:
             raise RuntimeError(f"Seed band {SEED_BAND} {SEED_BAND_RANGE} overlaps {name} {(a, b)}")
     registry.SEED_BANDS[SEED_BAND] = SEED_BAND_RANGE
     g._BAND_YEAR_RANGES.update(YEAR_KEYS)
-
-
-@contextlib.contextmanager
-def dst_dates_one_week_earlier() -> Iterator[None]:
-    """Shift every discovered transition date 7 days earlier; keep its spring/fallback label."""
-    from benchmarks import gen_rq2_rns as g
-
-    original = g._discover_dst_dates
-
-    def shifted(tz_name: str, y0: int, y1: int) -> list[tuple[str, str]]:
-        return [
-            ((datetime.strptime(d, "%Y%m%d") - timedelta(days=7)).strftime("%Y%m%d"), kind)
-            for d, kind in original(tz_name, y0, y1)
-        ]
-
-    g._discover_dst_dates = shifted
-    try:
-        yield
-    finally:
-        g._discover_dst_dates = original
-
-
-def add_early_trips(path: Path, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Rows of `op_alpha/{trips,stop_times}.txt` plus the early trips, kept in hub order."""
-    if path.parent.name != "op_alpha" or path.name not in ("trips.txt", "stop_times.txt"):
-        return rows
-
-    def hub(row: dict[str, Any]) -> str:
-        return str(row["trip_id"]).split("_")[1]
-
-    def hms(sec: int) -> str:
-        return f"{sec // 3600:02d}:{sec % 3600 // 60:02d}:{sec % 60:02d}"
-
-    new: list[dict[str, Any]] = []
-    for h in sorted({hub(r) for r in rows}):
-        for k, dep in enumerate(EARLY_TRIP_SECONDS):
-            tid = f"TN_{h}_{k}"
-            if path.name == "trips.txt":
-                new.append({"route_id": f"R{h}", "service_id": "S2", "trip_id": tid})
-                continue
-            for seq, (stop, sec) in enumerate(((f"ST_{h}", dep), ("ST_TERM", dep + EARLY_TRIP_RUN_SECONDS)), 1):
-                new.append({"trip_id": tid, "arrival_time": hms(sec), "departure_time": hms(sec),
-                            "stop_id": stop, "stop_sequence": seq})
-    return sorted([*rows, *new], key=hub)
-
-
-@contextlib.contextmanager
-def early_trips_written(enabled: bool) -> Iterator[None]:
-    """Wrap the frozen CSV writer; truth and variants follow because the generator reads the files back."""
-    from benchmarks import gen_rq2_rns as g
-
-    original = g._write_csv
-
-    def wrapped(path: Path, fieldnames: list[str], rows: list[dict[str, Any]]) -> None:
-        original(path, fieldnames, add_early_trips(path, rows))
-
-    if enabled:
-        g._write_csv = wrapped
-    try:
-        yield
-    finally:
-        g._write_csv = original
 
 
 # ---------------------------------------------------------------------------
@@ -574,121 +515,22 @@ def _n_pair_job(job: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Family S: same feeds and seed, service date one week earlier
+# Family S: see gen_v3_depth_transit.py
 # ---------------------------------------------------------------------------
-def _local_clock(day: datetime, since: timedelta, tz: ZoneInfo) -> datetime:
-    return (day + since).replace(tzinfo=tz).astimezone(timezone.utc)
-
-
-def _local_clock_or_drop(day: datetime, since: timedelta, tz: ZoneInfo) -> datetime | None:
-    t = _local_clock(day, since, tz)
-    return t if t.astimezone(tz).replace(tzinfo=None) == day + since else None
-
-
-# Ways to miss the key rule: (service day at 00:00, GTFS time, zone) -> UTC instant or None (dropped).
-S_WRONG_METHODS: dict[str, Callable[[datetime, timedelta, ZoneInfo], datetime | None]] = {
-    "midnight_utc_plus_seconds": lambda day, since, tz: day.replace(tzinfo=tz).astimezone(timezone.utc) + since,
-    "local_clock": _local_clock,
-    "local_clock_drop_nonexistent": _local_clock_or_drop,
-    "local_noon_minus_12h": lambda day, since, tz: (
-        (day.replace(hour=12, tzinfo=tz) - timedelta(hours=12)).astimezone(timezone.utc) + since
-    ),
-}
-
-
-def s_wrong_answers(case_dir: Path, meta: dict[str, Any]) -> dict[str, dict[str, int]]:
-    """Answer of every wrong method, counted from the shallow tool's stop events."""
-    from tools_rq2.shallow.gtfs_service import expand_departures, parse_gtfs_hms
-
-    data = case_dir / "input" / "data"
-    t0, t1 = (datetime.fromisoformat(str(x).replace("Z", "+00:00")) for x in meta["window"][1:3])
-    with (data / "hub_crosswalk.csv").open(encoding="utf-8") as fh:
-        hub_of = {(r["feed_id"], r["stop_id"]): r["hub_id"] for r in csv.DictReader(fh)}
-    with tempfile.TemporaryDirectory() as td:
-        events = Path(td) / "stop_events.csv"
-        with contextlib.redirect_stdout(io.StringIO()):
-            expand_departures([str(p) for p in sorted((data / "feeds").iterdir())], str(meta["service_date"]),
-                              str(Path(td) / "departures.csv"), include_prev_day=True, stop_events_csv=str(events))
-        with events.open(encoding="utf-8") as fh:
-            rows = [r for r in csv.DictReader(fh) if r["is_final_stop"] == "0"]
-    out = {m: dict.fromkeys(sorted(hub_of.values()), 0) for m in S_WRONG_METHODS}
-    for r in rows:
-        hub = hub_of.get((r["feed_id"], r["stop_id"]))
-        if hub is None:
-            continue
-        args = (datetime.strptime(r["service_date"], "%Y%m%d"), timedelta(seconds=parse_gtfs_hms(r["gtfs_time"])),
-                ZoneInfo(r["agency_timezone"]))
-        for name, instant in S_WRONG_METHODS.items():
-            t = instant(*args)
-            if t is not None and t0 <= t < t1:
-                out[name][hub] += 1
-    return out
-
-
 def _s_pair_job(job: dict[str, Any]) -> dict[str, Any]:
     register_runtime_bands()
-    from benchmarks import gen_rq2_rns as g
-
-    staging = Path(job["staging"])
-    staging.mkdir(parents=True, exist_ok=True)
-    y0, y1 = YEAR_KEYS[job["year_key"]]
-    city = CITIES[(job["position"] - 1) % 4]
-    spring = g._discover_dst_dates(g.CITY_TZ[city], y0, y1)[job["ch_occ"]][1] == "spring"
-    metas: dict[str, dict[str, Any]] = {}
+    staging, case = Path(job["staging"]), f"s_{job['position']:03d}"
     try:
-        for role in ("active", "twin"):
-            shift = dst_dates_one_week_earlier() if role == "twin" else contextlib.nullcontext()
-            with contextlib.redirect_stdout(io.StringIO()), shift, early_trips_written(spring):
-                try:
-                    m = g._build_s_single(
-                        staging / role, job["position"], job["seed"], job["seed_band"], city, 3,
-                        year_key=job["year_key"], ch_occ=job["ch_occ"],
-                    )
-                except RuntimeError as exc:
-                    raise PairRejected(f"{role} generator: {exc}") from exc
-            if not y0 <= int(m["service_date"][:4]) <= y1:
-                raise AssertionError(f"service date {m['service_date']} outside {y0}..{y1}")
-            if (m["dst_kind"] == "spring") != spring:
-                raise AssertionError(f"transition kind {m['dst_kind']} does not match the plan")
-            metas[role] = m
-        check_s_pair(metas["active"], metas["twin"], staging)
+        with contextlib.redirect_stdout(io.StringIO()):
+            metas, info = build_pair(
+                staging, case, seed=job["seed"], seed_band=job["seed_band"], city=CITIES[(job["position"] - 1) % 4],
+                years=YEAR_KEYS[job["year_key"]], occurrence=job["ch_occ"],
+            )
     except PairRejected as exc:
         shutil.rmtree(staging, ignore_errors=True)
         return {**job, "ok": False, "reason": str(exc)}
-    return {
-        **job, "ok": True,
-        "info": {"service_date_active": metas["active"]["service_date"],
-                 "service_date_twin": metas["twin"]["service_date"], "dst_kind": metas["active"]["dst_kind"],
-                 "early_trips_per_hub": len(EARLY_TRIP_SECONDS) if spring else 0},
-        "active": metas["active"], "active_dir": str(staging / "active" / metas["active"]["case"]),
-        "twin": metas["twin"], "twin_dir": str(staging / "twin" / metas["twin"]["case"]),
-    }
-
-
-def check_s_pair(active: dict[str, Any], twin: dict[str, Any], staging: Path) -> None:
-    """Gates of one S pair; also seals the local-clock answer next to the truth."""
-    if S_KEY_TRAP not in active["active_traps"]:
-        raise PairRejected(f"{S_KEY_TRAP} is not active")
-    if S_KEY_TRAP not in twin["weak_traps"]:
-        raise PairRejected(f"{S_KEY_TRAP} still changes the twin")
-    hidden = staging / "twin" / twin["case"] / "hidden"
-    truth = json.loads((hidden / "truth.json").read_text(encoding="utf-8"))["answer"]
-    variants = json.loads((hidden / "audit.json").read_text(encoding="utf-8"))["variants"]
-    if variants[S_KEY_TRAP]["values"] != truth:
-        raise PairRejected(f"{S_KEY_TRAP} differs from the twin truth")
-    others = {v for v in variants if v.startswith("trap_")} - {S_KEY_TRAP}
-    if others - set(twin["active_traps"]):
-        raise PairRejected(f"twin lost other traps: {sorted(others - set(twin['active_traps']))}")
-    for role, meta in (("active", active), ("twin", twin)):
-        case_dir = staging / role / meta["case"]
-        right = json.loads((case_dir / "hidden" / "truth.json").read_text(encoding="utf-8"))["answer"]
-        answers = s_wrong_answers(case_dir, meta)
-        bad = sorted(m for m, a in answers.items() if (a == right) != (role == "twin"))
-        if bad:
-            raise PairRejected(f"{role}: wrong methods {bad} {'pass' if role == 'active' else 'fail'}")
-        (case_dir / "hidden" / LOCAL_CLOCK_FILE).write_text(
-            json.dumps({"values": answers["local_clock"]}, indent=2) + "\n", encoding="utf-8"
-        )
+    dirs = {f"{role}_dir": str(staging / role / case) for role in metas}
+    return {**job, "ok": True, "info": info, **metas, **dirs}
 
 
 # ---------------------------------------------------------------------------
@@ -782,13 +624,13 @@ def assert_s_balance(pairs: list[dict[str, Any]], expected: tuple[int, int]) -> 
 
 
 def assert_mode_allowed(mode: str, out_root: Path, *, allow_pilot: bool, allow_formal: bool) -> None:
-    if mode == "offline-check":
+    if mode in OFFLINE_MODES:
         tmp = Path("/tmp").resolve()
         if tmp not in out_root.resolve().parents:
-            raise SystemExit("REFUSED: offline-check may only write below /tmp")
+            raise SystemExit(f"REFUSED: {mode} may only write below /tmp")
     elif mode == "pilot":
         if not allow_pilot:
-            raise SystemExit("REFUSED: pilot instances (7820..7839) need --allow-pilot")
+            raise SystemExit("REFUSED: pilot instances (7829..7839) need --allow-pilot")
     elif mode == "formal":
         assert_v3_depth_prereg_ready(allow_formal)
     else:
@@ -814,7 +656,7 @@ def generate(
     for s in (*spec["n_seeds"], *spec["s_seeds"], *spec["backups"]):
         registry.assert_seed_band(s, band)
     # Burned seeds must reproduce their burned depots, so the offline check avoids nothing.
-    avoid = None if mode == "offline-check" else g._load_burned_windows()[1]
+    avoid = None if mode in OFFLINE_MODES else g._load_burned_windows()[1]
     out_root.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=".staging_", dir=out_root))
     backups = BackupSeeds(spec["backups"], by_city=spec["backup_by_city"])
@@ -893,7 +735,7 @@ def generate(
 def build_arg_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Generate paired instances for the tool-depth study")
     ap.add_argument("--mode", choices=sorted(MODE_SPECS), required=True)
-    ap.add_argument("--out-dir", default=None, help="Output directory (offline-check: must be below /tmp)")
+    ap.add_argument("--out-dir", default=None, help="Output directory (offline modes: must be below /tmp)")
     ap.add_argument("--allow-pilot", action="store_true", help="Required for --mode pilot")
     ap.add_argument("--allow-formal", action="store_true", help=f"Required for --mode formal, after tag {TAG_NAME}")
     ap.add_argument("--workers", type=int, default=4)
@@ -902,8 +744,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
-    if args.out_dir is None and args.mode == "offline-check":
-        raise SystemExit("ERROR: --out-dir is required for offline-check")
+    if args.out_dir is None and args.mode in OFFLINE_MODES:
+        raise SystemExit(f"ERROR: --out-dir is required for {args.mode}")
     out = Path(args.out_dir) if args.out_dir else DEFAULT_OUT_DIRS[args.mode]
     generate(args.mode, out, allow_pilot=args.allow_pilot, allow_formal=args.allow_formal, workers=args.workers)
     return 0

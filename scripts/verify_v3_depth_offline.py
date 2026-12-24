@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline checks A-K of the tool-depth study (burned seeds only, no model calls).
+"""Offline checks A-L of the tool-depth study (burned seeds only, no model calls).
 
 Usage (GIS python from `python3 scripts/repo_ops.py find-gis-python`):
   "$GIS_PY" -B scripts/verify_v3_depth_offline.py --work-dir /tmp/v3_depth_check
@@ -9,7 +9,8 @@ Usage (GIS python from `python3 scripts/repo_ops.py find-gis-python`):
   C shallow tool wording         I tools only process data
   D shared shallow/deep output   J change scope and repository guard
   E solver + shallow + rule      K unit tests
-  F solver + shallow, wrong methods (N: ignore or over-block; S: four wrong time origins)
+  F solver + shallow, wrong methods (N: ignore or over-block; S: wrong time origins and skipped steps)
+  L transit checks of C-G and I again, burned seeds on the 32 formal transition days
 
 The solvers below work only on tool CSVs, `input/` files and `prompt.md`. They share no code with
 `benchmarks/gen_rq2_rns.py`; hidden files are opened by the scorer alone, after an answer exists.
@@ -35,7 +36,7 @@ import time
 import tokenize
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
@@ -51,6 +52,7 @@ NEW_FILES = (
     "tools_rq2/shallow/osm_graph.py",
     "tools_rq2/shallow/gtfs_service.py",
     "benchmarks/gen_v3_depth.py",
+    "benchmarks/gen_v3_depth_transit.py",
     "run_rq2_v3_depth.py",
     "analyze_rq2_v3_depth.py",
     "scripts/verify_v3_depth_offline.py",
@@ -76,6 +78,14 @@ CHANGED_FUNCTIONS = {
     "N": {"build_graph", "_run_selftest", "main"},
     "S": {"service_day_anchor_utc", "expand_departures", "_run_selftest", "main"},
 }
+# Wrong time origins fail the active item and solve the twin; skipped steps fail both.
+S_WRONG = ("midnight_utc_plus_seconds", "local_noon_minus_12h", "local_noon_minus_12h/late_utc", "local_clock",
+           "local_clock_second_fold", "local_clock_drop_nonexistent", "window_to_local_clock",
+           "origin_of_D_for_both_days", "origin_of_previous_day_for_both_days", "offset_at_window_start",
+           "offset_at_window_end")
+S_SKIPS = ("gtfs_time_read_as_utc", "old_fixed_interval_0015_0345", "no_window", "only_window_start", "only_window_end",
+           "no_window_for_previous_day", "no_window_for_D", "midnight_and_only_window_start",
+           "midnight_and_only_window_end", "service_day_D_only", "previous_day_only")
 INF = float("inf")
 
 # Runs a tool as `__main__` and records every path opened after start-up.
@@ -264,65 +274,145 @@ def transit_tool_args(case_dir: Path, out: Path) -> list[str]:
             "--out", str(out / "departures.csv"), "--stop-events", str(out / "stop_events.csv")]
 
 
-def _instant(row: dict[str, str], mode: str) -> datetime | None:
-    if mode == "deep":
-        return datetime.fromtimestamp(int(row["epoch_utc"]), tz=timezone.utc)
-    h, m, s = (int(x) for x in row["gtfs_time"].split(":"))
-    since = timedelta(hours=h, minutes=m, seconds=s)
-    day = datetime.strptime(row["service_date"], "%Y%m%d")
-    tz = ZoneInfo(row["agency_timezone"])
-    noon = day.replace(hour=12, tzinfo=tz)
+# Every method below is written as "GTFS time read as if it were UTC, minus some UTC offset", in whole seconds.
+# The generator works with time zone aware datetimes instead, so the two cannot share a mistake in the arithmetic.
+def _offset_at_clock(tz: ZoneInfo, clock: int, fold: int = 0) -> int:
+    """UTC offset in seconds that local clock time `clock` (seconds since 1970-01-01 00:00 local) has in `tz`."""
+    local = (datetime(1970, 1, 1) + timedelta(seconds=clock)).replace(tzinfo=tz, fold=fold)
+    return int(local.utcoffset().total_seconds())
+
+
+def _offset_at(tz: ZoneInfo, epoch: int) -> int:
+    return int(datetime.fromtimestamp(epoch, tz=tz).utcoffset().total_seconds())
+
+
+def place(day: date, gtfs_s: int, tz: ZoneInfo, mode: str, target: date, t0: int, t1: int) -> tuple[int, int, int] | None:
+    """(time of the departure, window start, window end) as `mode` sees them; None if it drops the departure.
+
+    `day` is the service day of the departure, `target` the one the question is about, `t0`/`t1` the window in epoch seconds.
+    """
+    def midnight(d: date) -> int:
+        return (d - date(1970, 1, 1)).days * 86400
+
+    def noon_offset(d: date) -> int:
+        return _offset_at_clock(tz, midnight(d) + 43200)
+
+    clock = midnight(day) + gtfs_s
     if mode == "rule":
-        return noon.astimezone(timezone.utc) - timedelta(hours=12) + since
-    # Wrong methods. Same-zone arithmetic in Python keeps the wall clock, so noon - 12 h is local midnight.
-    if mode == "midnight_utc_plus_seconds":
-        return day.replace(tzinfo=tz).astimezone(timezone.utc) + since
-    if mode == "local_noon_minus_12h":
-        return (noon - timedelta(hours=12)).astimezone(timezone.utc) + since
-    if mode == "local_noon_minus_12h/late_utc":  # seconds added before the conversion
-        return (noon - timedelta(hours=12) + since).astimezone(timezone.utc)
-    clock = (day + since).replace(tzinfo=tz)
-    if mode == "local_clock":
-        return clock.astimezone(timezone.utc)
+        return clock - noon_offset(day), t0, t1
+    if mode in ("midnight_utc_plus_seconds", "local_noon_minus_12h"):  # local noon - 12 h keeps the wall clock
+        return clock - _offset_at_clock(tz, midnight(day)), t0, t1
+    if mode in ("local_clock", "local_noon_minus_12h/late_utc"):  # seconds added before the conversion
+        return clock - _offset_at_clock(tz, clock), t0, t1
+    if mode == "local_clock_second_fold":
+        return clock - _offset_at_clock(tz, clock, fold=1), t0, t1
     if mode == "local_clock_drop_nonexistent":
-        exists = clock.astimezone(timezone.utc).astimezone(tz).replace(tzinfo=None) == day + since
-        return clock.astimezone(timezone.utc) if exists else None
+        t = clock - _offset_at_clock(tz, clock)
+        return (t, t0, t1) if t + _offset_at(tz, t) == clock else None
+    if mode == "window_to_local_clock":
+        return clock, t0 + _offset_at(tz, t0), t1 + _offset_at(tz, t1)
+    if mode == "origin_of_D_for_both_days":
+        return clock - noon_offset(target), t0, t1
+    if mode == "origin_of_previous_day_for_both_days":
+        return clock - noon_offset(target - timedelta(days=1)), t0, t1
+    if mode == "offset_at_window_start":
+        return clock - _offset_at(tz, t0), t0, t1
+    if mode == "offset_at_window_end":
+        return clock - _offset_at(tz, t1), t0, t1
+    if mode == "gtfs_time_read_as_utc":
+        return clock, t0, t1
+    if mode == "old_fixed_interval_0015_0345":
+        return gtfs_s % 86400, 15 * 60, 225 * 60
     raise ValueError(mode)
 
 
-def transit_answer(folder: Path, case_dir: Path, mode: str) -> dict[str, int]:
+# Shortcuts: mode -> (time origin, uses window start/end for D, uses window start/end for earlier days, days left out)
+SKIP_RULES: dict[str, tuple[str, tuple[bool, bool], tuple[bool, bool], str]] = {
+    "gtfs_time_read_as_utc": ("gtfs_time_read_as_utc", (True, True), (True, True), ""),
+    "old_fixed_interval_0015_0345": ("old_fixed_interval_0015_0345", (True, True), (True, True), ""),
+    "no_window": ("rule", (False, False), (False, False), ""),
+    "only_window_start": ("rule", (True, False), (True, False), ""),
+    "only_window_end": ("rule", (False, True), (False, True), ""),
+    "no_window_for_previous_day": ("rule", (True, True), (False, False), ""),
+    "no_window_for_D": ("rule", (False, False), (True, True), ""),
+    "midnight_and_only_window_start": ("midnight_utc_plus_seconds", (True, False), (True, False), ""),
+    "midnight_and_only_window_end": ("midnight_utc_plus_seconds", (False, True), (False, True), ""),
+    "service_day_D_only": ("rule", (True, True), (True, True), "previous"),
+    "previous_day_only": ("rule", (True, True), (True, True), "target"),
+}
+
+
+def _departures(folder: Path, case_dir: Path) -> list[tuple[str, date, dict[str, str]]]:
+    """(hub, service day, row) of every stop event at a hub, final stops left out."""
     hub_of = {(r["feed_id"], r["stop_id"]): r["hub_id"] for r in _rows(case_dir / "input/data/hub_crosswalk.csv")}
-    t0, t1 = _utc_window(case_dir)
-    out = {h: 0 for h in hub_of.values()}
-    for r in _rows(folder / "stop_events.csv"):
-        hub = hub_of.get((r["feed_id"], r["stop_id"]))
-        if hub is None or r["is_final_stop"] != "0":
+    return [
+        (hub_of[r["feed_id"], r["stop_id"]], datetime.strptime(r["service_date"], "%Y%m%d").date(), r)
+        for r in _rows(folder / "stop_events.csv")
+        if r["is_final_stop"] == "0" and (r["feed_id"], r["stop_id"]) in hub_of
+    ]
+
+
+def _gtfs_seconds(text: str) -> int:
+    h, m, s = (int(x) for x in text.split(":"))
+    return h * 3600 + m * 60 + s
+
+
+def transit_answer(folder: Path, case_dir: Path, mode: str) -> dict[str, int]:
+    t0, t1 = (int(t.timestamp()) for t in _utc_window(case_dir))
+    out = {r["hub_id"]: 0 for r in _rows(case_dir / "input/data/hub_crosswalk.csv")}
+    origin, for_target, for_earlier, left_out = SKIP_RULES.get(mode, (mode, (True, True), (True, True), ""))
+    for hub, day, r in _departures(folder, case_dir):
+        if mode == "deep":
+            out[hub] += t0 <= int(r["epoch_utc"]) < t1
             continue
-        t = _instant(r, mode)
-        if t is not None and t0 <= t < t1:
-            out[hub] += 1
+        tz = ZoneInfo(r["agency_timezone"])
+        target = datetime.fromtimestamp(t1, tz=tz).date()  # the window closes in the early hours of D
+        if left_out == ("target" if day == target else "previous"):
+            continue
+        placed = place(day, _gtfs_seconds(r["gtfs_time"]), tz, origin, target, t0, t1)
+        if placed is not None:
+            t, lo, hi = placed
+            use_lo, use_hi = for_target if day == target else for_earlier
+            out[hub] += (not use_lo or lo <= t) and (not use_hi or t < hi)
     return out
 
 
-def early_trip_problems(case_dir: Path, spring: bool) -> list[str]:
-    """Spring instances carry S2 trips at 00:03, 00:06, 00:09 at every op_alpha hub; others have none."""
-    feed = case_dir / "input/data/feeds/op_alpha"
-    service = {r["trip_id"]: r["service_id"] for r in _rows(feed / "trips.txt")}
-    templates = {r["trip_id"] for r in _rows(feed / "frequencies.txt")}  # templates start at 00:00:00, not real trips
-    stops: dict[str, list[tuple[str, str]]] = defaultdict(list)
-    for r in _rows(feed / "stop_times.txt"):
-        stops[r["trip_id"]].append((r["stop_id"], r["departure_time"]))
-    got = sorted((service[t], *v) for t, v in stops.items() if t not in templates and v[0][1] < "00:15:00")
-    want = sorted(("S2", (f"ST_{h:02d}", f"00:0{m}:00"), ("ST_TERM", f"00:{m + 10}:00")) for h in range(1, 9) for m in (3, 6, 9))
-    return [] if got == (want if spring else []) else [f"{case_dir.name}: 早班车不符（{len(got)} 班）"]
+def transit_problems(case_dir: Path, role: str, folder: Path, answers: dict[str, dict[str, int]]) -> list[str]:
+    """Conditions of one transit item beyond right or wrong answers; every method is judged hub by hub."""
+    name, bad = case_dir.name, []
+    right = answers["rule"]
+    must_fail = S_SKIPS + (S_WRONG if role == "active" else ())
+    bad += [f"{name}: {m} 在 {h} 数对了" for m in must_fail for h in right if answers[m][h] == right[h]]
+    t0, t1 = (int(t.timestamp()) for t in _utc_window(case_dir))
+    for _, day, r in _departures(folder, case_dir):
+        tz, s = ZoneInfo(r["agency_timezone"]), _gtfs_seconds(r["gtfs_time"])
+        target = datetime.fromtimestamp(t1, tz=tz).date()
+        t = place(day, s, tz, "rule", target, t0, t1)[0]
+        if t in (t0, t1):
+            bad.append(f"{name}: 有班次落在时间窗边界上")
+        if day != target and t0 <= t < t1 and s < 86400:
+            bad.append(f"{name}: 时间窗内有早于 24:00:00 的前一日班次")
+    audit = json.loads((case_dir / "hidden/audit.json").read_text(encoding="utf-8"))
+    missing = {"trap_ignore_frequencies", "trap_ignore_calendar_dates", "trap_drop_prev_service_day",
+               "trap_freq_inclusive_end", "trap_concat_ids_collide"} - set(audit["quality_gate"]["active_traps"])
+    if missing:
+        bad.append(f"{name}: 其他陷阱没有全部生效 {sorted(missing)}")
+    sealed = json.loads((case_dir / "hidden/local_clock.json").read_text(encoding="utf-8"))["values"]
+    if sealed != answers["local_clock"]:
+        bad.append(f"{name}: hidden 里的钟面答案与独立计算不同")
+    midnight = answers["midnight_utc_plus_seconds"]
+    if audit["variants"]["trap_midnight_plus_offset"]["values"] != midnight:
+        bad.append(f"{name}: hidden 里的零点答案与独立计算不同")
+    # The failure classes need these two answers to differ, see `S_SUBTYPE_NOTE` in the analysis script.
+    if role == "active" and answers["local_clock"] == midnight:
+        bad.append(f"{name}: 零点答案与钟面答案相同")
+    return sorted(set(bad))
 
 
 # ---------------------------------------------------------------------------
 # One pair
 # ---------------------------------------------------------------------------
-S_WRONG = ("midnight_utc_plus_seconds", "local_clock", "local_clock_drop_nonexistent",
-           "local_noon_minus_12h", "local_noon_minus_12h/late_utc")
-MODES = {"N": ("rule", "ignore", "overblock"), "S": ("rule", *S_WRONG)}
+MODES = {"N": ("rule", "ignore", "overblock"), "S": ("rule", *S_WRONG, *S_SKIPS)}
 
 
 def _correct(case_dir: Path, answer: dict[str, Any]) -> bool:
@@ -336,6 +426,7 @@ def check_pair(job: tuple[str, dict[str, Any], str]) -> dict[str, Any]:
     res: dict[str, Any] = {"pair_id": pair["pair_id"], "family": fam, "ok": {}, "io": [], "shared": [], "text": [], "headers": [], "s_data": []}
     nets: dict[str, RoadNetwork] = {}
     folders: dict[str, Path] = {}
+    by_role: dict[str, dict[str, int]] = {}
     for role in ("active", "twin"):
         case_dir = pool / pair[f"{role}_case"]
         if fam == "S" or role == "active":  # the road network file is identical within a pair
@@ -361,20 +452,12 @@ def check_pair(job: tuple[str, dict[str, Any], str]) -> dict[str, Any]:
         else:
             answers = {m: transit_answer(folders["shallow"], case_dir, m) for m in MODES["S"]}
             answers["deep"] = transit_answer(folders["deep"], case_dir, "deep")
-            res["s_data"] += early_trip_problems(case_dir, pair["dst_kind"] == "spring")
-            sealed = json.loads((case_dir / "hidden/local_clock.json").read_text(encoding="utf-8"))["values"]
-            if sealed != answers["local_clock"]:
-                res["s_data"].append(f"{case_dir.name}: hidden 里的钟面答案与独立计算不同")
-            # The failure classes compare these two answers, see `S_SUBTYPE_NOTE` in the analysis script.
-            midnight = answers["midnight_utc_plus_seconds"]
-            audit = json.loads((case_dir / "hidden/audit.json").read_text(encoding="utf-8"))["variants"]
-            if audit["trap_midnight_plus_offset"]["values"] != midnight:
-                res["s_data"].append(f"{case_dir.name}: hidden 里的零点答案与独立计算不同")
-            distinct = role == "active" and pair["dst_kind"] == "spring" and pair["city"] != "helsinki"
-            if (answers["local_clock"] != midnight) != distinct:
-                res["s_data"].append(f"{case_dir.name}: 钟面答案与零点答案{'相同' if distinct else '不同'}，与分类说明不符")
+            res["s_data"] += transit_problems(case_dir, role, folders["shallow"], answers)
+            by_role[role] = answers["rule"]
         for m, a in answers.items():
             res["ok"][f"{role}/{m}"] = _correct(case_dir, a)
+    if fam == "S" and by_role["active"] != by_role["twin"]:
+        res["s_data"].append(f"{pair['pair_id']}: 同一对题的答案不同")
     shutil.rmtree(work / pair["pair_id"], ignore_errors=True)
     return res
 
@@ -565,7 +648,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--work-dir", required=True, help="Folder below /tmp; the instance pool is reused if present")
     ap.add_argument("--base", default="main", help="Git ref for the change-scope check")
     ap.add_argument("--workers", type=int, default=8)
-    ap.add_argument("--only", default="ABCDEFGHIJK", help="Subset of check letters")
+    ap.add_argument("--only", default="ABCDEFGHIJKL", help="Subset of check letters")
     ap.add_argument("--out", default=None, help="Optional JSON report path")
     args = ap.parse_args(argv)
     work = Path(args.work_dir).resolve()
@@ -575,28 +658,41 @@ def main(argv: list[str] | None = None) -> int:
     want = set(args.only)
     table: dict[str, tuple[bool, str]] = {}
 
-    if want & set("CDEFGHI"):
-        pool = work / "instances"
+    def checked_pool(mode: str, name: str, expected: dict[str, int]) -> tuple[Path, dict[str, Any], list[dict[str, Any]]]:
+        """Generate the pool unless it is there already, then run `check_pair` on every pair."""
+        pool = work / name
         if not (pool / "manifest.json").is_file():
             from benchmarks.gen_v3_depth import generate
 
-            generate("offline-check", pool, workers=args.workers)
+            generate(mode, pool, workers=args.workers)
         manifest = json.loads((pool / "manifest.json").read_text(encoding="utf-8"))
         n_fam = {f: sum(1 for p in manifest["pairs"] if p["family"] == f) for f in ("N", "S")}
-        if manifest["mode"] != "v3_depth_offline_check" or n_fam != {"N": 20, "S": 20}:
+        if manifest["mode"] != f"v3_depth_{mode.replace('-', '_')}" or n_fam != expected:
             raise SystemExit(f"REFUSED: unexpected pool {manifest['mode']} {n_fam}")
-        jobs = [(str(pool), p, str(work / "tool_out")) for p in manifest["pairs"]]
+        jobs = [(str(pool), p, str(work / f"tool_out_{name}")) for p in manifest["pairs"]]
         with ProcessPoolExecutor(max_workers=args.workers) as ex:
-            results = list(ex.map(check_pair, jobs))
+            return pool, manifest, list(ex.map(check_pair, jobs))
 
-        def line(specs: list[tuple[str, str, bool]]) -> tuple[bool, str]:
-            ok, notes = True, []
-            for fam, key, expected in specs:
-                k, n = _share(results, fam, key)
-                ok &= k == (n if expected else 0)
-                notes.append(f"{fam} {key} 答对 {k}/{n}")
-            return ok, "；".join(notes)
+    def line(results: list[dict[str, Any]], specs: list[tuple[str, str, bool]]) -> tuple[bool, str]:
+        ok, notes = True, []
+        for fam, key, expected in specs:
+            k, n = _share(results, fam, key)
+            ok &= k == (n if expected else 0)
+            notes.append(f"{fam} {key} 答对 {k}/{n}")
+        return ok, "；".join(notes)
 
+    def transit_parts(results: list[dict[str, Any]]) -> dict[str, tuple[bool, str]]:
+        """Wrong origins must fail active items and solve twins, skipped steps must fail both."""
+        out = {}
+        for m in (*S_WRONG, *S_SKIPS):
+            (a, n), (t, n_t) = (_share(results, "S", f"{r}/{m}") for r in ("active", "twin"))
+            out[m] = (a == 0 and t == (n_t if m in S_WRONG else 0), f"起作用题 {a}/{n}，孪生题 {t}/{n_t}")
+        return out
+
+    s_note = "每种错误做法在每个枢纽都数错；同一对题答案相同；没有班次在边界上；五种其他陷阱全部生效；" \
+             "hidden 里的钟面答案、零点答案与独立计算一致，两者在每道起作用题上都不同"
+    if want & set("CDEFGHI"):
+        pool, manifest, results = checked_pool("offline-check", "instances", {"N": 20, "S": 20})
         texts = {f: [t for r in results if r["family"] == f for t in (*r["text"], *r["headers"])] for f in ("N", "S")}
         table["C"] = check_c(texts)
         shared = [x for r in results for x in r["shared"]]
@@ -605,23 +701,37 @@ def main(argv: list[str] | None = None) -> int:
             not shared and funcs == CHANGED_FUNCTIONS,
             "；".join(shared) or f"N 三个表逐字节相同，S 共有列逐行相同；改动过的函数 N {sorted(funcs['N'])}，S {sorted(funcs['S'])}",
         )
-        table["E"] = line([(f, f"{r}/rule", True) for f in ("N", "S") for r in ("active", "twin")])
+        table["E"] = line(results, [(f, f"{r}/rule", True) for f in ("N", "S") for r in ("active", "twin")])
         parts = {
-            "N 忽略规则": line([("N", f"{r}/ignore", r == "twin") for r in ("active", "twin")]),
-            "N 过度阻断": line([("N", "twin/overblock", True)]),
-            **{f"S {m}": line([("S", f"{r}/{m}", r == "twin") for r in ("active", "twin")]) for m in S_WRONG},
+            "N 忽略规则": line(results, [("N", f"{r}/ignore", r == "twin") for r in ("active", "twin")]),
+            "N 过度阻断": line(results, [("N", "twin/overblock", True)]),
+            **transit_parts(results),
         }
         s_data = [x for r in results for x in r["s_data"]]
         table["F"] = (
             all(ok for ok, _ in parts.values()) and not s_data,
             "；".join(f"{k}{'' if ok else '【未达标】'}: {n}" for k, (ok, n) in parts.items())
-            + "；" + ("；".join(s_data[:10]) or "春季题每枢纽恰好 3 班早班车，秋季题没有；hidden 里的钟面答案、零点答案与独立计算一致，"
-                      "两者只在维也纳、柏林、墨尔本的春季起作用题上不同"),
+            + "；" + ("；".join(s_data[:10]) or s_note),
         )
-        table["G"] = line([(f, f"{r}/deep", True) for f in ("N", "S") for r in ("active", "twin")])
+        table["G"] = line(results, [(f, f"{r}/deep", True) for f in ("N", "S") for r in ("active", "twin")])
         table["H"] = check_h(manifest, pool)
         io_bad = [x for r in results for x in r["io"]] + static_io_problems()
         table["I"] = (not io_bad, "；".join(io_bad[:10]) or "只读 input/data，只写输出目录；代码中不出现题面、答案、目标点或最短路求解")
+    if "L" in want:
+        _, manifest, results = checked_pool("offline-formal-dates", "instances_formal_dates", {"N": 0, "S": 32})
+        days = {(p["city"], p["service_date_active"]) for p in manifest["pairs"]}
+        parts = {
+            "正确算法": line(results, [("S", f"{r}/{m}", True) for r in ("active", "twin") for m in ("rule", "deep")]),
+            **transit_parts(results),
+        }
+        bad = [x for r in results for k in ("s_data", "shared", "io") for x in r[k]]
+        bad += [f"输出含禁用词 {w}" for w in DELETED_NAMES["S"]
+                if any(w.lower() in t.lower() for r in results for t in (*r["text"], *r["headers"]))]
+        table["L"] = (
+            all(ok for ok, _ in parts.values()) and not bad and len(days) == 32,
+            f"旧种子配 {len(days)} 个正式换时日；" + "；".join(f"{k}{'' if ok else '【未达标】'}: {n}" for k, (ok, n) in parts.items())
+            + "；" + ("；".join(bad[:10]) or s_note),
+        )
     if "A" in want:
         table["A"] = check_a()
     if "B" in want:
