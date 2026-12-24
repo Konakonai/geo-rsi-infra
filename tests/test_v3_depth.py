@@ -405,11 +405,11 @@ class TestLiveRuns(unittest.TestCase):
             msg = {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "type": "function", "function": call}]}
         return httpx.Response(200, json={"choices": [{"message": msg, "finish_reason": "stop"}], "usage": {}})
 
-    def run_pilot(self, sandbox: dict[str, str] | None = None) -> dict:
+    def run_pilot(self, sandbox: dict[str, str] | None = None, url: str = URL) -> dict:
         with mock.patch.object(rn, "preflight", return_value=sandbox or self.SANDBOX), \
                 contextlib.redirect_stdout(io.StringIO()):
             return rn.run_profile("pilot", self.inst, self.out, "qwen4", allow_pilot=True, workers=1,
-                                  api_base_url=self.URL, api_key="test")
+                                  api_base_url=url, api_key="test")
 
     def results(self, case: str) -> list[dict]:
         """Results of the two arms of a case, in the order they ran."""
@@ -418,25 +418,35 @@ class TestLiveRuns(unittest.TestCase):
         return sorted(rows, key=lambda r: r["started_at"])
 
     def test_api_errors_are_retried_and_never_cached(self) -> None:
-        once, never, rejected, mixed = self.cases[:4]
-        self.status = {once: [404], never: [404] * 6, rejected: [400] * 6, mixed: [404, 400, 400, 400, 401, 400]}
+        once, never, rejected, at_once, mixed = self.cases[:5]
+        self.status = {
+            once: [404], never: [404] * 6,
+            rejected: [200, 400] * 6,  # every attempt: one reply, then HTTP 400
+            at_once: [400] * 6,  # every attempt: HTTP 400 on the first request
+            mixed: [404, *[200, 400] * 2, 200, 400, 400, 200, 400],  # first arm: one 404; second arm: one attempt without a reply
+        }
         rep = self.run_pilot()
-        self.assertEqual(rep["terminations"], {"final": 26, "api_error": 6})
-        self.assertEqual(rep["n_to_rerun"], 4)
+        self.assertEqual(rep["terminations"], {"final": 24, "api_error": 8})
+        self.assertEqual(rep["n_to_rerun"], 6)
         # 404, then success.
         self.assertEqual(sorted(r["attempt_retries_used"] for r in self.results(once)), [0, 1])
         self.assertTrue(all(r["termination"] == "final" and rn.is_settled(r) for r in self.results(once)))
         self.assertEqual(len(list(self.out.glob(f"qwen4/*/*/{once}.transport_retry_0"))), 1)
-        # 404 on every attempt: has to be repeated. 400 on every attempt: a failed run. A mixture: repeated.
-        for case, settled in ((never, False), (rejected, True), (mixed, False)):
-            for r in self.results(case):
-                self.assertEqual((r["termination"], r["attempt_retries_used"], len(r["attempt_errors"])), ("api_error", 2, 3))
+        # Only HTTP 400 after a reply, on every attempt, is a failed run. Everything else has to be repeated.
+        for case, settled, turns in ((never, False, [[0, 0, 0]] * 2), (rejected, True, [[1, 1, 1]] * 2),
+                                     (at_once, False, [[0, 0, 0]] * 2), (mixed, False, [[0, 1, 1], [1, 0, 1]])):
+            rows = self.results(case)
+            self.assertCountEqual([[e["llm_turns"] for e in r["attempt_errors"]] for r in rows], turns)
+            for r in rows:
+                self.assertEqual((r["termination"], r["attempt_retries_used"]), ("api_error", 2))
                 self.assertEqual(rn.is_settled(r), settled, r["attempt_errors"])
+        for r in self.results(at_once):
+            self.assertTrue(all(e["error"].startswith(rn.HTTP_400_ERROR) for e in r["attempt_errors"]))
 
         self.requests.clear()
         rep = self.run_pilot()
         self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 30, "api_error": 2}, 0))
-        self.assertEqual(set(self.requests), {never, mixed})
+        self.assertEqual(set(self.requests), {never, at_once, mixed})
         # The earlier attempts of the repeated runs are kept.
         self.assertEqual(len(list(self.out.glob(f"qwen4/*/*/{never}.transport_retry_*"))), 6)
 
@@ -444,13 +454,20 @@ class TestLiveRuns(unittest.TestCase):
         with mock.patch.object(rn, "evaluate_attempt", side_effect=OSError("no container")):
             rep = self.run_pilot()
         self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"transport_error": 32}, 32))
-        self.assertEqual(self.results(self.cases[0])[0]["attempt_errors"], ["OSError: no container"] * 3)
+        self.assertEqual(self.results(self.cases[0])[0]["attempt_errors"],
+                         [{"error": "OSError: no container", "llm_turns": 0}] * 3)
         self.assertEqual(self.run_pilot()["terminations"], {"final": 32})
 
     def test_config_records_the_sandbox_and_resume_compares_it(self) -> None:
         self.run_pilot()
         cfg = json.loads((self.out / "qwen4/config.json").read_text())
-        self.assertEqual(cfg["sandbox"], self.SANDBOX)
+        self.assertEqual((cfg["sandbox"], cfg["api_base_url"]), (self.SANDBOX, self.URL))
+        # Another port of the tunnel is the same run.
+        moved = self.URL.replace("18000", "18001")
+        self.requests.clear()
+        self.run_pilot(url=moved)
+        self.assertFalse(self.requests)
+        self.assertEqual(json.loads((self.out / "qwen4/config.json").read_text())["api_base_url"], moved)
         with self.assertRaisesRegex(RuntimeError, "sandbox"):
             self.run_pilot({**self.SANDBOX, "image_id": "sha256:bb"})
 
@@ -464,14 +481,14 @@ class TestLiveRuns(unittest.TestCase):
 
 class TestPreflight(unittest.TestCase):
     def check(self, *, mode: str = "podman", podman: str | None = "/bin/podman", image_rc: int = 0,
-              reply: object = None, url: str = TestLiveRuns.URL) -> dict[str, str]:
+              reply: object = None, url: str = TestLiveRuns.URL, key: str | None = "secret-key") -> dict[str, str]:
         reply = reply or httpx.Response(200, json={"data": [{"id": "qwen4-35b-a3b"}]})
         inspect = subprocess.CompletedProcess([], image_rc, "sha256:aa\n" if image_rc == 0 else "", "")
         get = mock.Mock(side_effect=[reply])
         with mock.patch.object(rn.eval_kernel, "SANDBOX_MODE", mode), mock.patch.object(rn.eval_kernel, "OCI_IMAGE", "img"), \
                 mock.patch.object(rn.shutil, "which", return_value=podman), \
                 mock.patch.object(rn.subprocess, "run", return_value=inspect), mock.patch.object(rn.httpx, "get", get):
-            out = rn.preflight("qwen4-35b-a3b", api_base_url=url, api_key="secret-key")
+            out = rn.preflight("qwen4-35b-a3b", api_base_url=url, api_key=key)
         self.assertEqual(get.call_args.args, ("http://127.0.0.1:18000/v1/models",))
         self.assertEqual(get.call_args.kwargs["headers"], {"Authorization": "Bearer secret-key"})
         return out
@@ -496,9 +513,23 @@ class TestPreflight(unittest.TestCase):
             self.assertIn("REFUSED", str(cm.exception))
             self.assertNotIn("secret-key", str(cm.exception))
 
+    def test_only_local_addresses(self) -> None:
+        path = "/v1/chat/completions"
+        for host in ("127.0.0.1:18000", "127.0.0.1", "localhost:8000", "LOCALHOST"):
+            self.assertTrue(rn.is_local_url(f"http://{host}{path}"), host)
+        for url in ("https://dashscope.aliyuncs.com/compatible-mode" + path, f"http://127.0.0.1.example.org{path}",
+                    f"http://localhost.example.org{path}", f"http://example.org/127.0.0.1{path}",
+                    f"http://127.0.0.1@example.org{path}", f"http://example.org{path}?h=localhost",
+                    f"127.0.0.1:18000{path}", f"http://[{path}", ""):
+            self.assertFalse(rn.is_local_url(url), url)
+            with mock.patch.object(rn.eval_kernel, "load_api_key", side_effect=AssertionError("key read")), \
+                    self.assertRaisesRegex(SystemExit, "API host"):
+                self.check(url=url, key=None)
+
     def test_no_command_line_bypass(self) -> None:
         options = {o for a in rn.build_arg_parser()._actions for o in a.option_strings}
-        self.assertFalse([o for o in options if any(w in o for w in ("podman", "sandbox", "preflight", "skip"))])
+        words = ("podman", "sandbox", "preflight", "skip", "remote", "local", "host")
+        self.assertFalse([o for o in options if any(w in o for w in words)])
 
 
 class TestStatistics(unittest.TestCase):
@@ -648,10 +679,11 @@ class TestFormalAnalysis(unittest.TestCase):
         broken[0]["termination"] = "transport_error"
         with self.assertRaisesRegex(SystemExit, "transport"):
             an.analyze_records(broken)
-        rejected = [an.rn.HTTP_400_ERROR + " x"] * 3
-        broken[0].update(termination="api_error", attempt_errors=["API error: not found", *rejected[1:]])
-        with self.assertRaisesRegex(SystemExit, f"qwen4/N/{broken[0]['arm']}/{broken[0]['case']} \\(api_error\\)"):
-            an.analyze_records(broken)
+        rejected = [{"error": an.rn.HTTP_400_ERROR + " x", "llm_turns": 2}] * 3
+        for first in ({"error": "API error: not found", "llm_turns": 2}, {**rejected[0], "llm_turns": 0}):
+            broken[0].update(termination="api_error", attempt_errors=[first, *rejected[1:]])
+            with self.assertRaisesRegex(SystemExit, f"qwen4/N/{broken[0]['arm']}/{broken[0]['case']} \\(api_error\\)"):
+                an.analyze_records(broken)
         broken[0]["attempt_errors"] = rejected
         self.assertEqual(an.analyze_records(broken)["n_records"], 576)
         self.assertFalse(an.strict_pass({**broken[0], "pass": True}))
@@ -839,7 +871,8 @@ class TestTrajectoryReading(unittest.TestCase):
         self.assertEqual(an.busy_seconds(spans[:1]), (300.0, []))
         inst, runs, instances = self._pool("pilot")
         for c, start, end in zip(instances, (1.0, 5000.0), (
-                {"termination": "api_error", "attempt_errors": ["API error: x"] * 3}, {"termination": "final"})):
+                {"termination": "api_error", "attempt_errors": [{"error": "API error: x", "llm_turns": 0}] * 3},
+                {"termination": "final"})):
             write_attempt(runs / "qwen4" / c["rq2_family"] / "deep" / c["case"], [OSM_CALL], seconds=100.0,
                           started_at=start, finished_at=start + 100.0, **end)
         rep = an.pilot_report(inst, runs)
@@ -852,7 +885,8 @@ class TestTrajectoryReading(unittest.TestCase):
         sha = hashlib.sha256((inst / "manifest.json").read_bytes()).hexdigest()
         for m in an.MODELS:
             cfg = {"mode": "v3_depth_formal_unscored", "profile": m, "instances_manifest_file_sha256": sha, "n_jobs": 288,
-                   "model_override": None, "provenance": {"file_sha256": rn.collect_provenance()["file_sha256"]}}
+                   "model_override": None, "api_base_url": TestLiveRuns.URL,
+                   "provenance": {"file_sha256": rn.collect_provenance()["file_sha256"]}}
             (runs / m).mkdir(parents=True, exist_ok=True)
             (runs / m / "config.json").write_text(json.dumps({**cfg, **(change if m == "gemma4" else {})}))
 
@@ -887,6 +921,8 @@ class TestTrajectoryReading(unittest.TestCase):
             ({"mode": "v3_depth_pilot_unscored"}, "mode"), ({"profile": "qwen4"}, "profile"),
             ({"instances_manifest_file_sha256": "0" * 64}, "manifest"), ({"n_jobs": 32}, "n_jobs"),
             ({"model_override": "other"}, "model_override"), ({"provenance": {}}, "eval_kernel.py"),
+            ({"api_base_url": "http://127.0.0.1.example.org/v1/chat/completions"}, "not a local address"),
+            ({"api_base_url": None}, "not a local address"),
             ({"provenance": {"file_sha256": {**files, "policy.py": "0"}}}, "gemma4: ran with a different policy.py"),
         ]:
             self._write_configs(inst, runs, **change)
@@ -911,13 +947,14 @@ class TestTrajectoryReading(unittest.TestCase):
             ok = j["arm"] == "deep" or j["role"] == "twin" or i % 5 == 0
             write_attempt(an._attempt_dir(runs, j), [OSM_CALL if j["family"] == "N" else GTFS_CALL], answer=truth if ok else wrong)
         broken = next(j for j in jobs if j["arm"] == "deep")
-        rejected = an.rn.HTTP_400_ERROR + " bad request"
+        rejected = {"error": an.rn.HTTP_400_ERROR + " bad request", "llm_turns": 3}
         with mock.patch.object(an, "assert_v3_depth_prereg_ready"):
-            write_attempt(an._attempt_dir(runs, broken), [OSM_CALL], answer=truth, termination="api_error",
-                          attempt_errors=["API error: model not found"] * 3)
-            with mock.patch.object(an, "score_attempt", side_effect=AssertionError("hidden opened")):
-                with self.assertRaisesRegex(SystemExit, f"1 runs ended.*\n.*{broken['case']} \\(api_error\\)"):
-                    an.formal_report(inst, runs)
+            for cause in ({"error": "API error: model not found", "llm_turns": 0}, {**rejected, "llm_turns": 0}):
+                write_attempt(an._attempt_dir(runs, broken), [OSM_CALL], answer=truth, termination="api_error",
+                              attempt_errors=[cause] * 3)
+                with mock.patch.object(an, "score_attempt", side_effect=AssertionError("hidden opened")):
+                    with self.assertRaisesRegex(SystemExit, f"1 runs ended.*\n.*{broken['case']} \\(api_error\\)"):
+                        an.formal_report(inst, runs)
             write_attempt(an._attempt_dir(runs, broken), [OSM_CALL], answer=truth, termination="api_error",
                           attempt_errors=[rejected] * 3)
             rep, records = an.formal_report(inst, runs)

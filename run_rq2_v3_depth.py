@@ -10,8 +10,9 @@ Arms:
 all its instances in a single schedule: pairs are shuffled across families, the two instances of a
 pair stay adjacent in random order, and the arms of one instance run back to back in random order.
 
-A live run starts only with the podman sandbox and a server that lists the model under test. Transport
-and API errors say nothing about the model: they are retried, and repeated again on resume.
+A live run starts only with the podman sandbox and a server on this machine (usually a tunnel) that lists
+the model under test. Transport and API errors say nothing about the model: they are retried, and
+repeated again on resume; `is_settled` states the one exception.
 
 This module reads `manifest.json` and `input/` only. It never opens `hidden/`, never scores, and
 prints no pass rate. Layout: `<out_root>/<profile>/<family>/<arm>/<case>/`.
@@ -31,6 +32,7 @@ import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -230,17 +232,22 @@ RUN_IDENTITY_KEYS: tuple[str, ...] = (
 RETRY_TERMINATIONS = frozenset({"transport_error", "infra_error", "api_error"})
 # How `eval_kernel.py` words a request that the server rejected for a reason other than context length.
 HTTP_400_ERROR = "HTTP 400 API error:"
+LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost"})
 
 
 def is_settled(res: dict[str, Any]) -> bool:
     """False if a run must be repeated because it ended in a transport or API error.
 
-    One exception counts as a failed run: HTTP 400 on the first attempt and on every retry.
+    One exception counts as a failed run: the first attempt and every retry ended in HTTP 400 after at
+    least one reply of the model. A rejected first request points to the server setup, not to the model.
+    The runner (resume) and the analysis (unblinding) both use this function.
     """
     if res.get("termination") not in RETRY_TERMINATIONS:
         return True
     errors = res.get("attempt_errors") or []
-    return len(errors) == PINNED_MAX_TRANSPORT_RETRIES + 1 and all(e.startswith(HTTP_400_ERROR) for e in errors)
+    return len(errors) == PINNED_MAX_TRANSPORT_RETRIES + 1 and all(
+        e["error"].startswith(HTTP_400_ERROR) and e["llm_turns"] >= 1 for e in errors
+    )
 
 
 def _attempt_error(adir: Path, res: dict[str, Any]) -> str:
@@ -260,8 +267,15 @@ def _set_aside(adir: Path) -> None:
         adir.rename(dst)
 
 
+def is_local_url(url: str) -> bool:
+    try:
+        return urlsplit(url).hostname in LOCAL_HOSTS
+    except ValueError:
+        return False
+
+
 def preflight(model: str, *, api_base_url: str, api_key: str | None = None) -> dict[str, str]:
-    """Refuse to start without the podman sandbox or a server that lists `model`; return the sandbox identity."""
+    """Refuse to start without the podman sandbox or a local server that lists `model`; return the sandbox identity."""
     mode, image = eval_kernel.SANDBOX_MODE, eval_kernel.OCI_IMAGE
     if mode != "podman":
         raise SystemExit(f"REFUSED: live runs need GEO_RSI_SANDBOX_MODE=podman, got {mode!r}")
@@ -271,6 +285,8 @@ def preflight(model: str, *, api_base_url: str, api_key: str | None = None) -> d
                              capture_output=True, text=True, check=False)
     if inspect.returncode != 0 or not inspect.stdout.strip():
         raise SystemExit(f"REFUSED: sandbox image {image!r} was not found by podman")
+    if not is_local_url(api_base_url):
+        raise SystemExit(f"REFUSED: the API host must be one of {sorted(LOCAL_HOSTS)}; set GEO_RSI_API_URL or --api-base-url")
     if not api_base_url.endswith("/chat/completions"):
         raise SystemExit("REFUSED: the API base URL must end in /chat/completions")
     try:
@@ -363,6 +379,7 @@ def run_profile(
         "workers": workers,
         "memory_max": memory_max,
         "api_style": api_style,
+        "api_base_url": api_base_url,  # not compared on resume: the port of the tunnel may change
         "sandbox": sandbox,
         "system_prompt_sha256": prompt_shas,
         "tool_sha256": {
@@ -392,7 +409,7 @@ def run_profile(
         cdir = instances_dir / cid
         prompt = (cdir / "input/prompt.md").read_text(encoding="utf-8")
         res: dict[str, Any] = {}
-        errors: list[str] = []
+        errors: list[dict[str, Any]] = []
         for k in range(retries + 1):
             _set_aside(adir)
             started = time.time()
@@ -425,7 +442,7 @@ def run_profile(
                     http_timeout_s=PINNED_HTTP_TIMEOUT_S,
                 )
             if res.get("termination") in RETRY_TERMINATIONS:
-                errors.append(_attempt_error(adir, res))
+                errors.append({"error": _attempt_error(adir, res), "llm_turns": int(res.get("llm_turns") or 0)})
             res["attempt_retries_used"] = k
             res["attempt_errors"] = errors
             res["started_at"] = round(started, 1)

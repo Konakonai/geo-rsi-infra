@@ -733,6 +733,8 @@ def check_run_provenance(instances_dir: Path, runs_root: Path) -> dict[str, Any]
                 "n_jobs": rn.EXPECTED_JOBS_PER_PROFILE["formal"], "model_override": None}
         problems += [f"{m}: {k} is {cfg.get(k, 'missing')!r}, expected {v!r}" for k, v in want.items()
                      if cfg.get(k, "missing") != v]
+        if not rn.is_local_url(cfg.get("api_base_url") or ""):
+            problems.append(f"{m}: api_base_url is {cfg.get('api_base_url', 'missing')!r}, not a local address")
         ran = cfg.get("provenance", {}).get("file_sha256", {})
         problems += [f"{m}: ran with a different {rel}" for rel in FROZEN_PATHS if ran.get(rel) != here["file_sha256"][rel]]
     if problems:
