@@ -39,6 +39,28 @@ from benchmarks import registry  # noqa: E402
 from benchmarks import v3_depth_gate as gate  # noqa: E402
 
 
+def write_pool(pool: Path, mode: str, instances: list[dict], **more) -> None:
+    """`manifest.json` as the generator writes it, with the digests of the files that are there now."""
+    rows = [{**m, "files": gate.item_files(pool / m["case"])} for m in instances]
+    (pool / "manifest.json").write_text(json.dumps({"mode": f"v3_depth_{mode}", "instances": rows, **more}))
+
+
+@contextlib.contextmanager
+def changed_item(case: Path, change: str):
+    """One of four ways in which an item can stop being the one that was checked; undone at the end."""
+    path = case / {"prompt": "input/prompt.md", "truth": "hidden/truth.json", "added": "input/data/new.txt", "removed": "input/prompt.md"}[change]
+    before = path.read_bytes() if path.exists() else None
+    if change == "removed":
+        path.unlink()
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((before or b"") + b" ")
+    try:
+        yield
+    finally:
+        path.unlink(missing_ok=True) if before is None else path.write_bytes(before)
+
+
 class TestToolsAndPrompts(unittest.TestCase):
     def test_shallow_selftests(self) -> None:
         for name in ("osm_graph.py", "gtfs_service.py"):
@@ -204,7 +226,12 @@ class TestVerifierModes(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as td:
             pool = Path(td)
-            (pool / "manifest.json").write_text(json.dumps({"mode": "v3_depth_formal", "pairs": self.PAIRS}))
+            instances = [{"case": f"{p['pair_id']}_{x}"} for p in self.PAIRS for x in "pq"]
+            for m in instances:
+                for rel in ("input/prompt.md", "hidden/truth.json"):
+                    (pool / m["case"] / rel).parent.mkdir(parents=True)
+                    (pool / m["case"] / rel).write_text(m["case"])
+            write_pool(pool, "formal", instances, pairs=self.PAIRS)
             broken = "S3"
             with self.assertRaisesRegex(SystemExit, "receipt of the generator"):
                 run()
@@ -214,8 +241,16 @@ class TestVerifierModes(unittest.TestCase):
             self.assertIn("不通过 | 公交：两种工具加独立求解器都得到存档答案 31/32", text)
             self.assertNotRegex(text, r"SECRET|HUB|S3|vienna")
             broken = ""
+            # An item that is not the generated one: no receipt, and the solvers are not even started.
+            for change in ("prompt", "truth", "added", "removed"):
+                with changed_item(pool / "N5_q", change), mock.patch.object(ver, "blind_summary", side_effect=AssertionError("went on")):
+                    code, text = run()
+                self.assertEqual((code, (pool / gate.BLIND_CHECK_RECEIPT).exists()), (1, False), change)
+                self.assertIn("不通过 | 题目文件与清单里的摘要逐一相同 127/128", text)
+                self.assertNotRegex(text, r"N5|prompt|truth")
             code, text = run()
             self.assertEqual((code, text.count("不通过")), (0, 0))
+            self.assertIn("通过 | 题目文件与清单里的摘要逐一相同 128/128", text)
             receipt = json.loads((pool / gate.BLIND_CHECK_RECEIPT).read_text())
             self.assertEqual((receipt["passed"], receipt["counts"]["pairs"]), (True, 64))
             self.assertEqual(receipt["pool_manifest_sha256"], gate.sha256_of(pool / "manifest.json"))
@@ -358,6 +393,68 @@ class TestGenerator(unittest.TestCase):
             manifest = json.loads((pool / "manifest.json").read_text())
         want = {c: hashlib.sha256(f"<osm city='{c}'/>".encode()).hexdigest() for c in gen.CITIES}
         self.assertEqual(manifest["city_osm_sha256"], want)
+
+    def test_manifest_records_every_file_of_every_item(self) -> None:
+        """Pilot and formal mode, with made-up items in place of generated ones."""
+        spec = {"seed_band": "rq2_confirmatory", "n_seeds": [], "s_seeds": [7260], "backups": [], "spring_fallback": None}
+
+        def built(_job, jobs: list[dict], _backups, staging: Path, _workers: int) -> list[dict]:
+            out = []
+            for j in jobs:
+                for role in ("active", "twin"):
+                    case = staging / role / "x"
+                    for rel in ("input/prompt.md", "input/data/feeds/a/trips.txt", "hidden/truth.json", "hidden/meta.json", "hidden/audit.json"):
+                        (case / rel).parent.mkdir(parents=True, exist_ok=True)
+                        (case / rel).write_text(json.dumps({"case": "x", "role": role}))
+                meta = {"case": "x", "city": "vienna", "rq2_family": "S", "window": []}
+                out.append({**j, "info": {}, "seeds_tried": [{}], "active": meta, "twin": meta,
+                            "active_dir": str(staging / "active/x"), "twin_dir": str(staging / "twin/x")})
+            return out
+
+        release = {"id": 7, "url": "u", "published_at": "2027-01-01T00:00:00Z"}
+        for mode in ("pilot", "formal"):
+            with tempfile.TemporaryDirectory(dir="/tmp") as td, mock.patch.dict(gen.MODE_SPECS, {mode: {**gen.MODE_SPECS[mode], **spec}}), \
+                    mock.patch.object(gen, "_run_rounds", built), mock.patch.object(gen, "city_osm_sha256", return_value={}), \
+                    mock.patch.object(gen, "check_release", return_value=({"timezones": {"origins_sha256": "0"}}, release)), \
+                    mock.patch.object(gen, "check_timezones", return_value={"origins_sha256": "0"}), \
+                    mock.patch.object(registry, "assert_zero_overlap", return_value={}), contextlib.redirect_stdout(io.StringIO()):
+                pool = Path(td) / "pool"
+                gen.generate(mode, pool, allow_pilot=True, allow_formal=True)
+                rows = json.loads((pool / "manifest.json").read_text())["instances"]
+                self.assertEqual(len(rows), 2)
+                for m in rows:
+                    on_disk = {str(p.relative_to(pool / m["case"])): gate.sha256_of(p) for p in (pool / m["case"]).rglob("*") if p.is_file()}
+                    self.assertEqual((m["files"], len(on_disk)), (on_disk, 5))
+                # The names inside `truth.json` were changed before the digest was taken.
+                self.assertEqual(json.loads((pool / rows[0]["case"] / "hidden/truth.json").read_text())["case"], rows[0]["case"])
+                self.assertEqual((pool / gate.GENERATION_RECEIPT).exists(), mode == "formal")
+
+    def test_changed_files_of_an_item_are_found(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            pool = Path(td)
+            case = pool / "c1"
+            for rel in ("input/prompt.md", "input/data/a.csv", "hidden/truth.json"):
+                (case / rel).parent.mkdir(parents=True, exist_ok=True)
+                (case / rel).write_text(rel)
+            m = [{"case": "c1", "files": gate.item_files(case)}]
+            self.assertEqual(set(m[0]["files"]), {"input/prompt.md", "input/data/a.csv", "hidden/truth.json"})
+            for change, name in (("prompt", "input/prompt.md is changed"), ("truth", "hidden/truth.json is changed"),
+                                 ("added", "input/data/new.txt is new"), ("removed", "input/prompt.md is missing")):
+                with changed_item(case, change):
+                    self.assertEqual(gate.changed_item_files(pool, m), {"c1": [name]})
+                    self.assertEqual(gate.changed_item_files(pool, m, "input"), {} if change == "truth" else {"c1": [name]})
+                    with self.assertRaisesRegex(SystemExit, f"REFUSED: 1 items.*\nc1: {name}"):
+                        gate.require_item_files(pool, m)
+            gate.require_item_files(pool, m)
+            # A link with the right content, a file next to `input/`, an item without digests, an item that is gone.
+            (case / "input/data/a.csv").rename(pool / "elsewhere")
+            (case / "input/data/a.csv").symlink_to(pool / "elsewhere")
+            self.assertEqual(gate.changed_item_files(pool, m), {"c1": ["input/data/a.csv is changed"]})
+            (case / "note.txt").write_text("x")
+            self.assertIn("note.txt is new", gate.changed_item_files(pool, m)["c1"])
+            self.assertIn("input/prompt.md is new", gate.changed_item_files(pool, [{"case": "c1"}])["c1"])
+            self.assertEqual(gate.changed_item_files(pool, [{"case": "c2"}]), {"c2": ["the manifest records no files"]})
+            self.assertEqual(len(gate.changed_item_files(pool, [{**m[0], "case": "c2"}])["c2"]), 3)
 
     def test_distance_matching(self) -> None:
         ref = [1000.0, 1050.0, 2000.0, 3000.0, 2950.0]
@@ -560,14 +657,21 @@ class TestTransitItems(unittest.TestCase):
                   "backups": [7264], "year_key": "v3_depth_offline", "burned_suites": ("rq2_rns_confirmatory_7000",)}
         out = {"pilot": root / "instances_pilot_s2"}
         with mock.patch.dict(gen.MODE_SPECS, pilot=burned), mock.patch.dict(gen.DEFAULT_OUT_DIRS, out), \
-                mock.patch.object(gen, "city_osm_sha256", return_value={}), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(gen.main(["--mode", "pilot", "--allow-pilot", "--workers", "4"]), 0)
+                mock.patch.object(gen, "city_osm_sha256", return_value={}), \
+                mock.patch.object(gen, "check_timezones", return_value={"origins_sha256": "0" * 64}) as zones, \
+                contextlib.redirect_stdout(io.StringIO()):
+            # No container is started here; check M of the verifier compares the real databases.
+            self.assertEqual(gen.main(["--mode", "pilot", "--allow-pilot", "--workers", "2"]), 0)
+            zones.assert_called_once()
             with self.assertRaisesRegex(FileExistsError, "not empty"):
                 gen.generate("pilot", root / "instances_pilot", allow_pilot=True)
         self.assertEqual(digest(), before)
         manifest = json.loads((root / "instances_pilot_s2/manifest.json").read_text())
         self.assertEqual((manifest["n_pairs"], Counter(p["dst_kind"] for p in manifest["pairs"])), (4, {"spring": 2, "fallback": 2}))
         self.assertEqual({m["rq2_family"] for m in manifest["instances"]}, {"S"})
+        self.assertEqual(gate.changed_item_files(root / "instances_pilot_s2", manifest["instances"]), {})
+        self.assertTrue(all({"input/prompt.md", "input/data/hub_crosswalk.csv", "hidden/truth.json", f"hidden/{transit.LOCAL_CLOCK_FILE}"}
+                            <= m["files"].keys() for m in manifest["instances"]))
         self.assertEqual(rn.RUN_NAMES["pilot"], "pilot_s2")
 
 
@@ -589,7 +693,8 @@ class TestPublication(unittest.TestCase):
         self.commit()
         files = {r: gate.sha256_of(self.repo / r) for r in (gate.PREREG_DOC, *gate.FROZEN_PATHS)}
         self.frozen = self.pub / gate.FREEZE_MANIFEST
-        self.frozen.write_text(json.dumps({"files": files}))
+        self.head = subprocess.run(["git", "-C", str(self.repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+        self.frozen.write_text(json.dumps({"files": files, "git_commit": self.head}))
         self.record = self.pub / "release.json"
         self.publish()
 
@@ -682,7 +787,18 @@ class TestPublication(unittest.TestCase):
         first = gate.FROZEN_PATHS[0]
         for change, why in ((dict(files, **{first: "0" * 64}), "mismatch"), ({k: v for k, v in files.items() if k != first}, "does not list"),
                             (dict(files, **{"no/such.py": "0" * 64}), "missing file"), (dict(files, **{"../pub/release.json": "0" * 64}), "missing file")):
-            self.frozen.write_text(json.dumps({"files": change}))
+            self.frozen.write_text(json.dumps({"files": change, "git_commit": self.head}))
+            self.publish()
+            with self.assertRaisesRegex(SystemExit, why):
+                self.check()
+
+    def test_the_freeze_manifest_names_the_present_commit(self) -> None:
+        self.git("tag", gate.TAG_NAME)
+        self.assertEqual(self.check()["commit"], self.head)
+        good = json.loads(self.frozen.read_text())
+        for change, why in (({**good, "git_commit": "0" * 40}, "written for commit 000000000000, but HEAD is"),
+                            ({"files": good["files"]}, "incomplete .*git_commit")):
+            self.frozen.write_text(json.dumps(change))
             self.publish()
             with self.assertRaisesRegex(SystemExit, why):
                 self.check()
@@ -803,7 +919,7 @@ class TestLiveRuns(unittest.TestCase):
         for c in cases:
             (self.inst / c["case"] / "input/data").mkdir(parents=True)
             (self.inst / c["case"] / "input/prompt.md").write_text(f"case={c['case']}")
-        (self.inst / "manifest.json").write_text(json.dumps({"mode": "v3_depth_pilot", "instances": cases}))
+        write_pool(self.inst, "pilot", cases)
         self.cases = [c["case"] for c in cases]
         # case -> its next replies, 200 once used up: HTTP status, or (status, seconds until the reply);
         # "long" is HTTP 400 for a too long context, "cut" kills the attempt like a loss of power
@@ -865,6 +981,10 @@ class TestLiveRuns(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()):
             return rn.run_profile("pilot", self.inst, self.out, "qwen4", allow_pilot=True, workers=1,
                                   api_base_url=url, api_key="test", resume_reason=reason)
+
+    def assert_nothing_ran(self) -> None:
+        self.assertFalse(self.requests)
+        self.assertEqual({p.name for p in self.out.rglob("*") if p.is_file()} - {rn.LOCK_FILE}, set())
 
     def log(self, name: str = "attempts") -> list[dict]:
         return rn.RunLog.read(self.out / f"qwen4/{name}.jsonl")
@@ -1136,10 +1256,92 @@ class TestLiveRuns(unittest.TestCase):
             with mock.patch.object(rn, "visible_files", planted(change, elsewhere)), self.assertRaisesRegex(SystemExit, "S/shallow"):
                 self.run_pilot()
         (self.inst / self.cases[-1] / "input/data/notes.txt").write_text(rn.tool_source("deep", "S"))
+        with self.assertRaisesRegex(SystemExit, f"{self.cases[-1]}: input/data/notes.txt is new"):
+            self.run_pilot()
+        write_pool(self.inst, "pilot", gen.planned_cases("pilot"))  # as if the generator had put it there
         with self.assertRaisesRegex(SystemExit, f"{self.cases[-1]}: input holds a tool"):
             self.run_pilot()
+        self.assert_nothing_ran()
+
+    def test_every_launch_compares_the_input_files_and_leaves_hidden_alone(self) -> None:
+        case = self.inst / self.cases[3]
+        (case / "hidden").mkdir()
+        (case / "hidden/truth.json").write_text("{}")
+        write_pool(self.inst, "pilot", gen.planned_cases("pilot"))
+        real_open, real_bytes = Path.open, Path.read_bytes
+
+        def guarded(real):
+            def call(path: Path, *a, **k):
+                assert "hidden" not in path.parts, path
+                return real(path, *a, **k)
+            return call
+
+        def refused(why: str, reason: str | None = None) -> None:
+            with self.assertRaisesRegex(SystemExit, f"not those of manifest.json:\n{self.cases[3]}: {why}$"):
+                self.run_pilot(reason=reason)
+
+        wrong = (("prompt", "input/prompt.md is changed"), ("added", "input/data/new.txt is new"), ("removed", "input/prompt.md is missing"))
+        with mock.patch.object(Path, "open", guarded(real_open)), mock.patch.object(Path, "read_bytes", guarded(real_bytes)):
+            for change, why in wrong:
+                with changed_item(case, change):
+                    refused(why)
+            self.assertFalse(self.out.exists())
+            self.assertEqual(self.run_pilot()["terminations"], {"final": 16})
+            self.requests.clear()
+            for change, why in wrong:
+                with changed_item(case, change):
+                    refused(why, reason="again")
         self.assertFalse(self.requests)
-        self.assertFalse(self.out.exists())
+        # A changed `hidden/` is not the business of the runner; the analysis refuses it.
+        with changed_item(case, "truth"):
+            self.run_pilot(reason="again")
+
+    def test_one_model_cannot_be_started_twice(self) -> None:
+        with rn.only_runner(self.out / "qwen4"):
+            with self.assertRaisesRegex(SystemExit, "REFUSED: no lock on .*qwen4"):
+                self.run_pilot()
+            self.assert_nothing_ran()
+            with rn.only_runner(self.out / "gemma4"):  # the other model has its own lock
+                pass
+        self.assertEqual(self.run_pilot()["terminations"], {"final": 16})
+        # While a runner works, a second one is refused. A runner that dies gives the lock back.
+        seen: list[str] = []
+
+        def second(_request) -> httpx.Response:
+            if not seen:
+                with self.assertRaises(SystemExit) as cm:
+                    self.run_pilot(reason="by mistake")
+                seen.append(str(cm.exception))
+            raise CutOff
+
+        self.out = self.out.parent / "runs2"
+        with mock.patch.object(self, "reply", second), self.assertRaises(CutOff):
+            self.run_pilot()
+        self.assertIn("no lock on", seen[0])
+        self.assertEqual(len(self.log("launches")), 1)
+        self.assertEqual(self.run_pilot(reason="power cut")["terminations"], {"final": 16})
+
+    def test_a_result_is_on_disk_before_its_end_line(self) -> None:
+        steps: list[tuple[str, str]] = []
+        real_sync, real_end = rn._sync, rn.RunLog.end
+
+        def sync(path: Path) -> None:
+            self.assertTrue(path.exists())
+            steps.append(("sync", str(path.relative_to(self.out))))
+            real_sync(path)
+
+        def end(log, run: str, *a, **k) -> None:
+            steps.append(("end", run))
+            real_end(log, run, *a, **k)
+
+        with mock.patch.object(rn, "_sync", sync), mock.patch.object(rn.RunLog, "end", end):
+            self.run_pilot()
+        ends = [i for i, (kind, _) in enumerate(steps) if kind == "end"]
+        self.assertEqual(len(ends), 16)
+        for i in ends:
+            run = f"qwen4/{steps[i][1]}"
+            up = [run, *(str(p) for p in Path(run).parents[:3])]
+            self.assertEqual(steps[i - 5:i], [("sync", f"{run}/result.json"), *(("sync", p) for p in up)])
 
     def test_probe_container_is_mounted_like_a_run(self) -> None:
         data = Path(self._td.name) / "data"
@@ -1188,7 +1390,7 @@ class TestLiveRuns(unittest.TestCase):
             (self.inst / c["case"] / "input/data").mkdir(parents=True, exist_ok=True)
             (self.inst / c["case"] / "input/prompt.md").write_text(f"case={c['case']}")
         man = self.inst / "manifest.json"
-        man.write_text(json.dumps({"mode": "v3_depth_formal", "instances": cases}))
+        write_pool(self.inst, "formal", cases)
         release = {"id": 7, "url": "u", "published_at": "2027-01-01T00:00:00Z", "freeze_manifest_sha256": "0" * 64, "commit": "c"}
         frozen = {"sandbox_image": {"id": self.SANDBOX["image_id"]}, "schedule_seed": rn.DEFAULT_SCHEDULE_SEED,
                   "models": rn.CONFIRMATORY_PROFILES}
@@ -1213,8 +1415,11 @@ class TestLiveRuns(unittest.TestCase):
         for change, why in (({"schedule_seed": 1}, "schedule seed"), ({"sandbox_image": {}}, "sandbox image"), ({"models": {}}, "settings of qwen4")):
             with self.assertRaisesRegex(SystemExit, why):
                 run(now_frozen={**frozen, **change})
-        self.assertFalse(self.out.exists())
-        self.assertFalse(self.requests)
+        # The receipts still fit the manifest, but one item is no longer the one that was checked.
+        for change in ("prompt", "added", "removed"):
+            with changed_item(self.inst / cases[7]["case"], change), self.assertRaisesRegex(SystemExit, f"\n{cases[7]['case']}: input/"):
+                run()
+        self.assert_nothing_ran()
         self.assertEqual(run()["terminations"], {"final": 288})
         cfg = json.loads((self.out / "qwen4/config.json").read_text())
         self.assertEqual(cfg["release"], release)
@@ -1228,8 +1433,7 @@ class TestLiveRuns(unittest.TestCase):
         with mock.patch.object(rn, "preflight", side_effect=SystemExit("REFUSED: x")):
             with self.assertRaisesRegex(SystemExit, "REFUSED"):
                 rn.run_profile("pilot", self.inst, self.out, "qwen4", allow_pilot=True, api_base_url=self.URL)
-        self.assertFalse(self.out.exists())
-        self.assertFalse(self.requests)
+        self.assert_nothing_ran()
 
 
 class TestPreflight(unittest.TestCase):

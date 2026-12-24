@@ -57,6 +57,7 @@ from benchmarks.v3_depth_gate import (  # noqa: E402
     TAG_NAME,
     check_release,
     check_timezones,
+    item_files,
     write_generation_receipt,
 )
 
@@ -154,9 +155,6 @@ def register_runtime_bands() -> None:
     g._BAND_YEAR_RANGES.update(YEAR_KEYS)
 
 
-# ---------------------------------------------------------------------------
-# Formal-mode gate
-# ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
 # Family N: distance-matched, hardened twin
 # ---------------------------------------------------------------------------
@@ -680,7 +678,7 @@ def generate(
             ids = {role: case_id(fam, pos, seed, role) for role in ("active", "twin")}
             for role in ("active", "twin"):
                 meta = _finalize_case(Path(b[f"{role}_dir"]), out_root, ids[role], b[role])
-                instances.append({**meta, "role": role, "pair_id": pair_id})
+                instances.append({**meta, "role": role, "pair_id": pair_id, "files": item_files(out_root / ids[role])})
             pairs.append({
                 "pair_id": pair_id, "family": fam, "position": pos, "city": b["active"]["city"], "seed": seed,
                 "seeds_tried": b["seeds_tried"], "active_case": ids["active"], "twin_case": ids["twin"],

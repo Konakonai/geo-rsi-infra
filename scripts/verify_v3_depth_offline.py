@@ -66,6 +66,7 @@ NEW_FILES = (
     "scripts/verify_v3_depth_offline.py",
     "scripts/make_v3_depth_manifest.py",
     "scripts/stress_test_v3.py",
+    "scripts/depth_power_v02.py",
     "scripts/depth_power_v06.py",
     "tests/test_v3_depth.py",
     "tests/test_v3_depth_analysis.py",
@@ -425,7 +426,7 @@ def transit_problems(case_dir: Path, role: str, folder: Path, answers: dict[str,
     midnight = answers["midnight_utc_plus_seconds"]
     if audit["variants"]["trap_midnight_plus_offset"]["values"] != midnight:
         bad.append(f"{name}: hidden 里的零点答案与独立计算不同")
-    # The failure classes need these two answers to differ, see `S_SUBTYPE_NOTE` in the analysis script.
+    # The failure classes need these two answers to differ, see `S_METHOD_NOTE` in the analysis script.
     if role == "active" and answers["local_clock"] == midnight:
         bad.append(f"{name}: 零点答案与钟面答案相同")
     return sorted(set(bad))
@@ -749,22 +750,28 @@ def blind_summary(pairs: list[dict[str, Any]], results: list[dict[str, Any] | No
 
 
 def run_blind_check(pool: Path, work: Path, workers: int) -> int:
-    """Check the formal pool, print passes and counts only, and leave a receipt if everything holds."""
-    from benchmarks.v3_depth_gate import GENERATION_RECEIPT, sha256_of, write_blind_check_receipt
+    """Check the formal pool, print passes and counts only, and leave a receipt if everything holds.
+
+    The files of all items come first: if one is not the file that the generator recorded, nothing else is checked.
+    """
+    from benchmarks.v3_depth_gate import GENERATION_RECEIPT, changed_item_files, sha256_of, write_blind_check_receipt
 
     try:
         manifest = json.loads((pool / "manifest.json").read_text(encoding="utf-8"))
         receipt = json.loads((pool / GENERATION_RECEIPT).read_text(encoding="utf-8"))
         bound = manifest["mode"] == "v3_depth_formal" and receipt["pool_manifest_sha256"] == sha256_of(pool / "manifest.json")
-        pairs = manifest["pairs"]
+        pairs, instances = manifest["pairs"], manifest["instances"]
     except (OSError, ValueError, KeyError, TypeError):
         bound = False
     if not bound:
         raise SystemExit("REFUSED: this is not a formal pool with a receipt of the generator")
-    with ProcessPoolExecutor(max_workers=workers) as ex:
-        results = list(ex.map(_blind_pair, [(str(pool), p, str(work / "tool_out_blind")) for p in pairs]))
-    shutil.rmtree(work / "tool_out_blind", ignore_errors=True)
-    table = blind_summary(pairs, results, {"N": 32, "S": 32})
+    expected = {"N": 32, "S": 32}
+    table = {"题目文件与清单里的摘要逐一相同": (len(instances) - len(changed_item_files(pool, instances)), 2 * sum(expected.values()))}
+    if all(k == n for k, n in table.values()):
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            results = list(ex.map(_blind_pair, [(str(pool), p, str(work / "tool_out_blind")) for p in pairs]))
+        shutil.rmtree(work / "tool_out_blind", ignore_errors=True)
+        table |= blind_summary(pairs, results, expected)
     for name, (k, n) in table.items():
         print(f"{'通过' if k == n else '不通过'} | {name} {k}/{n}")
     passed = all(k == n for k, n in table.values())
@@ -797,6 +804,8 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("REFUSED: --work-dir must be below /tmp")
     if args.formal_pool is not None:
         return run_blind_check(args.formal_pool.resolve(), work, args.workers)
+    from benchmarks.v3_depth_gate import require_item_files
+
     t0 = time.time()
     want = set(args.only)
     table: dict[str, tuple[bool, str]] = {}
@@ -812,6 +821,7 @@ def main(argv: list[str] | None = None) -> int:
         n_fam = {f: sum(1 for p in manifest["pairs"] if p["family"] == f) for f in ("N", "S")}
         if manifest["mode"] != f"v3_depth_{mode.replace('-', '_')}" or n_fam != expected:
             raise SystemExit(f"REFUSED: unexpected pool {manifest['mode']} {n_fam}")
+        require_item_files(pool, manifest["instances"])
         jobs = [(str(pool), p, str(work / f"tool_out_{name}")) for p in manifest["pairs"]] if solve else []
         with ProcessPoolExecutor(max_workers=args.workers) as ex:
             return pool, manifest, list(ex.map(check_pair, jobs))

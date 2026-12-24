@@ -18,6 +18,9 @@ Every attempt is logged on disk before it starts and timed with a monotonic cloc
 the time limit says nothing about the model: the run is repeated, and repeated again on resume, up to 9
 attempts in all. An interface error after the limit is a timeout of the model. `is_settled` has the exact rule.
 
+Every launch first compares the `input/` files of all items with the digests in `manifest.json`, and holds a lock
+on the folder of its model, so that a second runner cannot start there.
+
 This module reads `manifest.json` and `input/` only. It never opens `hidden/`, never scores, and
 prints no pass rate. Layout: `<out_root>/<profile>/<family>/<arm>/<case>/`, next to `config.json`,
 `launches.jsonl` and `attempts.jsonl` of the profile.
@@ -28,6 +31,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -55,7 +59,7 @@ sys.path.insert(0, str(REPO_ROOT))
 import eval_kernel  # noqa: E402
 import sandbox_podman  # noqa: E402
 from benchmarks.gen_v3_depth import DEFAULT_OUT_DIRS, RUN_NAMES, planned_cases  # noqa: E402
-from benchmarks.v3_depth_gate import FROZEN_PATHS, check_release, require_receipts, sha256_of  # noqa: E402
+from benchmarks.v3_depth_gate import FROZEN_PATHS, check_release, require_item_files, require_receipts, sha256_of  # noqa: E402
 from eval_kernel import API_BASE_URL, evaluate_attempt  # noqa: E402
 from policy import BASE_SYSTEM_PROMPT, AgentPolicy  # noqa: E402
 from rq2_runner import RQ2_INSPECT_GEO_PY, TOOL_FIRST_CUE, WORK_ROOT  # noqa: E402
@@ -331,9 +335,7 @@ class RunLog:
             fh.flush()
             os.fsync(fh.fileno())
         if new:  # a new file is safe only once its folder entry is on disk too
-            folder = os.open(path.parent, os.O_RDONLY)
-            os.fsync(folder)
-            os.close(folder)
+            _sync(path.parent)
 
     def cut_off(self, run: str) -> bool:
         """True if the latest attempt of `run` has no end line."""
@@ -352,6 +354,21 @@ class RunLog:
             self.append(self.path, {"event": "end", "run": run, "attempt_number": number, "launch_id": launch_id,
                                     "ended_at": _utc_now(), **fields})
             self._ended[run] = number
+
+
+LOCK_FILE = "runner.lock"
+
+
+@contextlib.contextmanager
+def only_runner(prof_dir: Path) -> Iterator[None]:
+    """Hold the lock on the folder of one model. The system drops it when this process ends, however it ends."""
+    prof_dir.mkdir(parents=True, exist_ok=True)
+    with (prof_dir / LOCK_FILE).open("a") as fh:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise SystemExit(f"REFUSED: no lock on {prof_dir} ({exc.strerror}); another runner is probably at work there") from exc
+        yield
 
 
 def _utc_now() -> str:
@@ -555,6 +572,15 @@ def _write_json(path: Path, obj: Any) -> None:
     path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def _sync(path: Path) -> None:
+    """Wait until a file, or the list of files in a folder, is on disk."""
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def run_profile(
     mode: str,
     instances_dir: Path,
@@ -595,6 +621,7 @@ def run_profile(
     spec = CONFIRMATORY_PROFILES[profile]
     model = model_override or spec["model"]
     cases, manifest_sha = load_cases(instances_dir, mode)
+    require_item_files(instances_dir, cases, "input")
     prompt_shas = assert_prompt_contract(system_suffix=spec["system_suffix"])
     jobs = build_schedule(cases, mode, schedule_seed=schedule_seed)
     assert_job_count(jobs, mode)
@@ -608,154 +635,156 @@ def run_profile(
         f"{fam}/{arm}": hashlib.sha256(tool_source(arm, fam).encode("utf-8")).hexdigest() for fam, arm in sorted(policies)
     }
     prof_dir = out_root / profile
-    log = RunLog(prof_dir / "attempts.jsonl")
-    if not log.started and any(prof_dir.glob("*/*/*")):
-        raise SystemExit(f"REFUSED: {prof_dir} holds runs but no record of the attempts")
-    if log.started and not (resume_reason or "").strip():
-        raise SystemExit(f"REFUSED: {profile} was started before; give the reason for another launch with --resume-reason")
-    sandbox = preflight(model, api_base_url=api_base_url, api_key=api_key)
-    if mode == "formal":
-        check_frozen_settings(frozen, profile=profile, sandbox=sandbox, schedule_seed=schedule_seed)
-    check_workspaces(policies, tool_shas, instances_dir, cases, memory_max=memory_max)
+    with only_runner(prof_dir):
+        log = RunLog(prof_dir / "attempts.jsonl")
+        if not log.started and any(prof_dir.glob("*/*/*")):
+            raise SystemExit(f"REFUSED: {prof_dir} holds runs but no record of the attempts")
+        if log.started and not (resume_reason or "").strip():
+            raise SystemExit(f"REFUSED: {profile} was started before; give the reason for another launch with --resume-reason")
+        sandbox = preflight(model, api_base_url=api_base_url, api_key=api_key)
+        if mode == "formal":
+            check_frozen_settings(frozen, profile=profile, sandbox=sandbox, schedule_seed=schedule_seed)
+        check_workspaces(policies, tool_shas, instances_dir, cases, memory_max=memory_max)
 
-    prof_dir.mkdir(parents=True, exist_ok=True)
-    retries = PINNED_MAX_TRANSPORT_RETRIES
-    cfg = {
-        "mode": f"v3_depth_{mode}_unscored",
-        "profile": profile,
-        "model_spec": spec,
-        "model": model,
-        "model_override": model_override,
-        "instances_manifest_file_sha256": manifest_sha,
-        "n_jobs": len(jobs),
-        "schedule": [list(j) for j in jobs],
-        "seed": None,
-        "schedule_seed": schedule_seed,
-        "max_steps": PINNED_MAX_STEPS,
-        "max_attempt_seconds": PINNED_MAX_ATTEMPT_SECONDS,
-        "cmd_timeout_s": PINNED_CMD_TIMEOUT_S,
-        "http_timeout_s": PINNED_HTTP_TIMEOUT_S,
-        "max_transport_retries": retries,
-        "workers": workers,
-        "memory_max": memory_max,
-        "api_style": api_style,
-        "api_base_url": api_base_url,  # not compared on resume: the port of the tunnel may change
-        "sandbox": sandbox,
-        "system_prompt_sha256": prompt_shas,
-        "tool_sha256": tool_shas,
-        **published,
-        "provenance": prov,
-    }
-    cfg_path = prof_dir / "config.json"
-    if cfg_path.exists():
-        old = json.loads(cfg_path.read_text(encoding="utf-8"))
-        diffs = [k for k in RUN_IDENTITY_KEYS if old.get(k) != cfg.get(k)]
-        if old.get("provenance", {}).get("file_sha256") != prov["file_sha256"]:
-            diffs.append("provenance.file_sha256")
-        if diffs:
-            raise RuntimeError(f"REFUSED: {profile}/config.json belongs to a different run (differs in {diffs})")
-    _write_json(cfg_path, cfg)
-    launch_id = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:6]}"
-    RunLog.append(prof_dir / "launches.jsonl", {
-        "launch_id": launch_id, "started_at": _utc_now(), "reason": (resume_reason or "").strip() or None,
-        "attempts_before": sum(log.started.values()), "workers": workers, "git_head": prov["git_head"],
-    })
+        retries = PINNED_MAX_TRANSPORT_RETRIES
+        cfg = {
+            "mode": f"v3_depth_{mode}_unscored",
+            "profile": profile,
+            "model_spec": spec,
+            "model": model,
+            "model_override": model_override,
+            "instances_manifest_file_sha256": manifest_sha,
+            "n_jobs": len(jobs),
+            "schedule": [list(j) for j in jobs],
+            "seed": None,
+            "schedule_seed": schedule_seed,
+            "max_steps": PINNED_MAX_STEPS,
+            "max_attempt_seconds": PINNED_MAX_ATTEMPT_SECONDS,
+            "cmd_timeout_s": PINNED_CMD_TIMEOUT_S,
+            "http_timeout_s": PINNED_HTTP_TIMEOUT_S,
+            "max_transport_retries": retries,
+            "workers": workers,
+            "memory_max": memory_max,
+            "api_style": api_style,
+            "api_base_url": api_base_url,  # not compared on resume: the port of the tunnel may change
+            "sandbox": sandbox,
+            "system_prompt_sha256": prompt_shas,
+            "tool_sha256": tool_shas,
+            **published,
+            "provenance": prov,
+        }
+        cfg_path = prof_dir / "config.json"
+        if cfg_path.exists():
+            old = json.loads(cfg_path.read_text(encoding="utf-8"))
+            diffs = [k for k in RUN_IDENTITY_KEYS if old.get(k) != cfg.get(k)]
+            if old.get("provenance", {}).get("file_sha256") != prov["file_sha256"]:
+                diffs.append("provenance.file_sha256")
+            if diffs:
+                raise RuntimeError(f"REFUSED: {profile}/config.json belongs to a different run (differs in {diffs})")
+        _write_json(cfg_path, cfg)
+        launch_id = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:6]}"
+        RunLog.append(prof_dir / "launches.jsonl", {
+            "launch_id": launch_id, "started_at": _utc_now(), "reason": (resume_reason or "").strip() or None,
+            "attempts_before": sum(log.started.values()), "workers": workers, "git_head": prov["git_head"],
+        })
 
-    def run_one(job: tuple[str, str, str]) -> tuple[tuple[str, str, str], dict[str, Any], bool]:
-        fam, arm, cid = job
-        adir = prof_dir / fam / arm / cid
-        rf = adir / "result.json"
-        run = f"{fam}/{arm}/{cid}"
-        res: dict[str, Any] = {"termination": "cut_off"}
-        if log.started[run] and not log.cut_off(run):
-            res = json.loads(rf.read_text(encoding="utf-8"))
-        if is_settled(res) or log.started[run] >= MAX_TOTAL_ATTEMPTS:
-            return job, res, True
-        cdir = instances_dir / cid
-        prompt = (cdir / "input/prompt.md").read_text(encoding="utf-8")
-        errors: list[dict[str, Any]] = []
-        for k in range(retries + 1):
-            if log.started[run] >= MAX_TOTAL_ATTEMPTS:
-                break
-            number = log.start(run, launch_id)
-            _set_aside(adir)
-            started = time.time()
-            noted = _thread.attempt = _Attempt(start=_monotonic())
-            try:
-                res = evaluate_attempt(
-                    policy=policies[(fam, arm)],
-                    task_prompt=prompt,
-                    input_data_dir=cdir / "input/data",
-                    attempt_dir=adir,
-                    work_root=WORK_ROOT,
-                    model=model,
-                    max_steps=PINNED_MAX_STEPS,
-                    cmd_timeout_s=PINNED_CMD_TIMEOUT_S,
-                    max_attempt_seconds=PINNED_MAX_ATTEMPT_SECONDS,
-                    http_timeout_s=PINNED_HTTP_TIMEOUT_S,
-                    max_transport_retries=retries,
-                    memory_max=memory_max,
-                    temperature=spec["temperature"],
-                    top_p=spec["top_p"],
-                    top_k=spec["top_k"],
-                    seed=None,
-                    api_base_url=api_base_url,
-                    api_style=api_style,
-                    api_key=api_key,
-                )
-            except Exception as exc:  # noqa: BLE001
-                res = _write_infra_failure_result(
-                    adir, model=model, policy_name=arm, error=f"{type(exc).__name__}: {exc}", retries_used=k,
-                    cmd_timeout_s=PINNED_CMD_TIMEOUT_S, max_attempt_seconds=PINNED_MAX_ATTEMPT_SECONDS,
-                    http_timeout_s=PINNED_HTTP_TIMEOUT_S,
-                )
-            res.update(attempt_number=number, launch_id=launch_id, last_reply_s=noted.last_reply_s)
-            if res["termination"] in RETRY_TERMINATIONS and "infra_error" not in res:
-                res["error_elapsed_s"] = noted.error_elapsed_s
-                res["interface_error_after_limit"] = interface_error_after_limit(res)
-            if noted.tools_after is not None:
-                original = {TOOL_NAMES[fam]: tool_shas[f"{fam}/{arm}"], "inspect_geo.py": inspect_sha}
-                res["workspace_tools"] = {
-                    "sha256": noted.tools_after,
-                    "changed": sorted(f for f, sha in noted.tools_after.items() if original.get(Path(f).name) != sha),
-                }
-            if res["termination"] in RETRY_TERMINATIONS or not is_settled(res):
-                errors.append({"error": _attempt_error(adir, res), "llm_turns": int(res.get("llm_turns") or 0),
-                               "launch_id": launch_id})
-            res["attempt_retries_used"] = k
-            res["attempt_errors"] = errors
-            res["started_at"] = round(started, 1)
-            res["finished_at"] = round(time.time(), 1)
-            _write_json(rf, res)
-            shown = {key: res.get(key) for key in ("termination", "llm_turns", "last_reply_s", "error_elapsed_s")}
-            log.end(run, number, launch_id, settled=is_settled(res), error=errors[-1]["error"] if len(errors) > k else None, **shown)
-            if is_settled(res):
-                break
-            if k < retries:
-                time.sleep(5.0 * (k + 1))
-        return job, res, False
+        def run_one(job: tuple[str, str, str]) -> tuple[tuple[str, str, str], dict[str, Any], bool]:
+            fam, arm, cid = job
+            adir = prof_dir / fam / arm / cid
+            rf = adir / "result.json"
+            run = f"{fam}/{arm}/{cid}"
+            res: dict[str, Any] = {"termination": "cut_off"}
+            if log.started[run] and not log.cut_off(run):
+                res = json.loads(rf.read_text(encoding="utf-8"))
+            if is_settled(res) or log.started[run] >= MAX_TOTAL_ATTEMPTS:
+                return job, res, True
+            cdir = instances_dir / cid
+            prompt = (cdir / "input/prompt.md").read_text(encoding="utf-8")
+            errors: list[dict[str, Any]] = []
+            for k in range(retries + 1):
+                if log.started[run] >= MAX_TOTAL_ATTEMPTS:
+                    break
+                number = log.start(run, launch_id)
+                _set_aside(adir)
+                started = time.time()
+                noted = _thread.attempt = _Attempt(start=_monotonic())
+                try:
+                    res = evaluate_attempt(
+                        policy=policies[(fam, arm)],
+                        task_prompt=prompt,
+                        input_data_dir=cdir / "input/data",
+                        attempt_dir=adir,
+                        work_root=WORK_ROOT,
+                        model=model,
+                        max_steps=PINNED_MAX_STEPS,
+                        cmd_timeout_s=PINNED_CMD_TIMEOUT_S,
+                        max_attempt_seconds=PINNED_MAX_ATTEMPT_SECONDS,
+                        http_timeout_s=PINNED_HTTP_TIMEOUT_S,
+                        max_transport_retries=retries,
+                        memory_max=memory_max,
+                        temperature=spec["temperature"],
+                        top_p=spec["top_p"],
+                        top_k=spec["top_k"],
+                        seed=None,
+                        api_base_url=api_base_url,
+                        api_style=api_style,
+                        api_key=api_key,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    res = _write_infra_failure_result(
+                        adir, model=model, policy_name=arm, error=f"{type(exc).__name__}: {exc}", retries_used=k,
+                        cmd_timeout_s=PINNED_CMD_TIMEOUT_S, max_attempt_seconds=PINNED_MAX_ATTEMPT_SECONDS,
+                        http_timeout_s=PINNED_HTTP_TIMEOUT_S,
+                    )
+                res.update(attempt_number=number, launch_id=launch_id, last_reply_s=noted.last_reply_s)
+                if res["termination"] in RETRY_TERMINATIONS and "infra_error" not in res:
+                    res["error_elapsed_s"] = noted.error_elapsed_s
+                    res["interface_error_after_limit"] = interface_error_after_limit(res)
+                if noted.tools_after is not None:
+                    original = {TOOL_NAMES[fam]: tool_shas[f"{fam}/{arm}"], "inspect_geo.py": inspect_sha}
+                    res["workspace_tools"] = {
+                        "sha256": noted.tools_after,
+                        "changed": sorted(f for f, sha in noted.tools_after.items() if original.get(Path(f).name) != sha),
+                    }
+                if res["termination"] in RETRY_TERMINATIONS or not is_settled(res):
+                    errors.append({"error": _attempt_error(adir, res), "llm_turns": int(res.get("llm_turns") or 0),
+                                   "launch_id": launch_id})
+                res["attempt_retries_used"] = k
+                res["attempt_errors"] = errors
+                res["started_at"] = round(started, 1)
+                res["finished_at"] = round(time.time(), 1)
+                _write_json(rf, res)
+                for p in (rf, *rf.parents[:4]):  # up to the folder of the model, before the end line says that there is a result
+                    _sync(p)
+                shown = {key: res.get(key) for key in ("termination", "llm_turns", "last_reply_s", "error_elapsed_s")}
+                log.end(run, number, launch_id, settled=is_settled(res), error=errors[-1]["error"] if len(errors) > k else None, **shown)
+                if is_settled(res):
+                    break
+                if k < retries:
+                    time.sleep(5.0 * (k + 1))
+            return job, res, False
 
-    print(f"=== v3_depth {mode} [{profile}] {len(jobs)} jobs (workers={workers}, unscored) ===", flush=True)
-    t0 = time.time()
-    terms: Counter[str] = Counter()
-    unsettled = 0
-    blocked: list[str] = []
-    with observed_kernel(), concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
-        futures = [ex.submit(run_one, j) for j in jobs]
-        for done, fut in enumerate(concurrent.futures.as_completed(futures), 1):
-            (fam, arm, cid), res, cached = fut.result()
-            terms[str(res.get("termination"))] += 1
-            if not is_settled(res):
-                if log.started[f"{fam}/{arm}/{cid}"] >= MAX_TOTAL_ATTEMPTS:
-                    blocked.append(f"{fam}/{arm}/{cid}")
-                else:
-                    unsettled += 1
-            if not cached or done == len(jobs) or done % 10 == 0:
-                tag = "CACHED" if cached else f"{res.get('seconds')}s"
-                print(f"  [{done:3d}/{len(jobs)}] {fam} {arm:13s} {cid}: term={res.get('termination')!s:16s} "
-                      f"turns={res.get('llm_turns', 0):2d} {tag:>7s} (wall={time.time() - t0:.0f}s)", flush=True)
-    return {"mode": mode, "profile": profile, "n_jobs": len(jobs), "terminations": dict(terms), "n_to_rerun": unsettled,
-            "n_blocked": len(blocked), "blocked": sorted(blocked)}
+        print(f"=== v3_depth {mode} [{profile}] {len(jobs)} jobs (workers={workers}, unscored) ===", flush=True)
+        t0 = time.time()
+        terms: Counter[str] = Counter()
+        unsettled = 0
+        blocked: list[str] = []
+        with observed_kernel(), concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            futures = [ex.submit(run_one, j) for j in jobs]
+            for done, fut in enumerate(concurrent.futures.as_completed(futures), 1):
+                (fam, arm, cid), res, cached = fut.result()
+                terms[str(res.get("termination"))] += 1
+                if not is_settled(res):
+                    if log.started[f"{fam}/{arm}/{cid}"] >= MAX_TOTAL_ATTEMPTS:
+                        blocked.append(f"{fam}/{arm}/{cid}")
+                    else:
+                        unsettled += 1
+                if not cached or done == len(jobs) or done % 10 == 0:
+                    tag = "CACHED" if cached else f"{res.get('seconds')}s"
+                    print(f"  [{done:3d}/{len(jobs)}] {fam} {arm:13s} {cid}: term={res.get('termination')!s:16s} "
+                          f"turns={res.get('llm_turns', 0):2d} {tag:>7s} (wall={time.time() - t0:.0f}s)", flush=True)
+        return {"mode": mode, "profile": profile, "n_jobs": len(jobs), "terminations": dict(terms), "n_to_rerun": unsettled,
+                "n_blocked": len(blocked), "blocked": sorted(blocked)}
 
 
 def build_arg_parser() -> argparse.ArgumentParser:

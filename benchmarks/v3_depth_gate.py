@@ -4,7 +4,9 @@
   1. `check_release`: the study is frozen and published. Generator and runner both call it in formal mode.
   2. The generator leaves a receipt next to the pool, the blind check of the finished pool a second one.
      `require_receipts` accepts them only for exactly this pool and this Release.
-  3. `check_timezones`: this machine and the sandbox container agree on the time origins of all transition
+  3. `require_item_files`: every file of every item is the one that the generator recorded in `manifest.json`.
+     The receipts name the digest of the manifest, so they cover the items as well (pilot and formal mode).
+  4. `check_timezones`: this machine and the sandbox container agree on the time origins of all transition
      days, although their time zone databases may have different versions (pilot and formal mode).
 
 Nothing here uses the network. The Release is known from a file that holds the unchanged reply of
@@ -55,6 +57,7 @@ FROZEN_PATHS: tuple[str, ...] = (
     "scripts/audit_invocation_v2.py",
     "scripts/verify_v3_depth_offline.py",
     "scripts/make_v3_depth_manifest.py",
+    "scripts/depth_power_v02.py",
 )
 
 FREEZE_MANIFEST = "FREEZE_MANIFEST.json"
@@ -151,7 +154,7 @@ def check_release(
             problems.append(f"the Release does not carry this {FREEZE_MANIFEST}")
         release = {"id": int(record["id"]), "url": str(record["html_url"]), "published_at": record["published_at"],
                    "freeze_manifest_sha256": manifest_sha}
-        files = dict(frozen["files"])
+        files, commit = dict(frozen["files"]), str(frozen["git_commit"])
         problems += [f"the freeze manifest does not list {rel}" for rel in (PREREG_DOC, *FROZEN_PATHS) if rel not in files]
         for rel, sha in sorted(files.items()):
             path = (repo_root / rel).resolve()
@@ -165,9 +168,42 @@ def check_release(
                  for ref in (f"refs/tags/{TAG_NAME}^{{commit}}", "HEAD^{commit}"))
     if not head or tag != head:
         problems.append(f"tag {TAG_NAME} points to {tag[:12]}, but HEAD is {head[:12]}")
+    if commit != head:
+        problems.append(f"the freeze manifest was written for commit {commit[:12]}, but HEAD is {head[:12]}")
     if problems:
         raise SystemExit("REFUSED: this is not the published study:\n" + "\n".join(problems))
     return frozen, {**release, "commit": head}
+
+
+# ---------------------------------------------------------------------------
+# Files of the items
+# ---------------------------------------------------------------------------
+def item_files(case_dir: Path, part: str = "") -> dict[str, str]:
+    """SHA-256 of every file of one item, by its path inside the item; `part` limits it to `input` or `hidden`."""
+    return {
+        p.relative_to(case_dir).as_posix(): sha256_of(p) if p.is_file() and not p.is_symlink() else "not a regular file"
+        for p in sorted((case_dir / part).rglob("*")) if p.is_symlink() or not p.is_dir()
+    }
+
+
+def changed_item_files(pool: Path, instances: list[dict[str, Any]], part: str = "") -> dict[str, list[str]]:
+    """Item -> its files that are changed, missing or new against the manifest. Nothing outside `part` is opened."""
+    out: dict[str, list[str]] = {}
+    for m in instances:
+        want = {rel: sha for rel, sha in m.get("files", {}).items() if not part or rel.startswith(f"{part}/")}
+        have = item_files(pool / m["case"], part)
+        bad = [f"{rel} is {'new' if rel not in want else 'missing' if rel not in have else 'changed'}"
+               for rel in sorted(want.keys() | have.keys()) if want.get(rel) != have.get(rel)]
+        if bad or not want:
+            out[m["case"]] = bad or ["the manifest records no files"]
+    return out
+
+
+def require_item_files(pool: Path, instances: list[dict[str, Any]], part: str = "") -> None:
+    changed = changed_item_files(pool, instances, part)
+    if changed:
+        rows = [f"{case}: {x}" for case, bad in changed.items() for x in bad]
+        raise SystemExit(f"REFUSED: {len(changed)} items are not those of manifest.json:\n" + "\n".join(rows[:10]))
 
 
 # ---------------------------------------------------------------------------
