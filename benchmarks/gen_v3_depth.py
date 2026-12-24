@@ -15,8 +15,10 @@ Modes:
   - `offline-check`: burned seeds only (N 7140.., S 7260..7279), output restricted to /tmp;
   - `offline-formal-dates`: burned seeds S 7260..7291 on the 32 formal transition days, also below /tmp;
   - `pilot`        : needs `--allow-pilot`;
-  - `formal`       : needs `--allow-formal`, tag `prereg-v3-depth`, frozen SHA-256 digests equal to
-                     `docs/PREREG_V3_DEPTH.md`, and a clean working tree.
+  - `formal`       : needs `--allow-formal` and the published Release of the frozen study, see
+                     `v3_depth_gate.py`; leaves a receipt next to the pool.
+
+Pilot and formal mode also refuse if this machine and the sandbox container disagree on a time origin.
 
 S pairs come from `gen_v3_depth_transit.py`, which states their design and refuses any pair on which a
 wrong time origin or a skipped step still gives the right answer.
@@ -29,13 +31,13 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import csv
 import hashlib
+import heapq
 import io
 import json
 import random
-import re
 import shutil
-import subprocess
 import sys
 import tempfile
 from collections import Counter
@@ -49,6 +51,14 @@ if str(REPO_ROOT) not in sys.path:
 
 from benchmarks import registry  # noqa: E402
 from benchmarks.gen_v3_depth_transit import PairRejected, build_pair  # noqa: E402
+from benchmarks.v3_depth_gate import (  # noqa: E402
+    FORMAL_YEARS,
+    PILOT_YEARS,
+    TAG_NAME,
+    check_release,
+    check_timezones,
+    write_generation_receipt,
+)
 
 CITIES: tuple[str, ...] = ("vienna", "berlin", "helsinki", "melbourne")
 CUTOFF_BY_REMAINDER: dict[int, float] = {1: 3500.0, 2: 4000.0, 3: 4500.0, 0: 3000.0}
@@ -56,8 +66,8 @@ CUTOFF_BY_REMAINDER: dict[int, float] = {1: 3500.0, 2: 4000.0, 3: 4500.0, 0: 300
 SEED_BAND = "v3_depth"
 SEED_BAND_RANGE = (7820, 7999)
 YEAR_KEYS: dict[str, tuple[int, int]] = {
-    "v3_depth_formal": (2029, 2032),
-    "v3_depth_pilot": (2033, 2034),
+    "v3_depth_formal": FORMAL_YEARS,
+    "v3_depth_pilot": PILOT_YEARS,
     "v3_depth_offline": (2024, 2028),
 }
 
@@ -129,34 +139,6 @@ RUN_NAMES = {"pilot": "pilot_s2", "formal": "formal"}
 # Ignored by git, so sealed instances cannot be committed by accident.
 DEFAULT_OUT_DIRS = {m: REPO_ROOT / "runs" / "rq2_v3_depth" / f"instances_{n}" for m, n in RUN_NAMES.items()}
 
-TAG_NAME = "prereg-v3-depth"
-PREREG_DOC = "docs/PREREG_V3_DEPTH.md"
-FROZEN_PATHS: tuple[str, ...] = (
-    "tools_rq2/shallow/osm_graph.py",
-    "tools_rq2/shallow/gtfs_service.py",
-    "tools_rq2/osm_graph.py",
-    "tools_rq2/gtfs_service.py",
-    "tools_rq2/capsules.py",
-    "benchmarks/gen_v3_depth.py",
-    "benchmarks/gen_v3_depth_transit.py",
-    "benchmarks/gen_rq2_rns.py",
-    "benchmarks/registry.py",
-    "benchmarks/score.py",
-    "run_rq2_v3_depth.py",
-    "run_rq2_confirmatory.py",
-    "analyze_rq2_confirmatory.py",
-    "rq2_runner.py",
-    "eval_kernel.py",
-    "policy.py",
-    "sandbox_podman.py",
-    "colab/serve_model_local.sh",
-    "colab/tool_chat_template_gemma4.jinja",
-    "analyze_rq2_v3_depth.py",
-    "scripts/audit_review_remediation.py",
-    "scripts/audit_invocation_v2.py",
-    "scripts/verify_v3_depth_offline.py",
-)
-
 
 # ---------------------------------------------------------------------------
 # Run-time registration (frozen modules stay byte-identical)
@@ -175,54 +157,6 @@ def register_runtime_bands() -> None:
 # ---------------------------------------------------------------------------
 # Formal-mode gate
 # ---------------------------------------------------------------------------
-def read_prereg_digests(doc: Path) -> dict[str, str]:
-    """Read `| `path` | ... | `sha256` |` rows of the pre-registration document."""
-    out: dict[str, str] = {}
-    for line in doc.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^\|\s*`([A-Za-z0-9_./-]+)`\s*\|(?:.*\|)?\s*`([0-9a-f]{64})`\s*\|$", line.strip())
-        if m:
-            out[m.group(1)] = m.group(2)
-    return out
-
-
-def assert_v3_depth_prereg_ready(allow_flag: bool, *, repo_root: Path = REPO_ROOT) -> None:
-    """Fail closed unless flag, tag, frozen digests and a clean, undrifted tree are all in place."""
-    if not allow_flag:
-        raise SystemExit(f"REFUSED: formal mode may only run after tag `{TAG_NAME}` with --allow-formal")
-    if shutil.which("git") is None:
-        raise SystemExit("REFUSED: `git` is unavailable, so the tag and the clean tree cannot be verified")
-    git = ["git", "-c", "safe.directory=*", "-C", str(repo_root)]
-
-    def run(*args: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run([*git, *args], capture_output=True, text=True, check=False)
-
-    tag = run("rev-parse", "-q", "--verify", f"refs/tags/{TAG_NAME}")
-    if tag.returncode != 0 or not tag.stdout.strip():
-        raise SystemExit(f"REFUSED: git tag `{TAG_NAME}` does not exist")
-    doc = repo_root / PREREG_DOC
-    if not doc.is_file():
-        raise SystemExit(f"REFUSED: {PREREG_DOC} is missing")
-    expected = read_prereg_digests(doc)
-    problems: list[str] = []
-    for rel in FROZEN_PATHS:
-        fp = repo_root / rel
-        if rel not in expected:
-            problems.append(f"no SHA-256 row in {PREREG_DOC}: {rel}")
-        elif not fp.is_file():
-            problems.append(f"missing file: {rel}")
-        elif hashlib.sha256(fp.read_bytes()).hexdigest() != expected[rel]:
-            problems.append(f"SHA-256 mismatch: {rel}")
-    if problems:
-        raise SystemExit("REFUSED: frozen files do not match the pre-registration:\n" + "\n".join(problems))
-    status = run("status", "--porcelain")
-    if status.returncode != 0:
-        raise SystemExit(f"REFUSED: cannot verify a clean tree: {status.stderr.strip()}")
-    if status.stdout.strip():
-        raise SystemExit("REFUSED: working tree is not clean:\n" + status.stdout.strip())
-    if run("diff", "--quiet", f"refs/tags/{TAG_NAME}", "--", PREREG_DOC, *FROZEN_PATHS).returncode != 0:
-        raise SystemExit(f"REFUSED: frozen files changed after tag `{TAG_NAME}`")
-
-
 # ---------------------------------------------------------------------------
 # Family N: distance-matched, hardened twin
 # ---------------------------------------------------------------------------
@@ -364,6 +298,60 @@ def _read_points(path: Path) -> list[tuple[float, float]]:
     return [(float(f["geometry"]["coordinates"][0]), float(f["geometry"]["coordinates"][1])) for f in fc["features"]]
 
 
+def road_profiles(osm: Path, cases: dict[str, Path], *, crs: str, cutoff: float) -> dict[str, dict[str, Any]]:
+    """Description of the shortest paths per role, from the turn table of the frozen road tool. Nothing depends on it."""
+    import numpy as np
+    import pyproj
+
+    from tools_rq2.osm_graph import build_graph
+
+    def rows(path: Path) -> list[dict[str, str]]:
+        with path.open(encoding="utf-8", newline="") as fh:
+            return list(csv.DictReader(fh))
+
+    with tempfile.TemporaryDirectory() as td:
+        build_graph(str(osm), td, profile="drive")
+        nodes, arcs, turns = (rows(Path(td) / n) for n in ("nodes.csv", "edges.csv", "turn_graph.csv"))
+    tf = pyproj.Transformer.from_crs("EPSG:4326", crs, always_xy=True)
+    ids = sorted((n["node_id"], float(n["x"]), float(n["y"])) for n in nodes)
+    xy = np.array([tf.transform(x, y) for _, x, y in ids])
+
+    def snap(path: Path) -> list[str]:
+        return [ids[int(((xy - np.array(tf.transform(*p))) ** 2).sum(1).argmin())][0] for p in _read_points(path)]
+
+    ends = {int(a["edge_id"]): (a["u"], a["v"], float(a["length_m"])) for a in arcs}
+    follow: dict[int, list[tuple[int, float]]] = {}
+    for r in turns:
+        follow.setdefault(int(r["from_edge"]), []).append((int(r["to_edge"]), float(r["cost_m"])))
+
+    out: dict[str, dict[str, Any]] = {}
+    for role, case in cases.items():
+        data = case / "input" / "data"
+        depots = set(snap(data / "depots.geojson"))
+        best: dict[str, tuple[float, int]] = {d: (0.0, 0) for d in depots}
+        seen: set[int] = set()
+        heap = [(length, 1, e) for e, (u, _, length) in ends.items() if u in depots]
+        heapq.heapify(heap)
+        while heap:
+            metres, hops, e = heapq.heappop(heap)
+            if e in seen or metres > cutoff:
+                continue
+            seen.add(e)
+            best.setdefault(ends[e][1], (metres, hops))
+            for nxt, cost in follow.get(e, ()):
+                if nxt not in seen:
+                    heapq.heappush(heap, (metres + cost, hops + 1, nxt))
+        targets = snap(data / "targets.geojson")
+        reached = [best[t] for t in targets if t in best]
+        dist = [m for m, _ in reached]
+        out[role] = {
+            "n_targets": len(targets), "n_reachable": len(reached),
+            "distance_m": {k: round(float(np.percentile(dist, q)), 1) for k, q in (("p10", 10), ("median", 50), ("p90", 90))},
+            "median_edges_on_path": float(np.median([h for _, h in reached])),
+        }
+    return out
+
+
 def build_n_twin(active_dir: Path, active_meta: dict[str, Any], out_root: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     """Build the twin of one N active instance; raise `PairRejected` if 5 draws are not enough."""
     import numpy as np
@@ -494,6 +482,8 @@ def build_n_active(staging: Path, position: int, seed: int, seed_band: str, avoi
 
 
 def _n_pair_job(job: dict[str, Any]) -> dict[str, Any]:
+    from benchmarks import gen_rq2_rns as g
+
     register_runtime_bands()
     staging = Path(job["staging"])
     staging.mkdir(parents=True, exist_ok=True)
@@ -504,6 +494,10 @@ def _n_pair_job(job: dict[str, Any]) -> dict[str, Any]:
                 raise PairRejected(f"{N_KEY_TRAP} is not active")
             adir = Path(active.pop("_dir"))
             twin, info = build_n_twin(adir, {**active, "_seed_band": job["seed_band"]}, staging / "twin_out")
+            info["paths"] = road_profiles(
+                adir / "input/data/roads.osm", {"active": adir, "twin": staging / "twin_out" / "twin"},
+                crs=g.CITY_METRIC_CRS[str(active["city"])], cutoff=float(active["cutoff_m"]),
+            )
     except PairRejected as exc:
         shutil.rmtree(staging, ignore_errors=True)
         return {**job, "ok": False, "reason": str(exc)}
@@ -623,7 +617,7 @@ def assert_s_balance(pairs: list[dict[str, Any]], expected: tuple[int, int]) -> 
             raise AssertionError(f"S per-city balance is not 4/4: {bad}")
 
 
-def assert_mode_allowed(mode: str, out_root: Path, *, allow_pilot: bool, allow_formal: bool) -> None:
+def assert_mode_allowed(mode: str, out_root: Path, *, allow_pilot: bool) -> None:
     if mode in OFFLINE_MODES:
         tmp = Path("/tmp").resolve()
         if tmp not in out_root.resolve().parents:
@@ -631,9 +625,7 @@ def assert_mode_allowed(mode: str, out_root: Path, *, allow_pilot: bool, allow_f
     elif mode == "pilot":
         if not allow_pilot:
             raise SystemExit("REFUSED: pilot instances (7829..7839) need --allow-pilot")
-    elif mode == "formal":
-        assert_v3_depth_prereg_ready(allow_formal)
-    else:
+    elif mode not in MODE_SPECS:
         raise ValueError(f"Unknown mode {mode!r}")
 
 
@@ -643,13 +635,19 @@ def generate(
     *,
     allow_pilot: bool = False,
     allow_formal: bool = False,
+    freeze_manifest: Path | None = None,
+    release_record: Path | None = None,
     workers: int = 4,
 ) -> dict[str, Any]:
-    assert_mode_allowed(mode, out_root, allow_pilot=allow_pilot, allow_formal=allow_formal)
+    assert_mode_allowed(mode, out_root, allow_pilot=allow_pilot)
+    frozen, release = check_release(allow_formal, freeze_manifest, release_record) if mode == "formal" else (None, None)
     if out_root.exists() and any(out_root.iterdir()):
         raise FileExistsError(f"REFUSED: {out_root} is not empty")
     from benchmarks import gen_rq2_rns as g
 
+    zones = None if mode in OFFLINE_MODES else check_timezones({c: g.CITY_TZ[c] for c in CITIES})
+    if frozen is not None and frozen["timezones"]["origins_sha256"] != zones["origins_sha256"]:
+        raise SystemExit("REFUSED: the time origins are not those of the freeze manifest")
     register_runtime_bands()
     spec = MODE_SPECS[mode]
     band = spec["seed_band"]
@@ -714,6 +712,7 @@ def generate(
             json.dumps(instances, sort_keys=True, ensure_ascii=False).encode("utf-8")
         ).hexdigest(),
         "city_osm_sha256": city_osm_sha256(),
+        "timezones": zones,
         "redraws_by_city": redraws,
         "pairs": pairs,
         "instances": instances,
@@ -729,6 +728,8 @@ def generate(
         f"overlap={manifest['overlap_check']} ==="
     )
     print(json.dumps(redraws, ensure_ascii=False))
+    if release is not None:
+        write_generation_receipt(out_root, release)
     return manifest
 
 
@@ -738,6 +739,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--out-dir", default=None, help="Output directory (offline modes: must be below /tmp)")
     ap.add_argument("--allow-pilot", action="store_true", help="Required for --mode pilot")
     ap.add_argument("--allow-formal", action="store_true", help=f"Required for --mode formal, after tag {TAG_NAME}")
+    ap.add_argument("--freeze-manifest", type=Path, default=None, help="FREEZE_MANIFEST.json of the Release (formal mode)")
+    ap.add_argument("--release-record", type=Path, default=None,
+                    help="Unchanged reply of `gh api .../releases/tags/" + TAG_NAME + "` (formal mode)")
     ap.add_argument("--workers", type=int, default=4)
     return ap
 
@@ -747,7 +751,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.out_dir is None and args.mode in OFFLINE_MODES:
         raise SystemExit(f"ERROR: --out-dir is required for {args.mode}")
     out = Path(args.out_dir) if args.out_dir else DEFAULT_OUT_DIRS[args.mode]
-    generate(args.mode, out, allow_pilot=args.allow_pilot, allow_formal=args.allow_formal, workers=args.workers)
+    generate(args.mode, out, allow_pilot=args.allow_pilot, allow_formal=args.allow_formal,
+             freeze_manifest=args.freeze_manifest, release_record=args.release_record, workers=args.workers)
     return 0
 
 

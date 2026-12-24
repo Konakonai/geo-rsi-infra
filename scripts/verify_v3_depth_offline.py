@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline checks A-L of the tool-depth study (burned seeds only, no model calls).
+"""Offline checks A-M of the tool-depth study (burned seeds only, no model calls).
 
 Usage (GIS python from `python3 scripts/repo_ops.py find-gis-python`):
   "$GIS_PY" -B scripts/verify_v3_depth_offline.py --work-dir /tmp/v3_depth_check
@@ -11,6 +11,10 @@ Usage (GIS python from `python3 scripts/repo_ops.py find-gis-python`):
   E solver + shallow + rule      K unit tests
   F solver + shallow, wrong methods (N: ignore or over-block; S: wrong time origins and skipped steps)
   L transit checks of C-G and I again, burned seeds on the 32 formal transition days
+  M real containers: visible files per arm, time zone databases of both sides (needs podman)
+
+With `--formal-pool DIR` it checks the finished formal instances instead, without showing anything about
+them: passes and counts only. If all is well it leaves the receipt that the runner asks for.
 
 The solvers below work only on tool CSVs, `input/` files and `prompt.md`. They share no code with
 `benchmarks/gen_rq2_rns.py`; hidden files are opened by the scorer alone, after an answer exists.
@@ -20,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import contextlib
 import csv
 import hashlib
 import heapq
@@ -53,10 +58,17 @@ NEW_FILES = (
     "tools_rq2/shallow/gtfs_service.py",
     "benchmarks/gen_v3_depth.py",
     "benchmarks/gen_v3_depth_transit.py",
+    "benchmarks/v3_depth_gate.py",
     "run_rq2_v3_depth.py",
     "analyze_rq2_v3_depth.py",
+    "analyze_rq2_v3_depth_traces.py",
+    "analyze_rq2_v3_depth_text.py",
     "scripts/verify_v3_depth_offline.py",
+    "scripts/make_v3_depth_manifest.py",
+    "scripts/stress_test_v3.py",
+    "scripts/depth_power_v06.py",
     "tests/test_v3_depth.py",
+    "tests/test_v3_depth_analysis.py",
 )
 CHANGED_FILES = ("docs/GLOSSARY.md",)
 TOOL_FILE = {"N": "osm_graph.py", "S": "gtfs_service.py"}
@@ -86,6 +98,9 @@ S_WRONG = ("midnight_utc_plus_seconds", "local_noon_minus_12h", "local_noon_minu
 S_SKIPS = ("gtfs_time_read_as_utc", "old_fixed_interval_0015_0345", "no_window", "only_window_start", "only_window_end",
            "no_window_for_previous_day", "no_window_for_D", "midnight_and_only_window_start",
            "midnight_and_only_window_end", "service_day_D_only", "previous_day_only")
+# Right without building local noon: floor the window start to the hour in UTC, or start 24 h before the next
+# local midnight. Counted for information only; the design neither relies on them nor excludes them.
+S_EQUIVALENT = ("window_start_floored_to_hour", "next_midnight_minus_24h")
 INF = float("inf")
 
 # Runs a tool as `__main__` and records every path opened after start-up.
@@ -319,6 +334,13 @@ def place(day: date, gtfs_s: int, tz: ZoneInfo, mode: str, target: date, t0: int
         return clock - _offset_at(tz, t0), t0, t1
     if mode == "offset_at_window_end":
         return clock - _offset_at(tz, t1), t0, t1
+    if mode == "window_start_floored_to_hour":
+        if day == target:
+            return t0 - t0 % 3600 + gtfs_s, t0, t1
+        first = datetime.fromtimestamp(t0, tz=timezone.utc).date()  # the UTC date on which the window starts
+        return midnight(first) - _offset_at_clock(tz, midnight(first)) + gtfs_s, t0, t1
+    if mode == "next_midnight_minus_24h":
+        return clock - _offset_at_clock(tz, midnight(day) + 86400), t0, t1
     if mode == "gtfs_time_read_as_utc":
         return clock, t0, t1
     if mode == "old_fixed_interval_0015_0345":
@@ -412,7 +434,7 @@ def transit_problems(case_dir: Path, role: str, folder: Path, answers: dict[str,
 # ---------------------------------------------------------------------------
 # One pair
 # ---------------------------------------------------------------------------
-MODES = {"N": ("rule", "ignore", "overblock"), "S": ("rule", *S_WRONG, *S_SKIPS)}
+MODES = {"N": ("rule", "ignore", "overblock"), "S": ("rule", *S_WRONG, *S_SKIPS, *S_EQUIVALENT)}
 
 
 def _correct(case_dir: Path, answer: dict[str, Any]) -> bool:
@@ -464,8 +486,11 @@ def check_pair(job: tuple[str, dict[str, Any], str]) -> dict[str, Any]:
 
 def shared_output_problems(fam: str, shallow: Path, deep: Path) -> list[str]:
     if fam == "N":
+        def content(folder: Path, name: str) -> bytes | None:
+            return (folder / name).read_bytes() if (folder / name).exists() else None  # no restrictions, no table
+
         names = ("nodes.csv", "edges.csv", "restrictions_parsed.csv")
-        return [f"{shallow.parent.parent.name}: {n}" for n in names if (shallow / n).read_bytes() != (deep / n).read_bytes()]
+        return [f"{shallow.parent.parent.name}: {n}" for n in names if content(shallow, n) != content(deep, n)]
     bad = []
     for n in ("departures.csv", "stop_events.csv"):
         a, b = _rows(shallow / n), _rows(deep / n)
@@ -554,15 +579,20 @@ def static_io_problems() -> list[str]:
 def check_h(manifest: dict[str, Any], pool: Path) -> tuple[bool, str]:
     from benchmarks.gen_v3_depth import CITIES, CUTOFF_BY_REMAINDER, city_osm_sha256
 
-    bad, ratios, redrawn, counts = [], [], [], set()
+    bad, ratios, redrawn, counts, edges = [], [], [], set(), {"active": [], "twin": []}
     if manifest.get("city_osm_sha256") != city_osm_sha256():
         bad.append("manifest 里的四城路网文件 SHA-256 与缓存不符")
     for p in (x for x in manifest["pairs"] if x["family"] == "N"):
         med = {}
+        if any(p["paths"][role]["n_reachable"] != p["paths"][role]["n_targets"] for role in p["paths"]):
+            bad.append(f"{p['pair_id']}: 有到不了的目标点")
         for role in ("active", "twin"):
             cid = p[f"{role}_case"]
             truth = json.loads((pool / cid / "hidden/truth.json").read_text(encoding="utf-8"))["answer"]
             med[role] = statistics.median(truth.values())
+            if abs(p["paths"][role]["distance_m"]["median"] - med[role]) > 0.2:
+                bad.append(f"{cid}: manifest 里的距离中位数与答案不符")
+            edges[role].append(p["paths"][role]["median_edges_on_path"])
             counts.add(len(truth))
             prompt = (pool / cid / "input/prompt.md").read_text(encoding="utf-8")
             if f"`{int(CUTOFF_BY_REMAINDER[p['position'] % 4])}` m" not in prompt:
@@ -578,6 +608,8 @@ def check_h(manifest: dict[str, Any], pool: Path) -> tuple[bool, str]:
     if len(counts) != 1:
         bad.append(f"目标点数 {sorted(counts)}")
     note = f"比值 {min(ratios):.4f} 到 {max(ratios):.4f}；目标点数 {sorted(counts)}；换种子 {len(redrawn)} 对（{'，'.join(redrawn) or '无'}）；四城路网文件 SHA-256 已核对"
+    note += "；最短路边数的中位数（各题再取中位数）：" + "，".join(
+        f"{name} {statistics.median(edges[role]):g}" for role, name in (("active", "起作用题"), ("twin", "孪生题")))
     return not bad, "；".join([note, *bad])
 
 
@@ -631,8 +663,115 @@ def check_k(workers: int) -> tuple[bool, str]:
     with ThreadPoolExecutor(max_workers=workers) as ex:
         res = list(ex.map(run, sorted((REPO_ROOT / "tests").glob("test_*.py"))))
     bad = [f"{n}: {tail}" for n, ok, tail in res if not ok]
-    own = any(n == "test_v3_depth.py" and ok for n, ok, _ in res)
-    return own and not bad, "；".join(bad) or f"{len(res)} 个测试文件全过（含 test_v3_depth.py）"
+    own = {"test_v3_depth.py", "test_v3_depth_analysis.py"} <= {n for n, ok, _ in res if ok}
+    return own and not bad, "；".join(bad) or f"{len(res)} 个测试文件全过（含本实验的两个）"
+
+
+def seed_dates(pairs: list[dict[str, Any]]) -> tuple[list[str], str]:
+    """Pair k uses seed 7260 + k - 1, city k modulo 4, and the transition days of that city in 2029 to 2032 in order."""
+    from benchmarks.gen_rq2_rns import CITY_TZ
+    from benchmarks.gen_v3_depth import CITIES
+
+    def transitions(tz: ZoneInfo) -> list[str]:
+        days = [date(2029, 1, 1) + timedelta(days=i) for i in range(1461)]
+        midnight = [(d - date(1970, 1, 1)).days * 86400 for d in days]
+        return [d.strftime("%Y%m%d") for d, c in zip(days, midnight) if _offset_at_clock(tz, c) != _offset_at_clock(tz, c + 43200)]
+
+    calendar = {c: transitions(ZoneInfo(CITY_TZ[c])) for c in CITIES}
+    bad, shown = [], []
+    for k, p in enumerate(sorted(pairs, key=lambda x: x["position"])):
+        want = (7260 + k, CITIES[k % 4], calendar[CITIES[k % 4]][k // 4])
+        got = (p["seed"], p["city"], str(p["service_date_active"]).replace("-", ""))
+        if got != want:
+            bad.append(f"第 {k + 1} 对应为 {want}，实为 {got}")
+        shown.append(f"{p['pair_id']} {got[0]} {got[1]} {got[2]}")
+    return bad, "，".join(shown)
+
+
+def check_m(cases: list[dict[str, Any]], pool: Path) -> tuple[bool, str]:
+    """Real containers: what each arm sees, and the time zone databases of both sides."""
+    import run_rq2_v3_depth as r
+    from benchmarks.gen_rq2_rns import CITY_TZ
+    from benchmarks.gen_v3_depth import CITIES
+    from benchmarks.v3_depth_gate import check_timezones
+
+    arms = [("N", "shallow"), ("N", "deep"), ("S", "shallow"), ("S", "deep"), ("S", r.EXTRA_ARM)]
+    policies = {(f, a): r.make_policy(a, f) for f, a in arms}
+    shas = {f"{f}/{a}": hashlib.sha256(r.tool_source(a, f).encode("utf-8")).hexdigest() for f, a in arms}
+    try:
+        r.check_workspaces(policies, shas, pool, cases, memory_max="4G")
+        z = check_timezones({c: CITY_TZ[c] for c in CITIES})
+    except SystemExit as exc:
+        return False, str(exc)
+    return True, (f"{len(arms)} 种工具条件的探测容器只看得到自己的工具；时区数据库 本机 {z['host_tzdata']}、容器 {z['container_tzdata']}，"
+                  f"{z['n_formal_days_equal']} 个正式换时日的起点相同")
+
+
+# ---------------------------------------------------------------------------
+# Blind check of the finished formal pool
+# ---------------------------------------------------------------------------
+def _blind_pair(job: tuple[str, dict[str, Any], str]) -> dict[str, Any] | None:
+    """`check_pair` without any message: an error text could quote an item."""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            return check_pair(job)
+    except BaseException:  # noqa: BLE001 - counted as a failure, nothing is shown
+        return None
+
+
+def blind_summary(pairs: list[dict[str, Any]], results: list[dict[str, Any] | None], expected: dict[str, int]) -> dict[str, tuple[int, int]]:
+    """Requirement -> (pairs that meet it, pairs that have to). Names and numbers only, never content."""
+    done = [r for r in results if r is not None]
+
+    def met(fam: str, ok: Any) -> tuple[int, int]:
+        return sum(1 for r in done if r["family"] == fam and ok(r)), expected[fam]
+
+    def solved(r: dict[str, Any], role: str, *modes: str) -> bool:
+        return all(r["ok"][f"{role}/{m}"] for m in modes)
+
+    def failed(r: dict[str, Any], role: str, *modes: str) -> bool:
+        return not any(r["ok"][f"{role}/{m}"] for m in modes)
+
+    s_days = {(p["city"], p["service_date_active"]) for p in pairs if p["family"] == "S"}
+    out = {"题对数": (len(pairs), sum(expected.values()))}
+    for fam, name in (("N", "路网"), ("S", "公交")):
+        out[f"{name}：两种工具加独立求解器都得到存档答案"] = met(fam, lambda r: all(solved(r, x, "rule", "deep") for x in ("active", "twin")))
+        out[f"{name}：两版工具的共同输出相同，读写范围合规"] = met(fam, lambda r: not r["shared"] and not r["io"])
+    out["路网：忽略限制在起作用题上错、在孪生题上对"] = met("N", lambda r: failed(r, "active", "ignore") and solved(r, "twin", "ignore"))
+    out["路网：全部禁行在孪生题上仍对"] = met("N", lambda r: solved(r, "twin", "overblock"))
+    out["路网：两道题目标距离的中位数之比在 0.90 到 1.10 之间"] = (
+        sum(1 for p in pairs if p["family"] == "N" and 0.90 <= p["median_distance_ratio"] <= 1.10), expected["N"])
+    out["公交：错误的起点在起作用题上错、在孪生题上对"] = met("S", lambda r: failed(r, "active", *S_WRONG) and solved(r, "twin", *S_WRONG))
+    out["公交：省步骤的做法在两种题上都错"] = met("S", lambda r: all(failed(r, x, *S_SKIPS) for x in ("active", "twin")))
+    out["公交：逐枢纽、边界和存档的错误答案都符合要求"] = met("S", lambda r: not r["s_data"])
+    out["公交：换时日互不相同"] = (len(s_days), expected["S"])
+    return out
+
+
+def run_blind_check(pool: Path, work: Path, workers: int) -> int:
+    """Check the formal pool, print passes and counts only, and leave a receipt if everything holds."""
+    from benchmarks.v3_depth_gate import GENERATION_RECEIPT, sha256_of, write_blind_check_receipt
+
+    try:
+        manifest = json.loads((pool / "manifest.json").read_text(encoding="utf-8"))
+        receipt = json.loads((pool / GENERATION_RECEIPT).read_text(encoding="utf-8"))
+        bound = manifest["mode"] == "v3_depth_formal" and receipt["pool_manifest_sha256"] == sha256_of(pool / "manifest.json")
+        pairs = manifest["pairs"]
+    except (OSError, ValueError, KeyError, TypeError):
+        bound = False
+    if not bound:
+        raise SystemExit("REFUSED: this is not a formal pool with a receipt of the generator")
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        results = list(ex.map(_blind_pair, [(str(pool), p, str(work / "tool_out_blind")) for p in pairs]))
+    shutil.rmtree(work / "tool_out_blind", ignore_errors=True)
+    table = blind_summary(pairs, results, {"N": 32, "S": 32})
+    for name, (k, n) in table.items():
+        print(f"{'通过' if k == n else '不通过'} | {name} {k}/{n}")
+    passed = all(k == n for k, n in table.values())
+    if passed:
+        write_blind_check_receipt(pool, {"pairs": len(pairs), "requirements": len(table)})
+    print(f"=== 盲检{'通过' if passed else '不通过'} ===")
+    return 0 if passed else 1
 
 
 # ---------------------------------------------------------------------------
@@ -648,18 +787,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--work-dir", required=True, help="Folder below /tmp; the instance pool is reused if present")
     ap.add_argument("--base", default="main", help="Git ref for the change-scope check")
     ap.add_argument("--workers", type=int, default=8)
-    ap.add_argument("--only", default="ABCDEFGHIJKL", help="Subset of check letters")
+    ap.add_argument("--only", default="ABCDEFGHIJKLM", help="Subset of check letters")
+    ap.add_argument("--formal-pool", type=Path, default=None,
+                    help="Blind check of the finished formal instances instead: prints passes and counts only")
     ap.add_argument("--out", default=None, help="Optional JSON report path")
     args = ap.parse_args(argv)
     work = Path(args.work_dir).resolve()
     if Path("/tmp").resolve() not in work.parents:
         raise SystemExit("REFUSED: --work-dir must be below /tmp")
+    if args.formal_pool is not None:
+        return run_blind_check(args.formal_pool.resolve(), work, args.workers)
     t0 = time.time()
     want = set(args.only)
     table: dict[str, tuple[bool, str]] = {}
 
-    def checked_pool(mode: str, name: str, expected: dict[str, int]) -> tuple[Path, dict[str, Any], list[dict[str, Any]]]:
-        """Generate the pool unless it is there already, then run `check_pair` on every pair."""
+    def checked_pool(mode: str, name: str, expected: dict[str, int], *, solve: bool = True) -> tuple[Path, dict[str, Any], list[dict[str, Any]]]:
+        """Generate the pool unless it is there already, then (`solve`) run `check_pair` on every pair."""
         pool = work / name
         if not (pool / "manifest.json").is_file():
             from benchmarks.gen_v3_depth import generate
@@ -669,7 +812,7 @@ def main(argv: list[str] | None = None) -> int:
         n_fam = {f: sum(1 for p in manifest["pairs"] if p["family"] == f) for f in ("N", "S")}
         if manifest["mode"] != f"v3_depth_{mode.replace('-', '_')}" or n_fam != expected:
             raise SystemExit(f"REFUSED: unexpected pool {manifest['mode']} {n_fam}")
-        jobs = [(str(pool), p, str(work / f"tool_out_{name}")) for p in manifest["pairs"]]
+        jobs = [(str(pool), p, str(work / f"tool_out_{name}")) for p in manifest["pairs"]] if solve else []
         with ProcessPoolExecutor(max_workers=args.workers) as ex:
             return pool, manifest, list(ex.map(check_pair, jobs))
 
@@ -689,6 +832,16 @@ def main(argv: list[str] | None = None) -> int:
             out[m] = (a == 0 and t == (n_t if m in S_WRONG else 0), f"起作用题 {a}/{n}，孪生题 {t}/{n_t}")
         return out
 
+    def equivalent(results: list[dict[str, Any]]) -> str:
+        """Two ways to the right origin without local noon; for information, no requirement."""
+        rows = {m: [_share(results, "S", f"{r}/{m}") for r in ("active", "twin")] for m in S_EQUIVALENT}
+        return "两种等价写法（只作诊断）：" + "；".join(
+            f"{m} 起作用题 {a}/{n}，孪生题 {t}/{n_t}" for m, ((a, n), (t, n_t)) in rows.items())
+
+    def blind_problems(manifest: dict[str, Any], results: list[dict[str, Any]], expected: dict[str, int]) -> list[str]:
+        """The blind check has to agree with the open checks on burned seeds."""
+        return [f"盲检 {k} {a}/{b}" for k, (a, b) in blind_summary(manifest["pairs"], results, expected).items() if a != b]
+
     s_note = "每种错误做法在每个枢纽都数错；同一对题答案相同；没有班次在边界上；五种其他陷阱全部生效；" \
              "hidden 里的钟面答案、零点答案与独立计算一致，两者在每道起作用题上都不同"
     if want & set("CDEFGHI"):
@@ -707,11 +860,11 @@ def main(argv: list[str] | None = None) -> int:
             "N 过度阻断": line(results, [("N", "twin/overblock", True)]),
             **transit_parts(results),
         }
-        s_data = [x for r in results for x in r["s_data"]]
+        s_data = [x for r in results for x in r["s_data"]] + blind_problems(manifest, results, {"N": 20, "S": 20})
         table["F"] = (
             all(ok for ok, _ in parts.values()) and not s_data,
             "；".join(f"{k}{'' if ok else '【未达标】'}: {n}" for k, (ok, n) in parts.items())
-            + "；" + ("；".join(s_data[:10]) or s_note),
+            + "；" + ("；".join(s_data[:10]) or s_note) + "；" + equivalent(results),
         )
         table["G"] = line(results, [(f, f"{r}/deep", True) for f in ("N", "S") for r in ("active", "twin")])
         table["H"] = check_h(manifest, pool)
@@ -725,13 +878,19 @@ def main(argv: list[str] | None = None) -> int:
             **transit_parts(results),
         }
         bad = [x for r in results for k in ("s_data", "shared", "io") for x in r[k]]
+        bad += blind_problems(manifest, results, {"N": 0, "S": 32})
+        wrong_day, mapping = seed_dates(manifest["pairs"])
+        bad += wrong_day
         bad += [f"输出含禁用词 {w}" for w in DELETED_NAMES["S"]
                 if any(w.lower() in t.lower() for r in results for t in (*r["text"], *r["headers"]))]
         table["L"] = (
             all(ok for ok, _ in parts.values()) and not bad and len(days) == 32,
-            f"旧种子配 {len(days)} 个正式换时日；" + "；".join(f"{k}{'' if ok else '【未达标】'}: {n}" for k, (ok, n) in parts.items())
-            + "；" + ("；".join(bad[:10]) or s_note),
+            f"旧种子配 {len(days)} 个正式换时日（{mapping}）；" + "；".join(f"{k}{'' if ok else '【未达标】'}: {n}" for k, (ok, n) in parts.items())
+            + "；" + ("；".join(bad[:10]) or s_note) + "；" + equivalent(results),
         )
+    if "M" in want:
+        pool, manifest, _ = checked_pool("offline-check", "instances", {"N": 20, "S": 20}, solve=False)
+        table["M"] = check_m(manifest["instances"], pool)
     if "A" in want:
         table["A"] = check_a()
     if "B" in want:
