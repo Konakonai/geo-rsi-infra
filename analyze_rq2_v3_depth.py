@@ -13,7 +13,9 @@ Fixed-order gate (one-sided, total FWER <= 0.025):
 The extra arm `shallow_clear` never enters H1-H3.
 
 `--mode pilot` reports invocation, output use, format errors and cost only, never a pass rate.
-`--mode formal` refuses to open any hidden file until all 576 runs exist without transport errors.
+`--mode formal` first repeats the tag check of the runner and matches both `config.json` files against
+the frozen files and the instance pool. It opens no hidden file until all 576 runs exist and none of
+them still has to be repeated because of a transport or API error.
 Only the Python standard library is used for the statistics.
 """
 
@@ -21,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import math
 import random
@@ -36,13 +39,14 @@ for _p in (REPO_ROOT, REPO_ROOT / "scripts"):
         sys.path.insert(0, str(_p))
 
 import audit_invocation_v2 as inv  # noqa: E402
+import run_rq2_v3_depth as rn  # noqa: E402
 from audit_review_remediation import (  # noqa: E402
-    TRANSPORT_MISSING_TERMINATIONS,
     _pass_under_convention,
     _percentile,
     _student_t_two_tail_p,
     _t_crit_95,
 )
+from benchmarks.gen_v3_depth import FROZEN_PATHS, TAG_NAME, assert_v3_depth_prereg_ready  # noqa: E402
 from benchmarks.score import classify_failure, flatten, score_answer  # noqa: E402
 
 SESOI_PP = 15.0
@@ -60,6 +64,8 @@ BOOTSTRAP_B = 10000
 BOOTSTRAP_SEED = 20261224
 # Observed on one Colab G4 machine: 86.69 CU in 7 h 01 min (prereg/DEVIATIONS.md, section 7.23).
 CU_PER_HOUR = 86.69 / (7 + 1 / 60)
+# Pilot cost: a longer pause between two runs means the machine was not in use for the study.
+IDLE_GAP_S = 600.0
 
 S_KEY_TRAP = "trap_midnight_plus_offset"
 N_KEY_TRAP = "trap_ignore_turn_restrictions"
@@ -67,11 +73,14 @@ N_IGNORE_VARIANTS = (N_KEY_TRAP, "valid_ignore_turn_restrictions")
 
 N_SUBTYPES = ("budget_exhausted", "ignored_restrictions", "attempted_turn_logic_error",
               "global_or_overblock_bug", "global_edge_dijkstra_bug", "undetermined", "other")
-S_SUBTYPES = ("budget_exhausted", "pep495_local_sub12", "naive_midnight", "local_clock",
+S_SUBTYPES = ("budget_exhausted", "local_clock", "pep495_local_sub12", "naive_midnight",
               "wrong_service_date_utc", "hms_or_tz_error", "other")
+# Earlier spring instances of these cities could be solved with plain local clock arithmetic.
+SPRING_LOOPHOLE_CITIES = frozenset({"vienna", "berlin", "melbourne"})
 S_SUBTYPE_NOTE = (
-    "秋季换时日上，当地零点转 UTC 再加秒与当地钟面相加的计数相同，单看答案分不开，一律记为 naive_midnight；"
-    "local_clock 只会出现在春季换时日"
+    "local_clock（当地钟面相加）只有在维也纳、柏林、墨尔本的春季题上能从答案认出来；"
+    "在其余换时日题上（四城的秋季题和赫尔辛基的春季题），它与 naive_midnight（当地零点转 UTC 再加秒）答案相同，"
+    "一律按后面几类归类"
 )
 
 
@@ -377,7 +386,19 @@ def sensitivity_report(records: list[dict[str, Any]], pairs: dict[str, list[dict
 def text_reference(records: list[dict[str, Any]], repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     """Text-rule pass rates of earlier studies on the same stratum, as a rough cross-batch reference."""
     out: dict[str, Any] = {
-        "caveat": "跨批次对照：题目、时间和提示都不同，只能当近似；本实验没有文字臂。设计没有写明占比公式，这里不计算占比",
+        "caveat": "跨批次对照：题目、时间和提示都不同，只能当近似；本实验没有文字臂，不计算占比。"
+                  "旧的春季公交题有漏洞，用当地钟面时间相加也能答对，文字规则通过率偏高；"
+                  "text_rules_earlier_without_spring_loophole 是去掉维也纳、柏林、墨尔本春季题之后的通过率",
+    }
+
+    def loophole_cases(registry_file: str, suite: str) -> set[str]:
+        entries = json.loads((repo_root / "benchmarks" / registry_file).read_text(encoding="utf-8"))["entries"]
+        return {e["case"] for e in entries if e.get("suite") == suite and e["family"] == "RQ2_S"
+                and e["window"][-1] == "spring" and e["city"] in SPRING_LOOPHOLE_CITIES}
+
+    loophole = {
+        "main_study": loophole_cases("BURNED_REGISTRY_POSTPREG.json", "rq2_rns_confirmatory_7000"),
+        "authorship_study": loophole_cases("BURNED_REGISTRY_P3.json", "rq2_p3_eval"),
     }
     stratum = {"N": "h2", "S": "h3"}
     sources: dict[str, tuple[str, str]] = {
@@ -385,12 +406,12 @@ def text_reference(records: list[dict[str, Any]], repo_root: Path = REPO_ROOT) -
         "authorship_study_road_redo": ("results/rq2_p3_n_v2/p3_n_v2_public_records.json", "a5_H"),
     }
     for fam in FAMILIES:
-        ref: dict[str, Any] = {}
+        rows_of: dict[str, list[dict[str, Any]]] = {}
         for m in MODELS:
             p = repo_root / f"results/rq2_confirmatory/{m}/{fam}/rq2_records.json"
             if p.is_file():
                 rows = json.loads(p.read_text(encoding="utf-8"))["a5_passive_ksys"].values()
-                ref[f"main_study/{m}"] = _rate([r for r in rows if r["stratum"] == stratum[fam]], strict_pass)
+                rows_of[f"main_study/{m}"] = [r for r in rows if r["stratum"] == stratum[fam]]
         for name, (rel, arm) in sources.items():
             p = repo_root / rel
             data = json.loads(p.read_text(encoding="utf-8")).get(fam) if p.is_file() else None
@@ -398,12 +419,17 @@ def text_reference(records: list[dict[str, Any]], repo_root: Path = REPO_ROOT) -
             if not data or (fam == "N" and name == "authorship_study"):
                 continue
             for m in MODELS:
-                ref[f"{name}/{m}"] = _rate([r for r in data[m][arm].values() if r["stratum"] == stratum[fam]], strict_pass)
+                rows_of[f"{name}/{m}"] = [r for r in data[m][arm].values() if r["stratum"] == stratum[fam]]
         here = [r for r in primary_records(records) if r["family"] == fam and r["role"] == "active"]
         out[fam] = {
-            "text_rules_earlier": ref,
+            "text_rules_earlier": {k: _rate(rows, strict_pass) for k, rows in rows_of.items()},
             "this_study_active": {a: _rate([r for r in here if r["arm"] == a], strict_pass) for a in PRIMARY_ARMS},
         }
+        if fam == "S":
+            out[fam]["text_rules_earlier_without_spring_loophole"] = {
+                k: _rate([r for r in rows if r["case"] not in loophole[k.split("/")[0]]], strict_pass)
+                for k, rows in rows_of.items()
+            }
     return out
 
 
@@ -502,14 +528,15 @@ def _num(x: Any) -> float | None:
 
 def classify_n_failure(
     *, role: str, termination: str, answer: dict[str, Any] | None, label: str,
-    opened_restrictions: bool, truth: dict[str, Any], variants: dict[str, Any], tol_m: float = 15.0,
+    opened_restrictions: bool, parsed_osm_relations: bool, truth: dict[str, Any], variants: dict[str, Any],
+    tol_m: float = 15.0,
 ) -> str:
     if termination != "final" or answer is None:
         return "budget_exhausted"
-    if label == N_KEY_TRAP or not opened_restrictions:
-        return "ignored_restrictions"
-    if role == "twin":
+    if role == "twin":  # ignoring the restrictions cannot fail a twin
         return "global_edge_dijkstra_bug"
+    if label == N_KEY_TRAP or not (opened_restrictions or parsed_osm_relations):
+        return "ignored_restrictions"
     norel = next(variants[v]["values"] for v in N_IGNORE_VARIANTS if v in variants)
     unrestricted = {
         t for t, ref in truth.items()
@@ -525,12 +552,15 @@ def classify_n_failure(
 
 _SAFE_INSTANT = re.compile(
     r"astimezone\([^\n]*?utc|\.timestamp\(|localize\(|\bTimestamp\(|tz_convert\(|"
-    r"tzinfo=(?:\w+\.)?(?:utc\b|UTC\b)|ZoneInfo\(['\"]UTC['\"]\)",
+    r"tzinfo=\(*(?:\w+\.)*(?:utc\b|ZoneInfo\(['\"]UTC['\"]\)(?! if\b))",
     re.I,
 )
 _TWELVE_HOURS = re.compile(
     r"^(?:(?:\w+\.)*(?:timedelta|td|_td|TD)\((?:hours=12(?:\.0)?|minutes=720|seconds=(?:43200|12 \* 3600|12 \* 60 \* 60))\)"
     r"|43200(?:\.0)?|12 \* 3600|12 \* 60 \* 60)$"
+)
+_MINUS_TWELVE_HOURS = re.compile(
+    r"\b(?:timedelta|td|_td|TD)\((?:hours=-12(?:\.0)?|minutes=-720|seconds=-(?:43200|12 \* 3600|12 \* 60 \* 60))\)"
 )
 
 
@@ -546,7 +576,8 @@ def has_local_noon_minus_12h(src: str) -> bool:
         tree = ast.parse(inv._strip_py_comments_and_docstrings(src))
     except SyntaxError:
         return any(
-            re.search(r"(?:noon\w*|\b12\b[^\n]*)\)?\s*-\s*(?:\w+\.)*timedelta\(\s*hours\s*=\s*12", ln)
+            re.search(r"(?:noon\w*|\b12\b[^\n]*)\)?\s*(?:-\s*(?:\w+\.)*timedelta\(\s*hours\s*=\s*"
+                      r"|\+\s*(?:\w+\.)*timedelta\(\s*hours\s*=\s*-\s*)12", ln)
             and not _SAFE_INSTANT.search(ln) and not re.search(r"utc", ln, re.I)
             for ln in src.splitlines()
         )
@@ -588,6 +619,8 @@ def has_local_noon_minus_12h(src: str) -> bool:
                 return True
         if isinstance(node.op, ast.Add) and local_noon(node.left, node.lineno):
             shift = expand(node.right, node.lineno)
+            if _MINUS_TWELVE_HOURS.search(shift):
+                return True
             if re.search(r"timedelta\(", shift) and re.search(r"- \(?(?:43200|12 \* 3600|(?:\w+\.)*timedelta\(hours=12\))", shift):
                 return True
     return False
@@ -622,17 +655,22 @@ _TZ_USE = re.compile(r"ZoneInfo|zoneinfo|pytz|astimezone|tz_localize|tz_convert|
 
 
 def classify_s_failure(
-    *, termination: str, answer: dict[str, Any] | None, label: str, candidates: list[str],
+    *, role: str, termination: str, answer: dict[str, Any] | None, label: str, candidates: list[str],
     code: list[str], service_date: str, dates_requested: set[str], local_clock: dict[str, Any],
+    naive_midnight: dict[str, Any],
 ) -> str:
+    """`local_clock` and `naive_midnight` are the answers of these two wrong methods on this instance."""
     if termination != "final" or answer is None:
         return "budget_exhausted"
-    if any(has_local_noon_minus_12h(c) for c in code):
+    if local_clock != naive_midnight and score_answer(
+        {"answer": local_clock, "tolerance": {"type": "abs", "value": 0.1}}, answer
+    )["pass"]:
+        return "local_clock"
+    # On a twin, noon minus 12 hours in local time is the correct instant.
+    if role == "active" and any(has_local_noon_minus_12h(c) for c in code):
         return "pep495_local_sub12"
     if label == S_KEY_TRAP or S_KEY_TRAP in candidates:
         return "naive_midnight"
-    if score_answer({"answer": local_clock, "tolerance": {"type": "abs", "value": 0.1}}, answer)["pass"]:
-        return "local_clock"
     if dates_requested and service_date not in dates_requested:
         return "wrong_service_date_utc"
     if any(has_hms_or_tz_problem(c) for c in code) or (code and not any(_TZ_USE.search(c) for c in code)):
@@ -644,12 +682,10 @@ def classify_s_failure(
 # Loading
 # ---------------------------------------------------------------------------
 def expected_jobs(manifest: dict[str, Any], mode: str) -> list[dict[str, Any]]:
-    from run_rq2_v3_depth import arms_for
-
     return [
         {"profile": prof, "family": m["rq2_family"], "arm": arm, "case": m["case"], "pair_id": m["pair_id"],
          "role": m["role"], "city": m["city"], "dst_kind": m.get("dst_kind"), "service_date": m.get("service_date")}
-        for prof in MODELS for m in manifest["instances"] for arm in arms_for(m["rq2_family"], m["role"], mode)
+        for prof in MODELS for m in manifest["instances"] for arm in rn.arms_for(m["rq2_family"], m["role"], mode)
     ]
 
 
@@ -664,13 +700,45 @@ def load_manifest(instances_dir: Path, mode: str) -> dict[str, Any]:
     return manifest
 
 
-def assert_unblinding_allowed(n_found: int, n_transport: int, *, allow_partial: bool) -> None:
+def runs_to_repeat(rows: Iterable[dict[str, Any]]) -> list[str]:
+    """Runs that ended in a transport or API error and do not count as a result (see `run_rq2_v3_depth.is_settled`)."""
+    return [f"{r['profile']}/{r['family']}/{r['arm']}/{r['case']} ({r['termination']})" for r in rows if not rn.is_settled(r)]
+
+
+def assert_unblinding_allowed(n_found: int, to_repeat: list[str], *, allow_partial: bool) -> None:
     if allow_partial:
         return
     if n_found != EXPECTED_FORMAL_RECORDS:
         raise SystemExit(f"REFUSED: {n_found} of {EXPECTED_FORMAL_RECORDS} runs found; unblinding needs all of them")
-    if n_transport:
-        raise SystemExit(f"REFUSED: {n_transport} runs ended in transport errors; move their folders aside and rerun first")
+    if to_repeat:
+        raise SystemExit(f"REFUSED: {len(to_repeat)} runs ended in transport or API errors; start the runner again "
+                         "to repeat them:\n" + "\n".join(to_repeat))
+
+
+def check_run_provenance(instances_dir: Path, runs_root: Path) -> dict[str, Any]:
+    """Refuse unless both models ran the frozen code on this instance pool; return what the report cites."""
+    here = rn.collect_provenance()
+    manifest_sha = hashlib.sha256((instances_dir / "manifest.json").read_bytes()).hexdigest()
+    problems: list[str] = []
+    config_sha: dict[str, str] = {}
+    for m in MODELS:
+        path = runs_root / m / "config.json"
+        if not path.is_file():
+            problems.append(f"{m}: config.json is missing")
+            continue
+        raw = path.read_bytes()
+        config_sha[m] = hashlib.sha256(raw).hexdigest()
+        cfg = json.loads(raw)
+        want = {"mode": "v3_depth_formal_unscored", "profile": m, "instances_manifest_file_sha256": manifest_sha,
+                "n_jobs": rn.EXPECTED_JOBS_PER_PROFILE["formal"], "model_override": None}
+        problems += [f"{m}: {k} is {cfg.get(k, 'missing')!r}, expected {v!r}" for k, v in want.items()
+                     if cfg.get(k, "missing") != v]
+        ran = cfg.get("provenance", {}).get("file_sha256", {})
+        problems += [f"{m}: ran with a different {rel}" for rel in FROZEN_PATHS if ran.get(rel) != here["file_sha256"][rel]]
+    if problems:
+        raise SystemExit("REFUSED: the runs do not match the frozen study:\n" + "\n".join(problems))
+    return {"git_head": here["git_head"], "tag": TAG_NAME, "instances_manifest_file_sha256": manifest_sha,
+            "config_sha256": config_sha}
 
 
 def score_attempt(instances_dir: Path, runs_root: Path, job: dict[str, Any]) -> dict[str, Any]:
@@ -694,7 +762,8 @@ def score_attempt(instances_dir: Path, runs_root: Path, job: dict[str, Any]) -> 
     call = inv.annotate_attempt_invocation_v2(adir, job["family"])
     rec = {
         **job,
-        **{k: res.get(k) for k in ("termination", "seconds", "llm_turns", "completion_tokens", "prompt_tokens")},
+        **{k: res.get(k) for k in ("termination", "attempt_errors", "seconds", "llm_turns", "completion_tokens",
+                                   "prompt_tokens")},
         "pass": scored["pass"], "label": scored["label"], "diagnosis_state": scored["diagnosis_state"],
         "tool_called": call["command_matched"], "tool_completed": call["tool_process_ok"],
         "tool_output_used": call["downstream_consumed"],
@@ -710,14 +779,16 @@ def score_attempt(instances_dir: Path, runs_root: Path, job: dict[str, Any]) -> 
             if job["family"] == "N":
                 rec["failure_subtype"] = classify_n_failure(
                     role=job["role"], termination=str(res.get("termination")), answer=answer, label=scored["label"],
-                    opened_restrictions=rec["opened_restrictions"], truth=truth["answer"], variants=audit["variants"],
+                    opened_restrictions=rec["opened_restrictions"], parsed_osm_relations=rec["parsed_osm_relations"],
+                    truth=truth["answer"], variants=audit["variants"],
                 )
             else:
                 rec["failure_subtype"] = classify_s_failure(
-                    termination=str(res.get("termination")), answer=answer, label=scored["label"],
+                    role=job["role"], termination=str(res.get("termination")), answer=answer, label=scored["label"],
                     candidates=scored.get("ambiguous_candidates") or [], code=executed_code(adir),
                     service_date=str(job["service_date"]), dates_requested=requested_service_dates(adir),
                     local_clock=json.loads((hidden / "local_clock.json").read_text(encoding="utf-8"))["values"],
+                    naive_midnight=audit["variants"][S_KEY_TRAP]["values"],
                 )
     return rec
 
@@ -768,8 +839,7 @@ def analyze_records(
     records: list[dict[str, Any]], *, manifest: dict[str, Any] | None = None, allow_partial: bool = False,
 ) -> dict[str, Any]:
     """Full formal analysis on scored records."""
-    n_transport = sum(1 for r in records if str(r.get("termination")) in TRANSPORT_MISSING_TERMINATIONS)
-    assert_unblinding_allowed(len(records), n_transport, allow_partial=allow_partial)
+    assert_unblinding_allowed(len(records), runs_to_repeat(records), allow_partial=allow_partial)
     pairs = pair_differences(records)
     if not allow_partial and any(len(pairs[f]) != PAIRS_PER_FAMILY for f in FAMILIES):
         raise SystemExit(f"REFUSED: complete pairs are {({f: len(pairs[f]) for f in FAMILIES})}, expected {PAIRS_PER_FAMILY} each")
@@ -794,30 +864,43 @@ def analyze_records(
 
 
 def formal_report(instances_dir: Path, runs_root: Path, *, allow_partial: bool = False) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """`allow_partial` exists for unit tests only and has no command-line switch."""
+    if not allow_partial:
+        assert_v3_depth_prereg_ready(True)
     manifest = load_manifest(instances_dir, "formal")
+    provenance = None if allow_partial else check_run_provenance(instances_dir, runs_root)
     jobs = expected_jobs(manifest, "formal")
     found = [j for j in jobs if (_attempt_dir(runs_root, j) / "result.json").is_file()]
-    terms = [
-        json.loads((_attempt_dir(runs_root, j) / "result.json").read_text(encoding="utf-8")).get("termination")
-        for j in found
-    ]
-    assert_unblinding_allowed(
-        len(found), sum(1 for t in terms if str(t) in TRANSPORT_MISSING_TERMINATIONS), allow_partial=allow_partial
-    )
+    ends = [{**json.loads((_attempt_dir(runs_root, j) / "result.json").read_text(encoding="utf-8")), **j} for j in found]
+    assert_unblinding_allowed(len(found), runs_to_repeat(ends), allow_partial=allow_partial)
     records = [score_attempt(instances_dir, runs_root, j) for j in found]
-    return analyze_records(records, manifest=manifest, allow_partial=allow_partial), records
+    return {"provenance": provenance, **analyze_records(records, manifest=manifest, allow_partial=allow_partial)}, records
+
+
+def busy_seconds(spans: list[tuple[float, float]]) -> tuple[float, list[float]]:
+    """Seconds from the first start to the last end without idle gaps above `IDLE_GAP_S`, and the gaps."""
+    spans = sorted(spans)
+    end = spans[0][1]
+    gaps: list[float] = []
+    for start, stop in spans[1:]:
+        if start - end > IDLE_GAP_S:
+            gaps.append(start - end)
+        end = max(end, stop)
+    return end - spans[0][0] - sum(gaps), gaps
 
 
 def pilot_report(instances_dir: Path, runs_root: Path, *, cu_per_hour: float = CU_PER_HOUR) -> dict[str, Any]:
     """Process checks only. Opens neither `hidden/` nor `answer.json` and reports no outcome."""
     manifest = load_manifest(instances_dir, "pilot")
     rows: list[dict[str, Any]] = []
+    to_repeat: list[str] = []
     spans: dict[str, list[tuple[float, float]]] = defaultdict(list)
     for j in expected_jobs(manifest, "pilot"):
         adir = _attempt_dir(runs_root, j)
         if not (adir / "result.json").is_file():
             continue
         res = json.loads((adir / "result.json").read_text(encoding="utf-8"))
+        to_repeat += runs_to_repeat([{**res, **j}])
         call = inv.annotate_attempt_invocation_v2(adir, j["family"])
         row = {**j, "called": call["command_matched"], "seconds": float(res.get("seconds") or 0.0)}
         if j["arm"] == "deep":
@@ -827,13 +910,15 @@ def pilot_report(instances_dir: Path, runs_root: Path, *, cu_per_hour: float = C
         if res.get("started_at") and res.get("finished_at"):
             spans[j["profile"]].append((float(res["started_at"]), float(res["finished_at"])))
         rows.append(row)
-    hours = {p: (max(b for _, b in v) - min(a for a, _ in v)) / 3600 for p, v in spans.items()}
+    busy = {p: busy_seconds(v) for p, v in spans.items()}
+    hours = {p: s / 3600 for p, (s, _) in busy.items()}
     n_by = Counter(r["profile"] for r in rows)
     called = {k: _rate(v, lambda r: r["called"]) for k, v in _group(rows, ("arm", "family")).items()}
     return {
         "study": "tool_depth_v3_pilot",
         "n_runs": len(rows),
         "n_expected": len(expected_jobs(manifest, "pilot")),
+        "runs_to_repeat": to_repeat,
         "invocation_rate": called,
         "invocation_rate_by_model": {
             k: _rate(v, lambda r: r["called"]) for k, v in _group(rows, ("arm", "family", "profile")).items()
@@ -853,9 +938,11 @@ def pilot_report(instances_dir: Path, runs_root: Path, *, cu_per_hour: float = C
         "cu": {
             "cu_per_hour": cu_per_hour,
             "wall_hours": hours,
+            "idle_gaps_removed_minutes": {p: [round(g / 60, 1) for g in gaps] for p, (_, gaps) in busy.items()},
             "cu_total": {p: h * cu_per_hour for p, h in hours.items()},
             "cu_per_run": {p: h * cu_per_hour / n_by[p] for p, h in hours.items()},
-            "note": "按首次开始到末次结束的墙钟折算，不含开机和装模型",
+            "note": "按首次开始到末次结束的墙钟折算，不含开机和装模型；相邻两次任务之间超过 10 分钟的空档已扣除，"
+                    "见 idle_gaps_removed_minutes",
         },
     }
 
@@ -887,7 +974,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--out", required=True, help="Report JSON path")
     ap.add_argument("--records-out", default=None, help="Optional scored-records JSON path (formal mode)")
     ap.add_argument("--cu-per-hour", type=float, default=CU_PER_HOUR)
-    ap.add_argument("--allow-partial", action="store_true", help="Unit tests only; marks the report as not for inference")
     return ap
 
 
@@ -898,7 +984,7 @@ def main(argv: list[str] | None = None) -> int:
         rep = pilot_report(inst, runs, cu_per_hour=args.cu_per_hour)
         text = json.dumps(rep, indent=2, ensure_ascii=False)
     else:
-        rep, records = formal_report(inst, runs, allow_partial=args.allow_partial)
+        rep, records = formal_report(inst, runs)
         text = render_text(rep)
         if args.records_out:
             Path(args.records_out).write_text(json.dumps(records, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

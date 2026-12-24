@@ -15,7 +15,7 @@
 | 新任务族实验 | new-family study | Study 3，P2b，Stage 8b | [PREREG_V2B.md](PREREG_V2B.md)，`p2b-pred-v1`、`prereg-v2b` | [p2b_pilot](../results/p2b_pilot/)、[rq2_p2b_confirmatory](../results/rq2_p2b_confirmatory/) |
 | 作者来源实验 | authorship study | Study 4，P3，Stage 8c；重做的路网题叫 N-v2 | [P3_PLAN_V1.md](P3_PLAN_V1.md)、[P3_PLAN_V1_2_N_AMENDMENT.md](P3_PLAN_V1_2_N_AMENDMENT.md)，`p3-plan-v1`、`v1.1`、`v1.2` | [rq2_p3](../results/rq2_p3/)、[rq2_p3_n_v2](../results/rq2_p3_n_v2/) |
 | 工具深浅对照 | tool-depth study | `v3_depth` | 尚未冻结；计划用 `docs/PREREG_V3_DEPTH.md`，`prereg-v3-depth` | 未运行 |
-| 大模型扩展 | larger-model extension | `v3_scale` | 尚未冻结；计划用标签 `prereg-v3-scale` | 未运行 |
+| 大模型扩展 | third-model extension | `v3_scale` | 尚未冻结；计划用标签 `prereg-v3-scale`。候选模型没有公开参数量，正文里不能写成“更大的模型” | 未运行 |
 
 所有偏离预注册的地方都记在 [prereg/DEVIATIONS.md](../prereg/DEVIATIONS.md)。
 

@@ -10,6 +10,9 @@ Arms:
 all its instances in a single schedule: pairs are shuffled across families, the two instances of a
 pair stay adjacent in random order, and the arms of one instance run back to back in random order.
 
+A live run starts only with the podman sandbox and a server that lists the model under test. Transport
+and API errors say nothing about the model: they are retried, and repeated again on resume.
+
 This module reads `manifest.json` and `input/` only. It never opens `hidden/`, never scores, and
 prints no pass rate. Layout: `<out_root>/<profile>/<family>/<arm>/<case>/`.
 """
@@ -22,15 +25,19 @@ import hashlib
 import json
 import random
 import shutil
+import subprocess
 import sys
 import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import httpx
+
 REPO_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO_ROOT))
 
+import eval_kernel  # noqa: E402
 from benchmarks.gen_v3_depth import (  # noqa: E402
     DEFAULT_OUT_DIRS,
     FROZEN_PATHS,
@@ -218,8 +225,66 @@ def dry_run(mode: str, profiles: list[str], *, schedule_seed: int, instances_dir
 RUN_IDENTITY_KEYS: tuple[str, ...] = (
     "mode", "profile", "model", "model_override", "instances_manifest_file_sha256", "schedule_seed",
     "max_steps", "max_attempt_seconds", "cmd_timeout_s", "http_timeout_s", "max_transport_retries",
-    "system_prompt_sha256", "tool_sha256",
+    "system_prompt_sha256", "tool_sha256", "sandbox",
 )
+RETRY_TERMINATIONS = frozenset({"transport_error", "infra_error", "api_error"})
+# How `eval_kernel.py` words a request that the server rejected for a reason other than context length.
+HTTP_400_ERROR = "HTTP 400 API error:"
+
+
+def is_settled(res: dict[str, Any]) -> bool:
+    """False if a run must be repeated because it ended in a transport or API error.
+
+    One exception counts as a failed run: HTTP 400 on the first attempt and on every retry.
+    """
+    if res.get("termination") not in RETRY_TERMINATIONS:
+        return True
+    errors = res.get("attempt_errors") or []
+    return len(errors) == PINNED_MAX_TRANSPORT_RETRIES + 1 and all(e.startswith(HTTP_400_ERROR) for e in errors)
+
+
+def _attempt_error(adir: Path, res: dict[str, Any]) -> str:
+    """Error text of a failed attempt: the last error in its log, or the exception raised outside the kernel."""
+    if "infra_error" in res:
+        return str(res["infra_error"])
+    events = [json.loads(ln) for ln in (adir / "log.jsonl").read_text(encoding="utf-8").splitlines() if ln.strip()]
+    return next((str(ev["error"])[:300] for ev in reversed(events) if "error" in ev), "")
+
+
+def _set_aside(adir: Path) -> None:
+    """Move an earlier attempt to the next free `<case>.transport_retry_<n>` folder; nothing is deleted."""
+    if adir.exists():
+        n = 0
+        while (dst := adir.parent / f"{adir.name}.transport_retry_{n}").exists():
+            n += 1
+        adir.rename(dst)
+
+
+def preflight(model: str, *, api_base_url: str, api_key: str | None = None) -> dict[str, str]:
+    """Refuse to start without the podman sandbox or a server that lists `model`; return the sandbox identity."""
+    mode, image = eval_kernel.SANDBOX_MODE, eval_kernel.OCI_IMAGE
+    if mode != "podman":
+        raise SystemExit(f"REFUSED: live runs need GEO_RSI_SANDBOX_MODE=podman, got {mode!r}")
+    if shutil.which("podman") is None:
+        raise SystemExit("REFUSED: `podman` is not on PATH")
+    inspect = subprocess.run(["podman", "image", "inspect", "--format", "{{.Id}}", image],
+                             capture_output=True, text=True, check=False)
+    if inspect.returncode != 0 or not inspect.stdout.strip():
+        raise SystemExit(f"REFUSED: sandbox image {image!r} was not found by podman")
+    if not api_base_url.endswith("/chat/completions"):
+        raise SystemExit("REFUSED: the API base URL must end in /chat/completions")
+    try:
+        key = api_key if api_key is not None else eval_kernel.load_api_key(api_base_url)
+        resp = httpx.get(api_base_url.removesuffix("/chat/completions") + "/models",
+                         headers={"Authorization": f"Bearer {key}"}, timeout=30.0)
+        if resp.status_code != 200:
+            raise SystemExit(f"REFUSED: /v1/models answered HTTP {resp.status_code}")
+        served = [m["id"] for m in resp.json()["data"]]
+    except (httpx.HTTPError, RuntimeError, ValueError, KeyError, TypeError) as exc:
+        raise SystemExit(f"REFUSED: /v1/models could not be read ({type(exc).__name__})") from exc
+    if model not in served:
+        raise SystemExit(f"REFUSED: the server offers {served}, not {model!r}")
+    return {"mode": mode, "image": image, "image_id": inspect.stdout.strip()}
 
 
 def collect_provenance() -> dict[str, Any]:
@@ -274,6 +339,8 @@ def run_profile(
         for fam, arm in {(f, a) for f, a, _ in jobs}
     }
 
+    sandbox = preflight(model, api_base_url=api_base_url, api_key=api_key)
+
     prof_dir = out_root / profile
     prof_dir.mkdir(parents=True, exist_ok=True)
     retries = PINNED_MAX_TRANSPORT_RETRIES
@@ -296,6 +363,7 @@ def run_profile(
         "workers": workers,
         "memory_max": memory_max,
         "api_style": api_style,
+        "sandbox": sandbox,
         "system_prompt_sha256": prompt_shas,
         "tool_sha256": {
             f"{fam}/{arm}": hashlib.sha256(tool_source(arm, fam).encode("utf-8")).hexdigest()
@@ -319,17 +387,14 @@ def run_profile(
         rf = adir / "result.json"
         if rf.exists():
             cached = json.loads(rf.read_text(encoding="utf-8"))
-            if cached.get("termination") != "transport_error" or int(cached.get("attempt_retries_used", 0)) >= retries:
+            if is_settled(cached):
                 return job, cached, True
         cdir = instances_dir / cid
         prompt = (cdir / "input/prompt.md").read_text(encoding="utf-8")
         res: dict[str, Any] = {}
+        errors: list[str] = []
         for k in range(retries + 1):
-            if k > 0 and adir.exists():
-                backup = adir.parent / f"{cid}.transport_retry_{k - 1}"
-                if backup.exists():
-                    shutil.rmtree(backup, ignore_errors=True)
-                adir.rename(backup)
+            _set_aside(adir)
             started = time.time()
             try:
                 res = evaluate_attempt(
@@ -359,11 +424,14 @@ def run_profile(
                     cmd_timeout_s=PINNED_CMD_TIMEOUT_S, max_attempt_seconds=PINNED_MAX_ATTEMPT_SECONDS,
                     http_timeout_s=PINNED_HTTP_TIMEOUT_S,
                 )
+            if res.get("termination") in RETRY_TERMINATIONS:
+                errors.append(_attempt_error(adir, res))
             res["attempt_retries_used"] = k
+            res["attempt_errors"] = errors
             res["started_at"] = round(started, 1)
             res["finished_at"] = round(time.time(), 1)
             _write_json(adir / "result.json", res)
-            if res.get("termination") != "transport_error":
+            if res.get("termination") not in RETRY_TERMINATIONS:
                 break
             if k < retries:
                 time.sleep(5.0 * (k + 1))
@@ -372,16 +440,18 @@ def run_profile(
     print(f"=== v3_depth {mode} [{profile}] {len(jobs)} jobs (workers={workers}, unscored) ===", flush=True)
     t0 = time.time()
     terms: Counter[str] = Counter()
+    unsettled = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
         futures = [ex.submit(run_one, j) for j in jobs]
         for done, fut in enumerate(concurrent.futures.as_completed(futures), 1):
             (fam, arm, cid), res, cached = fut.result()
             terms[str(res.get("termination"))] += 1
+            unsettled += not is_settled(res)
             if not cached or done == len(jobs) or done % 10 == 0:
                 tag = "CACHED" if cached else f"{res.get('seconds')}s"
                 print(f"  [{done:3d}/{len(jobs)}] {fam} {arm:13s} {cid}: term={res.get('termination')!s:16s} "
                       f"turns={res.get('llm_turns', 0):2d} {tag:>7s} (wall={time.time() - t0:.0f}s)", flush=True)
-    return {"mode": mode, "profile": profile, "n_jobs": len(jobs), "terminations": dict(terms)}
+    return {"mode": mode, "profile": profile, "n_jobs": len(jobs), "terminations": dict(terms), "n_to_rerun": unsettled}
 
 
 def build_arg_parser() -> argparse.ArgumentParser:

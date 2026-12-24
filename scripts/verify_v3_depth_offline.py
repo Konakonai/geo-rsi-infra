@@ -5,7 +5,7 @@ Usage (GIS python from `python3 scripts/repo_ops.py find-gis-python`):
   "$GIS_PY" -B scripts/verify_v3_depth_offline.py --work-dir /tmp/v3_depth_check
 
   A frozen deep tools            G solver + deep output, no rule handling
-  B system prompts               H road twin distances
+  B system prompts               H road twin distances, city road file digests
   C shallow tool wording         I tools only process data
   D shared shallow/deep output   J change scope and repository guard
   E solver + shallow + rule      K unit tests
@@ -365,6 +365,14 @@ def check_pair(job: tuple[str, dict[str, Any], str]) -> dict[str, Any]:
             sealed = json.loads((case_dir / "hidden/local_clock.json").read_text(encoding="utf-8"))["values"]
             if sealed != answers["local_clock"]:
                 res["s_data"].append(f"{case_dir.name}: hidden 里的钟面答案与独立计算不同")
+            # The failure classes compare these two answers, see `S_SUBTYPE_NOTE` in the analysis script.
+            midnight = answers["midnight_utc_plus_seconds"]
+            audit = json.loads((case_dir / "hidden/audit.json").read_text(encoding="utf-8"))["variants"]
+            if audit["trap_midnight_plus_offset"]["values"] != midnight:
+                res["s_data"].append(f"{case_dir.name}: hidden 里的零点答案与独立计算不同")
+            distinct = role == "active" and pair["dst_kind"] == "spring" and pair["city"] != "helsinki"
+            if (answers["local_clock"] != midnight) != distinct:
+                res["s_data"].append(f"{case_dir.name}: 钟面答案与零点答案{'相同' if distinct else '不同'}，与分类说明不符")
         for m, a in answers.items():
             res["ok"][f"{role}/{m}"] = _correct(case_dir, a)
     shutil.rmtree(work / pair["pair_id"], ignore_errors=True)
@@ -461,9 +469,11 @@ def static_io_problems() -> list[str]:
 
 
 def check_h(manifest: dict[str, Any], pool: Path) -> tuple[bool, str]:
-    from benchmarks.gen_v3_depth import CITIES, CUTOFF_BY_REMAINDER
+    from benchmarks.gen_v3_depth import CITIES, CUTOFF_BY_REMAINDER, city_osm_sha256
 
     bad, ratios, redrawn, counts = [], [], [], set()
+    if manifest.get("city_osm_sha256") != city_osm_sha256():
+        bad.append("manifest 里的四城路网文件 SHA-256 与缓存不符")
     for p in (x for x in manifest["pairs"] if x["family"] == "N"):
         med = {}
         for role in ("active", "twin"):
@@ -484,7 +494,7 @@ def check_h(manifest: dict[str, Any], pool: Path) -> tuple[bool, str]:
             redrawn.append(f"{p['pair_id']} {'→'.join(str(s['seed']) for s in p['seeds_tried'])}")
     if len(counts) != 1:
         bad.append(f"目标点数 {sorted(counts)}")
-    note = f"比值 {min(ratios):.4f} 到 {max(ratios):.4f}；目标点数 {sorted(counts)}；换种子 {len(redrawn)} 对（{'，'.join(redrawn) or '无'}）"
+    note = f"比值 {min(ratios):.4f} 到 {max(ratios):.4f}；目标点数 {sorted(counts)}；换种子 {len(redrawn)} 对（{'，'.join(redrawn) or '无'}）；四城路网文件 SHA-256 已核对"
     return not bad, "；".join([note, *bad])
 
 
@@ -605,7 +615,8 @@ def main(argv: list[str] | None = None) -> int:
         table["F"] = (
             all(ok for ok, _ in parts.values()) and not s_data,
             "；".join(f"{k}{'' if ok else '【未达标】'}: {n}" for k, (ok, n) in parts.items())
-            + "；" + ("；".join(s_data[:10]) or "春季题每枢纽恰好 3 班早班车，秋季题没有；hidden 里的钟面答案与独立计算一致"),
+            + "；" + ("；".join(s_data[:10]) or "春季题每枢纽恰好 3 班早班车，秋季题没有；hidden 里的钟面答案、零点答案与独立计算一致，"
+                      "两者只在维也纳、柏林、墨尔本的春季起作用题上不同"),
         )
         table["G"] = line([(f, f"{r}/deep", True) for f in ("N", "S") for r in ("active", "twin")])
         table["H"] = check_h(manifest, pool)

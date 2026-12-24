@@ -137,6 +137,7 @@ FROZEN_PATHS: tuple[str, ...] = (
     "benchmarks/score.py",
     "run_rq2_v3_depth.py",
     "run_rq2_confirmatory.py",
+    "analyze_rq2_confirmatory.py",
     "rq2_runner.py",
     "eval_kernel.py",
     "policy.py",
@@ -326,6 +327,13 @@ def _load_city(city: str) -> dict[str, Any]:
         "inner": sorted(n for n, p in used.items() if lo[0] <= p[0] <= hi[0] and lo[1] <= p[1] <= hi[1]),
     }
     return _CITY_CACHE[city]
+
+
+def city_osm_sha256() -> dict[str, str]:
+    """SHA-256 of the cached road export of each city, so that the road instances can be rebuilt later."""
+    from benchmarks import gen_rq2_rns as g
+
+    return {c: hashlib.sha256((g.CACHE_CITIES / c / "roads.osm").read_bytes()).hexdigest() for c in CITIES}
 
 
 def _solve_all(cc: dict[str, Any], crs: str, depots: list, targets: list, cutoff: float) -> dict[str, list]:
@@ -863,6 +871,7 @@ def generate(
         "manifest_sha256": hashlib.sha256(
             json.dumps(instances, sort_keys=True, ensure_ascii=False).encode("utf-8")
         ).hexdigest(),
+        "city_osm_sha256": city_osm_sha256(),
         "redraws_by_city": redraws,
         "pairs": pairs,
         "instances": instances,

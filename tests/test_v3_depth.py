@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import hashlib
 import io
 import json
 import subprocess
@@ -15,6 +16,8 @@ import warnings
 from collections import Counter
 from pathlib import Path
 from unittest import mock
+
+import httpx
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 for _p in (REPO_ROOT, REPO_ROOT / "scripts"):
@@ -219,6 +222,32 @@ class TestGenerator(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "mismatch"):
                 gen.assert_v3_depth_prereg_ready(True, repo_root=repo)
 
+    def test_every_module_of_runner_and_analysis_is_frozen(self) -> None:
+        self.assertIn("analyze_rq2_confirmatory.py", gen.FROZEN_PATHS)
+        code = ("import sys, run_rq2_v3_depth, analyze_rq2_v3_depth\n"
+                "print('\\n'.join(str(m.__file__) for m in list(sys.modules.values()) if getattr(m, '__file__', None)))")
+        out = subprocess.run([sys.executable, "-B", "-c", code], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
+        paths = [Path(x).resolve() for x in out.splitlines()]
+        used = {str(x.relative_to(REPO_ROOT)) for x in paths if x.is_relative_to(REPO_ROOT) and x.name != "__init__.py"}
+        self.assertIn("run_rq2_v3_depth.py", used)
+        self.assertEqual(used - set(gen.FROZEN_PATHS), set())
+
+    def test_manifest_records_the_city_road_files(self) -> None:
+        from benchmarks import gen_rq2_rns as g
+
+        with tempfile.TemporaryDirectory(dir="/tmp") as td:
+            cache, pool = Path(td) / "cities", Path(td) / "pool"
+            for c in gen.CITIES:
+                (cache / c).mkdir(parents=True)
+                (cache / c / "roads.osm").write_text(f"<osm city='{c}'/>")
+            with mock.patch.object(g, "CACHE_CITIES", cache), mock.patch.object(gen, "_run_rounds", return_value=[]), \
+                    mock.patch.object(registry, "assert_zero_overlap", return_value={}), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                gen.generate("offline-check", pool)
+            manifest = json.loads((pool / "manifest.json").read_text())
+        want = {c: hashlib.sha256(f"<osm city='{c}'/>".encode()).hexdigest() for c in gen.CITIES}
+        self.assertEqual(manifest["city_osm_sha256"], want)
+
     def test_distance_matching(self) -> None:
         ref = [1000.0, 1050.0, 2000.0, 3000.0, 2950.0]
         same = {n: list(ref) for n in ("noacc", "strict", "undir", "allhw")}
@@ -321,6 +350,155 @@ class TestRunner(unittest.TestCase):
             for mode in ("pilot", "formal"):
                 with self.assertRaisesRegex(SystemExit, "REFUSED"):
                     rn.main(["--mode", mode, "--profiles", "qwen4"])
+
+
+class TestLiveRuns(unittest.TestCase):
+    """`run_profile` with the frozen kernel and a scripted server in place of the model."""
+
+    URL = "http://127.0.0.1:18000/v1/chat/completions"
+    SANDBOX = {"mode": "podman", "image": "img", "image_id": "sha256:aa"}
+
+    def setUp(self) -> None:
+        self._td = tempfile.TemporaryDirectory()
+        self.addCleanup(self._td.cleanup)
+        base = Path(self._td.name)
+        self.inst, self.out = base / "inst", base / "runs"
+        cases = gen.planned_cases("pilot")
+        for c in cases:
+            (self.inst / c["case"] / "input/data").mkdir(parents=True)
+            (self.inst / c["case"] / "input/prompt.md").write_text(f"case={c['case']}")
+        (self.inst / "manifest.json").write_text(json.dumps({"mode": "v3_depth_pilot", "instances": cases}))
+        self.cases = [c["case"] for c in cases]
+        self.status: dict[str, list[int]] = {}  # case -> HTTP status of its next requests; 200 once used up
+        self.requests: Counter[str] = Counter()
+        clean = {**rn.collect_provenance(), "git_dirty": False, "git_dirty_files": []}
+        real_client = httpx.Client
+        for patch in (
+            mock.patch.object(rn, "collect_provenance", return_value=clean),
+            mock.patch.object(rn, "WORK_ROOT", base / "work"),
+            mock.patch.object(rn.eval_kernel, "SANDBOX_MODE", "subprocess"),
+            mock.patch.object(rn.eval_kernel, "run_sandboxed_bash", self.bash),
+            mock.patch.object(rn.eval_kernel.httpx, "Client",
+                              lambda **kw: real_client(transport=httpx.MockTransport(self.reply), **kw)),
+            mock.patch("time.sleep"),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    @staticmethod
+    def bash(command: str, work_dir: Path, *_a, **_k) -> tuple[int, str, float]:
+        (work_dir / "answer.json").write_text(command)
+        return 0, "", 0.0
+
+    def reply(self, request: httpx.Request) -> httpx.Response:
+        messages = json.loads(request.content)["messages"]
+        case = messages[1]["content"].removeprefix("case=")
+        self.requests[case] += 1
+        queue = self.status.get(case, [])
+        code = queue.pop(0) if queue else 200
+        if code != 200:
+            text = {400: "bad tool arguments", 404: "The model `x` does not exist.", 401: "Unauthorized"}[code]
+            return httpx.Response(code, json={"error": {"message": text, "code": code}})
+        msg: dict = {"role": "assistant", "content": "done"}
+        if len(messages) == 2:
+            call = {"name": "bash", "arguments": json.dumps({"command": json.dumps({"T": 1})})}
+            msg = {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "type": "function", "function": call}]}
+        return httpx.Response(200, json={"choices": [{"message": msg, "finish_reason": "stop"}], "usage": {}})
+
+    def run_pilot(self, sandbox: dict[str, str] | None = None) -> dict:
+        with mock.patch.object(rn, "preflight", return_value=sandbox or self.SANDBOX), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return rn.run_profile("pilot", self.inst, self.out, "qwen4", allow_pilot=True, workers=1,
+                                  api_base_url=self.URL, api_key="test")
+
+    def results(self, case: str) -> list[dict]:
+        """Results of the two arms of a case, in the order they ran."""
+        rows = [json.loads(p.read_text()) for p in self.out.glob(f"qwen4/*/*/{case}/result.json")]
+        self.assertEqual(len(rows), 2)
+        return sorted(rows, key=lambda r: r["started_at"])
+
+    def test_api_errors_are_retried_and_never_cached(self) -> None:
+        once, never, rejected, mixed = self.cases[:4]
+        self.status = {once: [404], never: [404] * 6, rejected: [400] * 6, mixed: [404, 400, 400, 400, 401, 400]}
+        rep = self.run_pilot()
+        self.assertEqual(rep["terminations"], {"final": 26, "api_error": 6})
+        self.assertEqual(rep["n_to_rerun"], 4)
+        # 404, then success.
+        self.assertEqual(sorted(r["attempt_retries_used"] for r in self.results(once)), [0, 1])
+        self.assertTrue(all(r["termination"] == "final" and rn.is_settled(r) for r in self.results(once)))
+        self.assertEqual(len(list(self.out.glob(f"qwen4/*/*/{once}.transport_retry_0"))), 1)
+        # 404 on every attempt: has to be repeated. 400 on every attempt: a failed run. A mixture: repeated.
+        for case, settled in ((never, False), (rejected, True), (mixed, False)):
+            for r in self.results(case):
+                self.assertEqual((r["termination"], r["attempt_retries_used"], len(r["attempt_errors"])), ("api_error", 2, 3))
+                self.assertEqual(rn.is_settled(r), settled, r["attempt_errors"])
+
+        self.requests.clear()
+        rep = self.run_pilot()
+        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 30, "api_error": 2}, 0))
+        self.assertEqual(set(self.requests), {never, mixed})
+        # The earlier attempts of the repeated runs are kept.
+        self.assertEqual(len(list(self.out.glob(f"qwen4/*/*/{never}.transport_retry_*"))), 6)
+
+    def test_transport_errors_are_repeated_on_resume(self) -> None:
+        with mock.patch.object(rn, "evaluate_attempt", side_effect=OSError("no container")):
+            rep = self.run_pilot()
+        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"transport_error": 32}, 32))
+        self.assertEqual(self.results(self.cases[0])[0]["attempt_errors"], ["OSError: no container"] * 3)
+        self.assertEqual(self.run_pilot()["terminations"], {"final": 32})
+
+    def test_config_records_the_sandbox_and_resume_compares_it(self) -> None:
+        self.run_pilot()
+        cfg = json.loads((self.out / "qwen4/config.json").read_text())
+        self.assertEqual(cfg["sandbox"], self.SANDBOX)
+        with self.assertRaisesRegex(RuntimeError, "sandbox"):
+            self.run_pilot({**self.SANDBOX, "image_id": "sha256:bb"})
+
+    def test_nothing_starts_when_the_preflight_refuses(self) -> None:
+        with mock.patch.object(rn, "preflight", side_effect=SystemExit("REFUSED: x")):
+            with self.assertRaisesRegex(SystemExit, "REFUSED"):
+                rn.run_profile("pilot", self.inst, self.out, "qwen4", allow_pilot=True, api_base_url=self.URL)
+        self.assertFalse(self.out.exists())
+        self.assertFalse(self.requests)
+
+
+class TestPreflight(unittest.TestCase):
+    def check(self, *, mode: str = "podman", podman: str | None = "/bin/podman", image_rc: int = 0,
+              reply: object = None, url: str = TestLiveRuns.URL) -> dict[str, str]:
+        reply = reply or httpx.Response(200, json={"data": [{"id": "qwen4-35b-a3b"}]})
+        inspect = subprocess.CompletedProcess([], image_rc, "sha256:aa\n" if image_rc == 0 else "", "")
+        get = mock.Mock(side_effect=[reply])
+        with mock.patch.object(rn.eval_kernel, "SANDBOX_MODE", mode), mock.patch.object(rn.eval_kernel, "OCI_IMAGE", "img"), \
+                mock.patch.object(rn.shutil, "which", return_value=podman), \
+                mock.patch.object(rn.subprocess, "run", return_value=inspect), mock.patch.object(rn.httpx, "get", get):
+            out = rn.preflight("qwen4-35b-a3b", api_base_url=url, api_key="secret-key")
+        self.assertEqual(get.call_args.args, ("http://127.0.0.1:18000/v1/models",))
+        self.assertEqual(get.call_args.kwargs["headers"], {"Authorization": "Bearer secret-key"})
+        return out
+
+    def test_accepts_podman_and_the_served_model(self) -> None:
+        self.assertEqual(self.check(), {"mode": "podman", "image": "img", "image_id": "sha256:aa"})
+
+    def test_refusals(self) -> None:
+        for change, why in [
+            ({"mode": "auto"}, "GEO_RSI_SANDBOX_MODE=podman"),
+            ({"mode": "subprocess"}, "GEO_RSI_SANDBOX_MODE=podman"),
+            ({"podman": None}, "not on PATH"),
+            ({"image_rc": 1}, "image"),
+            ({"url": "http://127.0.0.1:18000/v1"}, "chat/completions"),
+            ({"reply": httpx.Response(401, json={"error": "Unauthorized"})}, "HTTP 401"),
+            ({"reply": httpx.ConnectError("refused")}, "ConnectError"),
+            ({"reply": httpx.Response(200, text="<html>")}, "could not be read"),
+            ({"reply": httpx.Response(200, json={"data": [{"id": "gemma4-26b-a4b-fp8"}]})}, "offers"),
+        ]:
+            with self.assertRaisesRegex(SystemExit, why) as cm:
+                self.check(**change)
+            self.assertIn("REFUSED", str(cm.exception))
+            self.assertNotIn("secret-key", str(cm.exception))
+
+    def test_no_command_line_bypass(self) -> None:
+        options = {o for a in rn.build_arg_parser()._actions for o in a.option_strings}
+        self.assertFalse([o for o in options if any(w in o for w in ("podman", "sandbox", "preflight", "skip"))])
 
 
 class TestStatistics(unittest.TestCase):
@@ -470,9 +648,28 @@ class TestFormalAnalysis(unittest.TestCase):
         broken[0]["termination"] = "transport_error"
         with self.assertRaisesRegex(SystemExit, "transport"):
             an.analyze_records(broken)
+        rejected = [an.rn.HTTP_400_ERROR + " x"] * 3
+        broken[0].update(termination="api_error", attempt_errors=["API error: not found", *rejected[1:]])
+        with self.assertRaisesRegex(SystemExit, f"qwen4/N/{broken[0]['arm']}/{broken[0]['case']} \\(api_error\\)"):
+            an.analyze_records(broken)
+        broken[0]["attempt_errors"] = rejected
+        self.assertEqual(an.analyze_records(broken)["n_records"], 576)
+        self.assertFalse(an.strict_pass({**broken[0], "pass": True}))
         self.assertTrue(an.analyze_records(recs[:-1], allow_partial=True)["partial_unit_test_only"])
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             an.pair_differences([*recs, recs[0]])
+
+    def test_text_reference_without_the_spring_loophole(self) -> None:
+        ref = an.text_reference([])
+        self.assertIn("漏洞", ref["caveat"])
+        full, clean = ref["S"]["text_rules_earlier"], ref["S"]["text_rules_earlier_without_spring_loophole"]
+        self.assertEqual(full.keys(), clean.keys())
+
+        def total(d: dict) -> tuple[int, int]:
+            return sum(v["k"] for v in d.values()), sum(v["n"] for v in d.values())
+
+        self.assertEqual((total(full), total(clean)), ((28, 112), (3, 70)))
+        self.assertNotIn("text_rules_earlier_without_spring_loophole", ref["N"])
 
 
 # ---------------------------------------------------------------------------
@@ -525,16 +722,27 @@ class TestTrajectoryReading(unittest.TestCase):
     def test_noon_subtraction_detector(self) -> None:
         noon = "noon = datetime(y, m, d, 12, tzinfo=tz)\n"
         bad = [noon + "a = noon - timedelta(hours=12)\n", noon + "a = (noon - timedelta(hours=12)).astimezone(timezone.utc)\n",
-               "a = datetime.combine(D, time(12), tzinfo=tz) - dt.timedelta(seconds=43200)\n"]
+               "a = datetime.combine(D, time(12), tzinfo=tz) - dt.timedelta(seconds=43200)\n",
+               # A UTC fallback for a missing time zone elsewhere in the script does not make the noon a UTC time.
+               "def zone(x):\n    tz = ZoneInfo(x) if x else ZoneInfo(\"UTC\")\n    return tz\n"
+               "def start(D, tz):\n    noon = datetime(D.year, D.month, D.day, 12, 0, tzinfo=tz)\n"
+               "    return (noon - timedelta(hours=12)).astimezone(timezone.utc)\n",
+               noon + "a = noon + timedelta(hours=-12)\n", noon + "a = noon + dt.timedelta(hours=-12) + dt.timedelta(seconds=s)\n",
+               "print 'x'\na = noon + timedelta(hours=-12)\n"]
         good = [noon + "a = noon.astimezone(timezone.utc) - timedelta(hours=12)\n", noon + "a = noon.timestamp() - 43200\n",
                 noon + "n = noon.astimezone(ZoneInfo('UTC'))\na = n - timedelta(hours=12)\n", "# noon - timedelta(hours=12)\nx = 1\n",
-                "start = end - timedelta(hours=12)\n"]
+                "start = end - timedelta(hours=12)\n", noon + "a = noon.astimezone(timezone.utc) + timedelta(hours=-12)\n",
+                "a = datetime(y, m, d, 12, tzinfo=ZoneInfo('UTC')) - timedelta(hours=12)\n",
+                "UTC = ZoneInfo('UTC')\na = datetime(y, m, d, 12, tzinfo=UTC) - timedelta(hours=12)\n",
+                noon + "a = noon + timedelta(hours=12)\n"]
         self.assertTrue(all(an.has_local_noon_minus_12h(s) for s in bad))
         self.assertFalse(any(an.has_local_noon_minus_12h(s) for s in good))
 
     def test_s_failure_classes(self) -> None:
-        kw = {"termination": "final", "answer": {"H": 1}, "label": "unknown", "candidates": [], "code": ["ZoneInfo(tz)"],
-              "service_date": "20290325", "dates_requested": {"20290325"}, "local_clock": {"H": 9}}
+        kw = {"role": "active", "termination": "final", "answer": {"H": 1}, "label": "unknown", "candidates": [],
+              "code": ["ZoneInfo(tz)"], "service_date": "20290325", "dates_requested": {"20290325"},
+              "local_clock": {"H": 9}, "naive_midnight": {"H": 7}}
+        same = {"answer": {"H": 9}, "naive_midnight": {"H": 9}, "label": an.S_KEY_TRAP}  # both methods agree here
         pep = "noon = datetime(y, m, d, 12, tzinfo=tz)\na = noon - timedelta(hours=12)\n"
         for change, want in [
             ({}, "other"),
@@ -543,8 +751,15 @@ class TestTrajectoryReading(unittest.TestCase):
             ({"code": [pep], "label": an.S_KEY_TRAP}, "pep495_local_sub12"),
             ({"label": an.S_KEY_TRAP}, "naive_midnight"),
             ({"answer": {"H": 9}}, "local_clock"),
-            ({"answer": {"H": 9}, "code": [pep]}, "pep495_local_sub12"),
-            ({"answer": {"H": 9}, "label": an.S_KEY_TRAP}, "naive_midnight"),
+            # The answer decides first where the two methods can be told apart, the code where they cannot.
+            ({"answer": {"H": 9}, "code": [pep]}, "local_clock"),
+            ({**same, "code": [pep]}, "pep495_local_sub12"),
+            (same, "naive_midnight"),
+            ({**same, "label": "ambiguous", "candidates": [an.S_KEY_TRAP]}, "naive_midnight"),
+            # On a twin this code gives the right instants, so the failure has another cause.
+            ({"role": "twin", "code": ["tz = ZoneInfo(x)\n" + pep], "naive_midnight": {"H": 9}}, "other"),
+            ({"role": "twin", "code": [pep], "naive_midnight": {"H": 9}, "dates_requested": {"20290324"}},
+             "wrong_service_date_utc"),
             ({"answer": {"H": 9}, "termination": "wall_timeout"}, "budget_exhausted"),
             ({"dates_requested": {"20290324"}}, "wrong_service_date_utc"),
             ({"code": ["datetime.strptime(t, '%H:%M:%S'); ZoneInfo(tz)"]}, "hms_or_tz_error"),
@@ -553,14 +768,17 @@ class TestTrajectoryReading(unittest.TestCase):
             got = an.classify_s_failure(**{**kw, **change})
             self.assertEqual(got, want, change)
             self.assertIn(got, an.S_SUBTYPES)
+        self.assertEqual(an.S_SUBTYPES[:4], ("budget_exhausted", "local_clock", "pep495_local_sub12", "naive_midnight"))
+        for word in ("维也纳", "柏林", "墨尔本", "秋季", "赫尔辛基"):
+            self.assertIn(word, an.S_SUBTYPE_NOTE)
         d = write_attempt(self.base / "s", [GTFS_CALL])
         self.assertEqual(an.requested_service_dates(d), {"20290325"})
 
     def test_n_failure_classes(self) -> None:
         truth = {"T1": 100.0, "T2": 200.0, "T3": 300.0, "T4": 400.0}
         norel = {"T1": 100.0, "T2": 206.0, "T3": 300.0, "T4": 330.0}  # T4 is the restricted target
-        kw = {"role": "active", "termination": "final", "label": "unknown", "opened_restrictions": True, "truth": truth,
-              "variants": {an.N_KEY_TRAP: {"values": norel}}, "answer": {**truth, "T4": 350.0}}
+        kw = {"role": "active", "termination": "final", "label": "unknown", "opened_restrictions": True,
+              "parsed_osm_relations": False, "truth": truth, "variants": {an.N_KEY_TRAP: {"values": norel}}, "answer": {**truth, "T4": 350.0}}
         for change, want in [
             ({}, "attempted_turn_logic_error"),
             ({"answer": {**truth, "T1": 140.0, "T4": 350.0}}, "global_or_overblock_bug"),
@@ -568,7 +786,12 @@ class TestTrajectoryReading(unittest.TestCase):
             ({"variants": {an.N_KEY_TRAP: {"values": {**norel, "T1": 50.0}}}}, "undetermined"),
             ({"label": an.N_KEY_TRAP}, "ignored_restrictions"),
             ({"opened_restrictions": False}, "ignored_restrictions"),
+            ({"opened_restrictions": False, "parsed_osm_relations": True}, "attempted_turn_logic_error"),
+            ({"label": an.N_KEY_TRAP, "parsed_osm_relations": True}, "ignored_restrictions"),
             ({"termination": "wall_timeout"}, "budget_exhausted"),
+            ({"role": "twin", "opened_restrictions": False}, "global_edge_dijkstra_bug"),
+            ({"role": "twin", "label": an.N_KEY_TRAP}, "global_edge_dijkstra_bug"),
+            ({"role": "twin", "termination": "max_steps"}, "budget_exhausted"),
             ({"role": "twin", "variants": {"valid_ignore_turn_restrictions": {"values": truth}}}, "global_edge_dijkstra_bug"),
             ({"answer": {**truth, "T9": 1.0}}, "other"),
         ]:
@@ -606,17 +829,103 @@ class TestTrajectoryReading(unittest.TestCase):
         self.assertEqual(rep["deep_output_read_rate"]["N"]["k"], 0)
         self.assertEqual(rep["shallow_format_errors"]["N"]["output_parse_error"], 2)
         self.assertAlmostEqual(rep["cu"]["cu_total"]["qwen4"], 115 / 3600 * an.CU_PER_HOUR)
+        self.assertEqual((rep["runs_to_repeat"], rep["cu"]["idle_gaps_removed_minutes"]), ([], {"qwen4": [], "gemma4": []}))
         self.assertNotRegex(json.dumps(rep), r"pass|truth|label|correct")
+
+    def test_pilot_cost_leaves_out_long_pauses(self) -> None:
+        # Runs overlap; the pauses are 600 s (kept) and 601 s (removed), whatever the order of the list.
+        spans = [(1000.0, 1300.0), (1100.0, 1200.0), (1900.0, 2000.0), (2601.0, 2700.0)]
+        self.assertEqual(an.busy_seconds(spans[::-1]), (1700.0 - 601.0, [601.0]))
+        self.assertEqual(an.busy_seconds(spans[:1]), (300.0, []))
+        inst, runs, instances = self._pool("pilot")
+        for c, start, end in zip(instances, (1.0, 5000.0), (
+                {"termination": "api_error", "attempt_errors": ["API error: x"] * 3}, {"termination": "final"})):
+            write_attempt(runs / "qwen4" / c["rq2_family"] / "deep" / c["case"], [OSM_CALL], seconds=100.0,
+                          started_at=start, finished_at=start + 100.0, **end)
+        rep = an.pilot_report(inst, runs)
+        self.assertAlmostEqual(rep["cu"]["wall_hours"]["qwen4"], 200 / 3600)
+        self.assertEqual(rep["cu"]["idle_gaps_removed_minutes"]["qwen4"], [round(4899 / 60, 1)])
+        self.assertIn("10 分钟", rep["cu"]["note"])
+        self.assertEqual(rep["runs_to_repeat"], [f"qwen4/{instances[0]['rq2_family']}/deep/{instances[0]['case']} (api_error)"])
+
+    def _write_configs(self, inst: Path, runs: Path, **change) -> None:
+        sha = hashlib.sha256((inst / "manifest.json").read_bytes()).hexdigest()
+        for m in an.MODELS:
+            cfg = {"mode": "v3_depth_formal_unscored", "profile": m, "instances_manifest_file_sha256": sha, "n_jobs": 288,
+                   "model_override": None, "provenance": {"file_sha256": rn.collect_provenance()["file_sha256"]}}
+            (runs / m).mkdir(parents=True, exist_ok=True)
+            (runs / m / "config.json").write_text(json.dumps({**cfg, **(change if m == "gemma4" else {})}))
 
     def test_formal_report_refuses_before_opening_hidden(self) -> None:
         inst, runs, instances = self._pool("formal")
         c = instances[0]
         write_attempt(runs / "qwen4" / c["rq2_family"] / "deep" / c["case"], [OSM_CALL])
         with mock.patch.object(an, "score_attempt", side_effect=AssertionError("hidden opened")):
-            with self.assertRaisesRegex(SystemExit, "1 of 576"):
-                an.formal_report(inst, runs)
+            with mock.patch.object(an, "assert_v3_depth_prereg_ready", side_effect=SystemExit("REFUSED: no tag")) as gate:
+                with self.assertRaisesRegex(SystemExit, "no tag"):
+                    an.formal_report(inst, runs)
+            gate.assert_called_once_with(True)
+            with mock.patch.object(an, "assert_v3_depth_prereg_ready"):
+                with self.assertRaisesRegex(SystemExit, "qwen4: config.json is missing"):
+                    an.formal_report(inst, runs)
+                self._write_configs(inst, runs)
+                with self.assertRaisesRegex(SystemExit, "1 of 576"):
+                    an.formal_report(inst, runs)
         with self.assertRaisesRegex(SystemExit, "not v3_depth_pilot"):
             an.pilot_report(inst, runs)
+
+    def test_formal_report_checks_where_the_runs_come_from(self) -> None:
+        inst, runs, _ = self._pool("formal")
+        self._write_configs(inst, runs)
+        got = an.check_run_provenance(inst, runs)
+        self.assertEqual(got["tag"], "prereg-v3-depth")
+        self.assertEqual(got["instances_manifest_file_sha256"], hashlib.sha256((inst / "manifest.json").read_bytes()).hexdigest())
+        self.assertEqual(got["config_sha256"], {m: hashlib.sha256((runs / m / "config.json").read_bytes()).hexdigest() for m in an.MODELS})
+        self.assertRegex(got["git_head"], r"^[0-9a-f]{40}$")
+        files = rn.collect_provenance()["file_sha256"]
+        for change, why in [
+            ({"mode": "v3_depth_pilot_unscored"}, "mode"), ({"profile": "qwen4"}, "profile"),
+            ({"instances_manifest_file_sha256": "0" * 64}, "manifest"), ({"n_jobs": 32}, "n_jobs"),
+            ({"model_override": "other"}, "model_override"), ({"provenance": {}}, "eval_kernel.py"),
+            ({"provenance": {"file_sha256": {**files, "policy.py": "0"}}}, "gemma4: ran with a different policy.py"),
+        ]:
+            self._write_configs(inst, runs, **change)
+            with self.assertRaisesRegex(SystemExit, why) as cm:
+                an.check_run_provenance(inst, runs)
+            self.assertNotIn("qwen4:", str(cm.exception))
+        self.assertNotIn("--allow-partial", {o for a in an.build_arg_parser()._actions for o in a.option_strings})
+
+    def test_formal_report_end_to_end(self) -> None:
+        inst, runs, instances = self._pool("formal")
+        self._write_configs(inst, runs)
+        truth, wrong = {"T1": 100.0, "T2": 200.0}, {"T1": 100.0, "T2": 300.0}
+        for c in instances:
+            hidden = inst / c["case"] / "hidden"
+            hidden.mkdir(parents=True)
+            trap = an.N_KEY_TRAP if c["rq2_family"] == "N" else an.S_KEY_TRAP
+            (hidden / "truth.json").write_text(json.dumps({"tolerance": {"type": "abs", "value": 1.0}, "answer": truth}))
+            (hidden / "audit.json").write_text(json.dumps({"variants": {trap: {"values": wrong}}}))
+            (hidden / gen.LOCAL_CLOCK_FILE).write_text(json.dumps({"values": wrong}))
+        jobs = an.expected_jobs({"instances": instances}, "formal")
+        for i, j in enumerate(jobs):
+            ok = j["arm"] == "deep" or j["role"] == "twin" or i % 5 == 0
+            write_attempt(an._attempt_dir(runs, j), [OSM_CALL if j["family"] == "N" else GTFS_CALL], answer=truth if ok else wrong)
+        broken = next(j for j in jobs if j["arm"] == "deep")
+        rejected = an.rn.HTTP_400_ERROR + " bad request"
+        with mock.patch.object(an, "assert_v3_depth_prereg_ready"):
+            write_attempt(an._attempt_dir(runs, broken), [OSM_CALL], answer=truth, termination="api_error",
+                          attempt_errors=["API error: model not found"] * 3)
+            with mock.patch.object(an, "score_attempt", side_effect=AssertionError("hidden opened")):
+                with self.assertRaisesRegex(SystemExit, f"1 runs ended.*\n.*{broken['case']} \\(api_error\\)"):
+                    an.formal_report(inst, runs)
+            write_attempt(an._attempt_dir(runs, broken), [OSM_CALL], answer=truth, termination="api_error",
+                          attempt_errors=[rejected] * 3)
+            rep, records = an.formal_report(inst, runs)
+        self.assertEqual((rep["n_records"], rep["partial_unit_test_only"]), (576, False))
+        self.assertEqual(rep["provenance"], an.check_run_provenance(inst, runs))
+        failed = [r for r in records if r["arm"] == "deep" and not an.strict_pass(r)]
+        self.assertEqual([r["case"] for r in failed], [broken["case"]])
+        self.assertEqual(sum(v["k"] for k, v in rep["pass_rate"].items() if k.endswith("/deep")), 255)
 
     def test_score_attempt_end_to_end(self) -> None:
         inst, runs = self.base / "inst", self.base / "runs"
@@ -648,6 +957,9 @@ class TestTrajectoryReading(unittest.TestCase):
         write_attempt(runs / "qwen4/S/shallow/s1", [GTFS_CALL, ("python3 s.py", 0, "")],
                       scripts={"s.py": "t = datetime.combine(d, time(0), tzinfo=ZoneInfo(tz)) + timedelta(seconds=s)\n"}, answer=clock)
         self.assertEqual(an.score_attempt(inst, runs, job)["failure_subtype"], "local_clock")
+        # An autumn instance: both wrong methods give the same counts.
+        (hidden / "audit.json").write_text(json.dumps({"variants": {an.S_KEY_TRAP: {"values": clock}}}))
+        self.assertEqual(an.score_attempt(inst, runs, job)["failure_subtype"], "naive_midnight")
 
 
 if __name__ == "__main__":
