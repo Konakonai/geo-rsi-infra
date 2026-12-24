@@ -44,7 +44,7 @@ def make_manifest(pool: Path) -> dict[str, Any]:
         "study": "v3_scale", "tag": R.TAG_NAME,
         "model": {"name": R.MODEL, **R.THINKING, "max_output_tokens": R.MAX_OUTPUT_TOKENS, "not_sent": ["temperature", "top_p", "top_k", "seed"]},
         "limits": {"steps": R.MAX_STEPS, "seconds": R.MAX_ATTEMPT_SECONDS, "command_seconds": R.CMD_TIMEOUT_S, "request_seconds": R.HTTP_TIMEOUT_S,
-                   "waits_for_429": R.MAX_429_WAITS, "workers": R.WORKERS, "attempts_per_run": R.MAX_ATTEMPTS_PER_RUN},
+                   "waits_for_429": R.MAX_429_WAITS, "workers": R.WORKERS, "attempts_per_run": R.MAX_ATTEMPTS_PER_RUN, "total_usd": R.MAX_TOTAL_USD},
         "schedule_seed": R.SCHEDULE_SEED, "price_usd_per_m": R.PRICE,
         "host": {"python": platform.python_version(), "httpx": httpx.__version__},
         "sandbox": json.loads(podman("run", "--rm", "--network", "none", eval_kernel.OCI_IMAGE, "python3", "-c", PROBE)),

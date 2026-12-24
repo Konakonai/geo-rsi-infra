@@ -76,6 +76,7 @@ HTTP_TIMEOUT_S = 360.0
 MAX_TRANSPORT_RETRIES = 2  # per request, and also extra attempts per run in one session
 MAX_429_WAITS = 10  # 5 s doubling to 60 s; the waiting counts toward the 900 s of the run
 WORKERS = 3
+MAX_TOTAL_USD = 100.0  # approved total; a launch starts at 22 and may be raised, unseen, up to this
 MAX_ATTEMPTS_PER_RUN = 9  # over all launches; then stop and look, never score it as failed
 MAX_FAILED_IN_A_ROW = 6  # attempts without a usable end, over all workers: the interface is down, stop
 START_MARGIN_USD = 1.0  # no new attempt once less than this is left, so that the running ones can finish
@@ -604,13 +605,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--allow-formal", action="store_true")
     ap.add_argument("--instances-dir", type=Path, default=DEFAULT_POOL)
     ap.add_argument("--out-root", type=Path, default=DEFAULT_OUT)
-    ap.add_argument("--max-usd", type=float, help="hard cap; no default")
+    ap.add_argument("--max-usd", type=float, help="hard cap on all spending so far and to come; no default")
     args = ap.parse_args(argv)
     if args.dry_run:
         dry_run(args.instances_dir)
         return 0
     if args.max_usd is None:
         raise SystemExit("REFUSED: pass --max-usd")
+    if not 0 < args.max_usd <= MAX_TOTAL_USD:
+        raise SystemExit(f"REFUSED: --max-usd counts all money spent so far and must not exceed {MAX_TOTAL_USD:.0f}")
     want = assert_prereg_ready(args.allow_formal)
     anchor = load_anchor(args.instances_dir)
     if pool_digest(args.instances_dir, anchor, "input") != want["pool:input"]:

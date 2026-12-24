@@ -356,6 +356,7 @@ def test_outage_stops_the_launch() -> None:
 def test_prereg_guard_and_release() -> None:
     assert "--allow-formal" in refused(R.assert_prereg_ready, False)
     assert "--max-usd" in refused(R.main, ["--formal"])
+    assert "must not exceed 100" in refused(R.main, ["--formal", "--max-usd", "100.01"])
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
 
