@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import fcntl
 import hashlib
 import json
 import os
@@ -116,10 +117,18 @@ _lock = threading.Lock()
 
 
 class Session:
-    """State shared by the worker threads of one launch, and the only writer of the logs."""
+    """State shared by the worker threads of one launch, and the only writer of the logs.
+
+    Everything that belongs to one run (clock, errors, cost) lives in the thread-local `_ctx` instead.
+    """
 
     def __init__(self, out_root: Path, max_usd: float) -> None:
         self.out_root, self.max_usd = out_root, max_usd
+        for f in out_root.glob("*.jsonl"):  # a killed process may have left half a line
+            if (b := f.read_bytes()) and not b.endswith(b"\n"):
+                f.write_bytes(b + b"\n")
+        self.launch = 1 + sum(x["event"] == "start" for x in _lines(out_root / "sessions.jsonl"))
+        self.starts = Counter(x["run"] for x in _lines(out_root / "attempts.jsonl") if x["event"] == "start")
         self.spent = logged_spend(out_root / "requests.jsonl")
         self.reserved = 0.0
         self.stop_reason: str | None = None
@@ -127,7 +136,9 @@ class Session:
 
     def log(self, name: str, **rec: Any) -> None:
         with _lock, (self.out_root / f"{name}.jsonl").open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"t": round(time.time(), 1), **rec}, ensure_ascii=False) + "\n")
+            f.write(json.dumps({"t": round(time.time(), 1), "launch": self.launch, **rec}, ensure_ascii=False) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
 
     def note(self, **rec: Any) -> None:
         self.log("requests", run=_ctx.run, attempt=_ctx.attempt, elapsed_s=round(time.monotonic() - _ctx.t0, 1), **rec)
@@ -203,7 +214,7 @@ def call_vertex(*args: Any, **kwargs: Any) -> tuple[dict[str, Any], float]:
     try:
         return _request(*args, **kwargs)
     except Exception:
-        _ctx.failed_s = round(time.monotonic() - _ctx.t0, 1)
+        _ctx.failed_s = time.monotonic() - _ctx.t0
         raise
 
 
@@ -284,7 +295,7 @@ def _request(client: httpx.Client, _api_key: str, model: str, messages: list[dic
             _ctx.cost_assumed += cost
             _ctx.usage_missing += 1
         returned = str(d.get("model"))
-        _ctx.last_reply_s = round(time.monotonic() - _ctx.t0, 1)
+        _ctx.last_reply_s = round(time.monotonic() - _ctx.t0, 3)
         s.note(event="ok", seconds=secs, requested_model=model, returned_model=returned,
                deployment=str(r.headers.get("x-vertex-ai-model") or ""), usage=usage, usage_ok=known,
                finish_reason=choice.get("finish_reason"), **{"usd" if known else "usd_assumed": round(cost, 7)})
@@ -376,21 +387,25 @@ def assert_prereg_ready(allow: bool, *, repo_root: Path = REPO_ROOT) -> dict[str
     return want
 
 
+def tag_commit(repo_root: Path = REPO_ROOT) -> str:
+    return subprocess.run(["git", "-C", str(repo_root), "rev-parse", f"refs/tags/{TAG_NAME}^{{commit}}"], capture_output=True,
+                          text=True, check=True).stdout.strip()
+
+
 def release_record(*, repo_root: Path = REPO_ROOT, get: Any = httpx.get) -> dict[str, Any]:
     """The public GitHub Release of the tag, with the time set by GitHub's server. Refuses without it."""
     r = get(f"{GITHUB_API}/releases/tags/{TAG_NAME}", timeout=30.0)
     rel = r.json() if r.status_code == 200 else {}
-    if not rel.get("published_at"):
+    if not rel.get("published_at") or rel.get("draft") or rel.get("tag_name") != TAG_NAME:
         raise SystemExit(f"REFUSED: no published GitHub Release for `{TAG_NAME}` (HTTP {r.status_code})")
     local = "sha256:" + hashlib.sha256((repo_root / MANIFEST).read_bytes()).hexdigest()
     if local not in [a.get("digest") for a in rel.get("assets", []) if a.get("name") == Path(MANIFEST).name]:
         raise SystemExit("REFUSED: the Release does not carry this freeze manifest")
-    commit = subprocess.run(["git", "-C", str(repo_root), "rev-parse", f"refs/tags/{TAG_NAME}^{{commit}}"], capture_output=True,
-                            text=True, check=True).stdout.strip()
+    commit = tag_commit(repo_root)
     c = get(f"{GITHUB_API}/commits/{TAG_NAME}", timeout=30.0)
     if c.status_code != 200 or c.json().get("sha") != commit:
         raise SystemExit(f"REFUSED: tag `{TAG_NAME}` on GitHub is not the local one")
-    return {"url": rel["html_url"], "published_at": rel["published_at"], "commit": commit}
+    return {"url": rel["html_url"], "published_at": rel["published_at"], "immutable": rel.get("immutable"), "commit": commit}
 
 
 # ---------------------------------------------------------------------------
@@ -462,15 +477,17 @@ def run_job(job: tuple[str, str, str], pool: Path, out_root: Path, session: Sess
     for attempt in range(MAX_TRANSPORT_RETRIES + 1):
         if not session.may_start():
             return None
-        number = _set_aside(adir)
+        run = f"{fam}/{arm}/{cid}"
+        # The log counts too: a process killed right after the start line leaves no folder.
+        number = max(_set_aside(adir), session.starts[run])
         if number >= MAX_ATTEMPTS_PER_RUN:
             session.stop(f"{cid}: {number} attempts without a usable result, see attempts.jsonl")
             return None
-        run = f"{fam}/{arm}/{cid}"
         _ctx.run, _ctx.attempt, _ctx.reasoning, _ctx.t0, _ctx.last_reply_s = run, number, [], time.monotonic(), None
         _ctx.failed_s = None
         _ctx.cost, _ctx.cost_assumed, _ctx.n_429, _ctx.wait_429_s, _ctx.usage_missing = 0.0, 0.0, 0, 0.0, 0
-        session.log("attempts", event="start", run=run, attempt=number)
+        session.starts[run] = number + 1
+        session.log("attempts", event="start", run=run, attempt=number)  # on disk before any request
         try:
             res = eval_kernel.evaluate_attempt(
                 policy=policy, task_prompt=prompt, input_data_dir=inp / "data", attempt_dir=adir, work_root=WORK_ROOT,
@@ -493,8 +510,8 @@ def run_job(job: tuple[str, str, str], pool: Path, out_root: Path, session: Sess
         _write_json(rf, res)
         settled = is_settled(res)
         error = "" if usable else errors[-1]["error"]
-        fields = ("termination", "interface_error_after_limit", "llm_turns", "last_reply_s", "completion_tokens", "est_cost_usd", "assumed_cost_usd", "n_429",
-                  "wait_429_s", "usage_missing_turns")
+        fields = ("termination", "interface_error_after_limit", "llm_turns", "last_reply_s", "completion_tokens", "est_cost_usd",
+                  "assumed_cost_usd", "n_429", "wait_429_s", "usage_missing_turns")
         session.log("attempts", event="end", run=run, attempt=number, settled=settled, error=error, **{k: res[k] for k in fields})
         session.count(usable, error)
         if settled:
@@ -541,7 +558,14 @@ def build_config(pool: Path, anchor: dict[str, list[str]], sandbox: dict[str, st
 
 
 def _lines(path: Path) -> list[dict[str, Any]]:
-    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+    """Records of a log; a line cut off by a killed process is skipped."""
+    out = []
+    for x in path.read_text(encoding="utf-8").splitlines() if path.exists() else []:
+        try:
+            out.append(json.loads(x))
+        except ValueError:
+            continue
+    return out
 
 
 def logged_spend(log: Path) -> float:
@@ -559,6 +583,11 @@ def run_all(pool: Path, out_root: Path, config: dict[str, Any], *, max_usd: floa
     global _session
     jobs = build_schedule(load_anchor(pool))
     out_root.mkdir(parents=True, exist_ok=True)
+    lock = (out_root / ".lock").open("w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        raise SystemExit(f"REFUSED: another launch is writing to {out_root.name}") from None
     cfg = out_root / "config.json"
     if cfg.exists():
         old = json.loads(cfg.read_text(encoding="utf-8"))
@@ -585,6 +614,7 @@ def run_all(pool: Path, out_root: Path, config: dict[str, Any], *, max_usd: floa
     out = {"settled": ends["settled"], "to_repeat": ends["to repeat"], "not_run": ends["not run"],
            "stop_reason": session.stop_reason, "spent_usd": round(session.spent, 4)}
     session.log("sessions", event="end", **out)
+    lock.close()
     print(json.dumps(out, ensure_ascii=False), flush=True)
     return out
 

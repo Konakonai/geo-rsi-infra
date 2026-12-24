@@ -20,6 +20,7 @@ import json
 import math
 import sys
 from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
@@ -29,7 +30,7 @@ sys.path.insert(0, str(REPO_ROOT))
 from analyze_rq2_confirmatory import _strict_completion_tokens, bretz_graphical_holm  # noqa: E402
 from run_rq2_v3_scale import (  # noqa: E402
     ARMS, DEFAULT_OUT, DEFAULT_POOL, EXPECTED_JOBS, FAMILIES, FROZEN_PATHS, MODEL, _lines, assert_prereg_ready, build_schedule,
-    is_settled, load_anchor, logged_spend, pool_digest, prompt_digests)
+    is_settled, load_anchor, logged_spend, pool_digest, prompt_digests, tag_commit)
 from scripts.audit_review_remediation import (  # noqa: E402
     _pass_under_convention, _student_t_two_tail_p, _t_crit_95)
 
@@ -145,6 +146,17 @@ def bounded_mean_p(values: dict[str, list[float]], null: float, low: float = -1.
     return min(1.0, len(es) / sum(es))
 
 
+def conservative_check(rec: Records) -> dict[str, Any]:
+    """S1 and S3 with `bounded_mean_p`, gated on their own: S1 at 0.020, then S3 at the 0.020 it passes on.
+
+    S2 has no natural bound, so nothing may be inherited from it here.
+    """
+    level = ALPHA * WEIGHTS["S1"]
+    p1 = bounded_mean_p(paired(rec, TOOL, TEXT), -MARGIN)
+    p3 = bounded_mean_p(paired(rec, TEXT, BASE), 0.0)
+    return {"level": level, "S1": {"p": p1, "passed": p1 <= level}, "S3": {"p": p3, "passed": p1 <= level and p3 <= level}}
+
+
 def changed(rec: Records, arm: str, when: Callable[[dict[str, Any]], bool], to: int) -> Records:
     """Copy in which the runs of `arm` that meet `when` count as passed (1) or failed (0)."""
     out = {f: dict(arms) for f, arms in rec.items()}
@@ -171,7 +183,7 @@ def sensitivity(rec: Records) -> dict[str, Any]:
         "S1_without_one_city": {city: s1({f: {a: {c: r for c, r in arms[a].items() if r["city"] != city} for a in arms}
                                           for f, arms in rec.items()})
                                 for city in sorted({r["city"] for arms in rec.values() for r in arms[TOOL].values()})},
-        "bounded_mean_p": {"S1": bounded_mean_p(paired(rec, TOOL, TEXT), -MARGIN), "S3": bounded_mean_p(paired(rec, TEXT, BASE), 0.0)},
+        "conservative_check": conservative_check(rec),
         "tool_minus_base": stratified_t(paired(rec, TOOL, BASE)),
         "discordant_pairs": {f: {"tool_only": sum(x > 0 for x in v), "text_only": sum(x < 0 for x in v), "same": sum(x == 0 for x in v)}
                              for f, v in paired(rec, TOOL, TEXT).items()},
@@ -184,7 +196,7 @@ def rates(rec: Records, arm: str) -> dict[str, float]:
 
 
 def describe(rec: Records, meta: dict[str, dict[str, Any]], old: dict[str, Records], requests: list[dict[str, Any]],
-             attempts: list[dict[str, Any]]) -> dict[str, Any]:
+             attempts: list[dict[str, Any]], order: list[str]) -> dict[str, Any]:
     """Everything here is descriptive: no test, no correction."""
     out: dict[str, Any] = {"strict_pass": {a: rates(rec, a) for a in ARMS}}
     strata: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(list))
@@ -220,9 +232,17 @@ def describe(rec: Records, meta: dict[str, dict[str, Any]], old: dict[str, Recor
                                       sum(passed(r) for arms in rec.values() for r in arms[a].values())) for a in ARMS}
     ends: dict[str, Counter[str]] = defaultdict(Counter)
     for x in attempts:
-        if x["event"] == "start" or not x["settled"]:
-            ends[x["run"].split("/")[1]]["attempts" if x["event"] == "start" else f"repeated after {x['termination']}"] += 1
-    out["attempts"] = {a: dict(ends[a]) for a in ARMS}
+        c = ends[x["run"].split("/")[1]]
+        if x["event"] == "start":
+            c["attempts"] += 1
+            c["interrupted"] += 1  # taken back by the end line
+        else:
+            c["interrupted"] -= 1
+            c[f"repeated after {x['termination']}"] += not x["settled"]
+    out["attempts"] = {a: {k: v for k, v in ends[a].items() if v or k == "attempts"} for a in ARMS}
+    diff = {c: passed(arms[TOOL][c]) - passed(arms[TEXT][c]) for arms in rec.values() for c in arms[TOOL]}
+    out["tool_minus_text_by_dispatch_quarter"] = [
+        {"cases": len(q), "mean": sum(diff[c] for c in q) / len(q)} for q in (order[i:i + 30] for i in range(0, len(order), 30))]
     seen = {q["deployment"] for q in requests if q["event"] == "ok"}
     out["deployments"] = {d: {"new": d not in PILOT_DEPLOYMENTS, **dict(zip(("first", "last"), (min(t), max(t)), strict=True))}
                           for d in sorted(seen) if (t := [q["t"] for q in requests if q.get("deployment") == d])}
@@ -303,8 +323,11 @@ def require_same_config(out_root: Path, want: dict[str, str]) -> dict[str, Any]:
     ok = (cfg["model"] == MODEL and cfg["policy_sha256"] == prompt_digests() and cfg["pool_input_sha256"] == want["pool:input"]
           and cfg["schedule_sha256"] == want["schedule"] and cfg["sandbox"]["image_id"] == want["sandbox:image"]
           and cfg["frozen_sha256"] == {p: want[p] for p in FROZEN_PATHS})
-    if not ok:
+    if not ok or cfg["release"]["commit"] != tag_commit():
         raise SystemExit("REFUSED: the runs were made with settings other than the pre-registered ones")
+    first = min(q["t"] for q in _lines(out_root / "requests.jsonl"))
+    if first <= datetime.fromisoformat(cfg["release"]["published_at"]).timestamp():
+        raise SystemExit("REFUSED: the first request is older than the public Release")
     return cfg
 
 
@@ -338,7 +361,8 @@ def main(argv: list[str] | None = None) -> int:
               "period_utc_epoch": [min(q["t"] for q in requests), max(q["t"] for q in requests)],
               "runs_with_missing_usage": (gaps := missing_usage(rec)), "confirmatory": primary(rec, tokens_known=not gaps),
               "sensitivity": sensitivity(rec), "descriptive": describe(rec, meta, restrict_old(anchor), requests,
-                                                              _lines(args.out_root / "attempts.jsonl"))}
+                                                              _lines(args.out_root / "attempts.jsonl"),
+                                                              list(dict.fromkeys(c for _, _, c in build_schedule(anchor))))}
     args.results_dir.mkdir(parents=True, exist_ok=True)
     for f in FAMILIES:
         (args.results_dir / f"records_{f}.json").write_text(json.dumps(rec[f], indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

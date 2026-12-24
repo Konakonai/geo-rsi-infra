@@ -62,7 +62,7 @@ def check_sandbox_runs(pilot: Path) -> None:
         turn = sum(m["role"] == "assistant" for m in body["messages"])
         msg: dict[str, Any] = {"content": "", "reasoning_content": f"thought {turn}"}
         if turn < 2:
-            cmd = "ls data tools 2>&1 | head -5" if turn == 0 else "echo '{\"x\": 1}' > answer.json && ls"
+            cmd = "find -L . -type f -exec sha256sum {} + | sort -k2" if turn == 0 else "echo '{\"x\": 1}' > answer.json && ls"
             msg["tool_calls"] = [{"id": f"c{turn}", "type": "function",
                                   "function": {"name": "bash", "arguments": json.dumps({"command": cmd})}}]
         return httpx.Response(200, json={
@@ -83,7 +83,15 @@ def check_sandbox_runs(pilot: Path) -> None:
             assert got and R.is_settled(got) and got["termination"] == "final" and got["llm_turns"] == 3, got
             assert got["completion_tokens"] == 30 and got["sandbox"].startswith("oci_podman"), got
             assert json.loads((out / f / a / c / "answer.json").read_text()) == {"x": 1}
-            assert "tool_exec" in (out / f / a / c / "log.jsonl").read_text(encoding="utf-8")
+            # What the sandbox really shows: the case data and the tools of this arm, byte for byte, and nothing else.
+            log = R._lines(out / f / a / c / "log.jsonl")
+            shown = dict(reversed(x.split("  ./", 1)) for x in next(x for x in log if x["event"] == "tool_exec")["output"].splitlines()
+                         if "  ./" in x)
+            data = pilot / c / "input/data"
+            want = {f"data/{p.relative_to(data)}": hashlib.sha256(p.read_bytes()).hexdigest() for p in data.rglob("*") if p.is_file()}
+            tools = R.make_rq2_policy(a, family=f).workspace_tools
+            want |= {f"tools/{n}": hashlib.sha256(t.encode()).hexdigest() for n, t in tools.items()}
+            assert shown == want, (f, a, set(shown) ^ set(want))
         text = (out / "requests.jsonl").read_text()
         assert "test-token" not in text and len(text.splitlines()) == 27 == len(sent)
     for body in sent:  # every earlier thought goes back, in order
@@ -115,14 +123,14 @@ def check_scoring(pool: Path) -> None:
                         "reasoning_tokens": 100, "n_429": 0, "wait_429_s": 0.0, "attempt_errors": [],
                         "earlier_attempts": 0, "usage_missing_turns": 0, "last_reply_s": 59.0,
                         "interface_error_after_limit": None}))
-                    with_log.append({"event": "ok", "t": 1.0, "run": f"{f}/{a}/{c}", "deployment": "d", "finish_reason": "stop",
+                    with_log.append({"event": "ok", "t": 1.8e9 + i, "run": f"{f}/{a}/{c}", "deployment": "d", "finish_reason": "stop",
                                      "usd": 0.01, "usage_ok": True, "usage": {"prompt_tokens": 10, "completion_tokens": 5}})
         (out / "requests.jsonl").write_text("".join(json.dumps(x) + "\n" for x in with_log))
         want = make_manifest(pool)["sha256"]
         (out / "attempts.jsonl").write_text("".join(json.dumps({"event": "start", "run": x["run"]}) + "\n" for x in with_log))
-        cfg = R.build_config(pool, anchor, {"image_id": want["sandbox:image"]}, {"url": "none"})
+        cfg = R.build_config(pool, anchor, {"image_id": want["sandbox:image"]}, {"commit": "0" * 40, "published_at": "2026-12-01T00:00:00Z"})
         (out / "config.json").write_text(json.dumps(cfg))
-        A.assert_prereg_ready = lambda _allow: want
+        A.assert_prereg_ready, A.tag_commit = lambda _allow: want, lambda: "0" * 40
         args = ["--instances-dir", str(pool), "--out-root", str(out), "--results-dir", str(results)]
         stdout, sys.stdout = sys.stdout, io.StringIO()
         try:
@@ -140,9 +148,11 @@ def check_scoring(pool: Path) -> None:
         assert tool["deployments"] == {"d": 120} and rep["descriptive"]["deployments"]["d"]["new"] is True
         assert abs(tool["usd_per_strict_pass"] - 1.2 / 90) < 1e-9 and abs(rep["spent_usd_estimate"] - 3.6) < 1e-6
         assert rep["runs_with_missing_usage"] == [] and rep["sensitivity"]["discordant_pairs"]["R"]["text_only"] == 8
-        assert rep["descriptive"]["attempts"]["a7_active"] == {"attempts": 120} and len(rep["sensitivity"]["S1_without_one_city"]) == 4
+        assert rep["descriptive"]["attempts"]["a7_active"] == {"attempts": 120, "interrupted": 120} and len(rep["sensitivity"]["S1_without_one_city"]) == 4
         want["pool:hidden"] = "0" * 64
-        for broken in ({}, {"model": "other"}):
+        assert [q["cases"] for q in rep["descriptive"]["tool_minus_text_by_dispatch_quarter"]] == [30] * 4
+        late = {"commit": "0" * 40, "published_at": "2030-01-01T00:00:00Z"}
+        for broken in ({}, {"model": "other"}, {"release": late}, {"release": {**cfg["release"], "commit": "1" * 40}}):
             (out / "config.json").write_text(json.dumps({**cfg, **broken}))
             try:
                 A.main(args)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import concurrent.futures
 import contextlib
 import hashlib
 import io
@@ -12,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -29,8 +31,8 @@ SECRET = "ya29.test-token"
 ANCHOR_DIR = REPO_ROOT / "benchmarks/rq2_rns_confirmatory"
 
 
-class Clock:
-    """Time that moves only when somebody sleeps or the scripted server takes time."""
+class Clock(threading.local):
+    """Time that moves only when somebody sleeps or the scripted server takes time; every thread has its own."""
 
     now = 1_800_000_000.0
 
@@ -44,6 +46,7 @@ class Clock:
 
 
 CLOCK = R.time = eval_kernel.time = Clock()
+R.os.fsync = lambda _fd: None  # thousands of tiny writes; durability itself is not under test
 eval_kernel._get_gcloud_access_token = lambda force_refresh=False: SECRET
 
 
@@ -235,6 +238,9 @@ def test_run_resume_budget() -> None:
         assert Counter(x["event"] for x in log) == {"start": sum(calls.values()), "end": sum(calls.values())}
         assert [x["attempt"] for x in log if x["run"] == flaky[3] and x["event"] == "end"] == [0, 1, 2, 3], "numbered across launches"
         assert [x["event"] for x in R._lines(out / "sessions.jsonl")] == ["start", "end"] * 2
+        with (out / ".lock").open("w") as lock:
+            R.fcntl.flock(lock, R.fcntl.LOCK_EX)
+            assert "another launch" in refused(R.run_all, pool, out, cfg, max_usd=50.0)
         before = sum(calls.values())
         assert quiet_run(pool, out, cfg, max_usd=50.0)[0]["settled"] == 360 and sum(calls.values()) == before
         assert not any(w in (text + text2).lower() for w in (*R.ARMS, "pass", "token")), "runner output must stay blind"
@@ -254,35 +260,49 @@ USAGE = {"prompt_tokens": 1000, "completion_tokens": 100}
 
 
 @contextlib.contextmanager
-def kernel(steps: list[tuple[float, Any]]):
-    """The real kernel and runner against scripted `(seconds, choice | status | usage-less choice)` replies."""
+def kernel(steps: list[tuple[float, Any]] | dict[str, list[tuple[float, Any]]]):
+    """The real kernel and runner against scripted `(seconds, choice | status | exception)` replies, by case name."""
     orig = eval_kernel.SANDBOX_MODE, eval_kernel.call_llm_httpx, R.WORK_ROOT
-    left = list(steps)
+    left = steps if isinstance(steps, dict) else {"c": list(steps)}
 
-    def handler(_req: httpx.Request) -> httpx.Response:
-        secs, r = left.pop(0)
+    def handler(req: httpx.Request) -> httpx.Response:
+        secs, r = left[json.loads(req.content)["messages"][1]["content"].split()[-1]].pop(0)
+        if callable(r):
+            r = r()
         CLOCK.now += secs
+        if isinstance(r, BaseException):
+            raise r
         if isinstance(r, int):
-            return httpx.Response(r, json={"error": "x"})
+            return httpx.Response(r, json={"error": f"scripted {r}"})
         return httpx.Response(200, json={"model": R.MODEL, "choices": [r], "usage": r.get("usage", USAGE)})
 
     with tempfile.TemporaryDirectory() as d, httpx.Client(transport=httpx.MockTransport(handler)) as fake:
         root = Path(d)
-        (root / "pool/c/input/data").mkdir(parents=True)
-        (root / "pool/c/input/prompt.md").write_text("q")
+        for c in left:
+            (root / f"pool/{c}/input/data").mkdir(parents=True)
+            (root / f"pool/{c}/input/prompt.md").write_text(c)
+        (root / "out").mkdir()
         R.WORK_ROOT = root / "work"
         eval_kernel.SANDBOX_MODE = "subprocess"
         eval_kernel.call_llm_httpx = lambda _c, *a, **k: R.call_vertex(fake, *a, **k)
 
-        def run(max_usd: float = 50.0) -> dict[str, Any] | None:
-            (root / "out").mkdir(exist_ok=True)
+        def launch(max_usd: float = 50.0) -> R.Session:
             R._session = R.Session(root / "out", max_usd)
-            return R.run_job(("N", "a7_active", "c"), root / "pool", root / "out", R._session)
+            R._session.log("sessions", event="start")
+            return R._session
 
+        def run(max_usd: float = 50.0, case: str = "c", session: R.Session | None = None) -> dict[str, Any] | None:
+            return R.run_job(("N", "a7_active", case), root / "pool", root / "out", session or launch(max_usd))
+
+        run.launch, run.out = launch, root / "out"
         try:
-            yield run, left
+            yield run, left if isinstance(steps, dict) else left["c"]
         finally:
             eval_kernel.SANDBOX_MODE, eval_kernel.call_llm_httpx, R.WORK_ROOT = orig
+
+
+class Killed(BaseException):
+    """Stands for a process that dies: nothing after it is written."""
 
 
 def test_kernel_edge_cases() -> None:
@@ -324,6 +344,73 @@ def test_kernel_edge_cases() -> None:
         assert R._session.spent <= 1.21
         got = run()
         assert not left and got and R.is_settled(got) and got["earlier_attempts"] == 1
+
+
+def test_interrupted_launches() -> None:
+    """The start of an attempt is on disk before its first request, so no interruption loses count."""
+    def interrupted(run: Any) -> None:
+        try:
+            run()
+        except Killed:
+            return
+        raise AssertionError("not interrupted")
+
+    # Killed after the second 400: the next launch counts the 400s anew, the attempts go on.
+    with kernel([(1, ANSWER), (1, 400), (1, ANSWER), (1, 400), (1, Killed())] + [(1, ANSWER), (1, 400)] * 3) as (run, left):
+        interrupted(run)
+        got = run()
+        assert not left and got and R.is_settled(got) and got["earlier_attempts"] == 5 and len(got["attempt_errors"]) == 3
+        log = R._lines(run.out / "attempts.jsonl")
+        assert [(x["launch"], x["attempt"]) for x in log if x["event"] == "start"] == [(1, 0), (1, 1), (1, 2), (2, 3), (2, 4), (2, 5)]
+        assert sum(x["event"] == "end" for x in log) == 5, "the killed attempt has a start line only"
+    # A 503 between the 400s: the launch ends without a result, the next one repeats the run.
+    with kernel([(1, ANSWER), (1, 400), (1, ANSWER)] + [(1, 503)] * 3 + [(1, ANSWER), (1, 400), (1, ANSWER), (1, DONE)]) as (run, left):
+        got = run()
+        assert got and not R.is_settled(got) and [e["error"][:8] for e in got["attempt_errors"]] == ["HTTP 400", "transpor", "HTTP 400"]
+        got = run()
+        assert not left and got and R.is_settled(got) and got["termination"] == "final"
+    # Exactly 900 s and a 400: the clock comes first.
+    with kernel([(899, ANSWER), (1, 400)]) as (run, left):
+        got = run()
+        assert not left and got and got["termination"] == "wall_timeout" and got["interface_error_after_limit"] == "api_error"
+    # The ninth attempt is killed: there is no tenth, even though it left no result.
+    with kernel([(1, 503)] * 24 + [(1, Killed()), (1, DONE)]) as (run, left):
+        run(), run()
+        interrupted(run)
+        assert run() is None and len(left) == 1 and "9 attempts" in R._session.stop_reason
+    # Killed right after the start line, before the kernel made a folder; and half a line at the end of a log.
+    with kernel([(1, ANSWER), (1, DONE)]) as (run, left):
+        run.launch().log("attempts", event="start", run="N/a7_active/c", attempt=0)
+        with (run.out / "requests.jsonl").open("a") as f:
+            f.write('{"event": "ok", "usd": 0.')
+        got = run()
+        assert got and got["earlier_attempts"] == 1 and len(R._lines(run.out / "requests.jsonl")) == 2
+
+
+def test_parallel_runs_keep_their_own_clock_and_errors() -> None:
+    """Two runs take turns: one ends normally at 930 s, the other loses the connection at 300 s."""
+    turn = threading.Barrier(2, timeout=10)
+
+    def after_the_other(reply: Any) -> Any:
+        def wait() -> Any:
+            turn.wait()
+            return reply
+        return wait
+
+    steps = {"slow": [(899, after_the_other(ANSWER)), (31, after_the_other(DONE))],
+             "broken": [(290, after_the_other(ANSWER)), (0, after_the_other(503)), (1, 503), (1, 503), (1, ANSWER), (1, DONE)]}
+    with kernel(steps) as (run, left):
+        session = run.launch()
+        with concurrent.futures.ThreadPoolExecutor(2) as ex:
+            slow, broken = [f.result() for f in [ex.submit(run, case=c, session=session) for c in ("slow", "broken")]]
+        assert not any(left.values()) and slow["termination"] == "final" and slow["last_reply_s"] == 930.0
+        assert slow["attempt_errors"] == [] and slow["earlier_attempts"] == 0 and slow["est_cost_usd"] > 0
+        ends = {(x["run"], x["attempt"]): x for x in R._lines(run.out / "attempts.jsonl") if x["event"] == "end"}
+        first = ends["N/a7_active/broken", 0]
+        assert first["termination"] == "transport_error" and first["last_reply_s"] == 290.0 and "HTTP 503" in first["error"]
+        assert broken["termination"] == "final" and broken["last_reply_s"] == 2.0 and broken["earlier_attempts"] == 1
+        times = [q["elapsed_s"] for q in R._lines(run.out / "requests.jsonl") if q["run"].endswith("broken") and q["attempt"] == 0]
+        assert times[0] == 290.0 and times[1] == 290.0 and times[-1] == 299.5, times
 
 
 def test_nine_attempts_then_stop() -> None:
@@ -395,7 +482,7 @@ def test_prereg_guard_and_release() -> None:
         assert "not clean" in refused(check)
         (root / "stray").unlink()
 
-        good = {"published_at": "2026-12-27T00:00:00Z", "html_url": "u",
+        good = {"tag_name": R.TAG_NAME, "immutable": True, "published_at": "2026-12-27T00:00:00Z", "html_url": "u",
                 "assets": [{"name": "FREEZE_MANIFEST.json", "digest": "sha256:" + hashlib.sha256(manifest.read_bytes()).hexdigest()}]}
         head = git("rev-parse", "HEAD")
 
@@ -404,8 +491,11 @@ def test_prereg_guard_and_release() -> None:
                                                       json=rel[1] if "releases" in url else {"sha": sha})
             return R.release_record(repo_root=root, get=get)
 
-        assert record((200, good), head) == {"url": "u", "published_at": good["published_at"], "commit": head}
+        assert record((200, good), head) == {
+            "url": "u", "published_at": good["published_at"], "immutable": True, "commit": head}
         assert "no published" in refused(record, (404, {}), head)
+        assert "no published" in refused(record, (200, {**good, "draft": True}), head)
+        assert "no published" in refused(record, (200, {**good, "tag_name": "other"}), head)
         assert "does not carry" in refused(record, (200, {**good, "assets": []}), head)
         assert "not the local one" in refused(record, (200, good), "0" * 40)
         (root / R.PREREG_DOC).write_text("later edit")
@@ -438,6 +528,9 @@ def test_stratified_t() -> None:
     assert abs(A.stratified_t({"R": x}, greater=False)["p"] - (1 - 0.195501)) < 1e-5
     flat = A.stratified_t({"R": [0.0] * 4, "N": x})
     assert abs(flat["est"] - 0.25) < 1e-9 and abs(flat["se"] - 0.25) < 1e-9 and abs(flat["df"] - 3) < 1e-9
+    # One constant family neither blocks nor decides the pooled test (example of the external review).
+    mixed = A.stratified_t({"N": [0.5] * 32, "S": [0.0] * 16 + [0.5] * 16})
+    assert abs(mixed["est"] - 0.375) < 1e-9 and abs(mixed["se"] - 0.022451) < 1e-6 and abs(mixed["df"] - 31) < 1e-9 and mixed["p"] < 1e-9
     assert A.stratified_t({"R": [0.0] * 4}, null=-0.075)["p"] == 0.0 and A.stratified_t({"R": [0.0] * 4})["p"] == 1.0
 
 
@@ -512,6 +605,10 @@ def test_bounded_mean_p() -> None:
     size = sum(math.comb(120, k) * 0.075**k * 0.925 ** (120 - k)
                for k in range(121) if A.bounded_mean_p({"R": [-1.0] * k + [0.0] * (120 - k)}, -0.075) <= 0.025)
     assert 0 < size <= 0.025, size
+    ok = A.conservative_check(made_up(40, 20, 0))
+    assert ok["S1"]["passed"] and ok["S3"]["passed"] and abs(ok["level"] - 0.02) < 1e-12
+    gate = A.conservative_check(made_up(0, 20, 0))
+    assert gate["S3"]["p"] < 0.02 and not gate["S3"]["passed"], "S3 waits for S1"
 
 
 def test_no_local_paths() -> None:
