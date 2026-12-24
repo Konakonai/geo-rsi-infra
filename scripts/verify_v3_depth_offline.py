@@ -530,7 +530,9 @@ def check_k(workers: int) -> tuple[bool, str]:
                    "localhost/geo-rsi-sandbox:v1", "python3", "-B", f"tests/{path.name}"]
         else:
             cmd = [sys.executable, "-B", str(path)]
-        p = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True, timeout=600, check=False)
+        # Empty stdin: with a socket there, bash inside the sandbox reads the system bashrc and loses PATH.
+        p = subprocess.run(cmd, cwd=REPO_ROOT, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                           timeout=600, check=False)
         return path.name, p.returncode == 0, (p.stderr or p.stdout).strip()[-300:]
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
