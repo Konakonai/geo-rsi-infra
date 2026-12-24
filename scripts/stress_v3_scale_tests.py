@@ -60,6 +60,22 @@ def three_point(rng: np.random.Generator, minus: tuple[float, ...], plus: tuple[
     return (u > 1 - hi).astype(np.float32) - (u < lo)
 
 
+def conservative_rows(rng: np.random.Generator, old: dict[str, A.Records]) -> list[str]:
+    """How coarse `A.conservative_check` is, and how often its S1 passes when the tool truly wins by 10 points."""
+    level = A.ALPHA * A.WEIGHTS["S1"]
+    p = lambda xs, null: A.bounded_mean_p({str(f): xs[f * N:(f + 1) * N] for f in range(3)}, null)  # noqa: E731
+    losses = max(k for k in range(3 * N) if p([-1.0] * k + [0.0] * (3 * N - k), -A.MARGIN) <= level)
+    wins = min(k for k in range(3 * N) if p([1.0] * k + [0.0] * (3 * N - k), 0.0) <= level)
+    out = [f"保守复核，水准 {level:.3f}：S1 最多净输 {losses} 题，S3 至少净赢 {wins} 题"]
+    for m in A.OLD_MODELS:  # win and loss shares of the older model, shifted equally in every family
+        d = [np.array(v) for v in A.paired(old[m], A.TOOL, A.TEXT).values()]
+        move = (0.10 - np.mean([v.mean() for v in d])) / 2
+        x = three_point(rng, tuple(max((v < 0).mean() - move, 0.0) for v in d), tuple((v > 0).mean() + move for v in d))
+        es = [np.exp(np.log1p(c / (1 - A.MARGIN) * (x + A.MARGIN)).sum(axis=(1, 2))) for c in (0.25, 0.50, 0.75, 0.95)]
+        out.append(f"保守复核 S1，{m} 的输赢分布平移到平均 {100 * x.mean():.1f} 点：{100 * (4 / sum(es) <= level).mean():.0f}% 通过")
+    return out
+
+
 def main() -> None:
     rng = np.random.default_rng(SEED)
     rows = [("S1", "只有文字单赢或打平，三族各 7.5%", one_sided((0.075,) * 3, -A.MARGIN, LEVELS["S1"])),
@@ -88,6 +104,7 @@ def main() -> None:
     assert np.allclose(p_values(x, -A.MARGIN), ref, atol=1e-9)
     for h, name, got in rows:
         print(f"| {h} | {name} | " + "、".join(f"水准 {a}：{100 * g:.2f}%" for a, g in zip(LEVELS[h], got, strict=True)) + " |")
+    print("\n".join(conservative_rows(rng, old)))
     print(json.dumps({"repetitions": REPS, "largest_simulation_error_points": round(100 * math.sqrt(0.05 * 0.95 / REPS), 3)}))
 
 
