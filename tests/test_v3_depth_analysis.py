@@ -150,6 +150,26 @@ class TestDecisionScenarios(unittest.TestCase):
         self.assertEqual(c["row"], "h1_h2_both_families")
         self.assertEqual(sorted(t[f"H3_{f}"]["holm_level"] for f in an.FAMILIES), [0.0125, 0.025])
 
+    def test_wording_of_the_conclusions(self) -> None:
+        """Every sentence of the table in the preregistration, and nothing beyond it."""
+        self.assertEqual({k: (c["may_write"], c["must_not_write"]) for k, c in an.CONCLUSIONS.items()}, {
+            "h1_h2_both_families": (
+                "两族平均，深工具在起作用题上通过率更高；两族各自的增益都在起作用题上更大。写明比较的是在共同提供关键句和使用提示下的两版工具",
+                "每一族的深工具都更好（分族的 A 没有检验）；所有任务、工具或文字写法都如此"),
+            "h1_h2_one_family": (
+                "两族平均的增益在起作用题上更大；只有通过的那一族单独得到支持，另一族列估计和区间",
+                "两族都成立；两族效应不同（一个显著、另一个不显著不能证明这一点）"),
+            "h1_h2_no_family": (
+                "两族平均的增益在起作用题上更大，不能归到具体哪一族",
+                "在 N 上成立，或在 S 上成立"),
+            "h1_only": (
+                "两族平均，深工具在起作用题上通过率更高；没有确认增益随规则是否改变答案而变。H3 没有检验",
+                "增益来自关键规则"),
+            "h1_not_passed": (
+                "没有检出两族平均的增益，列 A 的估计和区间。H2、H3 没有检验",
+                "没有作用；用 A 的区间否定双重差分"),
+        })
+
     def test_h1_passes_h2_fails(self) -> None:
         t, c = self.run_case(spread(24), list(reversed(spread(24))), spread(24), list(reversed(spread(23))))
         self.assertEqual((t["H1"]["status"], t["H2"]["status"]), ("passed", "not_passed"))
@@ -543,10 +563,11 @@ class TestTrajectoryReading(unittest.TestCase):
         for code in ([], ["n = 5\n"], ["import json\nn = 5\n" + self.TAIL], ["print 'x'  # answer.json"]):
             self.assertEqual(set(tr.window_filter(code, self.T0, self.T1, self.DAY).values()), {unknown}, code)
 
-    def test_right_origins_without_local_noon(self) -> None:
-        def found(src: str) -> list[str]:
-            return tr.equivalent_origins(["tz = ZoneInfo('Europe/Vienna')\n" + src], self.T0, self.DAY)
+    def found(self, src: str) -> list[str]:
+        return tr.equivalent_origins(["tz = ZoneInfo('Europe/Vienna')\n" + src], self.T0, self.DAY)
 
+    def test_right_origins_without_local_noon(self) -> None:
+        found = self.found
         self.assertEqual(found("t0 = datetime.fromisoformat('2029-03-24T23:40:00+00:00')\norigin = t0.replace(minute=0)\n"), ["window_start_floored"])
         self.assertEqual(found("origin = datetime(2029, 3, 26, tzinfo=tz).astimezone(timezone.utc) - timedelta(hours=24)\n"), ["next_midnight_minus_24h"])
         self.assertEqual(found("d = date(2029, 3, 25) + timedelta(days=1)\nm = datetime(d.year, d.month, d.day, tzinfo=tz)\n"
@@ -556,6 +577,52 @@ class TestTrajectoryReading(unittest.TestCase):
                     # Without the conversion this is local midnight of the day, which is the common mistake.
                     "origin = datetime(2029, 3, 26, tzinfo=tz) - timedelta(days=1)\n", "origin = noon.replace(minute=0)\n"):
             self.assertEqual(found(src), [], src)
+
+    def test_both_equivalent_routes_in_other_spellings(self) -> None:
+        start = "t0 = datetime.fromisoformat('2029-03-24T23:40:00+00:00')\n"
+        day = "D = datetime.strptime('20290325', '%Y%m%d').date()\n"
+        helper = "DAY = timedelta(days=1)\ndef midnight(d, z):\n    return datetime(d.year, d.month, d.day, tzinfo=z).astimezone(timezone.utc)\n"
+        for src, want in [
+            (start + "origin = t0.replace(minute=0, second=0, microsecond=0)\n", "window_start_floored"),
+            (start + "origin = t0.astimezone(timezone.utc).replace(minute=0, second=0)\n", "window_start_floored"),
+            (start + "s = t0.timestamp()\norigin = s - s % 3600\n", "window_start_floored"),
+            (start + "s = int(t0.timestamp())\norigin = s // 3600 * 3600\n", "window_start_floored"),
+            (start + "HOUR = 3600\norigin = HOUR * (int(t0.timestamp()) // HOUR)\n", "window_start_floored"),
+            ("origin = pd.Timestamp('2029-03-24T23:40:00Z').floor('h')\n", "window_start_floored"),
+            # The two routes as functions of a script, with the service day as an argument.
+            (start + day + helper + "def origin(d, z):\n    return t0.replace(minute=0, second=0) if d == D else midnight(t0.date(), z)\n"
+             "o = origin(D, tz)\n", "window_start_floored"),
+            (day + helper + "o = midnight(D + DAY, tz) - DAY\n", "next_midnight_minus_24h"),
+            (day + helper + "origin = lambda d, z: midnight(d + DAY, z) - DAY\no = origin(D, tz)\n", "next_midnight_minus_24h"),
+            (day + "n = D + timedelta(days=1)\nm = datetime.combine(n, time(0), tzinfo=tz)\no = m.timestamp() - 86400\n", "next_midnight_minus_24h"),
+        ]:
+            self.assertEqual(self.found(src), [want], src)
+        # The 12 of a date is not taken for noon; the same number as an hour is.
+        for d in (date(2029, 12, 3), date(2029, 3, 12), date(2029, 3, 11)):
+            n, t0 = d + timedelta(days=1), datetime(d.year, d.month, d.day, 0, 40, tzinfo=timezone.utc)
+            for made, want in ((f"date({d.year}, {d.month}, {d.day}) + timedelta(days=1)", ["next_midnight_minus_24h"]),
+                               (f"date({n.year}, {n.month}, {n.day})", ["next_midnight_minus_24h"]),
+                               (f"date({n.year}, {n.month}, {n.day}) + timedelta(hours=12)", [])):
+                src = f"z = ZoneInfo('Europe/Vienna')\nn = {made}\no = datetime.combine(n, time(0), tzinfo=z).astimezone(timezone.utc) - timedelta(days=1)\n"
+                self.assertEqual(tr.equivalent_origins([src], t0, d), want, src)
+
+    def test_ordinary_code_is_no_equivalent_route(self) -> None:
+        start = "t0 = datetime.fromisoformat('2029-03-24T23:40:00+00:00')\ns = int(t0.timestamp())\n"
+        for src in (
+            # Printing a time and counting hours.
+            "print(f'{s//3600:02d}:{s%3600//60:02d}')\n", "h, m = s // 3600, s % 3600 // 60\n", "hours = (s - 3600 * 5) // 3600\n",
+            "h = s // 3600\nrest = s - h * 60\n", "rest = s % 3600\n", "x = s - s % 60\n", "x = s // 3600 * 60\n", "x = s - r % 3600\n",
+            # Local midnight of the window start.
+            "a = t0.astimezone(tz).replace(minute=0, hour=0)\n", "a = t0.astimezone(tz).replace(hour=0, minute=0, second=0)\n",
+            "a = t0.replace(hour=0, minute=0)\n",
+            # Full hours in the local zone are not an instant in UTC.
+            "a = t0.astimezone(tz).replace(minute=0)\n",
+            # The window start itself.
+            "a = (t0 + timedelta(days=1)).astimezone(timezone.utc) - timedelta(days=1)\n",
+            "n = t0 + timedelta(days=1)\na = n.astimezone(timezone.utc) - timedelta(days=1)\n",
+            "n = (t0 + timedelta(days=1)).astimezone(tz)\na = n.replace(hour=0, minute=0).astimezone(timezone.utc) - timedelta(days=1)\n",
+        ):
+            self.assertEqual(self.found(start + src), [], src)
 
     def test_s_failure_records(self) -> None:
         pep = "tz = ZoneInfo(x)\nnoon = datetime(y, m, d, 12, tzinfo=tz)\na = noon - timedelta(hours=12)\n"
@@ -657,6 +724,8 @@ class TestReportsFromFiles(unittest.TestCase):
 
     RELEASE = {"id": 7, "url": "u", "published_at": "2027-01-01T00:00:00Z", "freeze_manifest_sha256": "0" * 64, "commit": "c" * 40}
 
+    TRUTH, WRONG = {"T1": 100.0, "T2": 200.0}, {"T1": 100.0, "T2": 300.0}
+
     def setUp(self) -> None:
         self._td = tempfile.TemporaryDirectory()
         self.addCleanup(self._td.cleanup)
@@ -666,7 +735,16 @@ class TestReportsFromFiles(unittest.TestCase):
         inst, runs = self.base / "inst", self.base / "runs"
         window = ["20290325", TestTrajectoryReading.T0.isoformat(), TestTrajectoryReading.T1.isoformat(), 3, "spring"]
         instances = [{**c, "city": "vienna", "dst_kind": "spring", "service_date": "20290325", "window": window} for c in gen.planned_cases(mode)]
-        inst.mkdir()
+        for c in instances:
+            hidden = inst / c["case"] / "hidden"
+            hidden.mkdir(parents=True)
+            (inst / c["case"] / "input").mkdir()
+            (inst / c["case"] / "input/prompt.md").write_text(c["case"])
+            trap = tr.N_KEY_TRAP if c["rq2_family"] == "N" else tr.S_KEY_TRAP
+            (hidden / "truth.json").write_text(json.dumps({"tolerance": {"type": "abs", "value": 1.0}, "answer": self.TRUTH}))
+            (hidden / "audit.json").write_text(json.dumps({"variants": {trap: {"values": self.WRONG}}}))
+            (hidden / transit.LOCAL_CLOCK_FILE).write_text(json.dumps({"values": self.WRONG}))
+            c["files"] = gate.item_files(inst / c["case"])
         (inst / "manifest.json").write_text(json.dumps({"mode": f"v3_depth_{mode}", "instances": instances, "pairs": []}))
         return inst, runs, instances
 
@@ -701,6 +779,7 @@ class TestReportsFromFiles(unittest.TestCase):
         self.assertAlmostEqual(rep["cu"]["cu_total"]["qwen4"], 115 / 3600 * an.CU_PER_HOUR)
         self.assertEqual(rep["cu"]["idle_gaps_removed_minutes"], {"qwen4": [], "gemma4": []})
         self.assertNotRegex(json.dumps(rep), r"pass|truth|label|correct|通过率|答对")
+        self.assertEqual(rep["deep_tool_completed"], {"k": 16, "n": 16, "rate": 1.0})
 
     def test_pilot_requirements(self) -> None:
         inst, runs, jobs = self._pilot()
@@ -719,6 +798,10 @@ class TestReportsFromFiles(unittest.TestCase):
         change(deep[1], [run], "x = 1\n")
         self.assertEqual(self._requirements(inst, runs)["tool_called/deep"], (14, 16, False))
         # 90 % of 16 is 14.4. A column chosen by a variable counts as not read and is shown separately.
+        # A call that fails counts as called and not as completed; there is no output to read then.
+        change(deep[1], [(GTFS_CALL[0], 1, "error"), run], "x = 1\n")
+        self.assertEqual(self._requirements(inst, runs)["tool_called/deep"], (15, 16, True))
+        self.assertEqual(an.pilot_report(inst, runs)["deep_tool_completed"], {"k": 14, "n": 16, "rate": 14 / 16})
         dynamic = "import pandas as pd\nx = pd.read_csv('/work/stop_events.csv').iloc[:, 5]\n"
         change(deep[0], [GTFS_CALL, run])
         change(deep[1], [GTFS_CALL, run], dynamic)
@@ -824,21 +907,93 @@ class TestReportsFromFiles(unittest.TestCase):
             an.check_run_provenance(inst, runs)
         self.assertNotIn("--allow-partial", {o for a in an.build_arg_parser()._actions for o in a.option_strings})
 
-    def test_formal_report_end_to_end(self) -> None:
+    def _formal(self) -> tuple[Path, Path, list[dict]]:
+        """576 answered runs: every deep answer is right, and on active items four of five shallow ones are wrong."""
         inst, runs, instances = self._pool("formal")
         self._write_configs(inst, runs)
-        truth, wrong = {"T1": 100.0, "T2": 200.0}, {"T1": 100.0, "T2": 300.0}
-        for c in instances:
-            hidden = inst / c["case"] / "hidden"
-            hidden.mkdir(parents=True)
-            trap = tr.N_KEY_TRAP if c["rq2_family"] == "N" else tr.S_KEY_TRAP
-            (hidden / "truth.json").write_text(json.dumps({"tolerance": {"type": "abs", "value": 1.0}, "answer": truth}))
-            (hidden / "audit.json").write_text(json.dumps({"variants": {trap: {"values": wrong}}}))
-            (hidden / transit.LOCAL_CLOCK_FILE).write_text(json.dumps({"values": wrong}))
         jobs = an.expected_jobs({"instances": instances}, "formal")
         for i, j in enumerate(jobs):
             ok = j["arm"] == "deep" or j["role"] == "twin" or i % 5 == 0
-            write_attempt(an._attempt_dir(runs, j), [OSM_CALL if j["family"] == "N" else GTFS_CALL], answer=truth if ok else wrong)
+            write_attempt(an._attempt_dir(runs, j), [OSM_CALL if j["family"] == "N" else GTFS_CALL], answer=self.TRUTH if ok else self.WRONG)
+        return inst, runs, jobs
+
+    def test_formal_report_refuses_items_that_were_changed(self) -> None:
+        inst, runs, jobs = self._formal()
+        write_attempts_log(runs, jobs)
+        case = jobs[0]["case"]
+        d = inst / case
+        prompt, truth = d / "input/prompt.md", d / "hidden/truth.json"
+        with mock.patch.object(an, "assert_v3_depth_prereg_ready"):
+            for path, text, why in [(prompt, "another question", "input/prompt.md is changed"),
+                                    (truth, truth.read_text().replace("200.0", "300.0"), "hidden/truth.json is changed"),
+                                    (d / "input/data.csv", "x", "input/data.csv is new"), (d / "hidden/more.json", "{}", "hidden/more.json is new"),
+                                    (prompt, None, "input/prompt.md is missing"), (d / "hidden/audit.json", None, "hidden/audit.json is missing")]:
+                before = path.read_bytes() if path.exists() else None
+                path.unlink(missing_ok=True) if text is None else path.write_text(text)
+                with mock.patch.object(an, "score_attempt", side_effect=AssertionError("scored")), \
+                        self.assertRaisesRegex(SystemExit, f"REFUSED: 1 items are not those of manifest.json:\n{case}: {why}$"):
+                    an.formal_report(inst, runs)
+                path.unlink(missing_ok=True) if before is None else path.write_bytes(before)
+            self.assertEqual(an.formal_report(inst, runs)[0]["n_records"], 576)
+
+    def test_no_content_of_a_model_stops_the_unblinding(self) -> None:
+        """Scripts and answers that break the readers: the report is finished, and the tests give the same numbers."""
+        inst, runs, jobs = self._formal()
+        write_attempts_log(runs, jobs)
+        reader = TestTrajectoryReading
+        long_sum = reader.HEAD + "x = " + " + ".join(["1"] * 20000) + "\no = x - x % 3600\nif t0.timestamp() <= x:\n    n = 1\n" + reader.TAIL
+        nested = "[" * 200000 + "]" * 200000
+        huge, digits = '{"T1": 100.0, "T2": 1' + "0" * 400 + "}", '{"T1": 100.0, "T2": ' + "9" * 5000 + "}"
+        run = ("python3 s.py", 0, "")
+
+        def rewrite(j: dict, src: str | None = None, raw: str | None = None) -> None:
+            d = an._attempt_dir(runs, j)
+            call = OSM_CALL if j["family"] == "N" else GTFS_CALL
+            write_attempt(d, [call, run] if src else [call], scripts={"s.py": src} if src else None)
+            if raw is not None:
+                (d / "answer.json").write_text(raw)
+
+        wrong = {f: [j for i, j in enumerate(jobs) if j["family"] == f and j["arm"] == "shallow" and j["role"] == "active" and i % 5] for f in an.FAMILIES}
+        with mock.patch.object(an, "assert_v3_depth_prereg_ready"):
+            before, _ = an.formal_report(inst, runs)
+            self.assertEqual(before["unusable"], {"answers": {}, "steps": {}})
+            for f in an.FAMILIES:
+                # Code: on failed and on passed runs, in both arms. Answers: only where the run had failed anyway.
+                for j in (wrong[f][0], next(j for j in jobs if j["family"] == f and j["arm"] == "deep")):
+                    rewrite(j, src=long_sum)
+                for j, raw in zip(wrong[f][1:], (nested, '{"T1": ' + nested + "}", huge, digits, '{"T1": 100.0, "T2": NaN}', '{"T1": 100.0, "T2": 1e999}')):
+                    rewrite(j, raw=raw)
+                rewrite(wrong[f][7], src=long_sum, raw=huge)
+            after, records = an.formal_report(inst, runs)
+        for k in ("tests", "conclusion", "conservative_check", "families"):
+            self.assertEqual(json.dumps(after[k], sort_keys=True), json.dumps(before[k], sort_keys=True), k)
+        for f in an.FAMILIES:
+            self.assertEqual(after["unusable"]["answers"][f"{f}/shallow/active"],
+                             {"not_parsed: RecursionError": 2, "number_not_finite": 4, "not_parsed: ValueError": 1})
+            self.assertEqual(after["mechanism"]["failures"][f"{f}/shallow/active"]["n_failed"], before["mechanism"]["failures"][f"{f}/shallow/active"]["n_failed"])
+        steps = after["unusable"]["steps"]
+        self.assertTrue({"S/shallow/active", "S/deep/active"} <= steps.keys(), steps)
+        self.assertEqual({k.split(": ")[1] for d in steps.values() for k in d}, {"RecursionError", "OverflowError"})
+        for step in ("tool_call: RecursionError", "window_filter: RecursionError", "equivalent_origins: RecursionError", "matching_methods: OverflowError"):
+            self.assertEqual(steps["S/shallow/active"].get(step), 2, (step, steps))
+        self.assertEqual(after["mechanism"]["s_equivalent_origins"]["shallow/active"]["found"], {"undetermined": 2})
+        text = an.render_text(after)
+        for part in ("无法解析（RecursionError）", "无法解析（ValueError）", "含有无法转成有限数的数字", "时间窗（RecursionError）", "无法判定"):
+            self.assertIn(part, text)
+        self.assertNotRegex(text, r"None|\bnan\b|not_parsed|window_filter")
+        json.dumps(records)
+
+    def test_an_error_in_the_item_is_not_blamed_on_the_answer(self) -> None:
+        truth = {"tolerance": {"type": "abs", "value": 1.0}, "answer": {"T1": 1.0}}
+        self.assertEqual(an.score_parsed(truth, {"T1": 1.5}, None), (True, None))
+        self.assertEqual(an.score_parsed(truth, {"T1": 10**400}, None), (False, "not_scored: OverflowError"))
+        self.assertEqual(an.score_parsed(truth, [1.0], None), (False, None))
+        with self.assertRaisesRegex(SystemExit, "does not pass its own check"):
+            an.score_parsed({**truth, "answer": {"T1": float("nan")}}, {"T1": 1.0}, None)
+
+    def test_formal_report_end_to_end(self) -> None:
+        inst, runs, jobs = self._formal()
+        truth = self.TRUTH
         broken = next(j for j in jobs if j["arm"] == "deep")
         lost = {"event": "start", "attempt_number": 1, "started_at": "2026-12-31T00:00:00.000+00:00"}
         write_attempts_log(runs, jobs, **{broken["case"]: [lost]})

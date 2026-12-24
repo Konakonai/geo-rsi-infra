@@ -41,6 +41,15 @@ NAMES = {
     # equivalent ways to the right origin
     "window_start_floored": "时间窗开头向下取整到小时", "next_midnight_minus_24h": "次日当地零点减 24 小时",
 }
+STEP = {
+    "tool_call": "工具调用", "executed_code": "运行过的代码", "read_tool_source_or_help": "是否读过工具源码或帮助",
+    "deep_output": "是否读了深版输出", "anchor_from_print": "起点是否取自打印", "shallow_format_errors": "浅版输出的解析错误",
+    "window_filter": "时间窗", "equivalent_origins": "等价写法", "requested_service_dates": "展开了哪些服务日",
+    "answer_file": "答案文件的格式", "matching_methods": "与哪些错误算法一致", "wrong_targets": "哪些目标点错",
+    "local_noon_minus_12h": "当地正午减 12 小时", "clock_time_parsing": "HH:MM:SS 的解析",
+    "opened_restrictions_table": "是否读了限制表", "parsed_osm_restrictions": "是否自己解析了限制",
+}
+UNUSABLE = {"not_parsed": "无法解析", "number_not_finite": "含有无法转成有限数的数字", "not_scored": "评分时出错"}
 WINDOW = {"none": "没有筛", "one_end": "只查一端", "both_ends": "两端都查", "undetermined": "无法判定"}
 
 
@@ -70,12 +79,22 @@ def _p(p: float | None) -> str:
 
 
 def _rate(r: dict[str, Any] | None) -> str:
-    return "—" if not r or not r["n"] else f"{r['k']}/{r['n']}（{100 * r['rate']:.1f}%）"
+    shown = "—" if not r or not r["n"] else f"{r['k']}/{r['n']}（{100 * r['rate']:.1f}%）"
+    return shown + (f"，另有 {r['undetermined']} 次无法判定" if r and r.get("undetermined") else "")
 
 
 def _counts(d: dict[str, int], names: dict[str, str] = NAMES) -> str:
     rows = sorted(d.items(), key=lambda x: -x[1])
     return "；".join(f"{' ＋ '.join(names.get(x, x) for x in k.split(' + '))} {n}" for k, n in rows) or "无"
+
+
+def _with_kind(d: dict[str, int], names: dict[str, str]) -> str:
+    """Counts of `name: kind of error`."""
+    def word(k: str) -> str:
+        name, _, kind = k.partition(": ")
+        return names.get(name, name) + (f"（{kind}）" if kind else "")
+
+    return _counts({word(k): n for k, n in d.items()})
 
 
 def _reasons(d: dict[str, int]) -> str:
@@ -186,8 +205,8 @@ def _use_part(rep: dict[str, Any]) -> list[str]:
     out += _table(("条件", "调用了工具", "工具跑完", "读过工具源码或帮助", "工具文件被改过"), (
         (_key(k), *(_rate(r[q]) for q in ("called", "completed", "read_tool_source_or_help", "tool_files_changed")))
         for k, r in m["tool_use"].items()))
-    out += _table(("深版的关键输出", "读了", "列名由变量取得", "没有找到", "起点取自打印的 anchor_utc"), (
-        (_key(k), *(_rate(r[q]) for q in ("read", "dynamic_column", "not_found")), _rate(r.get("anchor_from_print")))
+    out += _table(("深版的关键输出", "读了", "列名由变量取得", "没有找到", "无法判定", "起点取自打印的 anchor_utc"), (
+        (_key(k), *(_rate(r[q]) for q in ("read", "dynamic_column", "not_found", "undetermined")), _rate(r.get("anchor_from_print")))
         for k, r in m["deep_output"].items()))
     out += _table(("输出 token，深版 ÷ 浅版", "几何平均", "配对数", "没有计入", "用量缺失的运行", "用量为零的运行"), (
         (_key(k), "—" if r["gmr"] is None else f"{r['gmr']:.2f}", r["n"], r["n_left_out"], r["runs_missing"], r["runs_zero"])
@@ -213,6 +232,14 @@ def _failure_part(rep: dict[str, Any]) -> list[str]:
     out += ["起点算对但没有构造当地正午的等价写法。它们不算错误，也不说明模型掌握了规则：", ""]
     out += _table(("条件", "运行", "等价写法", "其中通过"), (
         (_key(k), r["n_runs"], _counts(r["found"]), _rate(r["passed_among_found"])) for k, r in m["s_equivalent_origins"].items()))
+    odd = rep["unusable"]
+    out += ["无法解析或无法转成有限数的答案按没通过处理，另外计数如下：" + ("" if odd["answers"] else "没有。"), ""]
+    if odd["answers"]:
+        out += _table(("条件", "原因和次数"), ((_key(k), _with_kind(d, UNUSABLE)) for k, d in odd["answers"].items()))
+    out += ["读代码或比对答案时程序报错的步骤，只影响描述性记录，记为无法判定，不影响检验："
+            + ("" if odd["steps"] else "没有。"), ""]
+    if odd["steps"]:
+        out += _table(("条件", "步骤（错误类型）和次数"), ((_key(k), _with_kind(d, STEP)) for k, d in odd["steps"].items()))
     return out
 
 

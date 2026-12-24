@@ -17,7 +17,12 @@ sensitivity check and changes no decision.
 `--mode pilot` reports invocation, output use, format errors and cost only, never an outcome.
 `--mode formal` first repeats the tag check of the runner and matches both `config.json` files against
 the frozen files and the instance pool. It opens no hidden file until all 576 runs exist and none of
-them still has to be repeated because of a transport or API error.
+them still has to be repeated because of a transport or API error. Before the first run is scored, every file of
+every item has to be the one that the generator recorded.
+
+No answer and no script of a model can stop the unblinding. An answer that cannot be parsed, or that holds a number
+beyond any finite `float`, counts as not passed and is counted on its own. A descriptive step that raises an error
+is reported as undetermined with the kind of error; the tests use none of these steps.
 Only the Python standard library is used for the statistics.
 """
 
@@ -55,6 +60,7 @@ from benchmarks.v3_depth_gate import (  # noqa: E402
     FROZEN_PATHS,
     TAG_NAME,
     assert_v3_depth_prereg_ready,
+    require_item_files,
     require_receipts,
 )
 
@@ -282,7 +288,7 @@ CONCLUSIONS: dict[str, dict[str, str]] = {
     "h1_h2_both_families": {
         "result": "H1、H2 通过，H3 两族均通过",
         "may_write": "两族平均，深工具在起作用题上通过率更高；两族各自的增益都在起作用题上更大。"
-                     "写公交时注明是相对规范级文字 K_S",
+                     "写明比较的是在共同提供关键句和使用提示下的两版工具",
         "must_not_write": "每一族的深工具都更好（分族的 A 没有检验）；所有任务、工具或文字写法都如此",
     },
     "h1_h2_one_family": {
@@ -664,55 +670,105 @@ def check_run_provenance(instances_dir: Path, runs_root: Path) -> dict[str, Any]
             "config_sha256": config_sha, **published}
 
 
+def _has_only_finite_numbers(x: Any) -> bool:
+    todo = [x]
+    while todo:
+        v = todo.pop()
+        if isinstance(v, dict):
+            todo.extend(v.values())
+        elif isinstance(v, list):
+            todo.extend(v)
+        elif isinstance(v, (int, float)):
+            try:
+                if not math.isfinite(v):
+                    return False
+            except OverflowError:  # a whole number beyond the range of `float`
+                return False
+    return True
+
+
+def read_answer(path: Path) -> tuple[Any, str | None]:
+    """The parsed answer (None without a file, the raw text if it cannot be parsed) and why it cannot be scored."""
+    if not path.is_file():
+        return None, None
+    raw = path.read_text(encoding="utf-8", errors="replace")
+    try:
+        answer = json.loads(raw)
+    except Exception as exc:  # noqa: BLE001 - text that is no JSON, nesting without end, a number with too many digits
+        return raw, f"not_parsed: {type(exc).__name__}"
+    return (raw if answer is None else answer), None if _has_only_finite_numbers(answer) else "number_not_finite"
+
+
+def score_parsed(truth: dict[str, Any], answer: Any, unusable: str | None) -> tuple[bool, str | None]:
+    """(passed, why the answer could not be scored). An answer that cannot be scored has not passed.
+
+    The first check makes sure that an error in the scorer comes from the answer and never from the item.
+    """
+    if not score_answer(truth, truth["answer"])["pass"]:
+        raise SystemExit("REFUSED: the stored answer of an item does not pass its own check")
+    if unusable or not isinstance(answer, dict):
+        return False, unusable
+    try:
+        return score_answer(truth, answer)["pass"], None
+    except Exception as exc:  # noqa: BLE001
+        return False, f"not_scored: {type(exc).__name__}"
+
+
 def score_attempt(instances_dir: Path, runs_root: Path, job: dict[str, Any], res: dict[str, Any]) -> dict[str, Any]:
-    """Score one settled run and note what its commands and scripts show; `res` comes from `read_runs`."""
+    """Score one settled run and note what its commands and scripts show; `res` comes from `read_runs`.
+
+    `pass` depends on the answer file alone. Everything read from commands and scripts goes through `steps`.
+    """
     adir, fam, arm = _attempt_dir(runs_root, job), job["family"], job["arm"]
     hidden = instances_dir / job["case"] / "hidden"
     truth = json.loads((hidden / "truth.json").read_text(encoding="utf-8"))
     variants = json.loads((hidden / "audit.json").read_text(encoding="utf-8"))["variants"]
-    answer: Any = None
-    if (adir / "answer.json").is_file():
-        raw = (adir / "answer.json").read_text(encoding="utf-8", errors="replace")
-        try:
-            answer = json.loads(raw)
-            answer = str(raw) if answer is None else answer
-        except ValueError:
-            answer = raw
-    call = inv.annotate_attempt_invocation_v2(adir, fam)
-    code = tr.executed_code(adir)
+    answer, unusable = read_answer(adir / "answer.json")
+    passed, unusable = score_parsed(truth, answer, unusable)
+    steps = tr.Steps()
+    call = steps("tool_call", None, inv.annotate_attempt_invocation_v2, adir, fam)
+    code = steps("executed_code", None, tr.executed_code, adir)
     rec = {
         **job,
         **{k: res.get(k) for k in (
             "termination", "llm_turns", "attempt_errors", "error_elapsed_s", "interface_error_after_limit",
             "last_reply_s", "attempt_number", "first_started_at", "repeat_reasons", "workspace_tools", "seconds",
             "completion_tokens", "prompt_tokens")},
-        "pass": isinstance(answer, dict) and score_answer(truth, answer)["pass"],
-        "tool_called": call["command_matched"], "tool_completed": call["tool_process_ok"],
-        "tool_output_used": call["downstream_consumed"],
-        "read_tool_source_or_help": tr.read_tool_source_or_help(adir, rn.TOOL_NAMES[fam], call),
+        "pass": passed, "unusable_answer": unusable,
+        # None in one of the next fields: the step failed, see `undetermined_steps`.
+        **{k: call[name] if call else None for k, name in (
+            ("tool_called", "command_matched"), ("tool_completed", "tool_process_ok"), ("tool_output_used", "downstream_consumed"))},
+        "read_tool_source_or_help": steps("read_tool_source_or_help", None, tr.read_tool_source_or_help, adir, rn.TOOL_NAMES[fam], call)
+        if call else None,
         "failure": None,
     }
     if arm == "deep":
-        rec["deep_output"] = tr.deep_output_use(adir, fam)
-        rec["anchor_from_print"] = fam == "S" and tr.anchor_taken_from_print(adir)
+        rec["deep_output"] = steps("deep_output", "undetermined", tr.deep_output_use, adir, fam)
+        rec["anchor_from_print"] = steps("anchor_from_print", None, tr.anchor_taken_from_print, adir) if fam == "S" else False
     else:
-        rec.update(tr.shallow_format_errors(adir, fam, call))
-    common = {"res": rec, "role": job["role"], "arm": arm, "answer": answer, "truth": truth, "variants": variants}
+        unknown = {"tool_never_completed": None, "output_parse_error": None}
+        rec.update(steps("shallow_format_errors", unknown, tr.shallow_format_errors, adir, fam, call) if call else unknown)
+    common = {"res": rec, "role": job["role"], "arm": arm, "answer": answer, "truth": truth, "variants": variants, "steps": steps}
     if fam == "S":
         day = datetime.strptime(str(job["service_date"]), "%Y%m%d").date()
         start, end = (datetime.fromisoformat(x) for x in job["utc_window"])
-        rec["window_filter"] = tr.window_filter(code, start, end, day)
-        rec["equivalent_origins"] = tr.equivalent_origins(code, start, day)
+        known = code is not None
+        rec["window_filter"] = steps("window_filter", tr.WINDOW_UNKNOWN, tr.window_filter, code, start, end, day) if known else tr.WINDOW_UNKNOWN
+        rec["equivalent_origins"] = steps("equivalent_origins", None, tr.equivalent_origins, code, start, day) if known else None
         if not strict_pass(rec):
             rec["failure"] = tr.s_failure_record(
                 **common, local_clock=json.loads((hidden / "local_clock.json").read_text(encoding="utf-8"))["values"],
-                code=code, service_date=str(job["service_date"]), dates_requested=tr.requested_service_dates(adir),
-                window=rec["window_filter"])
+                code=code or [], service_date=str(job["service_date"]), window=rec["window_filter"],
+                dates_requested=steps("requested_service_dates", set(), tr.requested_service_dates, adir))
     elif not strict_pass(rec):
+        def mentions(name: str, *patterns: str) -> bool | None:
+            return steps(name, None, lambda: all(tr.code_mentions(adir, p) for p in patterns))
+
         rec["failure"] = tr.n_failure_record(
-            **common, has_code=bool(code), opened_restrictions=tr.code_mentions(adir, r"restrictions_parsed"),
-            parsed_osm_relations=tr.code_mentions(adir, r"\.osm\b") and tr.code_mentions(adir, r"^restriction|^relation$"),
-            read_turn_graph=arm == "deep" and rec["deep_output"] == "read")
+            **common, has_code=bool(code), opened_restrictions=mentions("opened_restrictions_table", r"restrictions_parsed"),
+            parsed_osm_relations=mentions("parsed_osm_restrictions", r"\.osm\b", r"^restriction|^relation$"),
+            read_turn_graph=arm == "deep" and (None if rec["deep_output"] == "undetermined" else rec["deep_output"] == "read"))
+    rec["undetermined_steps"] = steps.failed
     return rec
 
 
@@ -730,9 +786,18 @@ def repeat_report(records: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _failed_steps(rec: dict[str, Any]) -> dict[str, str]:
+    return rec.get("undetermined_steps") or {}
+
+
 def failure_report(records: list[dict[str, Any]]) -> dict[str, Any]:
     """The five notes on every failed run, counted per condition. They describe answers and code, not causes."""
     out = {}
+
+    def lost(rows: list[dict[str, Any]], steps: frozenset[str]) -> list[str]:
+        """One `undetermined` for every failed run in which one of these steps could not be done."""
+        return ["undetermined" for r in rows if r.get("failure") and steps & _failed_steps(r).keys()]
+
     for k, v in _group(records, ("family", "arm", "role")).items():
         fails = [r["failure"] for r in v if r.get("failure")]
         several = [h for f in fails if len(h := tr.hits(f)) > 1]
@@ -740,8 +805,8 @@ def failure_report(records: list[dict[str, Any]]) -> dict[str, Any]:
             "n_runs": len(v), "n_failed": len(fails),
             "end": _count(f["end"] for f in fails),
             "answer_file": _count(f["answer_file"] for f in fails),
-            "matching_methods": _count(m for f in fails for m in f["matching_methods"]),
-            "code_evidence": _count(e for f in fails for e in f["code_evidence"]),
+            "matching_methods": _count([*(m for f in fails for m in f["matching_methods"]), *lost(v, frozenset({"matching_methods"}))]),
+            "code_evidence": _count([*(e for f in fails for e in f["code_evidence"]), *lost(v, tr.CODE_STEPS[v[0]["family"]])]),
             "category": _count(f["category"] for f in fails),
             **({"wrong_targets": _count(f["wrong_targets"] for f in fails if f["wrong_targets"])} if k.startswith("N/") else {}),
             "n_with_several_hits": len(several), "combinations": _count(" + ".join(h) for h in several),
@@ -749,20 +814,35 @@ def failure_report(records: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+def _rate_known(rows: list[dict[str, Any]], key: str) -> dict[str, Any]:
+    """Share of the runs for which the step gave an answer, and the number of the other runs."""
+    known = [r for r in rows if r.get(key) is not None]
+    return {**_rate(known, lambda r: bool(r[key])), "undetermined": len(rows) - len(known)}
+
+
+def unusable_report(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Odd content that could not be read: answers (they count as not passed) and descriptive steps (undetermined)."""
+    return {
+        "answers": {k: _count(r["unusable_answer"] for r in v) for k, v in
+                    _group([r for r in records if r.get("unusable_answer")], ("family", "arm", "role")).items()},
+        "steps": {k: _count(f"{step}: {kind}" for r in v for step, kind in _failed_steps(r).items()) for k, v in
+                  _group([r for r in records if _failed_steps(r)], ("family", "arm", "role")).items()},
+    }
+
+
 def mechanism_report(records: list[dict[str, Any]], manifest: dict[str, Any] | None) -> dict[str, Any]:
     deep = [r for r in records if r["arm"] == "deep"]
     transit = _group([r for r in records if r["family"] == "S" and r.get("window_filter")], ("arm", "role"))
     return {
         "tool_use": {
-            k: {"called": _rate(v, lambda r: bool(r.get("tool_called"))),
-                "completed": _rate(v, lambda r: bool(r.get("tool_completed"))),
-                "read_tool_source_or_help": _rate(v, lambda r: bool(r.get("read_tool_source_or_help"))),
+            k: {"called": _rate_known(v, "tool_called"), "completed": _rate_known(v, "tool_completed"),
+                "read_tool_source_or_help": _rate_known(v, "read_tool_source_or_help"),
                 "tool_files_changed": _rate(v, lambda r: bool((r.get("workspace_tools") or {}).get("changed")))}
             for k, v in _group(records, ("family", "arm", "profile")).items()
         },
         "deep_output": {
-            k: {**{s: _rate(v, lambda r, s=s: r.get("deep_output") == s) for s in ("read", "dynamic_column", "not_found")},
-                **({"anchor_from_print": _rate(v, lambda r: bool(r.get("anchor_from_print")))} if k.startswith("S/") else {})}
+            k: {**{s: _rate(v, lambda r, s=s: r.get("deep_output") == s) for s in ("read", "dynamic_column", "not_found", "undetermined")},
+                **({"anchor_from_print": _rate_known(v, "anchor_from_print")} if k.startswith("S/") else {})}
             for k, v in _group(deep, ("family", "profile")).items()
         },
         "failures": failure_report(records),
@@ -776,7 +856,7 @@ def mechanism_report(records: list[dict[str, Any]], manifest: dict[str, Any] | N
             for k, v in transit.items()
         },
         "s_equivalent_origins": {
-            k: {"n_runs": len(v), "found": _count(o for r in v for o in r["equivalent_origins"]),
+            k: {"n_runs": len(v), "found": _count(o for r in v for o in (["undetermined"] if r["equivalent_origins"] is None else r["equivalent_origins"])),
                 "passed_among_found": _rate([r for r in v if r["equivalent_origins"]], strict_pass)}
             for k, v in transit.items()
         },
@@ -816,6 +896,7 @@ def analyze_records(
         "repeated_runs": repeat_report(records),
         "time_blocks": time_block_report(records, pairs),
         "mechanism": mechanism_report(records, manifest),
+        "unusable": unusable_report(records),
         "text_reference": text_reference(records),
         "pairs": pairs,
     }
@@ -830,6 +911,7 @@ def formal_report(instances_dir: Path, runs_root: Path, *, allow_partial: bool =
     runs = read_runs(runs_root, expected_jobs(manifest, "formal"))
     to_repeat = runs_to_repeat({**res, **j} for j, res in runs)
     assert_unblinding_allowed(len(runs), to_repeat, allow_partial=allow_partial)
+    require_item_files(instances_dir, manifest["instances"])
     records = [score_attempt(instances_dir, runs_root, j, res) for j, res in runs]
     return {"provenance": provenance, **analyze_records(records, manifest=manifest, allow_partial=allow_partial)}, records
 
@@ -909,6 +991,8 @@ def pilot_report(instances_dir: Path, runs_root: Path, *, cu_per_hour: float = C
         "repeated_runs": repeat_report(rows),
         "run_ends": {k: _count(r["end"] for r in v) for k, v in _group(rows, ("profile", "arm")).items()},
         "tool_called_by_model": {k: _rate(v, lambda r: r["called"]) for k, v in _group(rows, ("arm", "profile")).items()},
+        # Denominator of the requirement `deep_output_read`.
+        "deep_tool_completed": _rate([r for r in rows if r["arm"] == "deep"], lambda r: r["completed"]),
         "shallow_tool_never_completed": sum(r["errors"]["tool_never_completed"] for r in shallow),
         "seconds_per_run": {
             k: {"mean": _mean([r["seconds"] for r in v]), "max": max(r["seconds"] for r in v)}
