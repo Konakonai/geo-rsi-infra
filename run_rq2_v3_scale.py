@@ -29,7 +29,6 @@ import json
 import os
 import platform
 import random
-import re
 import shutil
 import subprocess
 import sys
@@ -54,6 +53,8 @@ from rq2_runner import WORK_ROOT, make_rq2_policy  # noqa: E402
 
 TAG_NAME = "prereg-v3-scale"
 PREREG_DOC = "docs/PREREG_V3_SCALE.md"
+MANIFEST = "prereg/v3_scale/FREEZE_MANIFEST.json"  # written by scripts/make_v3_scale_manifest.py
+GITHUB_API = "https://api.github.com/repos/Konakonai/geo-rsi-infra"
 FAMILIES: tuple[str, ...] = ("R", "N", "S")
 ARMS: tuple[str, ...] = ("a4_passive", "a5_passive_ksys", "a7_active")
 EXPECTED_JOBS = 360
@@ -75,6 +76,7 @@ HTTP_TIMEOUT_S = 360.0
 MAX_TRANSPORT_RETRIES = 2  # per request, and also extra attempts per run in one session
 MAX_429_WAITS = 10  # 5 s doubling to 60 s; the waiting counts toward the 900 s of the run
 WORKERS = 3
+MAX_ATTEMPTS_PER_RUN = 9  # over all launches; then stop and look, never score it as failed
 MAX_FAILED_IN_A_ROW = 6  # attempts without a usable end, over all workers: the interface is down, stop
 START_MARGIN_USD = 1.0  # no new attempt once less than this is left, so that the running ones can finish
 # USD per 1M tokens (input / cached / output): Google's price list for DeepSeek-V4.1-Flash-1017, read 2026-12-24.
@@ -83,14 +85,19 @@ PRICE = (0.30, 0.006, 1.20)
 FROZEN_PATHS: tuple[str, ...] = (
     "run_rq2_v3_scale.py",
     "analyze_rq2_v3_scale.py",
+    "scripts/make_v3_scale_manifest.py",
+    "scripts/stress_v3_scale_tests.py",
     "eval_kernel.py",
     "policy.py",
     "sandbox_podman.py",
     "rq2_runner.py",
     "analyze_rq2_confirmatory.py",
     "scripts/audit_review_remediation.py",
+    "benchmarks/__init__.py",
     "benchmarks/score.py",
+    "tools_rq2/__init__.py",
     "tools_rq2/capsules.py",
+    "tools_rq2/opaque_pack.py",
     "tools_rq2/radiometry.py",
     "tools_rq2/osm_graph.py",
     "tools_rq2/gtfs_service.py",
@@ -190,10 +197,19 @@ def with_reasoning(messages: list[dict[str, Any]], reasoning: list[str]) -> list
     return out
 
 
-def call_vertex(client: httpx.Client, _api_key: str, model: str, messages: list[dict[str, Any]], *,
-                max_tokens: int, max_transport_retries: int = MAX_TRANSPORT_RETRIES,
-                **_unused: Any) -> tuple[dict[str, Any], float]:
-    """Drop-in for `eval_kernel.call_llm_httpx`. Sends no temperature, top_p, top_k or seed."""
+def call_vertex(*args: Any, **kwargs: Any) -> tuple[dict[str, Any], float]:
+    """Drop-in for `eval_kernel.call_llm_httpx`; notes when a request has finally failed."""
+    try:
+        return _request(*args, **kwargs)
+    except Exception:
+        _ctx.failed_s = round(time.monotonic() - _ctx.t0, 1)
+        raise
+
+
+def _request(client: httpx.Client, _api_key: str, model: str, messages: list[dict[str, Any]], *,
+             max_tokens: int, max_transport_retries: int = MAX_TRANSPORT_RETRIES,
+             **_unused: Any) -> tuple[dict[str, Any], float]:
+    """Sends no temperature, top_p, top_k or seed."""
     s = _session
     body = json.dumps({"model": model, "messages": with_reasoning(messages, _ctx.reasoning), "tools": BASH_TOOL_SPEC,
                        "max_tokens": max_tokens, **THINKING}, ensure_ascii=False).encode()
@@ -223,7 +239,7 @@ def call_vertex(client: httpx.Client, _api_key: str, model: str, messages: list[
             continue
         secs = round(time.time() - t1, 2)
         if r.status_code != 200:
-            last = clean(f"HTTP {r.status_code}: {r.text[:600]}")
+            last = clean(f"HTTP {r.status_code}: {r.text[:4000]}")
             assumed = top if r.status_code >= 500 else 0.0
             s.settle(top, assumed)
             _ctx.cost_assumed += assumed
@@ -332,18 +348,8 @@ def prompt_digests() -> dict[str, str]:
     return out
 
 
-def read_prereg_digests(doc: Path) -> dict[str, str]:
-    """Rows `| `name` | ... | `sha256` |` of the pre-registration."""
-    out = {}
-    for line in doc.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^\|\s*`([A-Za-z0-9_./:-]+)`\s*\|(?:.*\|)?\s*`([0-9a-f]{64})`\s*\|$", line.strip())
-        if m:
-            out[m.group(1)] = m.group(2)
-    return out
-
-
 def assert_prereg_ready(allow: bool, *, repo_root: Path = REPO_ROOT) -> dict[str, str]:
-    """Fail closed unless flag, tag, digests and a clean tree are all in place. Returns the registered digests."""
+    """Fail closed unless flag, tag, manifest and a clean tree are all in place. Returns the registered digests."""
     if not allow:
         raise SystemExit(f"REFUSED: the formal run needs tag `{TAG_NAME}` and --allow-formal")
 
@@ -352,21 +358,38 @@ def assert_prereg_ready(allow: bool, *, repo_root: Path = REPO_ROOT) -> dict[str
 
     if git("rev-parse", "-q", "--verify", f"refs/tags/{TAG_NAME}").returncode != 0:
         raise SystemExit(f"REFUSED: git tag `{TAG_NAME}` does not exist")
-    doc = repo_root / PREREG_DOC
-    if not doc.is_file():
-        raise SystemExit(f"REFUSED: {PREREG_DOC} is missing")
-    want = read_prereg_digests(doc)
-    bad = [p for p in FROZEN_PATHS if not (repo_root / p).is_file()
+    if not (repo_root / MANIFEST).is_file():
+        raise SystemExit(f"REFUSED: {MANIFEST} is missing")
+    want = json.loads((repo_root / MANIFEST).read_text(encoding="utf-8"))["sha256"]
+    files = (PREREG_DOC, *FROZEN_PATHS)
+    bad = [p for p in files if not (repo_root / p).is_file()
            or want.get(p) != hashlib.sha256((repo_root / p).read_bytes()).hexdigest()]
     bad += [p for p in ("pool:input", "pool:hidden", "schedule", "sandbox:image") if p not in want]
     if bad:
-        raise SystemExit("REFUSED: digests missing from the pre-registration or not matching:\n" + "\n".join(bad))
+        raise SystemExit("REFUSED: digests missing from the manifest or not matching:\n" + "\n".join(bad))
     status = git("status", "--porcelain")
     if status.returncode != 0 or status.stdout.strip():
         raise SystemExit("REFUSED: working tree is not clean:\n" + (status.stdout or status.stderr).strip())
-    if git("diff", "--quiet", f"refs/tags/{TAG_NAME}", "--", PREREG_DOC, *FROZEN_PATHS).returncode != 0:
+    if git("diff", "--quiet", f"refs/tags/{TAG_NAME}", "--", MANIFEST, *files).returncode != 0:
         raise SystemExit(f"REFUSED: frozen files changed after tag `{TAG_NAME}`")
     return want
+
+
+def release_record(*, repo_root: Path = REPO_ROOT, get: Any = httpx.get) -> dict[str, Any]:
+    """The public GitHub Release of the tag, with the time set by GitHub's server. Refuses without it."""
+    r = get(f"{GITHUB_API}/releases/tags/{TAG_NAME}", timeout=30.0)
+    rel = r.json() if r.status_code == 200 else {}
+    if not rel.get("published_at"):
+        raise SystemExit(f"REFUSED: no published GitHub Release for `{TAG_NAME}` (HTTP {r.status_code})")
+    local = "sha256:" + hashlib.sha256((repo_root / MANIFEST).read_bytes()).hexdigest()
+    if local not in [a.get("digest") for a in rel.get("assets", []) if a.get("name") == Path(MANIFEST).name]:
+        raise SystemExit("REFUSED: the Release does not carry this freeze manifest")
+    commit = subprocess.run(["git", "-C", str(repo_root), "rev-parse", f"refs/tags/{TAG_NAME}^{{commit}}"], capture_output=True,
+                            text=True, check=True).stdout.strip()
+    c = get(f"{GITHUB_API}/commits/{TAG_NAME}", timeout=30.0)
+    if c.status_code != 200 or c.json().get("sha") != commit:
+        raise SystemExit(f"REFUSED: tag `{TAG_NAME}` on GitHub is not the local one")
+    return {"url": rel["html_url"], "published_at": rel["published_at"], "commit": commit}
 
 
 # ---------------------------------------------------------------------------
@@ -403,13 +426,25 @@ def _set_aside(adir: Path) -> int:
 def _last_error(adir: Path) -> str:
     log = adir / "log.jsonl"
     events = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
-    return next((str(e["error"])[:300] for e in reversed(events) if "error" in e), "")
+    return next((str(e["error"]) for e in reversed(events) if "error" in e), "")
 
 
 def _write_json(path: Path, obj: Any) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(path)
+
+
+def count_late_error_as_timeout(res: dict[str, Any], failed_s: float | None) -> None:
+    """Clock first, then the kind of error: once the model has replied and 900 s are over, the run has failed.
+
+    Without this, waiting past the limit and then losing the connection would earn a slow run a fresh start.
+    """
+    late = (res["termination"] in ("transport_error", "api_error") and res["llm_turns"] >= 1
+            and failed_s is not None and failed_s >= MAX_ATTEMPT_SECONDS)
+    res["interface_error_after_limit"] = res["termination"] if late else None
+    if late:
+        res["termination"] = "wall_timeout"
 
 
 def run_job(job: tuple[str, str, str], pool: Path, out_root: Path, session: Session) -> dict[str, Any] | None:
@@ -427,8 +462,12 @@ def run_job(job: tuple[str, str, str], pool: Path, out_root: Path, session: Sess
         if not session.may_start():
             return None
         number = _set_aside(adir)
+        if number >= MAX_ATTEMPTS_PER_RUN:
+            session.stop(f"{cid}: {number} attempts without a usable result, see attempts.jsonl")
+            return None
         run = f"{fam}/{arm}/{cid}"
         _ctx.run, _ctx.attempt, _ctx.reasoning, _ctx.t0, _ctx.last_reply_s = run, number, [], time.monotonic(), None
+        _ctx.failed_s = None
         _ctx.cost, _ctx.cost_assumed, _ctx.n_429, _ctx.wait_429_s, _ctx.usage_missing = 0.0, 0.0, 0, 0.0, 0
         session.log("attempts", event="start", run=run, attempt=number)
         try:
@@ -441,18 +480,19 @@ def run_job(job: tuple[str, str, str], pool: Path, out_root: Path, session: Sess
             adir.mkdir(parents=True, exist_ok=True)
             res = {"model": MODEL, "policy": arm, "termination": "infra_error", "llm_turns": 0, "tool_uses": 0,
                    "seconds": 0.0, "prompt_tokens": 0, "cached_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0,
-                   "has_answer": False, "sandbox": "", "infra_error": f"{type(exc).__name__}: {exc}"[:300]}
-        if res["termination"] in RETRY_TERMINATIONS:
-            errors.append({"error": res.get("infra_error") or _last_error(adir), "llm_turns": res["llm_turns"]})
+                   "has_answer": False, "sandbox": "", "infra_error": f"{type(exc).__name__}: {exc}"[:4000]}
+        # An attempt that failed in the usual way still shows that the interface works.
+        usable = res["termination"] not in RETRY_TERMINATIONS and bool(res["llm_turns"])
+        count_late_error_as_timeout(res, _ctx.failed_s)
+        if not usable:
+            errors.append({"error": res.get("infra_error") or _last_error(adir) or res["termination"], "llm_turns": res["llm_turns"]})
         res.update(attempt_retries_used=attempt, attempt_errors=errors, earlier_attempts=number, est_cost_usd=round(_ctx.cost, 6),
                    assumed_cost_usd=round(_ctx.cost_assumed, 6), n_429=_ctx.n_429, wait_429_s=round(_ctx.wait_429_s, 1),
                    last_reply_s=_ctx.last_reply_s, usage_missing_turns=_ctx.usage_missing)
         _write_json(rf, res)
         settled = is_settled(res)
-        # An attempt that failed in the usual way still shows that the interface works.
-        usable = res["termination"] not in RETRY_TERMINATIONS and bool(res["llm_turns"])
-        error = "" if usable or not errors else errors[-1]["error"]
-        fields = ("termination", "llm_turns", "last_reply_s", "completion_tokens", "est_cost_usd", "assumed_cost_usd", "n_429",
+        error = "" if usable else errors[-1]["error"]
+        fields = ("termination", "interface_error_after_limit", "llm_turns", "last_reply_s", "completion_tokens", "est_cost_usd", "assumed_cost_usd", "n_429",
                   "wait_429_s", "usage_missing_turns")
         session.log("attempts", event="end", run=run, attempt=number, settled=settled, error=error, **{k: res[k] for k in fields})
         session.count(usable, error)
@@ -482,10 +522,10 @@ def preflight() -> dict[str, str]:
 
 IDENTITY_KEYS = ("model", "thinking", "max_output_tokens", "max_steps", "max_attempt_seconds", "cmd_timeout_s",
                  "http_timeout_s", "schedule_seed", "anchor_subset_sha256", "pool_input_sha256", "policy_sha256",
-                 "sandbox", "schedule_sha256", "host", "frozen_sha256")
+                 "sandbox", "schedule_sha256", "host", "release", "frozen_sha256")
 
 
-def build_config(pool: Path, anchor: dict[str, list[str]], sandbox: dict[str, str]) -> dict[str, Any]:
+def build_config(pool: Path, anchor: dict[str, list[str]], sandbox: dict[str, str], release: dict[str, Any]) -> dict[str, Any]:
     head = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
     return {
         "study": "v3_scale", "model": MODEL, "thinking": THINKING, "max_output_tokens": MAX_OUTPUT_TOKENS,
@@ -493,7 +533,7 @@ def build_config(pool: Path, anchor: dict[str, list[str]], sandbox: dict[str, st
         "http_timeout_s": HTTP_TIMEOUT_S, "max_transport_retries": MAX_TRANSPORT_RETRIES, "max_429_waits": MAX_429_WAITS,
         "schedule_seed": SCHEDULE_SEED, "schedule_sha256": schedule_digest(anchor),
         "host": {"python": platform.python_version(), "httpx": httpx.__version__}, "anchor_subset_sha256": ANCHOR_SHA256,
-        "pool_input_sha256": pool_digest(pool, anchor, "input"), "policy_sha256": prompt_digests(), "sandbox": sandbox,
+        "pool_input_sha256": pool_digest(pool, anchor, "input"), "policy_sha256": prompt_digests(), "sandbox": sandbox, "release": release,
         "frozen_sha256": {p: hashlib.sha256((REPO_ROOT / p).read_bytes()).hexdigest() for p in FROZEN_PATHS},
         "price_usd_per_m": PRICE, "git_head": head.stdout.strip(),
     }
@@ -577,10 +617,11 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("REFUSED: case inputs differ from the pre-registration")
     if schedule_digest(anchor) != want["schedule"]:
         raise SystemExit("REFUSED: this Python shuffles the schedule differently from the pre-registration")
+    release = release_record()
     sandbox = preflight()
     if sandbox["image_id"] != want["sandbox:image"]:
         raise SystemExit("REFUSED: the sandbox image is not the pre-registered one")
-    out = run_all(args.instances_dir, args.out_root, build_config(args.instances_dir, anchor, sandbox), max_usd=args.max_usd)
+    out = run_all(args.instances_dir, args.out_root, build_config(args.instances_dir, anchor, sandbox, release), max_usd=args.max_usd)
     return 0 if out["settled"] == EXPECTED_JOBS else 1
 
 

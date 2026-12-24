@@ -7,6 +7,7 @@ import hashlib
 import io
 import itertools
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -213,8 +214,10 @@ def test_run_resume_budget() -> None:
         eval_kernel.evaluate_attempt = fake
         jobs = ["/".join(j) for j in R.build_schedule(R.load_anchor(pool))]
         e400 = res("api_error", err=f"{R.HTTP_400_ERROR} HTTP 400: x")
-        script.update({jobs[0]: [res("transport_error"), res()], jobs[1]: [OSError("disk"), res()], jobs[2]: [e400],
-                       jobs[3]: [res("transport_error")] * 3 + [res()], jobs[4]: [res("wall_timeout", 0), res()]})
+        # Far apart, so that they never look like an outage (six failed attempts in a row).
+        flaky = jobs[0], jobs[15], jobs[30], jobs[45], jobs[60]
+        script.update(zip(flaky, ([res("transport_error"), res()], [OSError("disk"), res()], [e400],
+                                  [res("transport_error")] * 3 + [res()], [res("wall_timeout", 0), res()]), strict=True))
         # Budget: stops early, says so, and starts nothing new.
         got, text = quiet_run(pool, out, cfg, max_usd=2.0)
         assert got["not_run"] > 200 and "budget" in got["stop_reason"] and 0.95 <= got["spent_usd"] <= 1.0 + 3 * 0.01
@@ -223,13 +226,14 @@ def test_run_resume_budget() -> None:
         got, text2 = quiet_run(pool, out, cfg, max_usd=50.0)
         assert got["settled"] == 360 and abs(got["spent_usd"] - 0.01 * sum(calls.values())) < 1e-6, "aborted attempts are paid for too"
         assert sum(calls.values()) > n
-        assert [calls[j] for j in jobs[:6]] == [2, 2, 3, 4, 2, 1]
-        first = json.loads((out / jobs[2] / "result.json").read_text())
+        assert [calls[j] for j in (*flaky, jobs[5])] == [2, 2, 3, 4, 2, 1]
+        first = json.loads((out / flaky[2] / "result.json").read_text())
+        assert [e["error"] for e in first["attempt_errors"]] == [e400["err"]] * 3, "all three messages are kept"
         assert first["termination"] == "api_error" and len(first["attempt_errors"]) == 3 and R.is_settled(first)
         assert (out / (jobs[0] + ".retry_0")).is_dir(), "earlier attempts are kept"
         log = R._lines(out / "attempts.jsonl")
         assert Counter(x["event"] for x in log) == {"start": sum(calls.values()), "end": sum(calls.values())}
-        assert [x["attempt"] for x in log if x["run"] == jobs[3] and x["event"] == "end"] == [0, 1, 2, 3], "numbered across launches"
+        assert [x["attempt"] for x in log if x["run"] == flaky[3] and x["event"] == "end"] == [0, 1, 2, 3], "numbered across launches"
         assert [x["event"] for x in R._lines(out / "sessions.jsonl")] == ["start", "end"] * 2
         before = sum(calls.values())
         assert quiet_run(pool, out, cfg, max_usd=50.0)[0]["settled"] == 360 and sum(calls.values()) == before
@@ -293,6 +297,10 @@ def test_kernel_edge_cases() -> None:
         ("reply without usage", [(1, ANSWER), (1, {**DONE, "usage": {}})], {"termination": "final", "usage_missing_turns": 1}),
         ("first turn fails, second attempt works", [(1, 504)] * 3 + [(1, ANSWER), (1, DONE)],
          {"termination": "final", "earlier_attempts": 1}),
+        ("interface error after 900 s, model had replied", [(890, ANSWER), (20, 503), (1, 503), (1, 503)],
+         {"termination": "wall_timeout", "interface_error_after_limit": "transport_error", "earlier_attempts": 0}),
+        ("interface error after 900 s, no reply yet", [(901, 503), (1, 503), (1, 503), (1, ANSWER), (1, DONE)],
+         {"termination": "final", "interface_error_after_limit": None, "earlier_attempts": 1}),
         ("400 after a reply, three times", late400 * 3, {"termination": "api_error", "earlier_attempts": 2}),
         ("connection lost after a reply", [(1, ANSWER)] + [(1, 503)] * 3 + [(1, ANSWER), (1, DONE)],
          {"termination": "final", "earlier_attempts": 1}),
@@ -318,6 +326,15 @@ def test_kernel_edge_cases() -> None:
         assert not left and got and R.is_settled(got) and got["earlier_attempts"] == 1
 
 
+def test_nine_attempts_then_stop() -> None:
+    with kernel([(1, 503)] * 27) as (run, left):
+        for n in (1, 2, 3):
+            got = run()
+            assert got and not R.is_settled(got) and got["earlier_attempts"] == 3 * n - 1
+        assert not left and run() is None and "9 attempts" in R._session.stop_reason
+        assert not any(a in R._session.stop_reason for a in R.ARMS), "the reason is shown on screen, so it names no arm"
+
+
 def test_outage_stops_the_launch() -> None:
     cfg = {k: "x" for k in R.IDENTITY_KEYS}
     for error, workers in (("HTTP 429", 2), ("HTTP 503", 3)):
@@ -336,46 +353,70 @@ def test_outage_stops_the_launch() -> None:
             assert R.workers_for(out) == workers, "only a stop by the rate limit lowers the number of workers"
 
 
-def test_prereg_guard() -> None:
+def test_prereg_guard_and_release() -> None:
     assert "--allow-formal" in refused(R.assert_prereg_ready, False)
     assert "--max-usd" in refused(R.main, ["--formal"])
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
 
-        def git(*a: str) -> None:
-            subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], check=True,
-                           capture_output=True, stdin=subprocess.DEVNULL)
+        def git(*a: str) -> str:
+            return subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a], check=True,
+                                  capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout.strip()
 
         git("init", "-q")
-        for p in R.FROZEN_PATHS:
+        files = (R.PREREG_DOC, *R.FROZEN_PATHS)
+        for p in files:
             (root / p).parent.mkdir(parents=True, exist_ok=True)
             (root / p).write_text(p)
-        rows = [f"| `{p}` | x | `{hashlib.sha256(p.encode()).hexdigest()}` |" for p in R.FROZEN_PATHS]
-        rows += [f"| `{x}` | `{'0' * 64}` |" for x in ("schedule", "sandbox:image", "pool:input", "pool:hidden")]
-        doc = root / R.PREREG_DOC
-        doc.parent.mkdir(parents=True)
+        full = {p: hashlib.sha256(p.encode()).hexdigest() for p in files}
+        full |= {x: "0" * 64 for x in ("schedule", "sandbox:image", "pool:input", "pool:hidden")}
+        manifest = root / R.MANIFEST
+        manifest.parent.mkdir(parents=True)
 
-        def state(text: str, tag: bool = True) -> None:
-            doc.write_text(text)
+        def state(want: dict[str, str], tag: bool = True) -> None:
+            manifest.write_text(json.dumps({"sha256": want}))
             git("add", "-A")
             git("commit", "-qm", "x", "--allow-empty")
             if tag:
                 git("tag", "-f", R.TAG_NAME)
 
-        check = lambda: R.assert_prereg_ready(True, repo_root=root)  # noqa: E731
-        state("\n".join(rows), tag=False)
+        def check() -> dict[str, str]:
+            return R.assert_prereg_ready(True, repo_root=root)
+
+        state(full, tag=False)
         assert "does not exist" in refused(check)
-        state("\n".join(rows[1:]))
-        assert "run_rq2_v3_scale.py" in refused(check)
-        state("\n".join(rows[:-1]))
-        assert "pool:hidden" in refused(check)
-        state("\n".join(rows))
-        assert check()["pool:input"] == "0" * 64
+        for gone in ("run_rq2_v3_scale.py", R.PREREG_DOC, "pool:hidden", "sandbox:image"):
+            state({k: v for k, v in full.items() if k != gone})
+            assert gone in refused(check)
+        state(full)
+        assert check() == full
         (root / "stray").write_text("x")
         assert "not clean" in refused(check)
         (root / "stray").unlink()
-        state("\n".join([*rows, "later edit"]), tag=False)
+
+        good = {"published_at": "2026-12-27T00:00:00Z", "html_url": "u",
+                "assets": [{"name": "FREEZE_MANIFEST.json", "digest": "sha256:" + hashlib.sha256(manifest.read_bytes()).hexdigest()}]}
+        head = git("rev-parse", "HEAD")
+
+        def record(rel: tuple[int, Any], sha: str) -> Any:
+            get = lambda url, timeout: httpx.Response(*((rel[0],) if "releases" in url else (200,)),  # noqa: E731
+                                                      json=rel[1] if "releases" in url else {"sha": sha})
+            return R.release_record(repo_root=root, get=get)
+
+        assert record((200, good), head) == {"url": "u", "published_at": good["published_at"], "commit": head}
+        assert "no published" in refused(record, (404, {}), head)
+        assert "does not carry" in refused(record, (200, {**good, "assets": []}), head)
+        assert "not the local one" in refused(record, (200, good), "0" * 40)
+        (root / R.PREREG_DOC).write_text("later edit")
+        state({**full, R.PREREG_DOC: hashlib.sha256(b"later edit").hexdigest()}, tag=False)
         assert "changed after tag" in refused(check)
+
+
+def test_every_imported_module_is_frozen() -> None:
+    R.prompt_digests()
+    used = {str(Path(m.__file__).resolve().relative_to(REPO_ROOT)) for m in list(sys.modules.values())
+            if getattr(m, "__file__", None) and Path(m.__file__).resolve().is_relative_to(REPO_ROOT)}
+    assert used - {"tests/test_v3_scale.py"} <= set(R.FROZEN_PATHS), used - set(R.FROZEN_PATHS)
 
 
 def test_older_models_are_reproduced() -> None:
@@ -429,7 +470,8 @@ def made_up(tool: int, text: int, base: int, **over: Any) -> dict[str, Any]:
     """40 cases per family; the first `n` of each arm pass. Tool runs use about 60% of the tokens."""
     def arm(name: str, n: int, tok: int) -> dict[str, Any]:
         return {f"c{i:02}": {"case": f"c{i:02}", "policy": name, "pass": i < n, "termination": "final", "completion_tokens": tok + i,
-                             "last_reply_s": 100.0, "earlier_attempts": 0, "usage_missing_turns": 0, "n_429": 0} for i in range(40)}
+                             "last_reply_s": 100.0, "earlier_attempts": 0, "usage_missing_turns": 0, "n_429": 0,
+                             "interface_error_after_limit": None, "city": f"city{i % 4}"} for i in range(40)}
     return {f: {A.TOOL: arm(A.TOOL, tool, 600), A.TEXT: arm(A.TEXT, text, 1000), A.BASE: arm(A.BASE, base, 900)} for f in A.FAMILIES}
 
 
@@ -450,18 +492,30 @@ def test_sensitivity() -> None:
     rec = made_up(30, 30, 10)
     rec["R"][A.TOOL]["c00"]["last_reply_s"] = 930.0
     rec["R"][A.TOOL]["c01"]["earlier_attempts"] = 1
-    for c, n in (("c38", 2), ("c39", 0)):
-        rec["R"][A.TEXT][c].update(termination="wall_timeout", n_429=n)
+    for c, n, late in (("c37", 2, None), ("c38", 0, "transport_error"), ("c39", 0, None)):
+        rec["R"][A.TEXT][c].update(termination="wall_timeout", n_429=n, interface_error_after_limit=late)
     s = A.sensitivity(rec)
-    for k in ("S1_last_reply_after_900_s_counts_as_failed", "S1_repeated_runs_count_as_failed", "S1_text_timeouts_with_429_count_as_passed"):
-        assert abs(s[k]["est"] + 1 / 120) < 1e-9, k
+    for k, cases in (("S1_last_reply_after_900_s_counts_as_failed", 1), ("S1_repeated_runs_count_as_failed", 1),
+                     ("S1_text_timeouts_with_429_or_interface_error_count_as_passed", 2)):
+        assert abs(s[k]["est"] + cases / 120) < 1e-9, k
     assert s["S1_margin_5_points"]["est"] == 0 and s["discordant_pairs"]["N"] == {"tool_only": 0, "text_only": 0, "same": 40}
+    assert sorted(s["S1_without_one_city"]) == ["city0", "city1", "city2", "city3"]
     assert A.primary(rec)["S1"]["est"] == 0, "the main test does not change"
+
+
+def test_bounded_mean_p() -> None:
+    # By hand for one case x = 1, null 0, low -1: factors 1.25, 1.5, 1.75, 1.95.
+    assert abs(A.bounded_mean_p({"R": [1.0]}, 0.0) - 4 / (1.25 + 1.5 + 1.75 + 1.95)) < 1e-12
+    assert A.bounded_mean_p({"R": [0.0, -1.0]}, 0.0) == 1.0
+    # Exact size at the margin: every case is -1 with probability 7.5%, else 0 (the t test rejects in 4.86%).
+    size = sum(math.comb(120, k) * 0.075**k * 0.925 ** (120 - k)
+               for k in range(121) if A.bounded_mean_p({"R": [-1.0] * k + [0.0] * (120 - k)}, -0.075) <= 0.025)
+    assert 0 < size <= 0.025, size
 
 
 def test_no_local_paths() -> None:
     for p in ("run_rq2_v3_scale.py", "analyze_rq2_v3_scale.py", "scripts/verify_v3_scale_offline.py",
-              "scripts/stress_v3_scale_tests.py", "tests/test_v3_scale.py"):
+              "scripts/stress_v3_scale_tests.py", "scripts/make_v3_scale_manifest.py", "tests/test_v3_scale.py"):
         assert "/ho" + "me/" not in (REPO_ROOT / p).read_text(encoding="utf-8"), p
 
 

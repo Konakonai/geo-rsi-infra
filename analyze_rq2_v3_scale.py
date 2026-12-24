@@ -28,7 +28,7 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from analyze_rq2_confirmatory import _strict_completion_tokens, bretz_graphical_holm  # noqa: E402
 from run_rq2_v3_scale import (  # noqa: E402
-    ARMS, DEFAULT_OUT, DEFAULT_POOL, EXPECTED_JOBS, FAMILIES, FROZEN_PATHS, MODEL, assert_prereg_ready, build_schedule,
+    ARMS, DEFAULT_OUT, DEFAULT_POOL, EXPECTED_JOBS, FAMILIES, FROZEN_PATHS, MODEL, _lines, assert_prereg_ready, build_schedule,
     is_settled, load_anchor, logged_spend, pool_digest, prompt_digests)
 from scripts.audit_review_remediation import (  # noqa: E402
     _pass_under_convention, _student_t_two_tail_p, _t_crit_95)
@@ -133,6 +133,18 @@ def primary(rec: Records, *, tokens_known: bool = True) -> dict[str, Any]:
             "not_tested": [h for h, x in level.items() if x == 0.0], "verdict": verdict(holm["rejected_set"])}
 
 
+def bounded_mean_p(values: dict[str, list[float]], null: float, low: float = -1.0) -> float:
+    """Valid one-sided p for mean > null without a t approximation: independent cases, each value at least `low`.
+
+    The pooled mean equals the mean of the family means only because all families have the same size.
+    """
+    if len({len(v) for v in values.values()}) != 1:
+        raise ValueError("families differ in size")
+    xs = [x for v in values.values() for x in v]
+    es = [math.exp(sum(math.log1p(c / (null - low) * (x - null)) for x in xs)) for c in (0.25, 0.50, 0.75, 0.95)]
+    return min(1.0, len(es) / sum(es))
+
+
 def changed(rec: Records, arm: str, when: Callable[[dict[str, Any]], bool], to: int) -> Records:
     """Copy in which the runs of `arm` that meet `when` count as passed (1) or failed (0)."""
     out = {f: dict(arms) for f, arms in rec.items()}
@@ -154,8 +166,12 @@ def sensitivity(rec: Records) -> dict[str, Any]:
         "S1_margin_5_points": s1(rec, -0.05),
         "S1_last_reply_after_900_s_counts_as_failed": s1(late),
         "S1_repeated_runs_count_as_failed": s1(strict),
-        "S1_text_timeouts_with_429_count_as_passed": s1(
-            changed(rec, TEXT, lambda r: r["termination"] == "wall_timeout" and r["n_429"] > 0, 1)),
+        "S1_text_timeouts_with_429_or_interface_error_count_as_passed": s1(changed(rec, TEXT, lambda r: (
+            r["termination"] == "wall_timeout" and (r["n_429"] > 0 or bool(r["interface_error_after_limit"]))), 1)),
+        "S1_without_one_city": {city: s1({f: {a: {c: r for c, r in arms[a].items() if r["city"] != city} for a in arms}
+                                          for f, arms in rec.items()})
+                                for city in sorted({r["city"] for arms in rec.values() for r in arms[TOOL].values()})},
+        "bounded_mean_p": {"S1": bounded_mean_p(paired(rec, TOOL, TEXT), -MARGIN), "S3": bounded_mean_p(paired(rec, TEXT, BASE), 0.0)},
         "tool_minus_base": stratified_t(paired(rec, TOOL, BASE)),
         "discordant_pairs": {f: {"tool_only": sum(x > 0 for x in v), "text_only": sum(x < 0 for x in v), "same": sum(x == 0 for x in v)}
                              for f, v in paired(rec, TOOL, TEXT).items()},
@@ -167,7 +183,8 @@ def rates(rec: Records, arm: str) -> dict[str, float]:
     return {**by_f, "mean": sum(by_f.values()) / len(by_f)}
 
 
-def describe(rec: Records, meta: dict[str, dict[str, Any]], old: dict[str, Records], requests: list[dict[str, Any]]) -> dict[str, Any]:
+def describe(rec: Records, meta: dict[str, dict[str, Any]], old: dict[str, Records], requests: list[dict[str, Any]],
+             attempts: list[dict[str, Any]]) -> dict[str, Any]:
     """Everything here is descriptive: no test, no correction."""
     out: dict[str, Any] = {"strict_pass": {a: rates(rec, a) for a in ARMS}}
     strata: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(list))
@@ -192,6 +209,7 @@ def describe(rec: Records, meta: dict[str, dict[str, Any]], old: dict[str, Recor
             "runs_with_429": sum(r["n_429"] > 0 for r in rs),
             "seconds_waited_for_429": sum(r["wait_429_s"] for r in rs),
             "timeouts_with_429_wait": sum(r["termination"] == "wall_timeout" and r["n_429"] > 0 for r in rs),
+            "timeouts_from_late_interface_errors": sum(bool(r["interface_error_after_limit"]) for r in rs),
             "final_with_last_reply_after_900_s": sum(r["termination"] == "final" and r["last_reply_s"] > 900 for r in rs),
             "repeated_runs": sum(r["earlier_attempts"] > 0 for r in rs),
         }
@@ -200,6 +218,11 @@ def describe(rec: Records, meta: dict[str, dict[str, Any]], old: dict[str, Recor
             for k in ("invoked_active_tool", "active_tool_rc0", "used_tool_output_strict")} for f, arms in rec.items()}
     out["requests"] = {a: by_requests([q for q in requests if q["run"].split("/")[1] == a],
                                       sum(passed(r) for arms in rec.values() for r in arms[a].values())) for a in ARMS}
+    ends: dict[str, Counter[str]] = defaultdict(Counter)
+    for x in attempts:
+        if x["event"] == "start" or not x["settled"]:
+            ends[x["run"].split("/")[1]]["attempts" if x["event"] == "start" else f"repeated after {x['termination']}"] += 1
+    out["attempts"] = {a: dict(ends[a]) for a in ARMS}
     seen = {q["deployment"] for q in requests if q["event"] == "ok"}
     out["deployments"] = {d: {"new": d not in PILOT_DEPLOYMENTS, **dict(zip(("first", "last"), (min(t), max(t)), strict=True))}
                           for d in sorted(seen) if (t := [q["t"] for q in requests if q.get("deployment") == d])}
@@ -309,11 +332,13 @@ def main(argv: list[str] | None = None) -> int:
     rec = restrict(rec, anchor)
     meta = {m["case"]: m for m in json.loads(manifest.read_text(encoding="utf-8"))["instances"]}
     log = args.out_root / "requests.jsonl"
-    requests = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
-    report = {"study": "v3_scale", "model": MODEL, "git_head_of_runs": cfg["git_head"], "spent_usd_estimate": logged_spend(log),
+    requests = _lines(log)
+    report = {"study": "v3_scale", "model": MODEL, "git_head_of_runs": cfg["git_head"], "release": cfg["release"],
+              "spent_usd_estimate": logged_spend(log),
               "period_utc_epoch": [min(q["t"] for q in requests), max(q["t"] for q in requests)],
               "runs_with_missing_usage": (gaps := missing_usage(rec)), "confirmatory": primary(rec, tokens_known=not gaps),
-              "sensitivity": sensitivity(rec), "descriptive": describe(rec, meta, restrict_old(anchor), requests)}
+              "sensitivity": sensitivity(rec), "descriptive": describe(rec, meta, restrict_old(anchor), requests,
+                                                              _lines(args.out_root / "attempts.jsonl"))}
     args.results_dir.mkdir(parents=True, exist_ok=True)
     for f in FAMILIES:
         (args.results_dir / f"records_{f}.json").write_text(json.dumps(rec[f], indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

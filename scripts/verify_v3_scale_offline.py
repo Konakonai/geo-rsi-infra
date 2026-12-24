@@ -33,6 +33,7 @@ sys.path.insert(0, str(REPO_ROOT))
 import analyze_rq2_v3_scale as A  # noqa: E402
 import eval_kernel  # noqa: E402
 import run_rq2_v3_scale as R  # noqa: E402
+from scripts.make_v3_scale_manifest import make_manifest  # noqa: E402
 
 MAIN_EXPERIMENT_COMMIT = "f50a6a8"
 PILOT_CASES = {"R": "rq2_r_001_vie_h1", "N": "rq2_n_001_vie_h1", "S": "rq2_s_001_vie_h1"}
@@ -91,18 +92,6 @@ def check_sandbox_runs(pilot: Path) -> None:
     print("2. nine sandbox runs against a scripted model finished as expected")
 
 
-def image_id() -> str:
-    return subprocess.run(["podman", "image", "inspect", "--format", "{{.Id}}", eval_kernel.OCI_IMAGE], capture_output=True,
-                          text=True, check=True).stdout.strip()
-
-
-def digest_table(pool: Path) -> dict[str, str]:
-    anchor = R.load_anchor(pool)
-    return {p: hashlib.sha256((REPO_ROOT / p).read_bytes()).hexdigest() for p in R.FROZEN_PATHS} | {
-        "schedule": R.schedule_digest(anchor), "sandbox:image": image_id(),
-        **{f"pool:{x}": R.pool_digest(pool, anchor, x) for x in ("input", "hidden")}}
-
-
 def check_scoring(pool: Path) -> None:
     anchor = R.load_anchor(pool)
     rate = {"a4_passive": {"R": 36, "N": 4, "S": 12}, "a5_passive_ksys": {"R": 38, "N": 20, "S": 24}, "a7_active": {"R": 30, "N": 32, "S": 28}}
@@ -124,12 +113,14 @@ def check_scoring(pool: Path) -> None:
                         "policy": a, "termination": "wall_timeout" if late else "final", "llm_turns": 3, "tool_uses": 2, "seconds": 60.0,
                         "prompt_tokens": 1000, "completion_tokens": {"a4_passive": 900, "a5_passive_ksys": 1000}.get(a, 600) + i,
                         "reasoning_tokens": 100, "n_429": 0, "wait_429_s": 0.0, "attempt_errors": [],
-                        "earlier_attempts": 0, "usage_missing_turns": 0, "last_reply_s": 59.0}))
+                        "earlier_attempts": 0, "usage_missing_turns": 0, "last_reply_s": 59.0,
+                        "interface_error_after_limit": None}))
                     with_log.append({"event": "ok", "t": 1.0, "run": f"{f}/{a}/{c}", "deployment": "d", "finish_reason": "stop",
                                      "usd": 0.01, "usage_ok": True, "usage": {"prompt_tokens": 10, "completion_tokens": 5}})
         (out / "requests.jsonl").write_text("".join(json.dumps(x) + "\n" for x in with_log))
-        want = digest_table(pool)
-        cfg = R.build_config(pool, anchor, {"image_id": want["sandbox:image"]})
+        want = make_manifest(pool)["sha256"]
+        (out / "attempts.jsonl").write_text("".join(json.dumps({"event": "start", "run": x["run"]}) + "\n" for x in with_log))
+        cfg = R.build_config(pool, anchor, {"image_id": want["sandbox:image"]}, {"url": "none"})
         (out / "config.json").write_text(json.dumps(cfg))
         A.assert_prereg_ready = lambda _allow: want
         args = ["--instances-dir", str(pool), "--out-root", str(out), "--results-dir", str(results)]
@@ -149,6 +140,7 @@ def check_scoring(pool: Path) -> None:
         assert tool["deployments"] == {"d": 120} and rep["descriptive"]["deployments"]["d"]["new"] is True
         assert abs(tool["usd_per_strict_pass"] - 1.2 / 90) < 1e-9 and abs(rep["spent_usd_estimate"] - 3.6) < 1e-6
         assert rep["runs_with_missing_usage"] == [] and rep["sensitivity"]["discordant_pairs"]["R"]["text_only"] == 8
+        assert rep["descriptive"]["attempts"]["a7_active"] == {"attempts": 120} and len(rep["sensitivity"]["S1_without_one_city"]) == 4
         want["pool:hidden"] = "0" * 64
         for broken in ({}, {"model": "other"}):
             (out / "config.json").write_text(json.dumps({**cfg, **broken}))
@@ -166,11 +158,7 @@ if __name__ == "__main__":
     ap.add_argument("--pilot-dir", type=Path, default=REPO_ROOT / "benchmarks/rq2_rns_pilot_retry")
     ap.add_argument("--instances-dir", type=Path, default=R.DEFAULT_POOL)
     ap.add_argument("--part", type=int, choices=(1, 2, 3), help="default: all three")
-    ap.add_argument("--digests", action="store_true", help="only print the digest rows for the pre-registration")
     a = ap.parse_args()
-    if a.digests:
-        print("\n".join(f"| `{k}` | `{v}` |" for k, v in digest_table(a.instances_dir).items()))
-        raise SystemExit(0)
     parts = {1: check_policies, 2: lambda: check_sandbox_runs(a.pilot_dir), 3: lambda: check_scoring(a.instances_dir)}
     for n in [a.part] if a.part else parts:
         parts[n]()
