@@ -56,6 +56,7 @@ from benchmarks.score import score_answer  # noqa: E402
 NEW_FILES = (
     "tools_rq2/shallow/osm_graph.py",
     "tools_rq2/shallow/gtfs_service.py",
+    "tools_rq2/deep/gtfs_service.py",
     "benchmarks/gen_v3_depth.py",
     "benchmarks/gen_v3_depth_transit.py",
     "benchmarks/v3_depth_gate.py",
@@ -72,8 +73,18 @@ NEW_FILES = (
     "tests/test_v3_depth_analysis.py",
 )
 CHANGED_FILES = ("docs/GLOSSARY.md",)
-TOOL_FILE = {"N": "osm_graph.py", "S": "gtfs_service.py"}
-TOOL_DIR = {"deep": REPO_ROOT / "tools_rq2", "shallow": REPO_ROOT / "tools_rq2" / "shallow"}
+TOOLS = {
+    ("N", "shallow"): REPO_ROOT / "tools_rq2/shallow/osm_graph.py",
+    ("N", "deep"): REPO_ROOT / "tools_rq2/osm_graph.py",
+    ("S", "shallow"): REPO_ROOT / "tools_rq2/shallow/gtfs_service.py",
+    ("S", "deep"): REPO_ROOT / "tools_rq2/deep/gtfs_service.py",
+}
+# The deep transit tool is the reference tool of the earlier studies with these changes and no others (check A).
+DEEP_TRANSIT_CHANGES = (
+    ('"service_date": sdate.isoformat(),', '"service_date": sdate_str,', 2),
+    ("  - Writes the `service_date` column as YYYY-MM-DD.\n", "", 1),
+    (" (service_date is written YYYY-MM-DD)\")", "\")", 2),
+)
 OUTPUTS = {
     ("N", "shallow"): {"nodes.csv", "edges.csv", "restrictions_parsed.csv"},
     ("N", "deep"): {"nodes.csv", "edges.csv", "restrictions_parsed.csv", "turn_graph.csv"},
@@ -141,7 +152,7 @@ def _rows(path: Path) -> list[dict[str, str]]:
 def run_tool(family: str, depth: str, case_dir: Path, out: Path, args: list[str]) -> dict[str, Any]:
     out.mkdir(parents=True, exist_ok=True)
     log = out.parent / f"{out.name}.opens.json"
-    tool = TOOL_DIR[depth] / TOOL_FILE[family]
+    tool = TOOLS[family, depth]
     p = subprocess.run(
         [sys.executable, "-B", "-c", AUDIT_WRAPPER, str(tool), str(log), *args],
         cwd=case_dir, capture_output=True, text=True, check=False,
@@ -369,7 +380,7 @@ def _departures(folder: Path, case_dir: Path) -> list[tuple[str, date, dict[str,
     """(hub, service day, row) of every stop event at a hub, final stops left out."""
     hub_of = {(r["feed_id"], r["stop_id"]): r["hub_id"] for r in _rows(case_dir / "input/data/hub_crosswalk.csv")}
     return [
-        (hub_of[r["feed_id"], r["stop_id"]], datetime.strptime(r["service_date"], "%Y%m%d").date(), r)
+        (hub_of[r["feed_id"], r["stop_id"]], date.fromisoformat(r["service_date"]), r)
         for r in _rows(folder / "stop_events.csv")
         if r["is_final_stop"] == "0" and (r["feed_id"], r["stop_id"]) in hub_of
     ]
@@ -518,7 +529,13 @@ def check_a() -> tuple[bool, str]:
         same = bool(m) and m.group(1) == _sha(REPO_ROOT / rel)
         ok &= same
         notes.append(f"{Path(rel).name} {_sha(REPO_ROOT / rel)[:12]} {'一致' if same else '不一致'}")
-    return ok, "；".join(notes)
+    text, exact = TOOLS["S", "deep"].read_text(encoding="utf-8"), True
+    for new, old, n in DEEP_TRANSIT_CHANGES:
+        exact &= text.count(new) == n
+        text = text.replace(new, old)
+    exact &= text == (REPO_ROOT / "tools_rq2/gtfs_service.py").read_text(encoding="utf-8")
+    notes.append(f"公交深版与参考工具{'只差日期列的写法' if exact else '还有别的不同'}")
+    return ok and exact, "；".join(notes)
 
 
 def check_b() -> tuple[bool, str]:
@@ -541,7 +558,7 @@ def check_c(texts: dict[str, list[str]]) -> tuple[bool, str]:
     """`texts`: per family, everything the tool printed plus all CSV headers from the real runs."""
     hits = []
     for fam in ("N", "S"):
-        tool = TOOL_DIR["shallow"] / TOOL_FILE[fam]
+        tool = TOOLS[fam, "shallow"]
         sub = {"N": "build", "S": "departures"}[fam]
         blobs = {"源码": tool.read_text(encoding="utf-8"), "输出": "\n".join(texts[fam])}
         for name, args in (("帮助", ["--help"]), ("子命令帮助", [sub, "--help"]), ("自检", ["--selftest", "/tmp"])):
@@ -558,7 +575,7 @@ def changed_functions(fam: str) -> set[str]:
         tree = ast.parse(p.read_text(encoding="utf-8"))
         return {n.name: ast.dump(n) for n in tree.body if isinstance(n, ast.FunctionDef)}
 
-    a, b = (funcs(TOOL_DIR[d] / TOOL_FILE[fam]) for d in ("deep", "shallow"))
+    a, b = (funcs(TOOLS[fam, d]) for d in ("deep", "shallow"))
     return {k for k in a.keys() | b.keys() if a.get(k) != b.get(k)}
 
 
@@ -566,14 +583,13 @@ def static_io_problems() -> list[str]:
     """Code tokens (docstrings and comments excluded) must not name sealed files or solve the task."""
     bad = []
     words = re.compile(r"prompt\.md|answer\.json|hidden|truth|depot|target_id|hub_|crosswalk|heapq|dijkstra", re.I)
-    for depth, base in TOOL_DIR.items():
-        for name in TOOL_FILE.values():
-            src = (base / name).read_text(encoding="utf-8")
-            doc = {n.body[0].lineno for n in ast.walk(ast.parse(src))
-                   if isinstance(n, (ast.Module, ast.FunctionDef)) and ast.get_docstring(n)}
-            for t in tokenize.generate_tokens(io.StringIO(src).readline):
-                if t.type != tokenize.COMMENT and t.start[0] not in doc and words.search(t.string):
-                    bad.append(f"{depth}/{name}:{t.start[0]} {t.string[:40]}")
+    for (_, depth), tool in TOOLS.items():
+        src = tool.read_text(encoding="utf-8")
+        doc = {n.body[0].lineno for n in ast.walk(ast.parse(src))
+               if isinstance(n, (ast.Module, ast.FunctionDef)) and ast.get_docstring(n)}
+        for t in tokenize.generate_tokens(io.StringIO(src).readline):
+            if t.type != tokenize.COMMENT and t.start[0] not in doc and words.search(t.string):
+                bad.append(f"{depth}/{tool.name}:{t.start[0]} {t.string[:40]}")
     return bad
 
 

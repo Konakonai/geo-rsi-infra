@@ -86,12 +86,11 @@ TIME_BLOCKS = 4
 CU_PER_HOUR = 86.69 / (7 + 1 / 60)
 # Pilot cost: a longer pause between two runs means the machine was not in use for the study.
 IDLE_GAP_S = 600.0
-# Requirements of the repeated transit pilot, 16 runs per tool.
+# Requirements of the pilot: 16 runs per family and tool.
 PILOT_RUNS_PER_TOOL = 16
 PILOT_MIN_CALLED = 15
 PILOT_MIN_READ = 0.90
-# Mean seconds of the road runs in the first pilot, and the formal runs of one model, for the cost estimate.
-FIRST_PILOT_N_SECONDS = {"qwen4": {"shallow": 172.0, "deep": 82.0}, "gemma4": {"shallow": 268.0, "deep": 305.0}}
+# Formal runs of one model, for the cost estimate.
 FORMAL_RUNS_PER_MODEL = {("N", "shallow"): 64, ("N", "deep"): 64, ("S", "shallow"): 64, ("S", "deep"): 64, ("S", EXTRA_ARM): 32}
 
 # Earlier spring instances of these cities could be solved with plain local clock arithmetic.
@@ -572,9 +571,17 @@ def load_manifest(instances_dir: Path, mode: str) -> dict[str, Any]:
 
 
 def _repeat_reason(end: dict[str, Any]) -> str:
-    code = re.search(r"HTTP (\d{3})", str(end.get("error") or ""))
-    return (str(end.get("termination")) + (f" HTTP {code.group(1)}" if code else "")
-            + ("" if end.get("llm_turns") else " before the first reply"))
+    """Why an attempt was repeated, from its end line.
+
+    A sandbox failure is logged as `transport_error` with 0 turns, whatever the model had done by then. No request
+    failed in it, so it has no `error_elapsed_s`, and `last_reply_s` tells whether the model had replied.
+    """
+    term = str(end.get("termination"))
+    if term == "transport_error" and end.get("error_elapsed_s") is None:
+        term = "infra_error"
+    code = re.search(r"HTTP (\d{3})", str(end.get("error") or "")) if term != "infra_error" else None
+    replied = end.get("llm_turns") or end.get("last_reply_s") is not None
+    return term + (f" HTTP {code.group(1)}" if code else "") + ("" if replied else " before the first reply")
 
 
 def attempt_history(path: Path) -> dict[str, dict[str, Any]]:
@@ -929,13 +936,14 @@ def busy_seconds(spans: list[tuple[float, float]]) -> tuple[float, list[float]]:
 
 
 def formal_cost_estimate(cu_total: dict[str, float], rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """CU of the formal runs without booting and loading: seconds per run from the pilots, CU per second from this one."""
-    out: dict[str, Any] = {"note": "公交每次耗时取自这次先导，路网取自第一次先导；附加组按公交浅版的耗时算；不含开机和装模型"}
+    """CU of the formal runs without booting and loading: seconds per run and CU per second from the pilot."""
+    out: dict[str, Any] = {"note": "每次耗时取自这次先导；附加组按公交浅版的耗时算；不含开机和装模型"}
     for m, cu in cu_total.items():
-        secs = {arm: [r["seconds"] for r in rows if r["profile"] == m and r["arm"] == arm] for arm in PRIMARY_ARMS}
+        secs = {(f, arm): [r["seconds"] for r in rows if (r["profile"], r["family"], r["arm"]) == (m, f, arm)]
+                for f in ("N", "S") for arm in PRIMARY_ARMS}
         if any(not sum(v) for v in secs.values()):
             return {**out, "cu_total": None}
-        mean = {("S", arm): _mean(v) for arm, v in secs.items()} | {("N", arm): s for arm, s in FIRST_PILOT_N_SECONDS[m].items()}
+        mean = {k: _mean(v) for k, v in secs.items()}
         mean["S", EXTRA_ARM] = mean["S", "shallow"]
         per_second = cu / sum(sum(v) for v in secs.values())
         out[m] = {"cu_per_run_second": per_second, "cu": per_second * sum(n * mean[k] for k, n in FORMAL_RUNS_PER_MODEL.items())}
@@ -968,19 +976,23 @@ def pilot_report(instances_dir: Path, runs_root: Path, *, cu_per_hour: float = C
     cu_total = {p: h * cu_per_hour for p, h in hours.items()}
     n_by = Counter(r["profile"] for r in rows)
     shallow = [r for r in rows if r["arm"] == "shallow"]
-    used = Counter(r["output"] for r in rows if r["arm"] == "deep" and r["completed"])
-    parse_errors = sum(r["errors"]["output_parse_error"] for r in shallow)
-    called = {a: sum(r["called"] for r in rows if r["arm"] == a) for a in PRIMARY_ARMS}
-    requirements = [
-        *({"item": f"tool_called/{a}", "value": k, "of": PILOT_RUNS_PER_TOOL, "required": f">= {PILOT_MIN_CALLED}",
-           "met": k >= PILOT_MIN_CALLED} for a, k in called.items()),
+    requirements = []
+    for f in ("N", "S"):
+        for a in PRIMARY_ARMS:
+            k = sum(r["called"] for r in rows if (r["family"], r["arm"]) == (f, a))
+            requirements.append({"item": f"tool_called/{f}/{a}", "value": k, "of": PILOT_RUNS_PER_TOOL,
+                                 "required": f">= {PILOT_MIN_CALLED}", "met": k >= PILOT_MIN_CALLED})
         # A column chosen by a variable cannot be read off the code: it counts as not read and is shown on its own.
-        {"item": "deep_output_read", "value": used["read"], "of": used.total(), "required": f">= {PILOT_MIN_READ:.0%}",
-         "met": used.total() > 0 and used["read"] >= PILOT_MIN_READ * used.total(), "of_which_undetermined": used["dynamic_column"]},
-        {"item": "shallow_output_parse_error", "value": parse_errors, "of": len(shallow), "required": "0", "met": parse_errors == 0},
+        used = Counter(r["output"] for r in rows if (r["family"], r["arm"]) == (f, "deep") and r["completed"])
+        requirements.append({
+            "item": f"deep_output_read/{f}", "value": used["read"], "of": used.total(), "required": f">= {PILOT_MIN_READ:.0%}",
+            "met": used.total() > 0 and used["read"] >= PILOT_MIN_READ * used.total(), "of_which_undetermined": used["dynamic_column"]})
+        errors = [r["errors"]["output_parse_error"] for r in shallow if r["family"] == f]
+        requirements.append({"item": f"shallow_output_parse_error/{f}", "value": sum(errors), "of": len(errors), "required": "0",
+                             "met": not any(errors)})
+    requirements.append(
         {"item": "runs_without_a_result", "value": len(to_repeat) + len(jobs) - len(runs), "of": len(jobs), "required": "0",
-         "met": not to_repeat and len(runs) == len(jobs)},
-    ]
+         "met": not to_repeat and len(runs) == len(jobs)})
     return {
         "study": "tool_depth_v3_pilot",
         "n_runs": len(rows),
@@ -989,14 +1001,15 @@ def pilot_report(instances_dir: Path, runs_root: Path, *, cu_per_hour: float = C
         "all_requirements_met": all(r["met"] for r in requirements),
         "runs_to_repeat": to_repeat,
         "repeated_runs": repeat_report(rows),
-        "run_ends": {k: _count(r["end"] for r in v) for k, v in _group(rows, ("profile", "arm")).items()},
-        "tool_called_by_model": {k: _rate(v, lambda r: r["called"]) for k, v in _group(rows, ("arm", "profile")).items()},
-        # Denominator of the requirement `deep_output_read`.
-        "deep_tool_completed": _rate([r for r in rows if r["arm"] == "deep"], lambda r: r["completed"]),
+        "run_ends": {k: _count(r["end"] for r in v) for k, v in _group(rows, ("profile", "family", "arm")).items()},
+        "tool_called_by_model": {k: _rate(v, lambda r: r["called"]) for k, v in _group(rows, ("family", "arm", "profile")).items()},
+        # Denominators of the requirements `deep_output_read`.
+        "deep_tool_completed": {k: _rate(v, lambda r: r["completed"])
+                                for k, v in _group([r for r in rows if r["arm"] == "deep"], ("family",)).items()},
         "shallow_tool_never_completed": sum(r["errors"]["tool_never_completed"] for r in shallow),
         "seconds_per_run": {
             k: {"mean": _mean([r["seconds"] for r in v]), "max": max(r["seconds"] for r in v)}
-            for k, v in _group(rows, ("profile", "arm")).items()
+            for k, v in _group(rows, ("profile", "family", "arm")).items()
         },
         "seconds_note": "耗时只记录，不设界限",
         "cu": {

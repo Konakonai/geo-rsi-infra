@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import re
 import sys
@@ -703,6 +704,38 @@ class TestTrajectoryReading(unittest.TestCase):
                                       "variants": {trap: {"values": norel}, "trap_undirected": {"values": norel}}})
         self.assertEqual(tr.hits(both), [trap, "trap_undirected", "restrictions_untouched"])
 
+    def test_errors_in_reading_the_shallow_output(self) -> None:
+        head = "Traceback (most recent call last):\n  File \"/work/s.py\", line 9, in <module>\n    d = f(row['service_date'])\n"
+        for error, want in (
+            ("TypeError: strptime() argument 1 must be str, not int", True),  # the three of the second bus pilot
+            ("IndexError: invalid index to scalar variable.", True),
+            ("TypeError: strptime() argument 1 must be str, not numpy.int64", True),
+            ("TypeError: 'int' object is not subscriptable", True),
+            ("TypeError: 'numpy.int64' object is not subscriptable", True),
+            ("TypeError: fromisoformat: argument must be str", True),
+            ("AttributeError: 'float' object has no attribute 'split'", True),
+            ("AttributeError: Can only use .str accessor with string values!", True),
+            ("ValueError: time data '2033-03-27' does not match format '%Y%m%d'", True),
+            # Mistakes that have nothing to do with the table; both occurred in the pilots.
+            ("TypeError: int() takes at most 2 arguments (3 given)", False),
+            ("TypeError: Cannot compare tz-naive and tz-aware datetime-like objects.", False),
+            ("TypeError: 'NoneType' object is not subscriptable", False),
+        ):
+            d = self.base / hashlib.sha256(error.encode()).hexdigest()[:8]
+            write_attempt(d, [GTFS_CALL, ("python3 s.py", 1, head + error)])
+            call = {"command_matched": True, "tool_process_ok": True}
+            self.assertEqual(tr.shallow_format_errors(d, "S", call)["output_parse_error"], want, error)
+            self.assertFalse(tr.shallow_format_errors(d, "N", call)["output_parse_error"], error)
+
+    def test_reason_of_a_repeat_after_a_sandbox_failure(self) -> None:
+        # as logged in the second bus pilot: the runner writes a sandbox failure as a transport error with 0 turns
+        end = {"termination": "transport_error", "llm_turns": 0, "error_elapsed_s": None, "error": "TimeoutExpired: Command 'podman exec'"}
+        self.assertEqual(an._repeat_reason({**end, "last_reply_s": 3.97}), "infra_error")
+        self.assertEqual(an._repeat_reason({**end, "last_reply_s": None}), "infra_error before the first reply")
+        lost = {**end, "error_elapsed_s": 300.0, "error": "ReadTimeout"}
+        self.assertEqual(an._repeat_reason({**lost, "last_reply_s": None}), "transport_error before the first reply")
+        self.assertEqual(an._repeat_reason({**lost, "llm_turns": 4, "last_reply_s": 12.0}), "transport_error")
+
     def test_history_of_the_attempts(self) -> None:
         path = self.base / "attempts.jsonl"
         end = {"event": "end", "run": "S/deep/c", "settled": False, "llm_turns": 4}
@@ -749,13 +782,15 @@ class TestReportsFromFiles(unittest.TestCase):
         return inst, runs, instances
 
     READ = "t = [r['epoch_utc'] for r in csv.DictReader(open('/work/departures.csv'))]\n"
+    READ_N = "t = list(csv.DictReader(open('/work/turn_graph.csv')))\n"
 
     def _pilot(self) -> tuple[Path, Path, list[dict]]:
         """A pilot that meets every requirement: tool called, deep columns read, no format error."""
         inst, runs, instances = self._pool("pilot")
         jobs = an.expected_jobs({"instances": instances}, "pilot")
         for i, j in enumerate(jobs):
-            write_attempt(an._attempt_dir(runs, j), [GTFS_CALL, ("python3 s.py", 0, "")], scripts={"s.py": self.READ}, answer={"T": 1},
+            call, src = (GTFS_CALL, self.READ) if j["family"] == "S" else (OSM_CALL, self.READ_N)
+            write_attempt(an._attempt_dir(runs, j), [call, ("python3 s.py", 0, "")], scripts={"s.py": src}, answer={"T": 1},
                           seconds=100.0, started_at=1000.0 + i % 16, finished_at=1100.0 + i % 16)
         write_attempts_log(runs, jobs)
         return inst, runs, jobs
@@ -775,18 +810,19 @@ class TestReportsFromFiles(unittest.TestCase):
 
         with mock.patch.object(Path, "read_text", guarded):
             rep = an.pilot_report(inst, runs)
-        self.assertEqual((rep["n_runs"], rep["n_expected"], rep["all_requirements_met"], rep["runs_to_repeat"]), (32, 32, True, []))
+        self.assertEqual((rep["n_runs"], rep["n_expected"], rep["all_requirements_met"], rep["runs_to_repeat"]), (64, 64, True, []))
         self.assertAlmostEqual(rep["cu"]["cu_total"]["qwen4"], 115 / 3600 * an.CU_PER_HOUR)
         self.assertEqual(rep["cu"]["idle_gaps_removed_minutes"], {"qwen4": [], "gemma4": []})
         self.assertNotRegex(json.dumps(rep), r"pass|truth|label|correct|通过率|答对")
-        self.assertEqual(rep["deep_tool_completed"], {"k": 16, "n": 16, "rate": 1.0})
+        self.assertEqual(rep["deep_tool_completed"], {f: {"k": 16, "n": 16, "rate": 1.0} for f in ("N", "S")})
 
     def test_pilot_requirements(self) -> None:
         inst, runs, jobs = self._pilot()
-        want = {"tool_called/shallow": (16, 16, True), "tool_called/deep": (16, 16, True), "deep_output_read": (16, 16, True),
-                "shallow_output_parse_error": (0, 16, True), "runs_without_a_result": (0, 32, True)}
+        want = {f"{item}/{f}{arm}": (n, 16, True) for f in ("N", "S") for item, arm, n in (
+            ("tool_called", "/shallow", 16), ("tool_called", "/deep", 16), ("deep_output_read", "", 16), ("shallow_output_parse_error", "", 0))}
+        want["runs_without_a_result"] = (0, 64, True)
         self.assertEqual(self._requirements(inst, runs), want)
-        deep, shallow = ([j for j in jobs if j["arm"] == a] for a in ("deep", "shallow"))
+        deep, shallow = ([j for j in jobs if (j["family"], j["arm"]) == ("S", a)] for a in ("deep", "shallow"))
 
         def change(j: dict, events: list, src: str = self.READ, **kw) -> None:
             write_attempt(an._attempt_dir(runs, j), events, scripts={"s.py": src}, seconds=100.0, **kw)
@@ -794,41 +830,44 @@ class TestReportsFromFiles(unittest.TestCase):
         run = ("python3 s.py", 0, "")
         # One run without a tool call is allowed, and it leaves the denominator of the reading rate.
         change(deep[0], [run], "x = 1\n")
-        self.assertEqual(self._requirements(inst, runs), {**want, "tool_called/deep": (15, 16, True), "deep_output_read": (15, 15, True)})
+        self.assertEqual(self._requirements(inst, runs), {**want, "tool_called/S/deep": (15, 16, True), "deep_output_read/S": (15, 15, True)})
         change(deep[1], [run], "x = 1\n")
-        self.assertEqual(self._requirements(inst, runs)["tool_called/deep"], (14, 16, False))
+        self.assertEqual(self._requirements(inst, runs)["tool_called/S/deep"], (14, 16, False))
         # 90 % of 16 is 14.4. A column chosen by a variable counts as not read and is shown separately.
         # A call that fails counts as called and not as completed; there is no output to read then.
         change(deep[1], [(GTFS_CALL[0], 1, "error"), run], "x = 1\n")
-        self.assertEqual(self._requirements(inst, runs)["tool_called/deep"], (15, 16, True))
-        self.assertEqual(an.pilot_report(inst, runs)["deep_tool_completed"], {"k": 14, "n": 16, "rate": 14 / 16})
+        self.assertEqual(self._requirements(inst, runs)["tool_called/S/deep"], (15, 16, True))
+        self.assertEqual(an.pilot_report(inst, runs)["deep_tool_completed"]["S"], {"k": 14, "n": 16, "rate": 14 / 16})
         dynamic = "import pandas as pd\nx = pd.read_csv('/work/stop_events.csv').iloc[:, 5]\n"
         change(deep[0], [GTFS_CALL, run])
         change(deep[1], [GTFS_CALL, run], dynamic)
-        self.assertEqual(self._requirements(inst, runs)["deep_output_read"], (15, 16, True))
+        self.assertEqual(self._requirements(inst, runs)["deep_output_read/S"], (15, 16, True))
         change(deep[0], [GTFS_CALL, run], dynamic)
-        self.assertEqual(self._requirements(inst, runs)["deep_output_read"], (14, 16, False))
-        line = next(r for r in an.pilot_report(inst, runs)["requirements"] if r["item"] == "deep_output_read")
+        self.assertEqual(self._requirements(inst, runs)["deep_output_read/S"], (14, 16, False))
+        line = next(r for r in an.pilot_report(inst, runs)["requirements"] if r["item"] == "deep_output_read/S")
         self.assertEqual(line["of_which_undetermined"], 2)
         # One parse error of the shallow output, or one run without a result, is one too many.
         change(shallow[0], [GTFS_CALL, ("python3 s.py", 1, "Traceback (most recent call last)\n  d = r['gtfs_time']\nKeyError: 'gtfs_time'")])
         change(shallow[1], [GTFS_CALL], termination="transport_error")
         got = self._requirements(inst, runs)
-        self.assertEqual((got["shallow_output_parse_error"], got["runs_without_a_result"]), ((1, 16, False), (1, 32, False)))
+        self.assertEqual((got["shallow_output_parse_error/S"], got["runs_without_a_result"]), ((1, 16, False), (1, 64, False)))
+        # The road half is judged on its own.
+        self.assertEqual({k: v for k, v in got.items() if "/N" in k}, {k: v for k, v in want.items() if "/N" in k})
         (an._attempt_dir(runs, shallow[2]) / "result.json").unlink()
-        self.assertEqual(self._requirements(inst, runs)["runs_without_a_result"], (2, 32, False))
+        self.assertEqual(self._requirements(inst, runs)["runs_without_a_result"], (2, 64, False))
 
     def test_pilot_cost(self) -> None:
         # Runs overlap; the pauses are 600 s (kept) and 601 s (removed), whatever the order of the list.
         spans = [(1000.0, 1300.0), (1100.0, 1200.0), (1900.0, 2000.0), (2601.0, 2700.0)]
         self.assertEqual(an.busy_seconds(spans[::-1]), (1700.0 - 601.0, [601.0]))
         self.assertEqual(an.busy_seconds(spans[:1]), (300.0, []))
-        rows = [{"profile": m, "arm": a, "seconds": s} for m in an.MODELS for a, s in (("shallow", 200.0), ("shallow", 300.0), ("deep", 100.0))]
+        rows = [{"profile": m, "family": f, "arm": a, "seconds": s + 10 * (f == "N")} for m in an.MODELS for f in ("N", "S")
+                for a, s in (("shallow", 200.0), ("shallow", 300.0), ("deep", 100.0))]
         got = an.formal_cost_estimate({"qwen4": 6.0, "gemma4": 12.0}, rows)
-        seconds = 64 * (172 + 82) + 64 * 250 + 64 * 100 + 32 * 250
-        self.assertAlmostEqual(got["qwen4"]["cu_per_run_second"], 0.01)
-        self.assertAlmostEqual(got["qwen4"]["cu"], 0.01 * seconds)
-        self.assertAlmostEqual(got["cu_total"], 0.01 * seconds + 0.02 * (seconds + 64 * (268 + 305 - 172 - 82)))
+        seconds, per_second = 64 * (260 + 110) + 64 * (250 + 100) + 32 * 250, 6.0 / 1230
+        self.assertAlmostEqual(got["qwen4"]["cu_per_run_second"], per_second)
+        self.assertAlmostEqual(got["qwen4"]["cu"], per_second * seconds)
+        self.assertAlmostEqual(got["cu_total"], 3 * per_second * seconds)
         self.assertEqual(sum(an.FORMAL_RUNS_PER_MODEL.values()), 288)
         self.assertIsNone(an.formal_cost_estimate({"qwen4": 6.0}, rows)["cu_total"])
         self.assertIsNone(an.formal_cost_estimate({"qwen4": 6.0}, rows[:2])["cu_total"])
@@ -837,7 +876,7 @@ class TestReportsFromFiles(unittest.TestCase):
         inst, runs, jobs = self._pilot()
         log = runs / "qwen4/attempts.jsonl"
         good = log.read_text()
-        name = f"qwen4/S/{jobs[0]['arm']}/{jobs[0]['case']}"
+        name = f"qwen4/{jobs[0]['family']}/{jobs[0]['arm']}/{jobs[0]['case']}"
         log.write_text("".join(good.splitlines(keepends=True)[2:]))  # the first run was never recorded
         with self.assertRaisesRegex(SystemExit, f"do not fit attempts.jsonl:\n{name}$"):
             an.pilot_report(inst, runs)

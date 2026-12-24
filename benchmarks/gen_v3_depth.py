@@ -7,8 +7,10 @@ Every pair holds two instances that share seed, data and prompt template:
   - `twin`: same data-handling work, but the key rule does not change the answer.
 
 Families and seeds (band `v3_depth` = 7820..7999, registered at run time only):
-  - first pilot (done, 64 runs): N 7820..7823, S 7824..7827, backup 7828; its pool and runs are kept;
-  - pilot : the transit half again with the new items, S 7829..7832 (backups 7833..7839), 4 pairs = 8 instances;
+  - first pilot (done, 64 runs): N 7820..7823, S 7824..7827, backup 7828 used for 7822; pool and runs are kept;
+  - second pilot (done, 32 runs): the transit half with the new items, S 7829..7832; pool and runs are kept;
+  - pilot : all 64 runs again after a change of the transit tools, 8 pairs = 16 instances. N repeats the road items
+    of the first pilot, S has new ones, 7833..7836 (backups 7837..7839, transit only);
   - formal: N 7840..7871, S 7872..7903 (backups 7904..7999), 64 pairs = 128 instances.
 
 Modes:
@@ -113,11 +115,11 @@ MODE_SPECS: dict[str, dict[str, Any]] = {
     },
     "pilot": {
         "seed_band": SEED_BAND,
-        "n_seeds": [],
-        "s_seeds": list(range(7829, 7833)),
-        "backups": list(range(7833, 7840)),
+        "n_seeds": [7820, 7821, 7828, 7823],
+        "s_seeds": list(range(7833, 7837)),
+        "backups": list(range(7837, 7840)),
         "backup_by_city": False,
-        "s_ch_occ": [1, 0, 1, 1],
+        "s_ch_occ": [2, 3, 2, 2],
         "year_key": "v3_depth_pilot",
         "burned_suites": (),
         "spring_fallback": (2, 2),
@@ -135,8 +137,8 @@ MODE_SPECS: dict[str, dict[str, Any]] = {
     },
 }
 OFFLINE_MODES = ("offline-check", "offline-formal-dates")
-# Folder names below `runs/rq2_v3_depth/`; `pilot` and `instances_pilot` hold the first pilot and stay as they are.
-RUN_NAMES = {"pilot": "pilot_s2", "formal": "formal"}
+# Folder names below `runs/rq2_v3_depth/`; `pilot`, `pilot_s2` and their instances hold the earlier pilots and stay as they are.
+RUN_NAMES = {"pilot": "pilot_s3", "formal": "formal"}
 # Ignored by git, so sealed instances cannot be committed by accident.
 DEFAULT_OUT_DIRS = {m: REPO_ROOT / "runs" / "rq2_v3_depth" / f"instances_{n}" for m, n in RUN_NAMES.items()}
 
@@ -622,7 +624,7 @@ def assert_mode_allowed(mode: str, out_root: Path, *, allow_pilot: bool) -> None
             raise SystemExit(f"REFUSED: {mode} may only write below /tmp")
     elif mode == "pilot":
         if not allow_pilot:
-            raise SystemExit("REFUSED: pilot instances (7829..7839) need --allow-pilot")
+            raise SystemExit("REFUSED: pilot instances (7820..7839) need --allow-pilot")
     elif mode not in MODE_SPECS:
         raise ValueError(f"Unknown mode {mode!r}")
 

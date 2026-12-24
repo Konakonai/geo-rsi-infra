@@ -38,7 +38,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tools_rq2.gtfs_service import expand_departures as expand_deep  # noqa: E402
+from tools_rq2.deep.gtfs_service import expand_departures as expand_deep  # noqa: E402
 from tools_rq2.gtfs_service import service_day_anchor_utc  # noqa: E402
 from tools_rq2.shallow.gtfs_service import expand_departures as expand_shallow  # noqa: E402
 from tools_rq2.shallow.gtfs_service import format_gtfs_hms, parse_gtfs_hms  # noqa: E402
@@ -460,7 +460,7 @@ def build_item(
     hubs, (a, b) = hubs_of(dst), (_utc(x).timestamp() for x in window)
     deep = Counter(hubs[r["feed_id"], r["stop_id"]] for r in tool_rows(expand_deep, dst, day) if a <= int(r["epoch_utc"]) < b)
     shallow: list[Event] = [
-        (r["feed_id"], r["stop_id"], datetime.strptime(r["service_date"], "%Y%m%d").date(),
+        (r["feed_id"], r["stop_id"], date.fromisoformat(r["service_date"]),
          parse_gtfs_hms(r["gtfs_time"]), ZoneInfo(r["agency_timezone"]))
         for r in tool_rows(expand_shallow, dst, day)
     ]

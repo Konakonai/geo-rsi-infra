@@ -321,9 +321,21 @@ class TestSharedToolOutput(unittest.TestCase):
             self.assertEqual(ver.shared_output_problems("S", out["shallow"], out["deep"]) if name != "no service" else [], [], name)
             seen[name] = ver._rows(out["shallow"] / "stop_events.csv")
             self.assertEqual(len(seen[name]), len(ver._rows(out["deep"] / "stop_events.csv")))
-        self.assertEqual({r["trip_id"].split("@")[0].split("#")[0] for r in seen["two days"] if r["service_date"] == "20290326"}, {"extra"})
+        self.assertEqual({r["trip_id"].split("@")[0].split("#")[0] for r in seen["two days"] if r["service_date"] == "2029-03-26"}, {"extra"})
         self.assertEqual({r["agency_timezone"] for r in seen["other zone"]}, {"Australia/Melbourne"})
-        self.assertIn("20290324", {r["service_date"] for r in seen["with the day before"]})
+        self.assertEqual({r["service_date"] for r in seen["with the day before"]}, {"2029-03-24", "2029-03-25"})
+        # The deep tool is the reference tool of the earlier studies except for the spelling of the date.
+        reference = self.case / "reference"
+        reference.mkdir()
+        args = [a.replace("OUT", str(reference)) for a in [*base, "20290325", "--prev-day"]]
+        printed = subprocess.run([sys.executable, "-B", str(REPO_ROOT / "tools_rq2/gtfs_service.py"), *args], cwd=self.case,
+                                 capture_output=True, text=True, check=True).stdout
+        out = self.both("S", [*base, "20290325", "--prev-day"])
+        self.assertIn("date=20290325 (prev=0)", printed)
+        for name in ("departures.csv", "stop_events.csv"):
+            old = ver._rows(reference / name)
+            self.assertTrue(old)
+            self.assertEqual([{**r, "service_date": r["service_date"].replace("-", "")} for r in ver._rows(out["deep"] / name)], old)
         self.assertEqual(seen["no service"], [])
 
 
@@ -335,14 +347,15 @@ class TestGenerator(unittest.TestCase):
         self.assertEqual((formal["s_seeds"][0], formal["s_seeds"][-1], len(formal["s_seeds"])), (7872, 7903, 32))
         self.assertEqual((formal["backups"][0], formal["backups"][-1]), (7904, 7999))
         used = [s for m in (pilot, formal) for k in ("n_seeds", "s_seeds", "backups") for s in m[k]]
-        # 7820..7828 belong to the first pilot. The repeated pilot has transit items only.
-        self.assertEqual(sorted(used), list(range(7829, 8000)))
-        self.assertEqual((pilot["n_seeds"], pilot["s_seeds"], pilot["s_ch_occ"]), ([], [7829, 7830, 7831, 7832], [1, 0, 1, 1]))
-        self.assertEqual(pilot["backups"], list(range(7833, 7840)))
+        # Transit seeds of the earlier pilots (7824..7827, 7829..7832) and the rejected road seed 7822 are not used again.
+        self.assertEqual(sorted(used), [7820, 7821, 7823, 7828, *range(7833, 8000)])
+        self.assertEqual((pilot["n_seeds"], pilot["s_seeds"], pilot["s_ch_occ"]),
+                         ([7820, 7821, 7828, 7823], [7833, 7834, 7835, 7836], [2, 3, 2, 2]))
+        self.assertEqual(pilot["backups"], [7837, 7838, 7839])
         from benchmarks import gen_rq2_rns as g
 
         got = [g._discover_dst_dates(g.CITY_TZ[c], *gen.YEAR_KEYS["v3_depth_pilot"])[o] for c, o in zip(gen.CITIES, pilot["s_ch_occ"])]
-        self.assertEqual(got, [("20331030", "fallback"), ("20330327", "spring"), ("20331030", "fallback"), ("20331002", "spring")])
+        self.assertEqual(got, [("20340326", "spring"), ("20341029", "fallback"), ("20340326", "spring"), ("20340402", "fallback")])
         for s in used:
             registry.assert_seed_band(s, gen.SEED_BAND)
         self.assertEqual(len(gen.planned_cases("formal")), 128)
@@ -642,20 +655,20 @@ class TestTransitItems(unittest.TestCase):
 
     def test_repeating_the_pilot_leaves_the_first_pilot_untouched(self) -> None:
         """Burned seeds stand in for the pilot seeds; the pilot pool itself is never generated in a test."""
-        self.assertEqual({m: d.name for m, d in gen.DEFAULT_OUT_DIRS.items()}, {"pilot": "instances_pilot_s2", "formal": "instances_formal"})
+        self.assertEqual({m: d.name for m, d in gen.DEFAULT_OUT_DIRS.items()}, {"pilot": "instances_pilot_s3", "formal": "instances_formal"})
         root = self.base / "runs"
-        for name in ("instances_pilot/v3d_s_001/input", "pilot/qwen4"):
+        for name in ("instances_pilot/v3d_s_001/input", "pilot/qwen4", "instances_pilot_s2/v3d_s_001/input", "pilot_s2/qwen4"):
             (root / name).mkdir(parents=True)
             (root / name / "keep.txt").write_text(name)
 
         def digest() -> dict[str, tuple[bytes, int]]:
             return {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns) for p in sorted(root.rglob("*"))
-                    if p.is_file() and "_s2" not in str(p)}
+                    if p.is_file() and "_s3" not in str(p)}
 
         before = digest()
-        burned = {**gen.MODE_SPECS["pilot"], "seed_band": "rq2_confirmatory", "s_seeds": [7260, 7261, 7262, 7263],
+        burned = {**gen.MODE_SPECS["pilot"], "seed_band": "rq2_confirmatory", "n_seeds": [], "s_seeds": [7260, 7261, 7262, 7263],
                   "backups": [7264], "year_key": "v3_depth_offline", "burned_suites": ("rq2_rns_confirmatory_7000",)}
-        out = {"pilot": root / "instances_pilot_s2"}
+        out = {"pilot": root / "instances_pilot_s3"}
         with mock.patch.dict(gen.MODE_SPECS, pilot=burned), mock.patch.dict(gen.DEFAULT_OUT_DIRS, out), \
                 mock.patch.object(gen, "city_osm_sha256", return_value={}), \
                 mock.patch.object(gen, "check_timezones", return_value={"origins_sha256": "0" * 64}) as zones, \
@@ -666,13 +679,13 @@ class TestTransitItems(unittest.TestCase):
             with self.assertRaisesRegex(FileExistsError, "not empty"):
                 gen.generate("pilot", root / "instances_pilot", allow_pilot=True)
         self.assertEqual(digest(), before)
-        manifest = json.loads((root / "instances_pilot_s2/manifest.json").read_text())
+        manifest = json.loads((root / "instances_pilot_s3/manifest.json").read_text())
         self.assertEqual((manifest["n_pairs"], Counter(p["dst_kind"] for p in manifest["pairs"])), (4, {"spring": 2, "fallback": 2}))
         self.assertEqual({m["rq2_family"] for m in manifest["instances"]}, {"S"})
-        self.assertEqual(gate.changed_item_files(root / "instances_pilot_s2", manifest["instances"]), {})
+        self.assertEqual(gate.changed_item_files(root / "instances_pilot_s3", manifest["instances"]), {})
         self.assertTrue(all({"input/prompt.md", "input/data/hub_crosswalk.csv", "hidden/truth.json", f"hidden/{transit.LOCAL_CLOCK_FILE}"}
                             <= m["files"].keys() for m in manifest["instances"]))
-        self.assertEqual(rn.RUN_NAMES["pilot"], "pilot_s2")
+        self.assertEqual(rn.RUN_NAMES["pilot"], "pilot_s3")
 
 
 class TestPublication(unittest.TestCase):
@@ -867,7 +880,7 @@ class TestPublication(unittest.TestCase):
 
 class TestRunner(unittest.TestCase):
     def test_dry_run_counts(self) -> None:
-        want = {"formal": (288, {"N": 128, "S": 128}, 32, 576), "pilot": (16, {"N": 0, "S": 16}, 0, 32)}
+        want = {"formal": (288, {"N": 128, "S": 128}, 32, 576), "pilot": (32, {"N": 16, "S": 16}, 0, 64)}
         for mode, exp in want.items():
             with contextlib.redirect_stdout(io.StringIO()) as buf:
                 r = rn.dry_run(mode, list(an.MODELS), schedule_seed=1)
@@ -1004,7 +1017,7 @@ class TestLiveRuns(unittest.TestCase):
             mixed: [404, *[200, 400] * 2, 200, 400, 400, 200, 400],  # first arm: one 404; second arm: one attempt without a reply
         }
         rep = self.run_pilot()
-        self.assertEqual(rep["terminations"], {"final": 8, "api_error": 8})
+        self.assertEqual(rep["terminations"], {"final": 24, "api_error": 8})
         self.assertEqual(rep["n_to_rerun"], 6)
         # 404, then success.
         self.assertEqual(sorted(r["attempt_retries_used"] for r in self.results(once)), [0, 1])
@@ -1023,7 +1036,7 @@ class TestLiveRuns(unittest.TestCase):
 
         self.requests.clear()
         rep = self.run_pilot(reason="server restarted")
-        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 14, "api_error": 2}, 0))
+        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 30, "api_error": 2}, 0))
         self.assertEqual(set(self.requests), {never, at_once, mixed})
         # The earlier attempts of the repeated runs are kept.
         self.assertEqual(len(list(self.out.glob(f"qwen4/*/*/{never}.transport_retry_*"))), 6)
@@ -1033,7 +1046,7 @@ class TestLiveRuns(unittest.TestCase):
         self.status = {at_once: ["long"] * 6, later: [200, "long"] * 2, recovers: ["long"],
                        mixed: ["long", 200, 400, 200, 400] * 2}
         rep = self.run_pilot()
-        self.assertEqual(rep["terminations"], {"final": 10, "context_overflow": 4, "api_error": 2})
+        self.assertEqual(rep["terminations"], {"final": 26, "context_overflow": 4, "api_error": 2})
         self.assertEqual(rep["n_to_rerun"], 4)
         for case, term, retries, turns, settled in ((at_once, "context_overflow", 2, 0, False),
                                                     (later, "context_overflow", 0, 1, True), (mixed, "api_error", 2, 1, False)):
@@ -1045,16 +1058,16 @@ class TestLiveRuns(unittest.TestCase):
             self.assertEqual([("maximum context length" in e["error"], e["llm_turns"]) for e in r["attempt_errors"]], [(True, 0)] * 3)
         self.requests.clear()
         rep = self.run_pilot(reason="server restarted")
-        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 14, "context_overflow": 2}, 0))
+        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 30, "context_overflow": 2}, 0))
         self.assertEqual(set(self.requests), {at_once, mixed})
 
     def test_transport_errors_are_repeated_on_resume(self) -> None:
         with mock.patch.object(rn, "evaluate_attempt", side_effect=OSError("no container")):
             rep = self.run_pilot()
-        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"transport_error": 16}, 16))
+        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"transport_error": 32}, 32))
         self.assertEqual(self.results(self.cases[0])[0]["attempt_errors"],
                          [{"error": "OSError: no container", "llm_turns": 0, "launch_id": self.log("launches")[0]["launch_id"]}] * 3)
-        self.assertEqual(self.run_pilot(reason="podman fixed")["terminations"], {"final": 16})
+        self.assertEqual(self.run_pilot(reason="podman fixed")["terminations"], {"final": 32})
 
     def test_config_records_the_sandbox_and_resume_compares_it(self) -> None:
         self.run_pilot()
@@ -1079,7 +1092,7 @@ class TestLiveRuns(unittest.TestCase):
             slow_reply: [(200, 899), (200, 31)],
         }
         rep = self.run_pilot()
-        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 14, "api_error": 2}, 0))
+        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 30, "api_error": 2}, 0))
         for case, elapsed in ((late, 901), (edge, 900)):
             r = next(r for r in self.results(case) if r["termination"] == "api_error")
             self.assertEqual((r["attempt_number"], r["error_elapsed_s"], r["interface_error_after_limit"]), (1, elapsed, True))
@@ -1110,7 +1123,7 @@ class TestLiveRuns(unittest.TestCase):
         # The rejections of the first launch do not count in the second one.
         self.status = {resumed: list(reject), again: reject * 3}
         rep = self.run_pilot(reason="power cut")
-        self.assertEqual((rep["terminations"], rep["n_to_rerun"], rep["n_blocked"]), ({"final": 15, "api_error": 1}, 0, 0))
+        self.assertEqual((rep["terminations"], rep["n_to_rerun"], rep["n_blocked"]), ({"final": 31, "api_error": 1}, 0, 0))
         r = max(self.results(resumed), key=lambda r: r["attempt_number"])
         self.assertEqual((r["termination"], r["attempt_number"], len(r["attempt_errors"])), ("final", 5, 1))
         r = max(self.results(again), key=lambda r: r["attempt_number"])
@@ -1172,7 +1185,7 @@ class TestLiveRuns(unittest.TestCase):
                 self.run_pilot(reason=reason)
         self.run_pilot(reason="check")
         launches = self.log("launches")
-        self.assertEqual([(r["reason"], r["attempts_before"]) for r in launches], [(None, 0), ("check", 16)])
+        self.assertEqual([(r["reason"], r["attempts_before"]) for r in launches], [(None, 0), ("check", 32)])
         self.assertEqual(len({r["launch_id"] for r in launches}), 2)
         (self.out / "qwen4/attempts.jsonl").unlink()
         with self.assertRaisesRegex(SystemExit, "no record of the attempts"):
@@ -1228,7 +1241,8 @@ class TestLiveRuns(unittest.TestCase):
 
             def exec_bash(self, command: str, *, timeout_s: int) -> tuple[int, str, float]:
                 if test.edit:
-                    (self.work_dir / "gtfs_service.py").write_text("print('mine')")
+                    tool = next(p.name for p in self.ro_tools_dir.iterdir() if p.name in rn.TOOL_NAMES.values())
+                    (self.work_dir / tool).write_text("print('mine')")
                 return test.bash(command, self.work_dir)
 
             def stop(self) -> None:
@@ -1237,11 +1251,12 @@ class TestLiveRuns(unittest.TestCase):
         with mock.patch.object(rn.eval_kernel, "SANDBOX_MODE", "podman"), mock.patch.object(rn.sandbox_podman, "OCITaskSandbox", Box):
             for self.edit in (False, True):
                 self.out = self.out.parent / f"runs_{self.edit}"
-                self.assertEqual(self.run_pilot()["terminations"], {"final": 16})
+                self.assertEqual(self.run_pilot()["terminations"], {"final": 32})
                 for case in self.cases:
+                    tool = rn.TOOL_NAMES["N" if "_n_" in case else "S"]
                     for r in self.results(case):
-                        self.assertEqual(r["workspace_tools"]["changed"], ["gtfs_service.py"] if self.edit else [])
-                        self.assertTrue({"tools/gtfs_service.py", "tools/inspect_geo.py"} <= r["workspace_tools"]["sha256"].keys())
+                        self.assertEqual(r["workspace_tools"]["changed"], [tool] if self.edit else [])
+                        self.assertTrue({f"tools/{tool}", "tools/inspect_geo.py"} <= r["workspace_tools"]["sha256"].keys())
                         self.assertTrue(rn.is_settled(r))
             self.assertIs(rn.sandbox_podman.OCITaskSandbox, Box)  # the wrapper is gone again
 
@@ -1286,7 +1301,7 @@ class TestLiveRuns(unittest.TestCase):
                 with changed_item(case, change):
                     refused(why)
             self.assertFalse(self.out.exists())
-            self.assertEqual(self.run_pilot()["terminations"], {"final": 16})
+            self.assertEqual(self.run_pilot()["terminations"], {"final": 32})
             self.requests.clear()
             for change, why in wrong:
                 with changed_item(case, change):
@@ -1303,7 +1318,7 @@ class TestLiveRuns(unittest.TestCase):
             self.assert_nothing_ran()
             with rn.only_runner(self.out / "gemma4"):  # the other model has its own lock
                 pass
-        self.assertEqual(self.run_pilot()["terminations"], {"final": 16})
+        self.assertEqual(self.run_pilot()["terminations"], {"final": 32})
         # While a runner works, a second one is refused. A runner that dies gives the lock back.
         seen: list[str] = []
 
@@ -1319,7 +1334,7 @@ class TestLiveRuns(unittest.TestCase):
             self.run_pilot()
         self.assertIn("no lock on", seen[0])
         self.assertEqual(len(self.log("launches")), 1)
-        self.assertEqual(self.run_pilot(reason="power cut")["terminations"], {"final": 16})
+        self.assertEqual(self.run_pilot(reason="power cut")["terminations"], {"final": 32})
 
     def test_a_result_is_on_disk_before_its_end_line(self) -> None:
         steps: list[tuple[str, str]] = []
@@ -1337,7 +1352,7 @@ class TestLiveRuns(unittest.TestCase):
         with mock.patch.object(rn, "_sync", sync), mock.patch.object(rn.RunLog, "end", end):
             self.run_pilot()
         ends = [i for i, (kind, _) in enumerate(steps) if kind == "end"]
-        self.assertEqual(len(ends), 16)
+        self.assertEqual(len(ends), 32)
         for i in ends:
             run = f"qwen4/{steps[i][1]}"
             up = [run, *(str(p) for p in Path(run).parents[:3])]
@@ -1375,7 +1390,7 @@ class TestLiveRuns(unittest.TestCase):
                 answer.update(change)
                 with self.assertRaisesRegex(SystemExit, "probe container failed"):
                     rn.visible_files(policy, data, memory_max="3G")
-        self.assertEqual(files, {"tools/gtfs_service.py": gate.sha256_of(REPO_ROOT / "tools_rq2/gtfs_service.py"), "data/a.csv": gate.sha256_of(data / "a.csv"),
+        self.assertEqual(files, {"tools/gtfs_service.py": gate.sha256_of(REPO_ROOT / "tools_rq2/deep/gtfs_service.py"), "data/a.csv": gate.sha256_of(data / "a.csv"),
                                  "tools/inspect_geo.py": hashlib.sha256(rn.RQ2_INSPECT_GEO_PY.encode()).hexdigest()})
         self.assertEqual(elsewhere, ["/opt/x.py"])
         box = made[0]
@@ -1383,6 +1398,7 @@ class TestLiveRuns(unittest.TestCase):
         self.assertEqual(box["tools"], ["gtfs_service.py", "inspect_geo.py"])
         for name in rn.TOOL_NAMES.values():  # the deep tools are searched for by their digests
             self.assertIn(gate.sha256_of(REPO_ROOT / "tools_rq2" / name), box["command"])
+        self.assertIn(gate.sha256_of(rn.TOOLS["S", "deep"]), box["command"])
 
     def test_formal_runs_need_both_receipts_of_this_pool(self) -> None:
         cases = gen.planned_cases("formal")

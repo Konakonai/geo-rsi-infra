@@ -3,7 +3,8 @@
 
 Arms:
   - `shallow`      : tool with the key-rule step deleted (`tools_rq2/shallow/`);
-  - `deep`         : frozen reference tool (`tools_rq2/`), same mount path;
+  - `deep`         : frozen reference tool (`tools_rq2/`), same mount path; the transit tool writes its
+                     `service_date` column as YYYY-MM-DD (`tools_rq2/deep/`), like the shallow one;
   - `shallow_clear`: `shallow` plus one extra sentence, only on S active instances, descriptive.
 
 `shallow` and `deep` have byte-identical system prompts; both state the key rule. One profile runs
@@ -80,8 +81,16 @@ FAMILIES: tuple[str, ...] = ("N", "S")
 PRIMARY_ARMS: tuple[str, ...] = ("shallow", "deep")
 EXTRA_ARM = "shallow_clear"
 TOOL_NAMES: dict[str, str] = {"N": "osm_graph.py", "S": "gtfs_service.py"}
-# The pilot is the repeated transit half: 8 instances x 2 arms per model, 32 runs in all.
-EXPECTED_JOBS_PER_PROFILE: dict[str, int] = {"pilot": 16, "formal": 288}
+TOOLS: dict[tuple[str, str], Path] = {
+    ("N", "shallow"): REPO_ROOT / "tools_rq2/shallow/osm_graph.py",
+    ("N", "deep"): REPO_ROOT / "tools_rq2/osm_graph.py",
+    ("S", "shallow"): REPO_ROOT / "tools_rq2/shallow/gtfs_service.py",
+    ("S", "deep"): REPO_ROOT / "tools_rq2/deep/gtfs_service.py",
+}
+# Nowhere but in the deep arm: its two tools and the transit tool of the earlier studies, which does the same work.
+DEEP_TOOLS: tuple[Path, ...] = (TOOLS["N", "deep"], TOOLS["S", "deep"], REPO_ROOT / "tools_rq2/gtfs_service.py")
+# Pilot: 16 instances x 2 arms per model, 64 runs in all.
+EXPECTED_JOBS_PER_PROFILE: dict[str, int] = {"pilot": 32, "formal": 288}
 
 # Verbatim excerpts of the frozen capsules.
 KEY_RULES: dict[str, str] = {
@@ -111,12 +120,9 @@ CLEAR_SENTENCE = (
 # Arms
 # ---------------------------------------------------------------------------
 def tool_source(arm: str, family: str) -> str:
-    base = REPO_ROOT / "tools_rq2"
-    if arm in ("shallow", EXTRA_ARM):
-        base = base / "shallow"
-    elif arm != "deep":
+    if arm not in (*PRIMARY_ARMS, EXTRA_ARM):
         raise ValueError(f"Unknown arm {arm!r}")
-    return (base / TOOL_NAMES[family]).read_text(encoding="utf-8")
+    return TOOLS[family, "shallow" if arm == EXTRA_ARM else arm].read_text(encoding="utf-8")
 
 
 def build_system_prompt(arm: str, family: str, *, system_suffix: str = "") -> str:
@@ -512,7 +518,7 @@ PROBE"""
 def visible_files(policy: AgentPolicy, data_dir: Path, *, memory_max: str) -> tuple[dict[str, str], list[str]]:
     """Start a container the way `eval_kernel.evaluate_attempt` does; return what it shows below /work, with
     SHA-256, and the paths of deep tools anywhere else in it."""
-    deep = {sha256_of(f): f.stat().st_size for f in (REPO_ROOT / "tools_rq2" / n for n in TOOL_NAMES.values())}
+    deep = {sha256_of(f): f.stat().st_size for f in DEEP_TOOLS}
     WORK_ROOT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="probe_work_", dir=WORK_ROOT) as work, \
             tempfile.TemporaryDirectory(prefix="probe_tools_", dir=WORK_ROOT) as tools:
@@ -533,7 +539,7 @@ def visible_files(policy: AgentPolicy, data_dir: Path, *, memory_max: str) -> tu
 def check_workspaces(policies: dict[tuple[str, str], AgentPolicy], tool_sha: dict[str, str], instances_dir: Path,
                      cases: list[dict[str, Any]], *, memory_max: str) -> None:
     """Refuse to start unless every arm sees exactly its own tool, and no input folder brings one along."""
-    deep = {sha256_of(REPO_ROOT / "tools_rq2" / n) for n in TOOL_NAMES.values()}
+    deep = {sha256_of(f) for f in DEEP_TOOLS}
     inspect_sha = hashlib.sha256(RQ2_INSPECT_GEO_PY.encode("utf-8")).hexdigest()
     problems: list[str] = []
 

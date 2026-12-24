@@ -33,6 +33,7 @@ FROZEN_PATHS: tuple[str, ...] = (
     "tools_rq2/shallow/osm_graph.py",
     "tools_rq2/shallow/gtfs_service.py",
     "tools_rq2/osm_graph.py",
+    "tools_rq2/deep/gtfs_service.py",
     "tools_rq2/gtfs_service.py",
     "tools_rq2/capsules.py",
     "benchmarks/gen_v3_depth.py",

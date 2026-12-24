@@ -188,17 +188,24 @@ def read_tool_source_or_help(attempt_dir: Path, tool_name: str, invocation: dict
     )
 
 
+# Python errors that show a badly read table. Of the type errors only those of a script that expects text and finds a
+# number, such as a date `20330327` that pandas reads as an integer; other type errors are plain mistakes in the script.
+_NUMBER = r"(?:numpy\.)?(?:int|float)\d*"
+_READ_ERROR = re.compile(
+    r"\b(?:KeyError|IndexError|ValueError|ParserError|UnicodeDecodeError)\b"
+    rf"|\bTypeError: [^\n]*(?:must be str, not {_NUMBER}\b|argument must be str$|'{_NUMBER}' object is not (?:subscriptable|iterable)|expected string)"
+    rf"|\bAttributeError: (?:Can only use \.str accessor|'{_NUMBER}' object has no attribute)", re.M)
+
+
 def shallow_format_errors(attempt_dir: Path, family: str, invocation: dict[str, Any]) -> dict[str, bool]:
-    """Tool call that never completed, or a Python parse/key error on the tool's own output."""
+    """Tool call that never completed, or a Python error in reading the tool's own output."""
     parse_error = False
     for ev in inv._read_tool_exec_events(attempt_dir):
         out = str(ev.get("output") or "")
         if "Traceback (most recent call last)" not in out:
             continue
         tail = out[out.index("Traceback (most recent call last)"):]
-        if re.search(r"\b(?:KeyError|IndexError|ValueError|ParserError|UnicodeDecodeError)\b", tail) and re.search(
-            SHALLOW_OUTPUT_PATTERN[family], tail
-        ):
+        if _READ_ERROR.search(tail) and re.search(SHALLOW_OUTPUT_PATTERN[family], tail):
             parse_error = True
     return {
         "tool_never_completed": bool(invocation["command_matched"] and not invocation["tool_process_ok"]),

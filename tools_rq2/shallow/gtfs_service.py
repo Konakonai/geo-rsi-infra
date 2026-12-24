@@ -9,6 +9,7 @@ Implements Knowledge Capsule K_S except the conversion of GTFS times to clock ti
     template trip's own `stop_times` define relative offsets, NOT an extra departure).
   - GTFS times are listed as published alongside agency_timezone, not converted to UTC clock time
     (`HH:MM:SS`, including `>= 24:00:00`).
+  - Writes the `service_date` column as YYYY-MM-DD.
   - With `--prev-day`, also evaluates service date `D - 1` and appends trips whose departure
     occurs at GTFS time `>= 24:00:00`.
 
@@ -228,7 +229,7 @@ def expand_departures(
                             seen_dep_keys.add(dep_key)
                             dep_rows.append({
                                 "feed_id": feed_id,
-                                "service_date": sdate_str,
+                                "service_date": sdate.isoformat(),
                                 "from_prev_service_day": 1 if is_prev else 0,
                                 "trip_id": tid,
                                 "instance_idx": inst_idx,
@@ -253,7 +254,7 @@ def expand_departures(
                             seen_stop_keys.add(st_key)
                             stop_rows.append({
                                 "feed_id": feed_id,
-                                "service_date": sdate_str,
+                                "service_date": sdate.isoformat(),
                                 "from_prev_service_day": 1 if is_prev else 0,
                                 "trip_id": tid,
                                 "instance_idx": inst_idx,
@@ -352,10 +353,10 @@ def main() -> None:
         required=True,
         help="Local service date(s) YYYYMMDD in each feed's agency_timezone (comma-separated to expand multiple dates without duplicate --prev-day rows)",
     )
-    p_d.add_argument("--out", required=True, help="Output departures CSV path")
+    p_d.add_argument("--out", required=True, help="Output departures CSV path (service_date is written YYYY-MM-DD)")
     p_d.add_argument("--tz", default=None, help="Optional IANA timezone override")
     p_d.add_argument("--prev-day", action="store_true", help="Also include D-1 trips with times >= 24:00:00")
-    p_d.add_argument("--stop-events", default=None, help="Optional output CSV of all expanded stop-level events")
+    p_d.add_argument("--stop-events", default=None, help="Optional output CSV of all expanded stop-level events (service_date is written YYYY-MM-DD)")
     p_d.add_argument("--allow-inexact", action="store_true", help="Allow expanding frequencies with exact_times=0")
 
     args = ap.parse_args()
