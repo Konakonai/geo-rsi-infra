@@ -26,7 +26,23 @@ import run_rq2_v3_scale as R
 
 SECRET = "ya29.test-token"
 ANCHOR_DIR = REPO_ROOT / "benchmarks/rq2_rns_confirmatory"
-R.time = type("NoSleep", (), {"time": staticmethod(R.time.time), "sleep": staticmethod(lambda _s: None)})
+
+
+class Clock:
+    """Time that moves only when somebody sleeps or the scripted server takes time."""
+
+    now = 1_800_000_000.0
+
+    def time(self) -> float:
+        return self.now
+
+    monotonic = time
+
+    def sleep(self, s: float) -> None:
+        self.now += s
+
+
+CLOCK = R.time = eval_kernel.time = Clock()
 eval_kernel._get_gcloud_access_token = lambda force_refresh=False: SECRET
 
 
@@ -56,9 +72,12 @@ def call(tmp: Path, replies: list[Any], messages: list[dict[str, Any]] | None = 
             raise r
         return httpx.Response(r[0], json=r[1], headers={"x-vertex-ai-model": "dep-1"})
 
-    R._session = R.Session(tmp / f"req{len(list(tmp.iterdir()))}.jsonl", 100.0)
-    R._session.log_path.touch()
+    out = tmp / str(len(list(tmp.iterdir())))
+    out.mkdir()
+    R._session = R.Session(out, 100.0)
+    (out / "requests.jsonl").touch()
     c = R._ctx
+    c.t0, c.last_reply_s, c.cost_assumed, c.usage_missing = CLOCK.now, None, 0.0, 0
     c.run, c.attempt, c.reasoning, c.cost, c.n_429, c.wait_429_s = "S/a7_active/x", 0, list(reasoning or []), 0.0, 0, 0.0
     err = None
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
@@ -67,7 +86,8 @@ def call(tmp: Path, replies: list[Any], messages: list[dict[str, Any]] | None = 
                           temperature=0.2, seed=1)
         except Exception as e:  # noqa: BLE001
             err = e
-    log = R._session.log_path.read_text(encoding="utf-8")
+    log = (out / "requests.jsonl").read_text(encoding="utf-8")
+    assert abs(R._session.reserved) < 1e-12, "every reservation is released"
     assert SECRET not in log and SECRET not in str(err)
     return err, seen, [json.loads(x) for x in log.splitlines()]
 
@@ -92,7 +112,7 @@ def test_request_content() -> None:
         assert [m.get("reasoning_content") for m in sent["messages"]] == [None, "r1", None, "r2"]
         assert "reasoning_content" not in msgs[1], "the kernel's own messages must stay unchanged"
         assert R._ctx.reasoning == ["r1", "r2", "why"]
-        assert abs(log[0]["usd"] - (0.5 * 0.30 + 0.5 * 0.03 + 0.1 * 1.20)) < 1e-9 and log[0]["deployment"] == "dep-1"
+        assert abs(log[0]["usd"] - (0.5 * 0.30 + 0.5 * 0.006 + 0.1 * 1.20)) < 1e-9 and log[0]["deployment"] == "dep-1"
         err, _, _ = call(Path(d), [(200, ok_body())], msgs, ["only one"])
         assert isinstance(err, (RuntimeError, IndexError))
 
@@ -115,8 +135,9 @@ def test_error_handling() -> None:
         err, _, _ = call(t, [(400, {"error": "This model's maximum context length is 1048576 tokens"})])
         assert isinstance(err, eval_kernel.ContextOverflowError)
         for bad in ((504, {}), httpx.ReadTimeout("slow")):
-            err, seen, _ = call(t, [bad])
+            err, seen, log = call(t, [bad])
             assert isinstance(err, eval_kernel.TransportAPIError) and len(seen) == 3
+            assert R._session.spent >= 3 * 16384 * 1.2e-6 and R._ctx.cost == 0, "unknown cost is booked at its maximum"
             assert call(t, [bad, bad, ok])[0] is None
         err, _, log = call(t, [(200, ok_body(model="deepseek-other"))])
         assert err and "deepseek-other" in R._session.stop_reason and log[-1]["usd"] > 0, "a renamed model stops the run"
@@ -126,7 +147,7 @@ def test_error_handling() -> None:
 
 
 def res(term: str = "final", turns: int = 5, **over: Any) -> dict[str, Any]:
-    return {"termination": term, "llm_turns": turns, "tool_uses": 1, "seconds": 1.0, "completion_tokens": 9, **over}
+    return {"termination": term, "llm_turns": turns, "tool_uses": 1, "seconds": 1.0, "completion_tokens": 9, "attempt_errors": [], **over}
 
 
 def test_is_settled() -> None:
@@ -135,6 +156,7 @@ def test_is_settled() -> None:
         assert R.is_settled(res(term)) and not R.is_settled(res(term, 0)), term
     for term in ("transport_error", "infra_error", "api_error"):
         assert not R.is_settled(res(term))
+    assert not R.is_settled({"termination": "final", "llm_turns": 5}), "killed before the runner's own fields were written"
     assert R.is_settled(res("api_error", attempt_errors=[e400] * 3))
     assert not R.is_settled(res("api_error", attempt_errors=[e400] * 2))
     assert not R.is_settled(res("api_error", attempt_errors=[e400, e400, {**e400, "llm_turns": 0}]))
@@ -163,7 +185,7 @@ def fake_pool():
 def quiet_run(pool: Path, out: Path, config: dict[str, Any], **k: Any) -> tuple[dict[str, Any], str]:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        got = R.run_all(pool, out, config, workers=4, **k)
+        got = R.run_all(pool, out, config, **k)
     return got, buf.getvalue()
 
 
@@ -176,8 +198,9 @@ def test_run_resume_budget() -> None:
         calls[key] += 1
         k["attempt_dir"].mkdir(parents=True)
         assert k["model"] == R.MODEL and k["max_steps"] == 40 and k["max_attempt_seconds"] == 900.0 and k["max_tokens"] == 16384
+        assert R._session.reserve(0.01)
+        R._session.settle(0.01, 0.01)
         R._session.note(event="ok", usd=0.01)
-        R._session.add(0.01)
         step = script.get(key, [])
         r = step[min(calls[key], len(step)) - 1] if step else res()
         if isinstance(r, Exception):
@@ -193,9 +216,9 @@ def test_run_resume_budget() -> None:
         script.update({jobs[0]: [res("transport_error"), res()], jobs[1]: [OSError("disk"), res()], jobs[2]: [e400],
                        jobs[3]: [res("transport_error")] * 3 + [res()], jobs[4]: [res("wall_timeout", 0), res()]})
         # Budget: stops early, says so, and starts nothing new.
-        got, text = quiet_run(pool, out, cfg, max_usd=1.0)
-        assert got["not_run"] > 200 and "budget" in got["stop_reason"] and 1.0 <= got["spent_usd"] < 1.1
-        refused(R.run_all, pool, out, {**cfg, "model": "y"}, workers=1, max_usd=9.0)
+        got, text = quiet_run(pool, out, cfg, max_usd=2.0)
+        assert got["not_run"] > 200 and "budget" in got["stop_reason"] and 0.95 <= got["spent_usd"] <= 1.0 + 3 * 0.01
+        refused(R.run_all, pool, out, {**cfg, "model": "y"}, max_usd=9.0)
         n = sum(calls.values())
         got, text2 = quiet_run(pool, out, cfg, max_usd=50.0)
         assert got["settled"] == 360 and abs(got["spent_usd"] - 0.01 * sum(calls.values())) < 1e-6, "aborted attempts are paid for too"
@@ -204,12 +227,113 @@ def test_run_resume_budget() -> None:
         first = json.loads((out / jobs[2] / "result.json").read_text())
         assert first["termination"] == "api_error" and len(first["attempt_errors"]) == 3 and R.is_settled(first)
         assert (out / (jobs[0] + ".retry_0")).is_dir(), "earlier attempts are kept"
+        log = R._lines(out / "attempts.jsonl")
+        assert Counter(x["event"] for x in log) == {"start": sum(calls.values()), "end": sum(calls.values())}
+        assert [x["attempt"] for x in log if x["run"] == jobs[3] and x["event"] == "end"] == [0, 1, 2, 3], "numbered across launches"
+        assert [x["event"] for x in R._lines(out / "sessions.jsonl")] == ["start", "end"] * 2
         before = sum(calls.values())
         assert quiet_run(pool, out, cfg, max_usd=50.0)[0]["settled"] == 360 and sum(calls.values()) == before
         assert not any(w in (text + text2).lower() for w in (*R.ARMS, "pass", "token")), "runner output must stay blind"
         A.require_complete(out, R.load_anchor(pool))
         (out / jobs[7] / "result.json").unlink()
         assert "359/360" in refused(A.require_complete, out, R.load_anchor(pool))
+
+
+def bash(cmd: str) -> dict[str, Any]:
+    call = {"id": "c", "type": "function", "function": {"name": "bash", "arguments": json.dumps({"command": cmd})}}
+    return {"finish_reason": "tool_calls", "message": {"content": "", "reasoning_content": "r", "tool_calls": [call]}}
+
+
+ANSWER = bash("echo '{\"x\": 1}' > answer.json")
+DONE = {"finish_reason": "stop", "message": {"content": "done", "reasoning_content": "r"}}
+USAGE = {"prompt_tokens": 1000, "completion_tokens": 100}
+
+
+@contextlib.contextmanager
+def kernel(steps: list[tuple[float, Any]]):
+    """The real kernel and runner against scripted `(seconds, choice | status | usage-less choice)` replies."""
+    orig = eval_kernel.SANDBOX_MODE, eval_kernel.call_llm_httpx, R.WORK_ROOT
+    left = list(steps)
+
+    def handler(_req: httpx.Request) -> httpx.Response:
+        secs, r = left.pop(0)
+        CLOCK.now += secs
+        if isinstance(r, int):
+            return httpx.Response(r, json={"error": "x"})
+        return httpx.Response(200, json={"model": R.MODEL, "choices": [r], "usage": r.get("usage", USAGE)})
+
+    with tempfile.TemporaryDirectory() as d, httpx.Client(transport=httpx.MockTransport(handler)) as fake:
+        root = Path(d)
+        (root / "pool/c/input/data").mkdir(parents=True)
+        (root / "pool/c/input/prompt.md").write_text("q")
+        R.WORK_ROOT = root / "work"
+        eval_kernel.SANDBOX_MODE = "subprocess"
+        eval_kernel.call_llm_httpx = lambda _c, *a, **k: R.call_vertex(fake, *a, **k)
+
+        def run(max_usd: float = 50.0) -> dict[str, Any] | None:
+            (root / "out").mkdir(exist_ok=True)
+            R._session = R.Session(root / "out", max_usd)
+            return R.run_job(("N", "a7_active", "c"), root / "pool", root / "out", R._session)
+
+        try:
+            yield run, left
+        finally:
+            eval_kernel.SANDBOX_MODE, eval_kernel.call_llm_httpx, R.WORK_ROOT = orig
+
+
+def test_kernel_edge_cases() -> None:
+    """Each ending is checked twice: as it happens and after another launch, which must change nothing."""
+    late400 = [(1, ANSWER), (1, 400)]
+    cases: list[tuple[str, list[tuple[float, Any]], dict[str, Any]]] = [
+        ("last request sent at 899 s, answered at 930 s", [(899, ANSWER), (31, DONE)],
+         {"termination": "final", "last_reply_s": 930.0}),
+        ("answer written, but the next step starts after 900 s", [(901, ANSWER)], {"termination": "wall_timeout", "has_answer": True}),
+        ("waiting for 429 crosses 900 s", [(880, ANSWER), (0, 429), (0, 429), (0, 429), (0, ANSWER)],
+         {"termination": "wall_timeout", "n_429": 3}),
+        ("reply without usage", [(1, ANSWER), (1, {**DONE, "usage": {}})], {"termination": "final", "usage_missing_turns": 1}),
+        ("first turn fails, second attempt works", [(1, 504)] * 3 + [(1, ANSWER), (1, DONE)],
+         {"termination": "final", "earlier_attempts": 1}),
+        ("400 after a reply, three times", late400 * 3, {"termination": "api_error", "earlier_attempts": 2}),
+        ("connection lost after a reply", [(1, ANSWER)] + [(1, 503)] * 3 + [(1, ANSWER), (1, DONE)],
+         {"termination": "final", "earlier_attempts": 1}),
+    ]
+    for name, steps, want in cases:
+        with kernel(steps) as (run, left):
+            got = run()
+            assert not left and got and R.is_settled(got), (name, got)
+            assert {k: got[k] for k in want} == want, (name, got)
+            assert run() == got, name
+            if "usage" in name:
+                assert got["assumed_cost_usd"] > 0.019 and got["completion_tokens"] == 100
+    with kernel([(1, ANSWER), (1, 400), (1, ANSWER), (1, 400), (1, 400), (1, ANSWER), (1, DONE)]) as (run, left):
+        got = run()
+        assert got and not R.is_settled(got), "a 400 on the first request is no failure of the model"
+        got = run()
+        assert not left and got and R.is_settled(got) and got["earlier_attempts"] == 3
+    # Too little money for the next request: the run stops, is not scored, and starts afresh when money is added.
+    with kernel([(1, {**ANSWER, "usage": {"prompt_tokens": 4_000_000, "completion_tokens": 1}}), (1, ANSWER), (1, DONE)]) as (run, left):
+        assert run(1.21) is None and len(left) == 2 and "budget" in R._session.stop_reason
+        assert R._session.spent <= 1.21
+        got = run()
+        assert not left and got and R.is_settled(got) and got["earlier_attempts"] == 1
+
+
+def test_outage_stops_the_launch() -> None:
+    cfg = {k: "x" for k in R.IDENTITY_KEYS}
+    for error, workers in (("HTTP 429", 2), ("HTTP 503", 3)):
+        with fake_pool() as (pool, out):
+            n = Counter()
+
+            def fake(error: str = error, n: Counter = n, **k: Any) -> dict[str, Any]:
+                n["calls"] += 1
+                k["attempt_dir"].mkdir(parents=True)
+                (k["attempt_dir"] / "log.jsonl").write_text(json.dumps({"error": f"transport failed: {error}: x"}) + "\n")
+                return res("transport_error", 0)
+
+            eval_kernel.evaluate_attempt = fake
+            got, _ = quiet_run(pool, out, cfg, max_usd=20.0)
+            assert 6 <= n["calls"] <= 9 and "in a row" in got["stop_reason"] and got["settled"] == 0
+            assert R.workers_for(out) == workers, "only a stop by the rate limit lowers the number of workers"
 
 
 def test_prereg_guard() -> None:
@@ -227,7 +351,7 @@ def test_prereg_guard() -> None:
             (root / p).parent.mkdir(parents=True, exist_ok=True)
             (root / p).write_text(p)
         rows = [f"| `{p}` | x | `{hashlib.sha256(p.encode()).hexdigest()}` |" for p in R.FROZEN_PATHS]
-        rows += [f"| `pool:{x}` | `{'0' * 64}` |" for x in ("input", "hidden")]
+        rows += [f"| `{x}` | `{'0' * 64}` |" for x in ("schedule", "sandbox:image", "pool:input", "pool:hidden")]
         doc = root / R.PREREG_DOC
         doc.parent.mkdir(parents=True)
 
@@ -289,18 +413,55 @@ def test_holm_matches_closed_testing() -> None:
 
 
 def test_verdict_rows() -> None:
-    def row(s1: float, s2: float, s3: float, ci: tuple[float, float] = (-0.1, 0.1)) -> str:
+    def row(s1: float, s2: float, s3: float) -> str:
         h = A.bretz_graphical_holm({"S1": s1, "S2": s2, "S3": s3}, alpha=A.ALPHA, weights=A.WEIGHTS, transitions=A.TRANSITIONS)
-        return A.verdict(h["rejected_set"], list(ci))["row"]
+        return A.verdict(h["rejected_set"])["row"]
 
     assert row(0.001, 0.001, 0.001) == "1" and row(0.001, 0.001, 0.4) == "2" and row(0.001, 0.4, 0.001) == "3"
-    assert row(0.4, 0.001, 0.001) == "4" and row(0.4, 0.001, 0.001, (-0.3, -0.01)) == "5" and row(0.4, 0.4, 0.001) == "6"
+    assert row(0.4, 0.001, 0.001) == "4" and row(0.4, 0.4, 0.001) == "5"
     assert row(0.026, 0.004, 0.001) == "4", "S2 at 0.005 stands although S1 misses 0.025"
-    assert row(0.019, 0.024, 0.019) == "1" and row(0.021, 0.024, 0.001) == "6", "S2 is tested again at 0.025 only after S1 and S3"
+    assert row(0.019, 0.024, 0.019) == "1" and row(0.021, 0.024, 0.001) == "5", "S2 is tested again at 0.025 only after S1 and S3"
+    every = {(a, b, c): A.verdict({"S1": a, "S2": b, "S3": c}) for a in (0, 1) for b in (0, 1) for c in (0, 1)}
+    assert [k for k, v in every.items() if "获得复现" in v["text"]] == [(1, 1, 1)], "replicated only with all three"
+
+
+def made_up(tool: int, text: int, base: int, **over: Any) -> dict[str, Any]:
+    """40 cases per family; the first `n` of each arm pass. Tool runs use about 60% of the tokens."""
+    def arm(name: str, n: int, tok: int) -> dict[str, Any]:
+        return {f"c{i:02}": {"case": f"c{i:02}", "policy": name, "pass": i < n, "termination": "final", "completion_tokens": tok + i,
+                             "last_reply_s": 100.0, "earlier_attempts": 0, "usage_missing_turns": 0, "n_429": 0} for i in range(40)}
+    return {f: {A.TOOL: arm(A.TOOL, tool, 600), A.TEXT: arm(A.TEXT, text, 1000), A.BASE: arm(A.BASE, base, 900)} for f in A.FAMILIES}
+
+
+def test_missing_usage_and_levels() -> None:
+    rec = made_up(30, 28, 10)
+    p = A.primary(rec)
+    assert p["verdict"]["row"] == "1" and p["level_used"] == {"S1": 0.025, "S2": 0.005, "S3": 0.025} and p["not_tested"] == []
+    rec["N"][A.TEXT]["c05"]["usage_missing_turns"] = 1
+    rec["N"][A.BASE]["c05"]["usage_missing_turns"] = 1
+    assert A.missing_usage(rec) == [f"{A.TEXT}/c05"], "S2 uses the 240 tool and text runs only"
+    p = A.primary(rec, tokens_known=False)
+    assert p["S2"]["p"] == 1.0 and p["holm"]["rejected"] == ["S1", "S3"] and abs(p["level_used"]["S1"] - 0.02) < 1e-9
+    p = A.primary(made_up(10, 30, 10))
+    assert p["verdict"]["row"] == "4" and p["not_tested"] == ["S3"]
+
+
+def test_sensitivity() -> None:
+    rec = made_up(30, 30, 10)
+    rec["R"][A.TOOL]["c00"]["last_reply_s"] = 930.0
+    rec["R"][A.TOOL]["c01"]["earlier_attempts"] = 1
+    for c, n in (("c38", 2), ("c39", 0)):
+        rec["R"][A.TEXT][c].update(termination="wall_timeout", n_429=n)
+    s = A.sensitivity(rec)
+    for k in ("S1_last_reply_after_900_s_counts_as_failed", "S1_repeated_runs_count_as_failed", "S1_text_timeouts_with_429_count_as_passed"):
+        assert abs(s[k]["est"] + 1 / 120) < 1e-9, k
+    assert s["S1_margin_5_points"]["est"] == 0 and s["discordant_pairs"]["N"] == {"tool_only": 0, "text_only": 0, "same": 40}
+    assert A.primary(rec)["S1"]["est"] == 0, "the main test does not change"
 
 
 def test_no_local_paths() -> None:
-    for p in ("run_rq2_v3_scale.py", "analyze_rq2_v3_scale.py", "scripts/verify_v3_scale_offline.py", "tests/test_v3_scale.py"):
+    for p in ("run_rq2_v3_scale.py", "analyze_rq2_v3_scale.py", "scripts/verify_v3_scale_offline.py",
+              "scripts/stress_v3_scale_tests.py", "tests/test_v3_scale.py"):
         assert "/ho" + "me/" not in (REPO_ROOT / p).read_text(encoding="utf-8"), p
 
 

@@ -2,7 +2,8 @@
 """Third-model extension: unblinding and analysis. Runs once, after all 360 runs are settled.
 
 Same guard as the runner (tag, digests, clean tree), plus the digest of `hidden/`. There is no option
-to look at partial results. Strict pass, family-equal weights, stratified Welch t:
+to look at partial results. Strict pass, family-equal weights, stratified Welch t. The p-values are
+approximate, so 0.025 is the nominal level, not a proven bound (`scripts/stress_v3_scale_tests.py`):
 
   S1  tool - text  > -7.5 points          initial alpha 0.020, passes it on to S3
   S2  output-token ratio tool / text < 1  initial alpha 0.005, passes it on to S1
@@ -39,6 +40,8 @@ WEIGHTS = {"S1": 0.8, "S2": 0.2, "S3": 0.0}
 TRANSITIONS = {"S2": {"S1": 1.0}, "S1": {"S3": 1.0}, "S3": {"S2": 1.0}}
 OLD_MODELS = ("qwen4", "gemma4")
 CEILING = 0.90
+OLD_MAX_OUTPUT_TOKENS = 12288  # cap per turn in the main experiment
+PILOT_DEPLOYMENTS = ("deepseek-v4p1-flash-1017-placeholder-1113r01", "exos-dsv41-fe-placeholder-20261209rc2")
 # Old spring transit cases of these cities can be solved with the wrong clock-time reading.
 SPRING_LOOPHOLE_CITIES = ("vienna", "berlin", "melbourne")
 
@@ -93,30 +96,70 @@ def ratio(x: dict[str, Any]) -> dict[str, Any]:
             "family_gmr": {f: math.exp(m) for f, m in x["family_means"].items()}}
 
 
-def verdict(rejected: dict[str, bool], s1_ci: list[float]) -> dict[str, str]:
-    """The six rows of the pre-registered table: what may be written."""
+def verdict(rejected: dict[str, bool]) -> dict[str, str]:
+    """The pre-registered table: what may be written. As in the main experiment, "replicated" needs S3."""
     s1, s2, s3 = (rejected[h] for h in ("S1", "S2", "S3"))
     if s1 and s2 and s3:
-        return {"row": "1", "text": "在第三个模型上复现：工具不比文字差超过 7.5 点，并且更省输出 token"}
+        return {"row": "1", "text": "文字优于基线；工具相对文字的平均失分可排除达到 7.5 个百分点；输出 token 几何均值更低。原研究的结论获得复现"}
     if s1 and s2:
-        return {"row": "2", "text": "工具的结果复现；文字规则在这批题上没有检出帮助，可能是模型本来就会"}
+        return {"row": "2", "text": "工具相对文字的平均失分可排除达到 7.5 个百分点；输出 token 几何均值更低。"
+                                    "没有确认文字优于基线，原研究的完整结论未获复现"}
     if s1:
-        return {"row": "3", "text": "工具不比文字差，省 token 没有复现"}
-    if s2 and s1_ci[1] >= 0:
-        return {"row": "4", "text": "工具仍显著省输出 token；准确率样本不足以排除差 7.5 点以上，报告点估计与区间"}
+        return {"row": "3", "text": "工具相对文字的平均失分可排除达到 7.5 个百分点；没有确认输出 token 更低，原研究的完整结论未获复现"
+                                    + ("" if s3 else "；也没有确认文字优于基线")}
     if s2:
-        return {"row": "5", "text": "工具仍更省输出 token，但准确率不如文字，主实验的准确率结论不能推广到这个模型"}
-    return {"row": "6", "text": "准确率非劣与省 token 均未复现，按点估计与 95% 区间照实报告"}
+        return {"row": "4", "text": "输出 token 几何均值更低；不能排除工具平均少对 7.5 个百分点以上，原研究的完整结论未获复现"}
+    return {"row": "5", "text": "两项都没有确认，按点估计与 95% 区间照实报告"}
 
 
-def primary(rec: Records) -> dict[str, Any]:
+def missing_usage(rec: Records) -> list[str]:
+    """Tool and text runs in which the server left out the token count of at least one reply."""
+    return sorted(f"{a}/{c}" for arms in rec.values() for a in (TOOL, TEXT) for c, r in arms[a].items() if r["usage_missing_turns"])
+
+
+def primary(rec: Records, *, tokens_known: bool = True) -> dict[str, Any]:
+    """S2 is not judged when token counts are missing: p = 1 keeps its weight where it is."""
     s1 = stratified_t(paired(rec, TOOL, TEXT), null=-MARGIN)
-    s2 = stratified_t(paired(rec, TOOL, TEXT, log_tokens), greater=False)
+    s2: dict[str, Any] = {"p": 1.0, "not_judged": "token counts are missing"}
+    if tokens_known:
+        s2 = stratified_t(paired(rec, TOOL, TEXT, log_tokens), greater=False)
+        s2.update({f"ratio_{k}": v for k, v in ratio(s2).items()})
     s3 = stratified_t(paired(rec, TEXT, BASE))
     holm = bretz_graphical_holm({"S1": s1["p"], "S2": s2["p"], "S3": s3["p"]}, alpha=ALPHA, weights=WEIGHTS,
                                 transitions=TRANSITIONS)
-    return {"S1": s1, "S2": {**s2, **{f"ratio_{k}": v for k, v in ratio(s2).items()}}, "S3": s3, "holm": holm,
-            "verdict": verdict(holm["rejected_set"], s1["ci95"])}
+    left = holm["steps"][-1]["updated_weights"] if holm["steps"] else WEIGHTS
+    level = {h: holm["rejected_local_alpha"].get(h, ALPHA * left.get(h, 0.0)) for h in WEIGHTS}
+    return {"S1": s1, "S2": s2, "S3": s3, "holm": holm, "level_used": level,
+            "not_tested": [h for h, x in level.items() if x == 0.0], "verdict": verdict(holm["rejected_set"])}
+
+
+def changed(rec: Records, arm: str, when: Callable[[dict[str, Any]], bool], to: int) -> Records:
+    """Copy in which the runs of `arm` that meet `when` count as passed (1) or failed (0)."""
+    out = {f: dict(arms) for f, arms in rec.items()}
+    for f in out:
+        out[f][arm] = {c: ({**r, "pass": bool(to), "termination": "final"} if when(r) else r) for c, r in rec[f][arm].items()}
+    return out
+
+
+def sensitivity(rec: Records) -> dict[str, Any]:
+    """S1 under other readings of the same runs. Descriptive: none of them replaces the main test."""
+    def s1(r: Records, null: float = -MARGIN) -> dict[str, Any]:
+        return stratified_t(paired(r, TOOL, TEXT), null=null)
+
+    late = strict = rec
+    for a in (TOOL, TEXT):
+        late = changed(late, a, lambda r: r["termination"] == "final" and r["last_reply_s"] > 900, 0)
+        strict = changed(strict, a, lambda r: r["earlier_attempts"] > 0, 0)
+    return {
+        "S1_margin_5_points": s1(rec, -0.05),
+        "S1_last_reply_after_900_s_counts_as_failed": s1(late),
+        "S1_repeated_runs_count_as_failed": s1(strict),
+        "S1_text_timeouts_with_429_count_as_passed": s1(
+            changed(rec, TEXT, lambda r: r["termination"] == "wall_timeout" and r["n_429"] > 0, 1)),
+        "tool_minus_base": stratified_t(paired(rec, TOOL, BASE)),
+        "discordant_pairs": {f: {"tool_only": sum(x > 0 for x in v), "text_only": sum(x < 0 for x in v), "same": sum(x == 0 for x in v)}
+                             for f, v in paired(rec, TOOL, TEXT).items()},
+    }
 
 
 def rates(rec: Records, arm: str) -> dict[str, float]:
@@ -146,20 +189,20 @@ def describe(rec: Records, meta: dict[str, dict[str, Any]], old: dict[str, Recor
             "mean_seconds": sum(r["seconds"] for r in rs) / n,
             "mean_seconds_without_429_waits": sum(r["seconds"] - r["wait_429_s"] for r in rs) / n,
             "n_429": sum(r["n_429"] for r in rs),
+            "runs_with_429": sum(r["n_429"] > 0 for r in rs),
+            "seconds_waited_for_429": sum(r["wait_429_s"] for r in rs),
             "timeouts_with_429_wait": sum(r["termination"] == "wall_timeout" and r["n_429"] > 0 for r in rs),
-            "repeated_runs": sum(r["attempt_retries_used"] > 0 for r in rs),
+            "final_with_last_reply_after_900_s": sum(r["termination"] == "final" and r["last_reply_s"] > 900 for r in rs),
+            "repeated_runs": sum(r["earlier_attempts"] > 0 for r in rs),
         }
     out["tool_use_by_family"] = {
         f: {k: sum(bool(r.get(k)) for r in arms[TOOL].values()) / len(arms[TOOL])
             for k in ("invoked_active_tool", "active_tool_rc0", "used_tool_output_strict")} for f, arms in rec.items()}
-    served: dict[str, Counter[str]] = defaultdict(Counter)
-    finish: dict[str, Counter[str]] = defaultdict(Counter)
-    for q in requests:
-        if q["event"] == "ok":
-            served[q["run"].split("/")[1]][q["deployment"]] += 1
-            finish[q["run"].split("/")[1]][str(q["finish_reason"])] += 1
-    out["deployment_by_arm"] = {a: dict(served[a]) for a in ARMS}
-    out["finish_reason_by_arm"] = {a: dict(finish[a]) for a in ARMS}
+    out["requests"] = {a: by_requests([q for q in requests if q["run"].split("/")[1] == a],
+                                      sum(passed(r) for arms in rec.values() for r in arms[a].values())) for a in ARMS}
+    seen = {q["deployment"] for q in requests if q["event"] == "ok"}
+    out["deployments"] = {d: {"new": d not in PILOT_DEPLOYMENTS, **dict(zip(("first", "last"), (min(t), max(t)), strict=True))}
+                          for d in sorted(seen) if (t := [q["t"] for q in requests if q.get("deployment") == d])}
 
     out["tool_minus_text_without_R"] = stratified_t(paired({f: rec[f] for f in ("N", "S")}, TOOL, TEXT))
 
@@ -168,6 +211,8 @@ def describe(rec: Records, meta: dict[str, dict[str, Any]], old: dict[str, Recor
 
     out["tool_minus_text_without_spring_loophole"] = stratified_t(paired(rec, TOOL, TEXT, keep=no_loophole))
     out["text_minus_base_without_spring_loophole"] = stratified_t(paired(rec, TEXT, BASE, keep=no_loophole))
+    out["old_tool_minus_text_without_spring_loophole"] = {
+        m: stratified_t(paired(old[m], TOOL, TEXT, keep=no_loophole)) for m in OLD_MODELS}
 
     new = paired(rec, TOOL, TEXT)
     prev = {m: paired(old[m], TOOL, TEXT) for m in OLD_MODELS}
@@ -180,6 +225,29 @@ def describe(rec: Records, meta: dict[str, dict[str, Any]], old: dict[str, Recor
         "families_at_ceiling": [f for f in FAMILIES if base[f] >= CEILING],
     }
     return out
+
+
+def by_requests(qs: list[dict[str, Any]], n_passed: int) -> dict[str, Any]:
+    """Volume and money of one arm over all attempts, repeated ones included."""
+    ok = [q for q in qs if q["event"] == "ok"]
+    known = [q["usage"] for q in ok if q["usage_ok"]]
+    runs: dict[str, set[str]] = defaultdict(set)
+    for q in ok:
+        runs[q["run"]].add(q["deployment"])
+    usd = sum(q.get("usd", 0.0) for q in qs)
+    assumed = sum(q.get("usd_assumed", 0.0) for q in qs)
+    return {
+        "replies": len(ok), "replies_without_usage": len(ok) - len(known),
+        "input_tokens": sum(u["prompt_tokens"] for u in known),
+        "cached_tokens": sum(int((u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0) for u in known),
+        "output_tokens": sum(u["completion_tokens"] for u in known),
+        "replies_over_old_output_cap": sum(u["completion_tokens"] > OLD_MAX_OUTPUT_TOKENS for u in known),
+        "finish_reasons": dict(Counter(str(q["finish_reason"]) for q in ok)),
+        "deployments": dict(Counter(q["deployment"] for q in ok)),
+        "runs_with_two_deployments": sum(len(d) > 1 for d in runs.values()), "runs": len(runs),
+        "usd": usd, "usd_assumed_for_unknown": assumed,
+        "usd_per_strict_pass": (usd + assumed) / n_passed if n_passed else None,
+    }
 
 
 def load_old() -> dict[str, Records]:
@@ -210,6 +278,7 @@ def require_complete(out_root: Path, anchor: dict[str, list[str]]) -> None:
 def require_same_config(out_root: Path, want: dict[str, str]) -> dict[str, Any]:
     cfg = json.loads((out_root / "config.json").read_text(encoding="utf-8"))
     ok = (cfg["model"] == MODEL and cfg["policy_sha256"] == prompt_digests() and cfg["pool_input_sha256"] == want["pool:input"]
+          and cfg["schedule_sha256"] == want["schedule"] and cfg["sandbox"]["image_id"] == want["sandbox:image"]
           and cfg["frozen_sha256"] == {p: want[p] for p in FROZEN_PATHS})
     if not ok:
         raise SystemExit("REFUSED: the runs were made with settings other than the pre-registered ones")
@@ -243,7 +312,8 @@ def main(argv: list[str] | None = None) -> int:
     requests = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
     report = {"study": "v3_scale", "model": MODEL, "git_head_of_runs": cfg["git_head"], "spent_usd_estimate": logged_spend(log),
               "period_utc_epoch": [min(q["t"] for q in requests), max(q["t"] for q in requests)],
-              "confirmatory": primary(rec), "descriptive": describe(rec, meta, restrict_old(anchor), requests)}
+              "runs_with_missing_usage": (gaps := missing_usage(rec)), "confirmatory": primary(rec, tokens_known=not gaps),
+              "sensitivity": sensitivity(rec), "descriptive": describe(rec, meta, restrict_old(anchor), requests)}
     args.results_dir.mkdir(parents=True, exist_ok=True)
     for f in FAMILIES:
         (args.results_dir / f"records_{f}.json").write_text(json.dumps(rec[f], indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

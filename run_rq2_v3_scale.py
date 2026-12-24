@@ -14,6 +14,10 @@ and prints neither pass rates nor anything per arm. Layout: `<out_root>/<family>
 
   python -B run_rq2_v3_scale.py --dry-run
   python -B run_rq2_v3_scale.py --formal --allow-formal --instances-dir <pool> --max-usd 22
+
+Written next to the runs: `config.json` (settings), `sessions.jsonl` (one start and one end line per
+launch), `attempts.jsonl` (one start and one end line per attempt, in dispatch order, across launches),
+`requests.jsonl` (every request with time, usage, deployment and cost).
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import platform
 import random
 import re
 import shutil
@@ -69,10 +74,11 @@ CMD_TIMEOUT_S = 180
 HTTP_TIMEOUT_S = 360.0
 MAX_TRANSPORT_RETRIES = 2  # per request, and also extra attempts per run in one session
 MAX_429_WAITS = 10  # 5 s doubling to 60 s; the waiting counts toward the 900 s of the run
-DEFAULT_WORKERS = 3
-# USD per 1M tokens (input / cached / output). Google's published price of the September build, read
-# 2026-12-24; no separate price was found for the 1017 build, so all costs are estimates.
-PRICE = (0.30, 0.03, 1.20)
+WORKERS = 3
+MAX_FAILED_IN_A_ROW = 6  # attempts without a usable end, over all workers: the interface is down, stop
+START_MARGIN_USD = 1.0  # no new attempt once less than this is left, so that the running ones can finish
+# USD per 1M tokens (input / cached / output): Google's price list for DeepSeek-V4.1-Flash-1017, read 2026-12-24.
+PRICE = (0.30, 0.006, 1.20)
 
 FROZEN_PATHS: tuple[str, ...] = (
     "run_rq2_v3_scale.py",
@@ -94,6 +100,7 @@ FROZEN_PATHS: tuple[str, ...] = (
 )
 RETRY_TERMINATIONS = frozenset({"transport_error", "infra_error", "api_error"})
 HTTP_400_ERROR = "HTTP 400 API error:"  # same wording as `eval_kernel.py`
+RATE_LIMIT_STOP = "rate limit"
 FATAL_HTTP = (401, 403, 404)  # access or endpoint gone: stop everything instead of burning through runs
 
 _ctx = threading.local()
@@ -101,19 +108,34 @@ _lock = threading.Lock()
 
 
 class Session:
-    """State shared by the worker threads of one invocation."""
+    """State shared by the worker threads of one launch, and the only writer of the logs."""
 
-    def __init__(self, log_path: Path, max_usd: float, spent: float = 0.0) -> None:
-        self.log_path, self.max_usd, self.spent = log_path, max_usd, spent
+    def __init__(self, out_root: Path, max_usd: float) -> None:
+        self.out_root, self.max_usd = out_root, max_usd
+        self.spent = logged_spend(out_root / "requests.jsonl")
+        self.reserved = 0.0
         self.stop_reason: str | None = None
+        self._failed: list[str] = []
+
+    def log(self, name: str, **rec: Any) -> None:
+        with _lock, (self.out_root / f"{name}.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": round(time.time(), 1), **rec}, ensure_ascii=False) + "\n")
 
     def note(self, **rec: Any) -> None:
-        with _lock, self.log_path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"run": _ctx.run, "attempt": _ctx.attempt, "t": round(time.time(), 1), **rec},
-                               ensure_ascii=False) + "\n")
+        self.log("requests", run=_ctx.run, attempt=_ctx.attempt, elapsed_s=round(time.monotonic() - _ctx.t0, 1), **rec)
 
-    def add(self, usd: float) -> None:
+    def reserve(self, usd: float) -> bool:
+        """Set the largest possible price of one request aside before it is sent."""
         with _lock:
+            if self.spent + self.reserved + usd > self.max_usd:
+                self.stop_reason = self.stop_reason or f"budget of ${self.max_usd:.2f} reached"
+                return False
+            self.reserved += usd
+            return True
+
+    def settle(self, reserved: float, usd: float) -> None:
+        with _lock:
+            self.reserved -= reserved
             self.spent += usd
 
     def stop(self, reason: str) -> None:
@@ -122,9 +144,16 @@ class Session:
 
     def may_start(self) -> bool:
         with _lock:
-            if self.spent >= self.max_usd:
+            if self.spent + self.reserved + START_MARGIN_USD > self.max_usd:
                 self.stop_reason = self.stop_reason or f"budget of ${self.max_usd:.2f} reached"
             return self.stop_reason is None
+
+    def count(self, usable: bool, error: str) -> None:
+        with _lock:
+            self._failed = [] if usable else [*self._failed, error]
+            if len(self._failed) >= MAX_FAILED_IN_A_ROW:
+                kind = RATE_LIMIT_STOP if any("HTTP 429" in e for e in self._failed) else "interface"
+                self.stop_reason = self.stop_reason or f"{kind}: {len(self._failed)} failed attempts in a row"
 
 
 _session: Session | None = None
@@ -134,6 +163,15 @@ def usage_cost(u: dict[str, Any]) -> float:
     cached = int((u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
     return ((int(u.get("prompt_tokens") or 0) - cached) * PRICE[0] + cached * PRICE[1]
             + int(u.get("completion_tokens") or 0) * PRICE[2]) / 1e6
+
+
+def usage_ok(u: dict[str, Any]) -> bool:
+    return all(isinstance(u.get(k), int) and u[k] > 0 for k in ("prompt_tokens", "completion_tokens"))
+
+
+def highest_cost(body: bytes, max_tokens: int) -> float:
+    """No token is shorter than one byte; 2,000 more cover what the chat template adds."""
+    return ((len(body) + 2000) * PRICE[0] + max_tokens * PRICE[2]) / 1e6
 
 
 # ---------------------------------------------------------------------------
@@ -157,8 +195,9 @@ def call_vertex(client: httpx.Client, _api_key: str, model: str, messages: list[
                 **_unused: Any) -> tuple[dict[str, Any], float]:
     """Drop-in for `eval_kernel.call_llm_httpx`. Sends no temperature, top_p, top_k or seed."""
     s = _session
-    payload = {"model": model, "messages": with_reasoning(messages, _ctx.reasoning), "tools": BASH_TOOL_SPEC,
-               "max_tokens": max_tokens, **THINKING}
+    body = json.dumps({"model": model, "messages": with_reasoning(messages, _ctx.reasoning), "tools": BASH_TOOL_SPEC,
+                       "max_tokens": max_tokens, **THINKING}, ensure_ascii=False).encode()
+    top = highest_cost(body, max_tokens)
     t0, last, tries, waits, refreshed = time.time(), "", 0, 0, False
     while tries <= max_transport_retries:
         t1 = time.time()
@@ -167,11 +206,17 @@ def call_vertex(client: httpx.Client, _api_key: str, model: str, messages: list[
         def clean(text: str) -> str:
             return text.replace(tok, "<REDACTED>") if tok else text
 
+        if not s.reserve(top):
+            raise RuntimeError("stopped before the request: the budget would not cover it")
         try:
-            r = client.post(URL, headers={"Authorization": f"Bearer {tok}", "x-goog-user-project": PROJECT}, json=payload)
+            r = client.post(URL, content=body, headers={"Authorization": f"Bearer {tok}", "x-goog-user-project": PROJECT,
+                                                        "Content-Type": "application/json"})
         except httpx.HTTPError as e:
+            # The server may have worked on it, so the highest price is booked.
             last = clean(f"{type(e).__name__}: {e}")
-            s.note(event="transport_error", seconds=round(time.time() - t1, 2), error=last)
+            s.settle(top, top)
+            _ctx.cost_assumed += top
+            s.note(event="transport_error", seconds=round(time.time() - t1, 2), error=last, usd_assumed=round(top, 7))
             tries += 1
             if tries <= max_transport_retries:
                 time.sleep(2.5 * tries)
@@ -179,7 +224,10 @@ def call_vertex(client: httpx.Client, _api_key: str, model: str, messages: list[
         secs = round(time.time() - t1, 2)
         if r.status_code != 200:
             last = clean(f"HTTP {r.status_code}: {r.text[:600]}")
-            s.note(event="http_error", status=r.status_code, seconds=secs, error=last)
+            assumed = top if r.status_code >= 500 else 0.0
+            s.settle(top, assumed)
+            _ctx.cost_assumed += assumed
+            s.note(event="http_error", status=r.status_code, seconds=secs, error=last, usd_assumed=round(assumed, 7))
             if r.status_code == 429 and waits < MAX_429_WAITS:
                 waits += 1
                 pause = min(60.0, 5.0 * 2 ** (waits - 1)) * random.uniform(0.75, 1.25)
@@ -201,19 +249,32 @@ def call_vertex(client: httpx.Client, _api_key: str, model: str, messages: list[
             if tries <= max_transport_retries:
                 time.sleep(2.5 * tries)
             continue
-        d = r.json()
-        choice, usage = d["choices"][0], d.get("usage") or {}
-        cost = usage_cost(usage)
-        _ctx.cost += cost
-        s.add(cost)
+        try:
+            d = r.json()
+            choice, usage = d["choices"][0], d.get("usage") or {}
+            message = choice["message"]
+        except (ValueError, LookupError, TypeError):
+            s.settle(top, top)
+            _ctx.cost_assumed += top
+            s.note(event="bad_reply", seconds=secs, usd_assumed=round(top, 7))
+            raise
+        known = usage_ok(usage)
+        cost = usage_cost(usage) if known else top
+        s.settle(top, cost)
+        if known:
+            _ctx.cost += cost
+        else:
+            _ctx.cost_assumed += cost
+            _ctx.usage_missing += 1
         returned = str(d.get("model"))
+        _ctx.last_reply_s = round(time.monotonic() - _ctx.t0, 1)
         s.note(event="ok", seconds=secs, requested_model=model, returned_model=returned,
-               deployment=str(r.headers.get("x-vertex-ai-model") or ""), usage=usage,
-               finish_reason=choice.get("finish_reason"), usd=round(cost, 7))
+               deployment=str(r.headers.get("x-vertex-ai-model") or ""), usage=usage, usage_ok=known,
+               finish_reason=choice.get("finish_reason"), **{"usd" if known else "usd_assumed": round(cost, 7)})
         if returned != MODEL:
             s.stop(f"returned model is {returned!r}, not {MODEL!r}")
             raise RuntimeError(f"model changed: {returned}")
-        _ctx.reasoning.append(choice["message"].get("reasoning_content") or "")
+        _ctx.reasoning.append(message.get("reasoning_content") or "")
         return d, time.time() - t0
     raise TransportAPIError(f"transport failed after {tries} tries and {waits} rate-limit waits: {last}")
 
@@ -243,6 +304,10 @@ def build_schedule(anchor: dict[str, list[str]], seed: int = SCHEDULE_SEED) -> l
     if len(jobs) != EXPECTED_JOBS or len(set(jobs)) != EXPECTED_JOBS:
         raise RuntimeError(f"{len(jobs)} jobs, expected {EXPECTED_JOBS}")
     return jobs
+
+
+def schedule_digest(anchor: dict[str, list[str]]) -> str:
+    return hashlib.sha256(json.dumps(build_schedule(anchor)).encode()).hexdigest()
 
 
 def pool_digest(pool: Path, anchor: dict[str, list[str]], part: str) -> str:
@@ -293,7 +358,7 @@ def assert_prereg_ready(allow: bool, *, repo_root: Path = REPO_ROOT) -> dict[str
     want = read_prereg_digests(doc)
     bad = [p for p in FROZEN_PATHS if not (repo_root / p).is_file()
            or want.get(p) != hashlib.sha256((repo_root / p).read_bytes()).hexdigest()]
-    bad += [p for p in ("pool:input", "pool:hidden") if p not in want]
+    bad += [p for p in ("pool:input", "pool:hidden", "schedule", "sandbox:image") if p not in want]
     if bad:
         raise SystemExit("REFUSED: digests missing from the pre-registration or not matching:\n" + "\n".join(bad))
     status = git("status", "--porcelain")
@@ -310,24 +375,29 @@ def assert_prereg_ready(allow: bool, *, repo_root: Path = REPO_ROOT) -> dict[str
 def is_settled(res: dict[str, Any]) -> bool:
     """False if the run must be repeated because its end says nothing about the model.
 
-    That is a transport or API error, or any end before the first reply of the model. One exception
+    That is a transport or API error, any end before the first reply of the model, or a process that was
+    killed before the runner had written its own fields. One exception
     counts as a failed run: every attempt of a session ended in HTTP 400 after at least one reply.
     The runner (retry, resume) and the analysis (unblinding) share this function.
     """
-    if res.get("termination") not in RETRY_TERMINATIONS:
-        return bool(res.get("llm_turns"))
-    errors = res.get("attempt_errors") or []
+    if "attempt_errors" not in res:
+        return False
+    if res["termination"] not in RETRY_TERMINATIONS:
+        return bool(res["llm_turns"])
+    errors = res["attempt_errors"]
     return len(errors) == MAX_TRANSPORT_RETRIES + 1 and all(
         e["error"].startswith(HTTP_400_ERROR) and e["llm_turns"] >= 1 for e in errors)
 
 
-def _set_aside(adir: Path) -> None:
-    """Rename an unfinished or repeated attempt; nothing is deleted."""
+def _set_aside(adir: Path) -> int:
+    """Rename an unfinished or repeated attempt; nothing is deleted. Returns the number of earlier attempts."""
+    n = 0
+    while (dst := adir.parent / f"{adir.name}.retry_{n}").exists():
+        n += 1
     if adir.exists():
-        n = 0
-        while (dst := adir.parent / f"{adir.name}.retry_{n}").exists():
-            n += 1
         adir.rename(dst)
+        n += 1
+    return n
 
 
 def _last_error(adir: Path) -> str:
@@ -356,9 +426,11 @@ def run_job(job: tuple[str, str, str], pool: Path, out_root: Path, session: Sess
     for attempt in range(MAX_TRANSPORT_RETRIES + 1):
         if not session.may_start():
             return None
-        _set_aside(adir)
-        _ctx.run, _ctx.attempt, _ctx.reasoning = f"{fam}/{arm}/{cid}", attempt, []
-        _ctx.cost, _ctx.n_429, _ctx.wait_429_s = 0.0, 0, 0.0
+        number = _set_aside(adir)
+        run = f"{fam}/{arm}/{cid}"
+        _ctx.run, _ctx.attempt, _ctx.reasoning, _ctx.t0, _ctx.last_reply_s = run, number, [], time.monotonic(), None
+        _ctx.cost, _ctx.cost_assumed, _ctx.n_429, _ctx.wait_429_s, _ctx.usage_missing = 0.0, 0.0, 0, 0.0, 0
+        session.log("attempts", event="start", run=run, attempt=number)
         try:
             res = eval_kernel.evaluate_attempt(
                 policy=policy, task_prompt=prompt, input_data_dir=inp / "data", attempt_dir=adir, work_root=WORK_ROOT,
@@ -369,13 +441,22 @@ def run_job(job: tuple[str, str, str], pool: Path, out_root: Path, session: Sess
             adir.mkdir(parents=True, exist_ok=True)
             res = {"model": MODEL, "policy": arm, "termination": "infra_error", "llm_turns": 0, "tool_uses": 0,
                    "seconds": 0.0, "prompt_tokens": 0, "cached_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0,
-                   "has_answer": False, "infra_error": f"{type(exc).__name__}: {exc}"[:300]}
+                   "has_answer": False, "sandbox": "", "infra_error": f"{type(exc).__name__}: {exc}"[:300]}
         if res["termination"] in RETRY_TERMINATIONS:
             errors.append({"error": res.get("infra_error") or _last_error(adir), "llm_turns": res["llm_turns"]})
-        res.update(attempt_retries_used=attempt, attempt_errors=errors, est_cost_usd=round(_ctx.cost, 6),
-                   n_429=_ctx.n_429, wait_429_s=round(_ctx.wait_429_s, 1))
+        res.update(attempt_retries_used=attempt, attempt_errors=errors, earlier_attempts=number, est_cost_usd=round(_ctx.cost, 6),
+                   assumed_cost_usd=round(_ctx.cost_assumed, 6), n_429=_ctx.n_429, wait_429_s=round(_ctx.wait_429_s, 1),
+                   last_reply_s=_ctx.last_reply_s, usage_missing_turns=_ctx.usage_missing)
         _write_json(rf, res)
-        if is_settled(res):
+        settled = is_settled(res)
+        # An attempt that failed in the usual way still shows that the interface works.
+        usable = res["termination"] not in RETRY_TERMINATIONS and bool(res["llm_turns"])
+        error = "" if usable or not errors else errors[-1]["error"]
+        fields = ("termination", "llm_turns", "last_reply_s", "completion_tokens", "est_cost_usd", "assumed_cost_usd", "n_429",
+                  "wait_429_s", "usage_missing_turns")
+        session.log("attempts", event="end", run=run, attempt=number, settled=settled, error=error, **{k: res[k] for k in fields})
+        session.count(usable, error)
+        if settled:
             return res
         if attempt < MAX_TRANSPORT_RETRIES and session.stop_reason is None:
             time.sleep(5.0 * (attempt + 1))
@@ -401,28 +482,39 @@ def preflight() -> dict[str, str]:
 
 IDENTITY_KEYS = ("model", "thinking", "max_output_tokens", "max_steps", "max_attempt_seconds", "cmd_timeout_s",
                  "http_timeout_s", "schedule_seed", "anchor_subset_sha256", "pool_input_sha256", "policy_sha256",
-                 "sandbox", "frozen_sha256")
+                 "sandbox", "schedule_sha256", "host", "frozen_sha256")
 
 
-def build_config(pool: Path, anchor: dict[str, list[str]], sandbox: dict[str, str], workers: int, max_usd: float) -> dict[str, Any]:
+def build_config(pool: Path, anchor: dict[str, list[str]], sandbox: dict[str, str]) -> dict[str, Any]:
     head = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
     return {
         "study": "v3_scale", "model": MODEL, "thinking": THINKING, "max_output_tokens": MAX_OUTPUT_TOKENS,
         "max_steps": MAX_STEPS, "max_attempt_seconds": MAX_ATTEMPT_SECONDS, "cmd_timeout_s": CMD_TIMEOUT_S,
         "http_timeout_s": HTTP_TIMEOUT_S, "max_transport_retries": MAX_TRANSPORT_RETRIES, "max_429_waits": MAX_429_WAITS,
-        "schedule_seed": SCHEDULE_SEED, "anchor_subset_sha256": ANCHOR_SHA256,
+        "schedule_seed": SCHEDULE_SEED, "schedule_sha256": schedule_digest(anchor),
+        "host": {"python": platform.python_version(), "httpx": httpx.__version__}, "anchor_subset_sha256": ANCHOR_SHA256,
         "pool_input_sha256": pool_digest(pool, anchor, "input"), "policy_sha256": prompt_digests(), "sandbox": sandbox,
         "frozen_sha256": {p: hashlib.sha256((REPO_ROOT / p).read_bytes()).hexdigest() for p in FROZEN_PATHS},
-        "price_usd_per_m": PRICE, "workers": workers, "max_usd": max_usd, "git_head": head.stdout.strip(),
+        "price_usd_per_m": PRICE, "git_head": head.stdout.strip(),
     }
 
 
+def _lines(path: Path) -> list[dict[str, Any]]:
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+
 def logged_spend(log: Path) -> float:
-    """All money spent so far, including attempts that were repeated."""
-    return sum(json.loads(x).get("usd", 0.0) for x in log.read_text(encoding="utf-8").splitlines()) if log.exists() else 0.0
+    """All money booked so far, repeated attempts included: known cost plus the highest price where it is unknown."""
+    return sum(q.get("usd", 0.0) + q.get("usd_assumed", 0.0) for q in _lines(log))
 
 
-def run_all(pool: Path, out_root: Path, config: dict[str, Any], *, workers: int, max_usd: float) -> dict[str, Any]:
+def workers_for(out_root: Path) -> int:
+    """3 at first; one fewer after every launch that the rate limit stopped. Results play no part."""
+    stops = sum(str(x.get("stop_reason") or "").startswith(RATE_LIMIT_STOP) for x in _lines(out_root / "sessions.jsonl"))
+    return max(1, WORKERS - stops)
+
+
+def run_all(pool: Path, out_root: Path, config: dict[str, Any], *, max_usd: float) -> dict[str, Any]:
     global _session
     jobs = build_schedule(load_anchor(pool))
     out_root.mkdir(parents=True, exist_ok=True)
@@ -434,8 +526,9 @@ def run_all(pool: Path, out_root: Path, config: dict[str, Any], *, workers: int,
             raise SystemExit(f"REFUSED: {out_root.name} was started with different settings: {diff}")
     else:
         _write_json(cfg, config)
-    log = out_root / "requests.jsonl"
-    _session = session = Session(log, max_usd, logged_spend(log))
+    workers = workers_for(out_root)
+    _session = session = Session(out_root, max_usd)
+    session.log("sessions", event="start", workers=workers, max_usd=max_usd, spent_usd=round(session.spent, 4))
     eval_kernel.call_llm_httpx = call_vertex
     WORK_ROOT.mkdir(parents=True, exist_ok=True)
     t0, ends = time.time(), Counter()
@@ -450,6 +543,7 @@ def run_all(pool: Path, out_root: Path, config: dict[str, Any], *, workers: int,
                 print(f"[{i}/{len(jobs)}] {futs[fut][2]}: {state}, total ${session.spent:.2f}, {time.time() - t0:.0f}s", flush=True)
     out = {"settled": ends["settled"], "to_repeat": ends["to repeat"], "not_run": ends["not run"],
            "stop_reason": session.stop_reason, "spent_usd": round(session.spent, 4)}
+    session.log("sessions", event="end", **out)
     print(json.dumps(out, ensure_ascii=False), flush=True)
     return out
 
@@ -470,7 +564,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--allow-formal", action="store_true")
     ap.add_argument("--instances-dir", type=Path, default=DEFAULT_POOL)
     ap.add_argument("--out-root", type=Path, default=DEFAULT_OUT)
-    ap.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     ap.add_argument("--max-usd", type=float, help="hard cap; no default")
     args = ap.parse_args(argv)
     if args.dry_run:
@@ -482,8 +575,12 @@ def main(argv: list[str] | None = None) -> int:
     anchor = load_anchor(args.instances_dir)
     if pool_digest(args.instances_dir, anchor, "input") != want["pool:input"]:
         raise SystemExit("REFUSED: case inputs differ from the pre-registration")
-    config = build_config(args.instances_dir, anchor, preflight(), args.workers, args.max_usd)
-    out = run_all(args.instances_dir, args.out_root, config, workers=args.workers, max_usd=args.max_usd)
+    if schedule_digest(anchor) != want["schedule"]:
+        raise SystemExit("REFUSED: this Python shuffles the schedule differently from the pre-registration")
+    sandbox = preflight()
+    if sandbox["image_id"] != want["sandbox:image"]:
+        raise SystemExit("REFUSED: the sandbox image is not the pre-registered one")
+    out = run_all(args.instances_dir, args.out_root, build_config(args.instances_dir, anchor, sandbox), max_usd=args.max_usd)
     return 0 if out["settled"] == EXPECTED_JOBS else 1
 
 

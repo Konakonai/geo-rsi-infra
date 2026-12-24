@@ -74,9 +74,9 @@ def check_sandbox_runs(pilot: Path) -> None:
     with tempfile.TemporaryDirectory() as d, httpx.Client(transport=httpx.MockTransport(model)) as fake:
         eval_kernel.call_llm_httpx = lambda _client, *a, **k: real(fake, *a, **k)
         out = Path(d)
-        R._session = session = R.Session(out / "requests.jsonl", 1.0)
+        R._session = session = R.Session(out, 5.0)
         jobs = [(f, a, c) for f, c in PILOT_CASES.items() for a in R.ARMS]
-        with concurrent.futures.ThreadPoolExecutor(R.DEFAULT_WORKERS) as ex:
+        with concurrent.futures.ThreadPoolExecutor(R.WORKERS) as ex:
             done = list(ex.map(lambda j: R.run_job(j, pilot, out, session), jobs))
         for (f, a, c), got in zip(jobs, done, strict=True):
             assert got and R.is_settled(got) and got["termination"] == "final" and got["llm_turns"] == 3, got
@@ -91,10 +91,16 @@ def check_sandbox_runs(pilot: Path) -> None:
     print("2. nine sandbox runs against a scripted model finished as expected")
 
 
+def image_id() -> str:
+    return subprocess.run(["podman", "image", "inspect", "--format", "{{.Id}}", eval_kernel.OCI_IMAGE], capture_output=True,
+                          text=True, check=True).stdout.strip()
+
+
 def digest_table(pool: Path) -> dict[str, str]:
     anchor = R.load_anchor(pool)
     return {p: hashlib.sha256((REPO_ROOT / p).read_bytes()).hexdigest() for p in R.FROZEN_PATHS} | {
-        f"pool:{x}": R.pool_digest(pool, anchor, x) for x in ("input", "hidden")}
+        "schedule": R.schedule_digest(anchor), "sandbox:image": image_id(),
+        **{f"pool:{x}": R.pool_digest(pool, anchor, x) for x in ("input", "hidden")}}
 
 
 def check_scoring(pool: Path) -> None:
@@ -117,11 +123,13 @@ def check_scoring(pool: Path) -> None:
                     (adir / "result.json").write_text(json.dumps({
                         "policy": a, "termination": "wall_timeout" if late else "final", "llm_turns": 3, "tool_uses": 2, "seconds": 60.0,
                         "prompt_tokens": 1000, "completion_tokens": {"a4_passive": 900, "a5_passive_ksys": 1000}.get(a, 600) + i,
-                        "reasoning_tokens": 100, "n_429": 0, "wait_429_s": 0.0, "attempt_retries_used": 0}))
-                    with_log.append({"event": "ok", "t": 1.0, "run": f"{f}/{a}/{c}", "deployment": "d", "finish_reason": "stop", "usd": 0.01})
+                        "reasoning_tokens": 100, "n_429": 0, "wait_429_s": 0.0, "attempt_errors": [],
+                        "earlier_attempts": 0, "usage_missing_turns": 0, "last_reply_s": 59.0}))
+                    with_log.append({"event": "ok", "t": 1.0, "run": f"{f}/{a}/{c}", "deployment": "d", "finish_reason": "stop",
+                                     "usd": 0.01, "usage_ok": True, "usage": {"prompt_tokens": 10, "completion_tokens": 5}})
         (out / "requests.jsonl").write_text("".join(json.dumps(x) + "\n" for x in with_log))
         want = digest_table(pool)
-        cfg = R.build_config(pool, anchor, {}, 3, 22.0)
+        cfg = R.build_config(pool, anchor, {"image_id": want["sandbox:image"]})
         (out / "config.json").write_text(json.dumps(cfg))
         A.assert_prereg_ready = lambda _allow: want
         args = ["--instances-dir", str(pool), "--out-root", str(out), "--results-dir", str(results)]
@@ -137,7 +145,10 @@ def check_scoring(pool: Path) -> None:
         s1 = rep["confirmatory"]["S1"]
         assert abs(s1["est"] - (-8 + 12 + 4) / 120) < 1e-9 and 0.58 < rep["confirmatory"]["S2"]["ratio_gmr"] < 0.63
         assert rep["descriptive"]["wording"] == {"may_say_stronger_model_on_these_cases": True, "families_at_ceiling": ["R"]}
-        assert rep["descriptive"]["deployment_by_arm"]["a7_active"] == {"d": 120} and abs(rep["spent_usd_estimate"] - 3.6) < 1e-6
+        tool = rep["descriptive"]["requests"]["a7_active"]
+        assert tool["deployments"] == {"d": 120} and rep["descriptive"]["deployments"]["d"]["new"] is True
+        assert abs(tool["usd_per_strict_pass"] - 1.2 / 90) < 1e-9 and abs(rep["spent_usd_estimate"] - 3.6) < 1e-6
+        assert rep["runs_with_missing_usage"] == [] and rep["sensitivity"]["discordant_pairs"]["R"]["text_only"] == 8
         want["pool:hidden"] = "0" * 64
         for broken in ({}, {"model": "other"}):
             (out / "config.json").write_text(json.dumps({**cfg, **broken}))
