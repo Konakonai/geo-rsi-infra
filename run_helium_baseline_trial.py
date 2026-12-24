@@ -152,6 +152,32 @@ def call_helium(client: httpx.Client, api_key: str, **kw: Any) -> tuple[dict[str
     raise TransportAPIError(f"transport failed after {attempts} tries: {last}")
 
 
+def summarize(instances_dir: Path, out: Path, chosen: dict[str, list[str]], info: dict[str, Any]) -> dict[str, Any]:
+    """Score finished runs with the frozen scorer and apply gate 1 of the draft."""
+    rows = []
+    for fam in QUOTAS:
+        analyze_rq2(instances_dir, out / fam, [ARM], family=fam)
+        recs = json.loads((out / fam / "rq2_records.json").read_text(encoding="utf-8"))[ARM]
+        for cid in chosen[fam]:
+            if cid in recs:
+                r = recs[cid]
+                rows.append({"family": fam, "case": cid, "stratum": r["stratum"], "city": r["city"],
+                             "strict_pass": _pass_under_convention(r, strict_itt=True),
+                             **{k: r.get(k) for k in ("termination", "label", "diagnosis_state", "has_answer", "llm_turns",
+                                "tool_uses", "seconds", "prompt_tokens", "cached_tokens", "completion_tokens",
+                                "reasoning_tokens", "est_cost_usd")}})
+    fails = {f: sum(1 for r in rows if r["family"] == f and not r["strict_pass"]) for f in QUOTAS}
+    n_pass = sum(r["strict_pass"] for r in rows)
+    complete = len(rows) == 24
+    summary = {**info, "arm": ARM, "n": len(rows), "strict_pass": n_pass, "fails_by_family": fails,
+               "gate1_pass": (n_pass <= 17 and sum(v >= 2 for v in fails.values()) >= 2) if complete else None,
+               "terminations": dict(Counter(r["termination"] for r in rows)),
+               "total_usd": round(sum(r["est_cost_usd"] for r in rows), 4), "rows": rows}
+    (out / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps({k: v for k, v in summary.items() if k != "rows"}, indent=2, ensure_ascii=False))
+    return summary
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--instances-dir", type=Path, required=True)
@@ -212,28 +238,8 @@ def main() -> int:
         for i, fut in enumerate(concurrent.futures.as_completed([ex.submit(run_one, j) for j in jobs]), 1):
             print(f"[{i}/{len(jobs)}] {fut.result()}", flush=True)
 
-    rows = []
-    for fam in QUOTAS:
-        analyze_rq2(args.instances_dir, args.out / fam, [ARM], family=fam)
-        recs = json.loads((args.out / fam / "rq2_records.json").read_text(encoding="utf-8"))[ARM]
-        for cid in chosen[fam]:
-            if cid in recs:
-                r = recs[cid]
-                rows.append({"family": fam, "case": cid, "stratum": r["stratum"], "city": r["city"],
-                             "strict_pass": _pass_under_convention(r, strict_itt=True),
-                             **{k: r.get(k) for k in ("termination", "label", "diagnosis_state", "has_answer", "llm_turns",
-                                "tool_uses", "seconds", "prompt_tokens", "cached_tokens", "completion_tokens",
-                                "reasoning_tokens", "est_cost_usd")}})
-    fails = {f: sum(1 for r in rows if r["family"] == f and not r["strict_pass"]) for f in QUOTAS}
-    n_pass = sum(r["strict_pass"] for r in rows)
-    complete = len(rows) == 24
-    summary = {"model": MODEL, "returned_model": _first_model, "service_tier": SERVICE_TIER, "thinking_level": THINKING_LEVEL,
-               "arm": ARM, "n": len(rows), "strict_pass": n_pass, "fails_by_family": fails,
-               "gate1_pass": (n_pass <= 17 and sum(v >= 2 for v in fails.values()) >= 2) if complete else None,
-               "terminations": dict(Counter(r["termination"] for r in rows)),
-               "total_usd": round(sum(r["est_cost_usd"] for r in rows), 4), "rows": rows}
-    (args.out / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(json.dumps({k: v for k, v in summary.items() if k != "rows"}, indent=2, ensure_ascii=False))
+    summarize(args.instances_dir, args.out, chosen, {"model": MODEL, "returned_model": _first_model,
+              "service_tier": SERVICE_TIER, "thinking_level": THINKING_LEVEL})
     return 0
 
 
