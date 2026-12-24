@@ -1,0 +1,53 @@
+{
+  "model": "deepseek-ai/deepseek-v4.1-flash-1017-maas",
+  "thinking": {
+    "thinking": {
+      "type": "enabled"
+    },
+    "reasoning_effort": "high"
+  },
+  "max_output_tokens": 16384,
+  "price_usd_per_m": [
+    0.3,
+    0.03,
+    1.2
+  ],
+  "arm": "a4_passive",
+  "seed": 20261224,
+  "max_steps": 40,
+  "max_attempt_seconds": 900,
+  "workers": 3,
+  "pool_manifest_sha256": "9ce04ee80a3398ffd39006db9568749ef5e5f5e9604e101ed4b05d0b207e4da6",
+  "by_family": {
+    "R": [
+      "rq2_r_003_hel_h1",
+      "rq2_r_004_mel_h1",
+      "rq2_r_005_vie_h2",
+      "rq2_r_006_ber_h2",
+      "rq2_r_008_mel_h2",
+      "rq2_r_013_vie_h3",
+      "rq2_r_014_ber_h3",
+      "rq2_r_015_hel_h3"
+    ],
+    "N": [
+      "rq2_n_004_mel_h1",
+      "rq2_n_005_vie_h1",
+      "rq2_n_006_ber_h1",
+      "rq2_n_008_mel_h2",
+      "rq2_n_009_vie_h2",
+      "rq2_n_010_ber_h2",
+      "rq2_n_011_hel_h2",
+      "rq2_n_015_hel_h2"
+    ],
+    "S": [
+      "rq2_s_001_vie_h1",
+      "rq2_s_002_ber_h1",
+      "rq2_s_004_mel_h2",
+      "rq2_s_007_hel_h2",
+      "rq2_s_008_mel_h2",
+      "rq2_s_010_ber_h3",
+      "rq2_s_011_hel_h3",
+      "rq2_s_013_vie_h3"
+    ]
+  }
+}

@@ -1,0 +1,709 @@
+{
+  "study": "v3_scale",
+  "model": "deepseek-ai/deepseek-v4.1-flash-1017-maas",
+  "git_head_of_runs": "0877a081200916fd64ef7b03168b195a81a00436",
+  "release": {
+    "url": "https://github.com/Konakonai/geo-rsi-infra/releases/tag/prereg-v3-scale",
+    "published_at": "2026-12-24T13:17:19Z",
+    "immutable": false,
+    "commit": "0877a081200916fd64ef7b03168b195a81a00436"
+  },
+  "spent_usd_estimate": 13.6208355,
+  "period_utc_epoch": [
+    1798118262.3,
+    1798138974.9
+  ],
+  "runs_with_missing_usage": [],
+  "confirmatory": {
+    "S1": {
+      "est": 0.008333333333333333,
+      "se": 0.008333333333333333,
+      "df": 39.0,
+      "t": 10.0,
+      "p": 1.2794717820877316e-12,
+      "ci95": [
+        -0.008522424333618444,
+        0.02518909100028511
+      ],
+      "family_means": {
+        "R": 0.0,
+        "N": 0.025,
+        "S": 0.0
+      }
+    },
+    "S2": {
+      "est": -0.43392923079666285,
+      "se": 0.048016601636772585,
+      "df": 116.66744947035335,
+      "t": 9.037066681211078,
+      "p": 2.0463419384067476e-15,
+      "ci95": [
+        -0.5290264264827117,
+        -0.338832035110614
+      ],
+      "family_means": {
+        "R": -0.13472774852741143,
+        "N": -0.8702764861670804,
+        "S": -0.2967834576954967
+      },
+      "ratio_gmr": 0.647958109342005,
+      "ratio_ci95": [
+        0.5891782989327821,
+        0.7126021311758554
+      ],
+      "ratio_family_gmr": {
+        "R": 0.8739538145148436,
+        "N": 0.4188357309514113,
+        "S": 0.7432049302468601
+      }
+    },
+    "S3": {
+      "est": 0.325,
+      "se": 0.03466876226407682,
+      "df": 86.92709021265352,
+      "t": 9.374433316206373,
+      "p": 3.869924619344561e-15,
+      "ci95": [
+        0.25609126608142546,
+        0.39390873391857456
+      ],
+      "family_means": {
+        "R": 0.025,
+        "N": 0.7,
+        "S": 0.25
+      }
+    },
+    "holm": {
+      "alpha_total": 0.025,
+      "rejected": [
+        "S2",
+        "S1",
+        "S3"
+      ],
+      "rejected_set": {
+        "S1": true,
+        "S2": true,
+        "S3": true
+      },
+      "rejected_local_alpha": {
+        "S2": 0.005,
+        "S1": 0.025,
+        "S3": 0.025
+      },
+      "steps": [
+        {
+          "rejected": "S2",
+          "p_value": 0.0,
+          "local_alpha": 0.005,
+          "updated_weights": {
+            "S1": 1.0,
+            "S3": 0.0
+          }
+        },
+        {
+          "rejected": "S1",
+          "p_value": 0.0,
+          "local_alpha": 0.025,
+          "updated_weights": {
+            "S3": 1.0
+          }
+        },
+        {
+          "rejected": "S3",
+          "p_value": 0.0,
+          "local_alpha": 0.025,
+          "updated_weights": {}
+        }
+      ]
+    },
+    "level_used": {
+      "S1": 0.025,
+      "S2": 0.005,
+      "S3": 0.025
+    },
+    "not_tested": [],
+    "verdict": {
+      "row": "1",
+      "text": "文字优于基线；工具相对文字的平均失分可排除达到 7.5 个百分点；输出 token 几何均值更低。原研究的结论获得复现"
+    }
+  },
+  "sensitivity": {
+    "S1_margin_5_points": {
+      "est": 0.008333333333333333,
+      "se": 0.008333333333333333,
+      "df": 39.0,
+      "t": 7.0,
+      "p": 1.0715459585682122e-08,
+      "ci95": [
+        -0.008522424333618444,
+        0.02518909100028511
+      ],
+      "family_means": {
+        "R": 0.0,
+        "N": 0.025,
+        "S": 0.0
+      }
+    },
+    "S1_last_reply_after_900_s_counts_as_failed": {
+      "est": 0.008333333333333333,
+      "se": 0.008333333333333333,
+      "df": 39.0,
+      "t": 10.0,
+      "p": 1.2794717820877316e-12,
+      "ci95": [
+        -0.008522424333618444,
+        0.02518909100028511
+      ],
+      "family_means": {
+        "R": 0.0,
+        "N": 0.025,
+        "S": 0.0
+      }
+    },
+    "S1_repeated_runs_count_as_failed": {
+      "est": 0.025000000000000005,
+      "se": 0.014309859530130956,
+      "df": 70.68315746197068,
+      "t": 6.98818879314917,
+      "p": 6.291896554502063e-10,
+      "ci95": [
+        -0.0035352661238374494,
+        0.05353526612383746
+      ],
+      "family_means": {
+        "R": 0.0,
+        "N": 0.05,
+        "S": 0.025
+      }
+    },
+    "S1_text_timeouts_with_429_or_interface_error_count_as_passed": {
+      "est": 0.008333333333333333,
+      "se": 0.008333333333333333,
+      "df": 39.0,
+      "t": 10.0,
+      "p": 1.2794717820877316e-12,
+      "ci95": [
+        -0.008522424333618444,
+        0.02518909100028511
+      ],
+      "family_means": {
+        "R": 0.0,
+        "N": 0.025,
+        "S": 0.0
+      }
+    },
+    "S1_without_one_city": {
+      "berlin": {
+        "est": 0.011111111111111112,
+        "se": 0.011111111111111112,
+        "df": 29.0,
+        "t": 7.75,
+        "p": 7.571358178830844e-09,
+        "ci95": [
+          -0.011613662690386347,
+          0.03383588491260857
+        ],
+        "family_means": {
+          "R": 0.0,
+          "N": 0.03333333333333333,
+          "S": 0.0
+        }
+      },
+      "helsinki": {
+        "est": 0.011111111111111112,
+        "se": 0.011111111111111112,
+        "df": 29.0,
+        "t": 7.75,
+        "p": 7.571358178830844e-09,
+        "ci95": [
+          -0.011613662690386347,
+          0.03383588491260857
+        ],
+        "family_means": {
+          "R": 0.0,
+          "N": 0.03333333333333333,
+          "S": 0.0
+        }
+      },
+      "melbourne": {
+        "est": 0.011111111111111112,
+        "se": 0.011111111111111112,
+        "df": 29.0,
+        "t": 7.75,
+        "p": 7.571358178830844e-09,
+        "ci95": [
+          -0.011613662690386347,
+          0.03383588491260857
+        ],
+        "family_means": {
+          "R": 0.0,
+          "N": 0.03333333333333333,
+          "S": 0.0
+        }
+      },
+      "vienna": {
+        "est": 0.0,
+        "se": 0.0,
+        "df": null,
+        "t": null,
+        "p": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "family_means": {
+          "R": 0.0,
+          "N": 0.0,
+          "S": 0.0
+        }
+      }
+    },
+    "conservative_check": {
+      "level": 0.020000000000000004,
+      "S1": {
+        "p": 0.0002397193871553782,
+        "passed": true
+      },
+      "S3": {
+        "p": 1.9246852817846862e-11,
+        "passed": true
+      }
+    },
+    "tool_minus_base": {
+      "est": 0.3333333333333333,
+      "se": 0.03422940872484393,
+      "df": 87.36248590142901,
+      "t": 9.738214761840096,
+      "p": 6.650248231900875e-16,
+      "ci95": [
+        0.2653026571150952,
+        0.4013640095515714
+      ],
+      "family_means": {
+        "R": 0.025,
+        "N": 0.725,
+        "S": 0.25
+      }
+    },
+    "discordant_pairs": {
+      "R": {
+        "tool_only": 0,
+        "text_only": 0,
+        "same": 40
+      },
+      "N": {
+        "tool_only": 1,
+        "text_only": 0,
+        "same": 39
+      },
+      "S": {
+        "tool_only": 0,
+        "text_only": 0,
+        "same": 40
+      }
+    }
+  },
+  "descriptive": {
+    "strict_pass": {
+      "a4_passive": {
+        "R": 0.975,
+        "N": 0.275,
+        "S": 0.75,
+        "mean": 0.6666666666666666
+      },
+      "a5_passive_ksys": {
+        "R": 1.0,
+        "N": 0.975,
+        "S": 1.0,
+        "mean": 0.9916666666666667
+      },
+      "a7_active": {
+        "R": 1.0,
+        "N": 1.0,
+        "S": 1.0,
+        "mean": 1.0
+      }
+    },
+    "strict_pass_by_stratum": {
+      "N/h1": {
+        "a4_passive": "11/16",
+        "a5_passive_ksys": "16/16",
+        "a7_active": "16/16"
+      },
+      "N/h2": {
+        "a4_passive": "0/24",
+        "a5_passive_ksys": "23/24",
+        "a7_active": "24/24"
+      },
+      "R/h1": {
+        "a4_passive": "9/10",
+        "a5_passive_ksys": "10/10",
+        "a7_active": "10/10"
+      },
+      "R/h2": {
+        "a4_passive": "15/15",
+        "a5_passive_ksys": "15/15",
+        "a7_active": "15/15"
+      },
+      "R/h3": {
+        "a4_passive": "15/15",
+        "a5_passive_ksys": "15/15",
+        "a7_active": "15/15"
+      },
+      "S/h1": {
+        "a4_passive": "10/10",
+        "a5_passive_ksys": "10/10",
+        "a7_active": "10/10"
+      },
+      "S/h2": {
+        "a4_passive": "14/14",
+        "a5_passive_ksys": "14/14",
+        "a7_active": "14/14"
+      },
+      "S/h3": {
+        "a4_passive": "6/16",
+        "a5_passive_ksys": "16/16",
+        "a7_active": "16/16"
+      }
+    },
+    "runs": {
+      "a4_passive": {
+        "terminations": {
+          "final": 119,
+          "max_steps": 1
+        },
+        "mean_output_tokens": 20043.816666666666,
+        "mean_reasoning_tokens": 12689.725,
+        "mean_input_tokens": 411194.4166666667,
+        "mean_turns": 16.891666666666666,
+        "mean_seconds": 161.37916666666666,
+        "mean_seconds_without_429_waits": 156.42999999999998,
+        "n_429": 101,
+        "runs_with_429": 61,
+        "seconds_waited_for_429": 593.9,
+        "timeouts_with_429_wait": 0,
+        "timeouts_from_late_interface_errors": 0,
+        "final_with_last_reply_after_900_s": 0,
+        "repeated_runs": 2
+      },
+      "a5_passive_ksys": {
+        "terminations": {
+          "final": 120
+        },
+        "mean_output_tokens": 14432.316666666668,
+        "mean_reasoning_tokens": 8469.658333333333,
+        "mean_input_tokens": 270307.35,
+        "mean_turns": 14.591666666666667,
+        "mean_seconds": 116.6325,
+        "mean_seconds_without_429_waits": 112.40083333333334,
+        "n_429": 84,
+        "runs_with_429": 51,
+        "seconds_waited_for_429": 507.8,
+        "timeouts_with_429_wait": 0,
+        "timeouts_from_late_interface_errors": 0,
+        "final_with_last_reply_after_900_s": 0,
+        "repeated_runs": 3
+      },
+      "a7_active": {
+        "terminations": {
+          "final": 120
+        },
+        "mean_output_tokens": 8834.541666666666,
+        "mean_reasoning_tokens": 4666.708333333333,
+        "mean_input_tokens": 193855.55833333332,
+        "mean_turns": 13.541666666666666,
+        "mean_seconds": 81.13666666666667,
+        "mean_seconds_without_429_waits": 77.35333333333332,
+        "n_429": 79,
+        "runs_with_429": 53,
+        "seconds_waited_for_429": 454.0,
+        "timeouts_with_429_wait": 0,
+        "timeouts_from_late_interface_errors": 0,
+        "final_with_last_reply_after_900_s": 0,
+        "repeated_runs": 1
+      }
+    },
+    "tool_use_by_family": {
+      "R": {
+        "invoked_active_tool": 0.9,
+        "active_tool_rc0": 0.85,
+        "used_tool_output_strict": 0.625
+      },
+      "N": {
+        "invoked_active_tool": 1.0,
+        "active_tool_rc0": 1.0,
+        "used_tool_output_strict": 0.9
+      },
+      "S": {
+        "invoked_active_tool": 1.0,
+        "active_tool_rc0": 1.0,
+        "used_tool_output_strict": 0.35
+      }
+    },
+    "requests": {
+      "a4_passive": {
+        "replies": 2062,
+        "replies_without_usage": 0,
+        "input_tokens": 50008875,
+        "cached_tokens": 41319936,
+        "output_tokens": 2437648,
+        "replies_over_old_output_cap": 4,
+        "finish_reasons": {
+          "tool_calls": 1942,
+          "stop": 119,
+          "length": 1
+        },
+        "deployments": {
+          "projects/68174598814/locations/us-central1/models/deepseek-v4p1-flash-1017-placeholder-1113r01": 1432,
+          "projects/68174598814/locations/asia-southeast1/models/deepseek-v4p1-flash-1017-placeholder-1113r01": 441,
+          "projects/68174598814/locations/us-south1/models/exos-dsv41-fe-placeholder-20261209rc2": 189
+        },
+        "runs_with_two_deployments": 117,
+        "runs": 120,
+        "usd": 5.779781,
+        "usd_assumed_for_unknown": 0.2597454,
+        "usd_per_strict_pass": 0.07549407999999999
+      },
+      "a5_passive_ksys": {
+        "replies": 1784,
+        "replies_without_usage": 0,
+        "input_tokens": 33157363,
+        "cached_tokens": 26949632,
+        "output_tokens": 1772122,
+        "replies_over_old_output_cap": 0,
+        "finish_reasons": {
+          "tool_calls": 1664,
+          "stop": 120
+        },
+        "deployments": {
+          "projects/68174598814/locations/us-central1/models/deepseek-v4p1-flash-1017-placeholder-1113r01": 1276,
+          "projects/68174598814/locations/us-south1/models/exos-dsv41-fe-placeholder-20261209rc2": 140,
+          "projects/68174598814/locations/asia-southeast1/models/deepseek-v4p1-flash-1017-placeholder-1113r01": 368
+        },
+        "runs_with_two_deployments": 118,
+        "runs": 120,
+        "usd": 4.1505599,
+        "usd_assumed_for_unknown": 0.1665954,
+        "usd_per_strict_pass": 0.03627861596638656
+      },
+      "a7_active": {
+        "replies": 1637,
+        "replies_without_usage": 0,
+        "input_tokens": 23390503,
+        "cached_tokens": 17755136,
+        "output_tokens": 1067985,
+        "replies_over_old_output_cap": 0,
+        "finish_reasons": {
+          "tool_calls": 1517,
+          "stop": 120
+        },
+        "deployments": {
+          "projects/68174598814/locations/us-central1/models/deepseek-v4p1-flash-1017-placeholder-1113r01": 1138,
+          "projects/68174598814/locations/asia-southeast1/models/deepseek-v4p1-flash-1017-placeholder-1113r01": 377,
+          "projects/68174598814/locations/us-south1/models/exos-dsv41-fe-placeholder-20261209rc2": 122
+        },
+        "runs_with_two_deployments": 118,
+        "runs": 120,
+        "usd": 3.0787232,
+        "usd_assumed_for_unknown": 0.1854306,
+        "usd_per_strict_pass": 0.02720128166666667
+      }
+    },
+    "attempts": {
+      "a4_passive": {
+        "attempts": 124,
+        "interrupted": 1,
+        "repeated after transport_error": 3
+      },
+      "a5_passive_ksys": {
+        "attempts": 124,
+        "interrupted": 2,
+        "repeated after transport_error": 2
+      },
+      "a7_active": {
+        "attempts": 122,
+        "repeated after transport_error": 2
+      }
+    },
+    "tool_minus_text_by_dispatch_quarter": [
+      {
+        "cases": 30,
+        "mean": 0.0
+      },
+      {
+        "cases": 30,
+        "mean": 0.03333333333333333
+      },
+      {
+        "cases": 30,
+        "mean": 0.0
+      },
+      {
+        "cases": 30,
+        "mean": 0.0
+      }
+    ],
+    "deployments": {
+      "projects/68174598814/locations/asia-southeast1/models/deepseek-v4p1-flash-1017-placeholder-1113r01": {
+        "new": true,
+        "first": 1798118270.6,
+        "last": 1798138974.9
+      },
+      "projects/68174598814/locations/us-central1/models/deepseek-v4p1-flash-1017-placeholder-1113r01": {
+        "new": true,
+        "first": 1798118262.3,
+        "last": 1798138962.7
+      },
+      "projects/68174598814/locations/us-south1/models/exos-dsv41-fe-placeholder-20261209rc2": {
+        "new": true,
+        "first": 1798118289.2,
+        "last": 1798138918.0
+      }
+    },
+    "tool_minus_text_without_R": {
+      "est": 0.0125,
+      "se": 0.012499999999999999,
+      "df": 39.0,
+      "t": 1.0000000000000002,
+      "p": 0.16173747258569265,
+      "ci95": [
+        -0.012783636500427662,
+        0.03778363650042767
+      ],
+      "family_means": {
+        "N": 0.025,
+        "S": 0.0
+      }
+    },
+    "tool_minus_text_without_spring_loophole": {
+      "est": 0.008333333333333333,
+      "se": 0.008333333333333333,
+      "df": 39.0,
+      "t": 1.0,
+      "p": 0.16173747258569265,
+      "ci95": [
+        -0.008522424333618444,
+        0.02518909100028511
+      ],
+      "family_means": {
+        "R": 0.0,
+        "N": 0.025,
+        "S": 0.0
+      }
+    },
+    "text_minus_base_without_spring_loophole": {
+      "est": 0.33425925925925926,
+      "se": 0.03611945887253765,
+      "df": 81.47171860731626,
+      "t": 9.254270957901953,
+      "p": 1.1875901960622719e-14,
+      "ci95": [
+        0.2623991732402451,
+        0.4061193452782734
+      ],
+      "family_means": {
+        "R": 0.025,
+        "N": 0.7,
+        "S": 0.2777777777777778
+      }
+    },
+    "old_tool_minus_text_without_spring_loophole": {
+      "qwen4": {
+        "est": 0.11851851851851852,
+        "se": 0.04977602498028391,
+        "df": 98.61852064518715,
+        "t": 2.381036223070509,
+        "p": 0.009592261679698745,
+        "ci95": [
+          0.019747359483093932,
+          0.21728967755394313
+        ],
+        "family_means": {
+          "R": -0.25,
+          "N": 0.3,
+          "S": 0.3055555555555556
+        }
+      },
+      "gemma4": {
+        "est": 0.15740740740740738,
+        "se": 0.05763294805218914,
+        "df": 102.62833429496244,
+        "t": 2.731205199929529,
+        "p": 0.003714797152847624,
+        "ci95": [
+          0.043101128138091305,
+          0.27171368667672346
+        ],
+        "family_means": {
+          "R": -0.325,
+          "N": 0.575,
+          "S": 0.2222222222222222
+        }
+      }
+    },
+    "tool_minus_text_versus_old_models": {
+      "est": -0.12916666666666668,
+      "se": 0.03992625859451553,
+      "df": 103.46024936681863,
+      "t": -3.2351307438661343,
+      "p": 0.9991835198453574,
+      "ci95": [
+        -0.20834679745056944,
+        -0.0499865358827639
+      ],
+      "family_means": {
+        "R": 0.2875,
+        "N": -0.4125,
+        "S": -0.2625
+      }
+    },
+    "old_models_strict_pass": {
+      "qwen4": {
+        "a4_passive": {
+          "R": 0.625,
+          "N": 0.275,
+          "S": 0.075,
+          "mean": 0.325
+        },
+        "a5_passive_ksys": {
+          "R": 0.95,
+          "N": 0.675,
+          "S": 0.625,
+          "mean": 0.75
+        },
+        "a7_active": {
+          "R": 0.7,
+          "N": 0.975,
+          "S": 0.925,
+          "mean": 0.8666666666666667
+        }
+      },
+      "gemma4": {
+        "a4_passive": {
+          "R": 0.1,
+          "N": 0.15,
+          "S": 0.0,
+          "mean": 0.08333333333333333
+        },
+        "a5_passive_ksys": {
+          "R": 0.775,
+          "N": 0.425,
+          "S": 0.35,
+          "mean": 0.5166666666666667
+        },
+        "a7_active": {
+          "R": 0.45,
+          "N": 1.0,
+          "S": 0.575,
+          "mean": 0.6749999999999999
+        }
+      }
+    },
+    "wording": {
+      "may_say_stronger_model_on_these_cases": true,
+      "families_at_ceiling": [
+        "R"
+      ]
+    }
+  }
+}

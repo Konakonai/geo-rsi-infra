@@ -1,0 +1,115 @@
+{
+  "study": "v3_scale",
+  "tag": "prereg-v3-scale",
+  "model": {
+    "name": "deepseek-ai/deepseek-v4.1-flash-1017-maas",
+    "thinking": {
+      "type": "enabled"
+    },
+    "reasoning_effort": "high",
+    "max_output_tokens": 16384,
+    "not_sent": [
+      "temperature",
+      "top_p",
+      "top_k",
+      "seed"
+    ]
+  },
+  "limits": {
+    "steps": 40,
+    "seconds": 900.0,
+    "command_seconds": 180,
+    "request_seconds": 360.0,
+    "waits_for_429": 10,
+    "workers": 3,
+    "attempts_per_run": 9,
+    "total_usd": 100.0
+  },
+  "schedule_seed": 20261226,
+  "price_usd_per_m": [
+    0.3,
+    0.006,
+    1.2
+  ],
+  "host": {
+    "python": "3.14.10",
+    "httpx": "0.28.1"
+  },
+  "sandbox": {
+    "python": "3.12.13",
+    "tzdata": "version 2026b",
+    "packages": [
+      "affine==3.0.1",
+      "attrs==26.1.0",
+      "certifi==2026.11.20",
+      "cftime==1.6.6.1",
+      "click==8.5.1",
+      "contourpy==1.4.0",
+      "cycler==0.12.1",
+      "fonttools==4.69.1",
+      "geopandas==1.2.1",
+      "kiwisolver==1.5.1",
+      "matplotlib==3.11.2",
+      "netCDF4==1.7.5.1.post1",
+      "networkx==3.7",
+      "numpy==2.5.5",
+      "packaging==26.4",
+      "pandas==3.1.2",
+      "pillow==13.0.0",
+      "pip==25.0.1",
+      "pyogrio==0.13.0",
+      "pyparsing==3.3.3",
+      "pyproj==3.8.0",
+      "python-dateutil==4.0.0",
+      "rasterio==1.5.2",
+      "scipy==1.18.1",
+      "shapely==2.2.0",
+      "tzdata==2026.6",
+      "xarray==2026.12.0"
+    ]
+  },
+  "policy_sha256": {
+    "R/a4_passive": "48d2fd91873d00b0509c3502cf7ad430803ad3335ce7b6fdfb8a86c3a47b8060",
+    "R/a5_passive_ksys": "f131559b5a40861c6889865fd3f241a6d21ed0c9dac25ada1a59c19b36488747",
+    "R/a7_active": "2b915e80c4610123b52473dc015cccebe43912b212f3dde1a3be0ba6a9f4ad2f",
+    "N/a4_passive": "48d2fd91873d00b0509c3502cf7ad430803ad3335ce7b6fdfb8a86c3a47b8060",
+    "N/a5_passive_ksys": "656471b398026c2246388408de2bcceacb5555ac13f79f3601d7ce149351f04e",
+    "N/a7_active": "83f1c264932b4dc0e3c0090baaad8095c6da2a1910ea56469b091711d250982e",
+    "S/a4_passive": "48d2fd91873d00b0509c3502cf7ad430803ad3335ce7b6fdfb8a86c3a47b8060",
+    "S/a5_passive_ksys": "4ce1b0440222f771c4142b5a5297f3de588d0096c020bb2dc58aa4be525cd6ac",
+    "S/a7_active": "a6ac28ccd91d29a68f657145d2d936cc0225689cd12330422128f8d0bb32fcc0"
+  },
+  "sha256": {
+    "docs/PREREG_V3_SCALE.md": "dc3d47987bd8a24874191c0323ec8fb6fe46027581bfc41cb10f83b5d2ab16b4",
+    "run_rq2_v3_scale.py": "77df204e40d7bcd4fdf60682089f43446be71e70b66bb399ac520b401d76f982",
+    "analyze_rq2_v3_scale.py": "d14d9fa9adb3dfb89969fe94c8596ac653d259758ca772e7a4f5b726b790ea3c",
+    "scripts/make_v3_scale_manifest.py": "a581998ff5d60e0b421afccf376a43157afabaed16b5d1a9f3b33c80b9a15b90",
+    "scripts/stress_v3_scale_tests.py": "5f01262374e58ba638869291bd27e23d2d2165ec0059ea07318cf88c67094ae5",
+    "eval_kernel.py": "b1e59971280fafa1790c42e6578740f7270aea2c0e27527b10c98af4364eef42",
+    "policy.py": "45b5af845f11f549bcafb62addaea158ade23f9a365eac0be463089db3da897c",
+    "sandbox_podman.py": "e7f638bb9c0418ace74eff6ab5f9b311ce8e4d5fe11a06946878cb4df26bab78",
+    "rq2_runner.py": "b162700df144d919023ea6bf3b118388601e6ae71b8c707dd51f656aa08c3b1a",
+    "analyze_rq2_confirmatory.py": "ebf4d63e57e21f2fc90082a5e5aab21e01b1c858cad21fcedf5bc907fe0b2335",
+    "scripts/audit_review_remediation.py": "410bdf3f494626fde81bd91ac69d775ecbb00a5d951d381bed2258dc5c56a0db",
+    "benchmarks/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "benchmarks/score.py": "ef1d95591613b967497c2b2e4241bbdba5ff2ed2d29e15970be60a8c7bb642da",
+    "tools_rq2/__init__.py": "f50e3188da366bd1a868442241061956f619a886b8440091838a93f9bb1ecd6a",
+    "tools_rq2/capsules.py": "4c4e8e036c7a551011f336e1c41f363694cb79866d870d51d0a875f1176c85bb",
+    "tools_rq2/opaque_pack.py": "5f040dedd04c3f421c4908e34df6d3d6f6fa7e46ec6e163f94ca1584b30c0b2d",
+    "tools_rq2/radiometry.py": "452b0ac5c57c280b35909a0298f4d87be7e7e6426cf8d696f37d61e86bdb010f",
+    "tools_rq2/osm_graph.py": "b06f6602f8589b7b8a9b1e8d577dd87dccb33d07fdd97e2ab7a63a9ab4ae86ec",
+    "tools_rq2/gtfs_service.py": "4b9c490e6838c6b3e5c9fdfbdac6a6f2e3f647cc933c3584750d31443ee2039e",
+    "benchmarks/rq2_rns_confirmatory/manifest.json": "79b4a63d659a9aec20ac9a1efca8b0545b0df037496c50add2543aa211fe46c2",
+    "benchmarks/rq2_rns_confirmatory/anchor_subset_40.json": "5ae39120eef33ff6cd449b269e3eff33ca8dfd858a70030138335beaff2a2f9e",
+    "results/rq2_confirmatory/qwen4/R/rq2_anchors_records.json": "aa0360938e3faa92cb986f91c92cbdec2372cf78fd1667acc7fcac5aef465b57",
+    "results/rq2_confirmatory/qwen4/N/rq2_anchors_records.json": "5f76aefabc5e2f27dc24f24eb26347f5c468fb68d7446c4125ad3cb9760a7cea",
+    "results/rq2_confirmatory/qwen4/S/rq2_anchors_records.json": "489dfe6c17a1460e69e4846765260d5a0eb8aafea8d0821a15bf1fd4c185c031",
+    "results/rq2_confirmatory/gemma4/R/rq2_anchors_records.json": "5761245082d77b5405e26e51af4b9cb2e61cc92dc983a9b697b65d3461f555e2",
+    "results/rq2_confirmatory/gemma4/N/rq2_anchors_records.json": "05f68ba7a439c4a73e786e9e290a91db113922c63c4a4d72983770c8a55af080",
+    "results/rq2_confirmatory/gemma4/S/rq2_anchors_records.json": "a964ebb449ae36171bdf204f67554d5f9bb6e25411787f10296d4d2ee5e182f8",
+    "schedule": "b0249ff3d35ff75624b8c605bca084d0a31a6e495b5b0b9a0f5482340d237540",
+    "sandbox:image": "38104201ef3eda51cb97626f5d190ac5537c86cd4aeecdf5f0a4ac2d26f75402",
+    "pool:input": "9347b14641381461d14b9e4dc8995acb02606a7ff15aca677a5b2e9f53a5c056",
+    "pool:hidden": "962c6d649b0a245004f277eb29c9b6606968b7094ebc3a18567a8b7198b88f7f"
+  }
+}
