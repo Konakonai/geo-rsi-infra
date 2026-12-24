@@ -168,7 +168,8 @@ def summarize(instances_dir: Path, out: Path, chosen: dict[str, list[str]], info
                                 "reasoning_tokens", "est_cost_usd")}})
     fails = {f: sum(1 for r in rows if r["family"] == f and not r["strict_pass"]) for f in QUOTAS}
     n_pass = sum(r["strict_pass"] for r in rows)
-    complete = len(rows) == 24
+    n_transport = sum(r["termination"] in ("transport_error", "api_error") for r in rows)
+    complete = len(rows) == 24 and n_transport == 0  # interface failures are missing data, not model failures
     summary = {**info, "arm": ARM, "n": len(rows), "strict_pass": n_pass, "fails_by_family": fails,
                "gate1_pass": (n_pass <= 17 and sum(v >= 2 for v in fails.values()) >= 2) if complete else None,
                "terminations": dict(Counter(r["termination"] for r in rows)),

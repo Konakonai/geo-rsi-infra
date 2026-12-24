@@ -51,6 +51,9 @@ MAX_OUTPUT_TOKENS = 16384
 # no separate 1017 price was found on 2026-12-24, so costs here are estimates.
 PRICE = (0.30, 0.03, 1.20)
 RETRY_HTTP = (401, 429, 500, 502, 503, 504)
+# First pass (6 workers, kernel-style 2 retries) lost 16/24 runs to HTTP 429. 429 now waits longer:
+# up to 10 tries, 5 s doubling to 60 s. The wait still counts toward the 900 s per run.
+MAX_429_TRIES = 10
 
 _ctx = threading.local()
 _lock = threading.Lock()
@@ -84,8 +87,9 @@ def call_deepseek(client: httpx.Client, _api_key: str, model: str, messages: lis
     payload = {"model": model, "messages": with_reasoning(messages, _ctx.reasoning), "tools": BASH_TOOL_SPEC,
                "max_tokens": max_tokens, **THINKING}
     t0, last = time.time(), ""
-    attempts = max_transport_retries + 1
-    for k in range(attempts):
+    attempts, n429, k = max_transport_retries + 1, 0, -1
+    while k < attempts - 1:
+        k += 1
         t1 = time.time()
         tok = eval_kernel._get_gcloud_access_token(force_refresh=last.startswith("HTTP 401"))
         try:
@@ -100,6 +104,10 @@ def call_deepseek(client: httpx.Client, _api_key: str, model: str, messages: lis
         if r.status_code >= 400:
             last = redact_secret(f"HTTP {r.status_code}: {r.text[:600]}", tok)
             _note(event="http_error", try_=k, status=r.status_code, seconds=secs, error=last)
+            if r.status_code == 429 and n429 < MAX_429_TRIES:
+                n429, k = n429 + 1, k - 1  # does not use up an ordinary retry
+                time.sleep(min(60.0, 5.0 * 2 ** (n429 - 1)) * random.uniform(0.75, 1.25))
+                continue
             if r.status_code in RETRY_HTTP:
                 if k < attempts - 1:
                     time.sleep(2.5 * (k + 1))
@@ -132,7 +140,7 @@ def main() -> int:
     ap.add_argument("--instances-dir", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--max-usd", type=float, required=True)
-    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--workers", type=int, default=3)
     args = ap.parse_args()
 
     manifest = json.loads((args.instances_dir / "manifest.json").read_text(encoding="utf-8"))
