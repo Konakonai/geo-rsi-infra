@@ -12,7 +12,7 @@ pair stay adjacent in random order, and the arms of one instance run back to bac
 
 A live run starts only with the podman sandbox and a server on this machine (usually a tunnel) that lists
 the model under test. Transport and API errors say nothing about the model: they are retried, and
-repeated again on resume; `is_settled` states the one exception.
+repeated again on resume; `is_settled` states the exact rule.
 
 This module reads `manifest.json` and `input/` only. It never opens `hidden/`, never scores, and
 prints no pass rate. Layout: `<out_root>/<profile>/<family>/<arm>/<case>/`.
@@ -236,13 +236,15 @@ LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost"})
 
 
 def is_settled(res: dict[str, Any]) -> bool:
-    """False if a run must be repeated because it ended in a transport or API error.
+    """False if a run must be repeated because its end says nothing about the model.
 
-    One exception counts as a failed run: the first attempt and every retry ended in HTTP 400 after at
-    least one reply of the model. A rejected first request points to the server setup, not to the model.
-    The runner (resume) and the analysis (unblinding) both use this function.
+    That is a transport or API error, or a context overflow before the first reply of the model. One
+    exception counts as a failed run: the first attempt and every retry ended in HTTP 400 after at least
+    one reply. A rejected first request points to the server setup, not to the model.
+    The runner (retry and resume) and the analysis (unblinding) all use this function.
     """
-    if res.get("termination") not in RETRY_TERMINATIONS:
+    overflow_at_once = res.get("termination") == "context_overflow" and not res.get("llm_turns")
+    if res.get("termination") not in RETRY_TERMINATIONS and not overflow_at_once:
         return True
     errors = res.get("attempt_errors") or []
     return len(errors) == PINNED_MAX_TRANSPORT_RETRIES + 1 and all(
@@ -441,14 +443,14 @@ def run_profile(
                     cmd_timeout_s=PINNED_CMD_TIMEOUT_S, max_attempt_seconds=PINNED_MAX_ATTEMPT_SECONDS,
                     http_timeout_s=PINNED_HTTP_TIMEOUT_S,
                 )
-            if res.get("termination") in RETRY_TERMINATIONS:
+            if not is_settled(res):
                 errors.append({"error": _attempt_error(adir, res), "llm_turns": int(res.get("llm_turns") or 0)})
             res["attempt_retries_used"] = k
             res["attempt_errors"] = errors
             res["started_at"] = round(started, 1)
             res["finished_at"] = round(time.time(), 1)
             _write_json(adir / "result.json", res)
-            if res.get("termination") not in RETRY_TERMINATIONS:
+            if is_settled(res):
                 break
             if k < retries:
                 time.sleep(5.0 * (k + 1))

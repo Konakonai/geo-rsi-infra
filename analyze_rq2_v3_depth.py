@@ -701,7 +701,7 @@ def load_manifest(instances_dir: Path, mode: str) -> dict[str, Any]:
 
 
 def runs_to_repeat(rows: Iterable[dict[str, Any]]) -> list[str]:
-    """Runs that ended in a transport or API error and do not count as a result (see `run_rq2_v3_depth.is_settled`)."""
+    """Runs whose end says nothing about the model, so they are no result yet (see `run_rq2_v3_depth.is_settled`)."""
     return [f"{r['profile']}/{r['family']}/{r['arm']}/{r['case']} ({r['termination']})" for r in rows if not rn.is_settled(r)]
 
 

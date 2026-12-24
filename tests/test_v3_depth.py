@@ -369,7 +369,8 @@ class TestLiveRuns(unittest.TestCase):
             (self.inst / c["case"] / "input/prompt.md").write_text(f"case={c['case']}")
         (self.inst / "manifest.json").write_text(json.dumps({"mode": "v3_depth_pilot", "instances": cases}))
         self.cases = [c["case"] for c in cases]
-        self.status: dict[str, list[int]] = {}  # case -> HTTP status of its next requests; 200 once used up
+        # case -> HTTP status of its next requests, 200 once used up; "long" is HTTP 400 for a too long context
+        self.status: dict[str, list[int | str]] = {}
         self.requests: Counter[str] = Counter()
         clean = {**rn.collect_provenance(), "git_dirty": False, "git_dirty_files": []}
         real_client = httpx.Client
@@ -396,6 +397,8 @@ class TestLiveRuns(unittest.TestCase):
         self.requests[case] += 1
         queue = self.status.get(case, [])
         code = queue.pop(0) if queue else 200
+        if code == "long":
+            return httpx.Response(400, json={"error": {"message": "This model's maximum context length is 8 tokens."}})
         if code != 200:
             text = {400: "bad tool arguments", 404: "The model `x` does not exist.", 401: "Unauthorized"}[code]
             return httpx.Response(code, json={"error": {"message": text, "code": code}})
@@ -449,6 +452,26 @@ class TestLiveRuns(unittest.TestCase):
         self.assertEqual(set(self.requests), {never, at_once, mixed})
         # The earlier attempts of the repeated runs are kept.
         self.assertEqual(len(list(self.out.glob(f"qwen4/*/*/{never}.transport_retry_*"))), 6)
+
+    def test_context_overflow_counts_only_after_a_reply(self) -> None:
+        at_once, later, recovers, mixed = self.cases[:4]
+        self.status = {at_once: ["long"] * 6, later: [200, "long"] * 2, recovers: ["long"],
+                       mixed: ["long", 200, 400, 200, 400] * 2}
+        rep = self.run_pilot()
+        self.assertEqual(rep["terminations"], {"final": 26, "context_overflow": 4, "api_error": 2})
+        self.assertEqual(rep["n_to_rerun"], 4)
+        for case, term, retries, turns, settled in ((at_once, "context_overflow", 2, 0, False),
+                                                    (later, "context_overflow", 0, 1, True), (mixed, "api_error", 2, 1, False)):
+            for r in self.results(case):
+                self.assertEqual((r["termination"], r["attempt_retries_used"], r["llm_turns"]), (term, retries, turns))
+                self.assertEqual(rn.is_settled(r), settled)
+        self.assertEqual(sorted(r["attempt_retries_used"] for r in self.results(recovers)), [0, 1])
+        for r in self.results(at_once):
+            self.assertEqual([("maximum context length" in e["error"], e["llm_turns"]) for e in r["attempt_errors"]], [(True, 0)] * 3)
+        self.requests.clear()
+        rep = self.run_pilot()
+        self.assertEqual((rep["terminations"], rep["n_to_rerun"]), ({"final": 30, "context_overflow": 2}, 0))
+        self.assertEqual(set(self.requests), {at_once, mixed})
 
     def test_transport_errors_are_repeated_on_resume(self) -> None:
         with mock.patch.object(rn, "evaluate_attempt", side_effect=OSError("no container")):
@@ -687,6 +710,13 @@ class TestFormalAnalysis(unittest.TestCase):
         broken[0]["attempt_errors"] = rejected
         self.assertEqual(an.analyze_records(broken)["n_records"], 576)
         self.assertFalse(an.strict_pass({**broken[0], "pass": True}))
+        # A context overflow is a failed run, unless the model never replied.
+        broken[0].update(termination="context_overflow", attempt_errors=[], llm_turns=4)
+        self.assertEqual(an.analyze_records(broken)["n_records"], 576)
+        self.assertFalse(an.strict_pass({**broken[0], "pass": True}))
+        broken[0].update(attempt_errors=[{"error": "HTTP 400 context overflow: x", "llm_turns": 0}] * 3, llm_turns=0)
+        with self.assertRaisesRegex(SystemExit, f"{broken[0]['case']} \\(context_overflow\\)"):
+            an.analyze_records(broken)
         self.assertTrue(an.analyze_records(recs[:-1], allow_partial=True)["partial_unit_test_only"])
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             an.pair_differences([*recs, recs[0]])
@@ -949,11 +979,13 @@ class TestTrajectoryReading(unittest.TestCase):
         broken = next(j for j in jobs if j["arm"] == "deep")
         rejected = {"error": an.rn.HTTP_400_ERROR + " bad request", "llm_turns": 3}
         with mock.patch.object(an, "assert_v3_depth_prereg_ready"):
-            for cause in ({"error": "API error: model not found", "llm_turns": 0}, {**rejected, "llm_turns": 0}):
-                write_attempt(an._attempt_dir(runs, broken), [OSM_CALL], answer=truth, termination="api_error",
-                              attempt_errors=[cause] * 3)
+            for term, cause in (("api_error", {"error": "API error: model not found", "llm_turns": 0}),
+                                ("api_error", {**rejected, "llm_turns": 0}),
+                                ("context_overflow", {"error": "HTTP 400 context overflow: x", "llm_turns": 0})):
+                adir = write_attempt(an._attempt_dir(runs, broken), [OSM_CALL], answer=truth)
+                (adir / "result.json").write_text(json.dumps({"termination": term, "attempt_errors": [cause] * 3, "llm_turns": 0}))
                 with mock.patch.object(an, "score_attempt", side_effect=AssertionError("hidden opened")):
-                    with self.assertRaisesRegex(SystemExit, f"1 runs ended.*\n.*{broken['case']} \\(api_error\\)"):
+                    with self.assertRaisesRegex(SystemExit, f"1 runs ended.*\n.*{broken['case']} \\({term}\\)"):
                         an.formal_report(inst, runs)
             write_attempt(an._attempt_dir(runs, broken), [OSM_CALL], answer=truth, termination="api_error",
                           attempt_errors=[rejected] * 3)
