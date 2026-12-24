@@ -1,0 +1,491 @@
+#!/usr/bin/env python3
+"""Third-model extension: formal runner (execution only, never scores).
+
+120 anchor cases of the main experiment (R 40, N 40, S 40) x three arms = 360 runs of
+DeepSeek V4.1 Flash, 1017 build, on Vertex AI:
+  `a4_passive` (inspect-only baseline), `a5_passive_ksys` (text rules), `a7_active` (executable tool).
+Policies come from the frozen `rq2_runner.make_rq2_policy`; the loop is the frozen
+`eval_kernel.evaluate_attempt`. Only its request function is replaced in this process, to switch
+thinking on, to send earlier `reasoning_content` back (required by DeepSeek for tool calls), to wait
+out rate limits and to log every request.
+
+This module reads `anchor_subset_40.json` and `input/` only. It never opens `hidden/`, never scores,
+and prints neither pass rates nor anything per arm. Layout: `<out_root>/<family>/<arm>/<case>/`.
+
+  python -B run_rq2_v3_scale.py --dry-run
+  python -B run_rq2_v3_scale.py --formal --allow-formal --instances-dir <pool> --max-usd 22
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+# `eval_kernel` reads the sandbox settings when it is imported.
+os.environ.setdefault("GEO_RSI_SANDBOX_MODE", "podman")
+os.environ.setdefault("GEO_RSI_OCI_IMAGE", "localhost/geo-rsi-sandbox:v1")
+
+REPO_ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(REPO_ROOT))
+
+import httpx  # noqa: E402
+
+import eval_kernel  # noqa: E402
+from eval_kernel import BASH_TOOL_SPEC, ContextOverflowError, TransportAPIError  # noqa: E402
+from rq2_runner import WORK_ROOT, make_rq2_policy  # noqa: E402
+
+TAG_NAME = "prereg-v3-scale"
+PREREG_DOC = "docs/PREREG_V3_SCALE.md"
+FAMILIES: tuple[str, ...] = ("R", "N", "S")
+ARMS: tuple[str, ...] = ("a4_passive", "a5_passive_ksys", "a7_active")
+EXPECTED_JOBS = 360
+ANCHOR_SHA256 = "4d6bb499b13092fbee25eb82110d4c91aec275143ba93d38eff54926aa9544a2"
+SCHEDULE_SEED = 20261226
+DEFAULT_POOL = REPO_ROOT / "benchmarks/rq2_rns_confirmatory"
+DEFAULT_OUT = REPO_ROOT / "runs/rq2_v3_scale"
+
+PROJECT = os.environ.get("GEO_RSI_VERTEX_PROJECT", "gen-lang-client-0280760265")
+URL = f"https://aiplatform.googleapis.com/v1/projects/{PROJECT}/locations/global/endpoints/openapi/chat/completions"
+MODEL = "deepseek-ai/deepseek-v4.1-flash-1017-maas"
+# DeepSeek's documented default (thinking on, effort high). Vertex does not think unless asked.
+THINKING: dict[str, Any] = {"thinking": {"type": "enabled"}, "reasoning_effort": "high"}
+MAX_OUTPUT_TOKENS = 16384
+MAX_STEPS = 40
+MAX_ATTEMPT_SECONDS = 900.0
+CMD_TIMEOUT_S = 180
+HTTP_TIMEOUT_S = 360.0
+MAX_TRANSPORT_RETRIES = 2  # per request, and also extra attempts per run in one session
+MAX_429_WAITS = 10  # 5 s doubling to 60 s; the waiting counts toward the 900 s of the run
+DEFAULT_WORKERS = 3
+# USD per 1M tokens (input / cached / output). Google's published price of the September build, read
+# 2026-12-24; no separate price was found for the 1017 build, so all costs are estimates.
+PRICE = (0.30, 0.03, 1.20)
+
+FROZEN_PATHS: tuple[str, ...] = (
+    "run_rq2_v3_scale.py",
+    "analyze_rq2_v3_scale.py",
+    "eval_kernel.py",
+    "policy.py",
+    "sandbox_podman.py",
+    "rq2_runner.py",
+    "analyze_rq2_confirmatory.py",
+    "scripts/audit_review_remediation.py",
+    "benchmarks/score.py",
+    "tools_rq2/capsules.py",
+    "tools_rq2/radiometry.py",
+    "tools_rq2/osm_graph.py",
+    "tools_rq2/gtfs_service.py",
+    "benchmarks/rq2_rns_confirmatory/manifest.json",
+    "benchmarks/rq2_rns_confirmatory/anchor_subset_40.json",
+    *(f"results/rq2_confirmatory/{m}/{f}/rq2_anchors_records.json" for m in ("qwen4", "gemma4") for f in ("R", "N", "S")),
+)
+RETRY_TERMINATIONS = frozenset({"transport_error", "infra_error", "api_error"})
+HTTP_400_ERROR = "HTTP 400 API error:"  # same wording as `eval_kernel.py`
+FATAL_HTTP = (401, 403, 404)  # access or endpoint gone: stop everything instead of burning through runs
+
+_ctx = threading.local()
+_lock = threading.Lock()
+
+
+class Session:
+    """State shared by the worker threads of one invocation."""
+
+    def __init__(self, log_path: Path, max_usd: float, spent: float = 0.0) -> None:
+        self.log_path, self.max_usd, self.spent = log_path, max_usd, spent
+        self.stop_reason: str | None = None
+
+    def note(self, **rec: Any) -> None:
+        with _lock, self.log_path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"run": _ctx.run, "attempt": _ctx.attempt, "t": round(time.time(), 1), **rec},
+                               ensure_ascii=False) + "\n")
+
+    def add(self, usd: float) -> None:
+        with _lock:
+            self.spent += usd
+
+    def stop(self, reason: str) -> None:
+        with _lock:
+            self.stop_reason = self.stop_reason or reason
+
+    def may_start(self) -> bool:
+        with _lock:
+            if self.spent >= self.max_usd:
+                self.stop_reason = self.stop_reason or f"budget of ${self.max_usd:.2f} reached"
+            return self.stop_reason is None
+
+
+_session: Session | None = None
+
+
+def usage_cost(u: dict[str, Any]) -> float:
+    cached = int((u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+    return ((int(u.get("prompt_tokens") or 0) - cached) * PRICE[0] + cached * PRICE[1]
+            + int(u.get("completion_tokens") or 0) * PRICE[2]) / 1e6
+
+
+# ---------------------------------------------------------------------------
+# Request function
+# ---------------------------------------------------------------------------
+def with_reasoning(messages: list[dict[str, Any]], reasoning: list[str]) -> list[dict[str, Any]]:
+    """Copy of `messages` with the n-th stored reasoning attached to the n-th assistant message."""
+    out, n = [], 0
+    for m in messages:
+        if m["role"] == "assistant":
+            m = {**m, "reasoning_content": reasoning[n]}
+            n += 1
+        out.append(m)
+    if n != len(reasoning):
+        raise RuntimeError(f"reasoning bookkeeping mismatch: {n} assistant messages, {len(reasoning)} stored")
+    return out
+
+
+def call_vertex(client: httpx.Client, _api_key: str, model: str, messages: list[dict[str, Any]], *,
+                max_tokens: int, max_transport_retries: int = MAX_TRANSPORT_RETRIES,
+                **_unused: Any) -> tuple[dict[str, Any], float]:
+    """Drop-in for `eval_kernel.call_llm_httpx`. Sends no temperature, top_p, top_k or seed."""
+    s = _session
+    payload = {"model": model, "messages": with_reasoning(messages, _ctx.reasoning), "tools": BASH_TOOL_SPEC,
+               "max_tokens": max_tokens, **THINKING}
+    t0, last, tries, waits, refreshed = time.time(), "", 0, 0, False
+    while tries <= max_transport_retries:
+        t1 = time.time()
+        tok = eval_kernel._get_gcloud_access_token(force_refresh=refreshed and last.startswith("HTTP 401"))
+
+        def clean(text: str) -> str:
+            return text.replace(tok, "<REDACTED>") if tok else text
+
+        try:
+            r = client.post(URL, headers={"Authorization": f"Bearer {tok}", "x-goog-user-project": PROJECT}, json=payload)
+        except httpx.HTTPError as e:
+            last = clean(f"{type(e).__name__}: {e}")
+            s.note(event="transport_error", seconds=round(time.time() - t1, 2), error=last)
+            tries += 1
+            if tries <= max_transport_retries:
+                time.sleep(2.5 * tries)
+            continue
+        secs = round(time.time() - t1, 2)
+        if r.status_code != 200:
+            last = clean(f"HTTP {r.status_code}: {r.text[:600]}")
+            s.note(event="http_error", status=r.status_code, seconds=secs, error=last)
+            if r.status_code == 429 and waits < MAX_429_WAITS:
+                waits += 1
+                pause = min(60.0, 5.0 * 2 ** (waits - 1)) * random.uniform(0.75, 1.25)
+                _ctx.n_429 += 1
+                _ctx.wait_429_s += pause
+                time.sleep(pause)
+                continue
+            if r.status_code == 401 and not refreshed:
+                refreshed = True
+                continue
+            if r.status_code in FATAL_HTTP:
+                s.stop(f"HTTP {r.status_code} from the endpoint")
+                raise RuntimeError(last)
+            if r.status_code == 400:
+                if "maximum context length" in last.lower() or "context_length_exceeded" in last.lower():
+                    raise ContextOverflowError(last)
+                raise RuntimeError(f"{HTTP_400_ERROR} {last}")
+            tries += 1
+            if tries <= max_transport_retries:
+                time.sleep(2.5 * tries)
+            continue
+        d = r.json()
+        choice, usage = d["choices"][0], d.get("usage") or {}
+        cost = usage_cost(usage)
+        _ctx.cost += cost
+        s.add(cost)
+        returned = str(d.get("model"))
+        s.note(event="ok", seconds=secs, requested_model=model, returned_model=returned,
+               deployment=str(r.headers.get("x-vertex-ai-model") or ""), usage=usage,
+               finish_reason=choice.get("finish_reason"), usd=round(cost, 7))
+        if returned != MODEL:
+            s.stop(f"returned model is {returned!r}, not {MODEL!r}")
+            raise RuntimeError(f"model changed: {returned}")
+        _ctx.reasoning.append(choice["message"].get("reasoning_content") or "")
+        return d, time.time() - t0
+    raise TransportAPIError(f"transport failed after {tries} tries and {waits} rate-limit waits: {last}")
+
+
+# ---------------------------------------------------------------------------
+# Cases, schedule, digests
+# ---------------------------------------------------------------------------
+def load_anchor(pool: Path) -> dict[str, list[str]]:
+    doc = json.loads((pool / "anchor_subset_40.json").read_text(encoding="utf-8"))
+    by_family = doc["by_family"]
+    sha = hashlib.sha256(json.dumps(by_family, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    if sha != ANCHOR_SHA256 or doc.get("anchor_subset_sha256") != ANCHOR_SHA256:
+        raise SystemExit(f"REFUSED: anchor subset digest is {sha}")
+    return {f: list(by_family[f]) for f in FAMILIES}
+
+
+def build_schedule(anchor: dict[str, list[str]], seed: int = SCHEDULE_SEED) -> list[tuple[str, str, str]]:
+    """`(family, arm, case)`: cases shuffled across families, the three arms of a case back to back in random order."""
+    rng = random.Random(seed)
+    blocks = [(f, c) for f in FAMILIES for c in sorted(anchor[f])]
+    rng.shuffle(blocks)
+    jobs = []
+    for fam, cid in blocks:
+        arms = list(ARMS)
+        rng.shuffle(arms)
+        jobs.extend((fam, a, cid) for a in arms)
+    if len(jobs) != EXPECTED_JOBS or len(set(jobs)) != EXPECTED_JOBS:
+        raise RuntimeError(f"{len(jobs)} jobs, expected {EXPECTED_JOBS}")
+    return jobs
+
+
+def pool_digest(pool: Path, anchor: dict[str, list[str]], part: str) -> str:
+    """SHA-256 over path and content of every file in `<case>/<part>/` of the 120 cases."""
+    h = hashlib.sha256()
+    for cid in sorted(c for cs in anchor.values() for c in cs):
+        files = sorted(p for p in (pool / cid / part).rglob("*") if p.is_file())
+        if not files:
+            raise SystemExit(f"REFUSED: {cid}/{part} is empty or missing")
+        for p in files:
+            h.update(f"{p.relative_to(pool).as_posix()}\0{hashlib.sha256(p.read_bytes()).hexdigest()}\n".encode())
+    return h.hexdigest()
+
+
+def prompt_digests() -> dict[str, str]:
+    out = {}
+    for f in FAMILIES:
+        for a in ARMS:
+            p = make_rq2_policy(a, family=f)
+            blob = json.dumps([p.system_prompt, sorted(p.workspace_tools.items()), p.obs_head, p.obs_tail])
+            out[f"{f}/{a}"] = hashlib.sha256(blob.encode()).hexdigest()
+    return out
+
+
+def read_prereg_digests(doc: Path) -> dict[str, str]:
+    """Rows `| `name` | ... | `sha256` |` of the pre-registration."""
+    out = {}
+    for line in doc.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^\|\s*`([A-Za-z0-9_./:-]+)`\s*\|(?:.*\|)?\s*`([0-9a-f]{64})`\s*\|$", line.strip())
+        if m:
+            out[m.group(1)] = m.group(2)
+    return out
+
+
+def assert_prereg_ready(allow: bool, *, repo_root: Path = REPO_ROOT) -> dict[str, str]:
+    """Fail closed unless flag, tag, digests and a clean tree are all in place. Returns the registered digests."""
+    if not allow:
+        raise SystemExit(f"REFUSED: the formal run needs tag `{TAG_NAME}` and --allow-formal")
+
+    def git(*a: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(["git", "-C", str(repo_root), *a], capture_output=True, text=True, check=False)
+
+    if git("rev-parse", "-q", "--verify", f"refs/tags/{TAG_NAME}").returncode != 0:
+        raise SystemExit(f"REFUSED: git tag `{TAG_NAME}` does not exist")
+    doc = repo_root / PREREG_DOC
+    if not doc.is_file():
+        raise SystemExit(f"REFUSED: {PREREG_DOC} is missing")
+    want = read_prereg_digests(doc)
+    bad = [p for p in FROZEN_PATHS if not (repo_root / p).is_file()
+           or want.get(p) != hashlib.sha256((repo_root / p).read_bytes()).hexdigest()]
+    bad += [p for p in ("pool:input", "pool:hidden") if p not in want]
+    if bad:
+        raise SystemExit("REFUSED: digests missing from the pre-registration or not matching:\n" + "\n".join(bad))
+    status = git("status", "--porcelain")
+    if status.returncode != 0 or status.stdout.strip():
+        raise SystemExit("REFUSED: working tree is not clean:\n" + (status.stdout or status.stderr).strip())
+    if git("diff", "--quiet", f"refs/tags/{TAG_NAME}", "--", PREREG_DOC, *FROZEN_PATHS).returncode != 0:
+        raise SystemExit(f"REFUSED: frozen files changed after tag `{TAG_NAME}`")
+    return want
+
+
+# ---------------------------------------------------------------------------
+# Execution
+# ---------------------------------------------------------------------------
+def is_settled(res: dict[str, Any]) -> bool:
+    """False if the run must be repeated because its end says nothing about the model.
+
+    That is a transport or API error, or any end before the first reply of the model. One exception
+    counts as a failed run: every attempt of a session ended in HTTP 400 after at least one reply.
+    The runner (retry, resume) and the analysis (unblinding) share this function.
+    """
+    if res.get("termination") not in RETRY_TERMINATIONS:
+        return bool(res.get("llm_turns"))
+    errors = res.get("attempt_errors") or []
+    return len(errors) == MAX_TRANSPORT_RETRIES + 1 and all(
+        e["error"].startswith(HTTP_400_ERROR) and e["llm_turns"] >= 1 for e in errors)
+
+
+def _set_aside(adir: Path) -> None:
+    """Rename an unfinished or repeated attempt; nothing is deleted."""
+    if adir.exists():
+        n = 0
+        while (dst := adir.parent / f"{adir.name}.retry_{n}").exists():
+            n += 1
+        adir.rename(dst)
+
+
+def _last_error(adir: Path) -> str:
+    log = adir / "log.jsonl"
+    events = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+    return next((str(e["error"])[:300] for e in reversed(events) if "error" in e), "")
+
+
+def _write_json(path: Path, obj: Any) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def run_job(job: tuple[str, str, str], pool: Path, out_root: Path, session: Session) -> dict[str, Any] | None:
+    """Run one case in one arm, repeating it while `is_settled` is false. None means not started or stopped."""
+    fam, arm, cid = job
+    adir = out_root / fam / arm / cid
+    rf = adir / "result.json"
+    if rf.exists() and is_settled(prev := json.loads(rf.read_text(encoding="utf-8"))):
+        return prev
+    policy = make_rq2_policy(arm, family=fam)
+    inp = pool / cid / "input"
+    prompt = (inp / "prompt.md").read_text(encoding="utf-8")
+    errors: list[dict[str, Any]] = []
+    for attempt in range(MAX_TRANSPORT_RETRIES + 1):
+        if not session.may_start():
+            return None
+        _set_aside(adir)
+        _ctx.run, _ctx.attempt, _ctx.reasoning = f"{fam}/{arm}/{cid}", attempt, []
+        _ctx.cost, _ctx.n_429, _ctx.wait_429_s = 0.0, 0, 0.0
+        try:
+            res = eval_kernel.evaluate_attempt(
+                policy=policy, task_prompt=prompt, input_data_dir=inp / "data", attempt_dir=adir, work_root=WORK_ROOT,
+                model=MODEL, max_steps=MAX_STEPS, max_tokens=MAX_OUTPUT_TOKENS, cmd_timeout_s=CMD_TIMEOUT_S,
+                max_attempt_seconds=MAX_ATTEMPT_SECONDS, http_timeout_s=HTTP_TIMEOUT_S,
+                max_transport_retries=MAX_TRANSPORT_RETRIES, api_base_url=URL, api_style="vertex", api_key="unused")
+        except Exception as exc:  # noqa: BLE001 - sandbox or disk failure, repeated like a transport error
+            adir.mkdir(parents=True, exist_ok=True)
+            res = {"model": MODEL, "policy": arm, "termination": "infra_error", "llm_turns": 0, "tool_uses": 0,
+                   "seconds": 0.0, "prompt_tokens": 0, "cached_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0,
+                   "has_answer": False, "infra_error": f"{type(exc).__name__}: {exc}"[:300]}
+        if res["termination"] in RETRY_TERMINATIONS:
+            errors.append({"error": res.get("infra_error") or _last_error(adir), "llm_turns": res["llm_turns"]})
+        res.update(attempt_retries_used=attempt, attempt_errors=errors, est_cost_usd=round(_ctx.cost, 6),
+                   n_429=_ctx.n_429, wait_429_s=round(_ctx.wait_429_s, 1))
+        _write_json(rf, res)
+        if is_settled(res):
+            return res
+        if attempt < MAX_TRANSPORT_RETRIES and session.stop_reason is None:
+            time.sleep(5.0 * (attempt + 1))
+    return res
+
+
+def preflight() -> dict[str, str]:
+    """Refuse to start without the podman sandbox and a working endpoint that answers as `MODEL`."""
+    if eval_kernel.SANDBOX_MODE != "podman" or shutil.which("podman") is None:
+        raise SystemExit("REFUSED: live runs need podman and GEO_RSI_SANDBOX_MODE=podman")
+    insp = subprocess.run(["podman", "image", "inspect", "--format", "{{.Id}}", eval_kernel.OCI_IMAGE],
+                          capture_output=True, text=True, check=False)
+    if insp.returncode != 0 or not insp.stdout.strip():
+        raise SystemExit(f"REFUSED: sandbox image {eval_kernel.OCI_IMAGE!r} not found")
+    tok = eval_kernel._get_gcloud_access_token()
+    r = httpx.post(URL, headers={"Authorization": f"Bearer {tok}", "x-goog-user-project": PROJECT}, timeout=60.0,
+                   json={"model": MODEL, "max_tokens": 8, "messages": [{"role": "user", "content": "Reply with ok."}]})
+    returned = r.json().get("model") if r.status_code == 200 else None
+    if returned != MODEL:
+        raise SystemExit(f"REFUSED: endpoint check gave HTTP {r.status_code}, model {returned!r}")
+    return {"mode": "podman", "image": eval_kernel.OCI_IMAGE, "image_id": insp.stdout.strip()}
+
+
+IDENTITY_KEYS = ("model", "thinking", "max_output_tokens", "max_steps", "max_attempt_seconds", "cmd_timeout_s",
+                 "http_timeout_s", "schedule_seed", "anchor_subset_sha256", "pool_input_sha256", "policy_sha256",
+                 "sandbox", "frozen_sha256")
+
+
+def build_config(pool: Path, anchor: dict[str, list[str]], sandbox: dict[str, str], workers: int, max_usd: float) -> dict[str, Any]:
+    head = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+    return {
+        "study": "v3_scale", "model": MODEL, "thinking": THINKING, "max_output_tokens": MAX_OUTPUT_TOKENS,
+        "max_steps": MAX_STEPS, "max_attempt_seconds": MAX_ATTEMPT_SECONDS, "cmd_timeout_s": CMD_TIMEOUT_S,
+        "http_timeout_s": HTTP_TIMEOUT_S, "max_transport_retries": MAX_TRANSPORT_RETRIES, "max_429_waits": MAX_429_WAITS,
+        "schedule_seed": SCHEDULE_SEED, "anchor_subset_sha256": ANCHOR_SHA256,
+        "pool_input_sha256": pool_digest(pool, anchor, "input"), "policy_sha256": prompt_digests(), "sandbox": sandbox,
+        "frozen_sha256": {p: hashlib.sha256((REPO_ROOT / p).read_bytes()).hexdigest() for p in FROZEN_PATHS},
+        "price_usd_per_m": PRICE, "workers": workers, "max_usd": max_usd, "git_head": head.stdout.strip(),
+    }
+
+
+def logged_spend(log: Path) -> float:
+    """All money spent so far, including attempts that were repeated."""
+    return sum(json.loads(x).get("usd", 0.0) for x in log.read_text(encoding="utf-8").splitlines()) if log.exists() else 0.0
+
+
+def run_all(pool: Path, out_root: Path, config: dict[str, Any], *, workers: int, max_usd: float) -> dict[str, Any]:
+    global _session
+    jobs = build_schedule(load_anchor(pool))
+    out_root.mkdir(parents=True, exist_ok=True)
+    cfg = out_root / "config.json"
+    if cfg.exists():
+        old = json.loads(cfg.read_text(encoding="utf-8"))
+        diff = [k for k in IDENTITY_KEYS if json.dumps(old.get(k), sort_keys=True) != json.dumps(config[k], sort_keys=True)]
+        if diff:
+            raise SystemExit(f"REFUSED: {out_root.name} was started with different settings: {diff}")
+    else:
+        _write_json(cfg, config)
+    log = out_root / "requests.jsonl"
+    _session = session = Session(log, max_usd, logged_spend(log))
+    eval_kernel.call_llm_httpx = call_vertex
+    WORK_ROOT.mkdir(parents=True, exist_ok=True)
+    t0, ends = time.time(), Counter()
+    with concurrent.futures.ThreadPoolExecutor(workers) as ex:
+        futs = {ex.submit(run_job, j, pool, out_root, session): j for j in jobs}
+        for i, fut in enumerate(concurrent.futures.as_completed(futs), 1):
+            res = fut.result()
+            state = "not run" if res is None else "settled" if is_settled(res) else "to repeat"
+            ends[state] += 1
+            if state != "not run":
+                # The arm is left out on purpose: cost or length per arm would hint at the token result.
+                print(f"[{i}/{len(jobs)}] {futs[fut][2]}: {state}, total ${session.spent:.2f}, {time.time() - t0:.0f}s", flush=True)
+    out = {"settled": ends["settled"], "to_repeat": ends["to repeat"], "not_run": ends["not run"],
+           "stop_reason": session.stop_reason, "spent_usd": round(session.spent, 4)}
+    print(json.dumps(out, ensure_ascii=False), flush=True)
+    return out
+
+
+def dry_run(pool: Path) -> dict[str, Any]:
+    anchor = load_anchor(pool)
+    jobs = build_schedule(anchor)
+    n = {"total": len(jobs), "per_family": dict(Counter(f for f, _, _ in jobs)), "per_arm": dict(Counter(a for _, a, _ in jobs))}
+    print(json.dumps({"dry_run": n, "first_jobs": jobs[:3], "model": MODEL, "thinking": THINKING}, indent=2))
+    return n
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--dry-run", action="store_true", help="count jobs; no key, no network")
+    mode.add_argument("--formal", action="store_true")
+    ap.add_argument("--allow-formal", action="store_true")
+    ap.add_argument("--instances-dir", type=Path, default=DEFAULT_POOL)
+    ap.add_argument("--out-root", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
+    ap.add_argument("--max-usd", type=float, help="hard cap; no default")
+    args = ap.parse_args(argv)
+    if args.dry_run:
+        dry_run(args.instances_dir)
+        return 0
+    if args.max_usd is None:
+        raise SystemExit("REFUSED: pass --max-usd")
+    want = assert_prereg_ready(args.allow_formal)
+    anchor = load_anchor(args.instances_dir)
+    if pool_digest(args.instances_dir, anchor, "input") != want["pool:input"]:
+        raise SystemExit("REFUSED: case inputs differ from the pre-registration")
+    config = build_config(args.instances_dir, anchor, preflight(), args.workers, args.max_usd)
+    out = run_all(args.instances_dir, args.out_root, config, workers=args.workers, max_usd=args.max_usd)
+    return 0 if out["settled"] == EXPECTED_JOBS else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
