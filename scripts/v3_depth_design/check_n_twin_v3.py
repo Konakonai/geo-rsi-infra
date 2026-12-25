@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 import pyproj
 
-REPO = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parents[3])
+REPO = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parents[2])
 CACHE = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(REPO) / "benchmarks/.cache/cities"
 sys.path.insert(0, REPO)
 
@@ -194,7 +194,7 @@ def city_job(args):
 
 if __name__ == "__main__":
     W = collections.defaultdict(list)
-    for f in glob.glob(REPO + "/benchmarks/BURNED_REGISTRY*.json"):
+    for f in sorted(glob.glob(REPO + "/benchmarks/BURNED_REGISTRY*.json")):
         for e in json.load(open(f))["entries"]:
             w = e.get("window")
             if e["family"] == "RQ2_N" and w and len(w) >= 5 and int(w[4]) == 2:
