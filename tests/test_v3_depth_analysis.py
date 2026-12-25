@@ -766,6 +766,18 @@ class TestTrajectoryReading(unittest.TestCase):
             self.assertEqual(tuple(got.values()), (False, *want), events)
             self.assertEqual(tuple(got), tr.SHALLOW_ERRORS)
 
+    def test_errors_of_code_that_a_traceback_does_not_quote(self) -> None:
+        body = "import csv\nn = [(1, 2, 3)]\nfor a, b in n:\n    pass\nd = int(row['service_date'])\n"
+        call = {"command_matched": True, "tool_process_ok": True}
+        for i, (command, name) in enumerate([(f"cd /work && python3 - <<'EOF'\n{body}EOF\n", "stdin"), (f'python3 -c "{body}"', "string")]):
+            # Line 5 reads a column of the tool's table; line 3 takes apart a list that the script made itself.
+            for line, error, want in ((5, "ValueError: invalid literal for int() with base 10: '2033-03-27'", True),
+                                      (3, "ValueError: too many values to unpack (expected 2)", False)):
+                out = f'Traceback (most recent call last):\n  File "<{name}>", line {line}, in <module>\n{error}\n'
+                d = self.base / f"inline{i}{line}"
+                write_attempt(d, [GTFS_CALL, (command, 1, out)])
+                self.assertEqual(tr.shallow_format_errors(d, "S", call)["output_parse_error"], want, (name, line))
+
     def test_reason_of_a_repeat_after_a_sandbox_failure(self) -> None:
         # as logged in the second bus pilot: the runner writes a sandbox failure as a transport error with 0 turns
         end = {"termination": "transport_error", "llm_turns": 0, "error_elapsed_s": None, "error": "TimeoutExpired: Command 'podman exec'"}

@@ -216,6 +216,14 @@ def _read_error_kind(name: str, message: str) -> str | None:
     return "format" if name in _VALUE_ERRORS else None
 
 
+def _failing_inline_lines(command: str, tail: str) -> str:
+    """Source of the lines that a traceback names in code from `python3 -` or `python3 -c`, for which it prints no source."""
+    numbers = {int(n) for n in re.findall(r'File "<(?:stdin|string)>", line (\d+)', tail)}
+    clauses, heredocs, _ = inv.split_shell_clauses_v2(command) if numbers else ([], [], False)
+    lines = [src.split("\n") for src in inv._extract_inline_python_snippets(clauses, heredocs)]
+    return "\n".join(src[n - 1] for src in lines for n in sorted(numbers) if 0 < n <= len(src))
+
+
 def shallow_format_errors(attempt_dir: Path, family: str, invocation: dict[str, Any]) -> dict[str, bool]:
     """Tool call that never completed, and Python errors in reading the tool's own output (kinds: see above)."""
     start = "Traceback (most recent call last)"
@@ -223,9 +231,9 @@ def shallow_format_errors(attempt_dir: Path, family: str, invocation: dict[str, 
               for ev in inv._read_tool_exec_events(attempt_dir)]
     works = [rc == 0 and start not in out and bool(_PYTHON_COMMAND.search(cmd)) for cmd, rc, out in events]
     found = set()
-    for i, (_, _, out) in enumerate(events):
+    for i, (cmd, _, out) in enumerate(events):
         tail = out[out.index(start):] if start in out else ""
-        if re.search(SHALLOW_OUTPUT_PATTERN[family], tail):
+        if re.search(SHALLOW_OUTPUT_PATTERN[family], tail + "\n" + _failing_inline_lines(cmd, tail)):
             kinds = {_read_error_kind(*m) for m in _ERROR_LINE.findall(tail)}
             found |= {"mended" if k == "lookup" and any(works[i + 1:]) else k for k in kinds}
     never = bool(invocation["command_matched"] and not invocation["tool_process_ok"])

@@ -676,7 +676,8 @@ def check_k(workers: int) -> tuple[bool, str]:
             cmd = ["podman", "run", "--rm", "--network=none", "-v", f"{REPO_ROOT}:/repo:ro", "-w", "/repo",
                    "localhost/geo-rsi-sandbox:v1", "python3", "-B", f"tests/{path.name}"]
         else:
-            cmd = [sys.executable, "-B", str(path)]
+            # The runs in `test_v3_scale.py` see only the folder of their Python, and the GIS environment has no bash there.
+            cmd = [(shutil.which("python3") if path.name == "test_v3_scale.py" else None) or sys.executable, "-B", str(path)]
         # Empty stdin: with a socket there, bash inside the sandbox reads the system bashrc and loses PATH.
         p = subprocess.run(cmd, cwd=REPO_ROOT, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                            timeout=600, check=False)
