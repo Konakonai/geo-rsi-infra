@@ -17,7 +17,7 @@
 | 工具深浅对照 | tool-depth study | `v3_depth` | [PREREG_V3_DEPTH.md](PREREG_V3_DEPTH.md)，`prereg-v3-depth` | [rq2_v3_depth](../results/rq2_v3_depth/) |
 | 大模型扩展 | third-model extension | `v3_scale` | [PREREG_V3_SCALE.md](PREREG_V3_SCALE.md)，`prereg-v3-scale`。模型没有公开参数量，正文里不能写成“更大的模型” | [rq2_v3_scale](../results/rq2_v3_scale/) |
 
-所有偏离预注册的地方都记在 [prereg/DEVIATIONS.md](../prereg/DEVIATIONS.md)。
+所有偏离预注册的地方都记在 [prereg/DEVIATIONS.md](../prereg/DEVIATIONS.md)（大模型扩展另记在 [prereg/v3_scale/DEVIATIONS.md](../prereg/v3_scale/DEVIATIONS.md)）。
 
 ## 任务族
 
@@ -70,7 +70,7 @@
 
 | 名称 | English | 代号 | 模型拿到什么 |
 | --- | --- | --- | --- |
-| 深工具 | deep tool | `deep` | 冻结的参考工具，已执行关键规则（路网是转向限制，公交时刻是换算成 UTC） |
+| 深工具 | deep tool | `deep` | 路网复用冻结参考工具，公交时刻在此基础上将 `service_date` 列改写为 `YYYY-MM-DD`（`tools_rq2/deep/gtfs_service.py`）；均已执行关键规则（路网是转向限制，公交时刻是换算成 UTC） |
 | 浅工具 | shallow tool | `shallow` | 删掉关键规则那一步的同一个工具，放在同一路径下；其余输出不变 |
 | 浅工具加清楚规则 | shallow tool + clear rule | `shallow_clear` | 浅工具，提示里多一句换算步骤；只用于公交时刻的起作用题，只作描述 |
 
@@ -102,6 +102,14 @@
 | H2 | 深工具的优势在起作用题上大于在孪生题上 | 通过 |
 | H3 | H2 在路网、公交时刻两族分别成立 | 两族均通过；路网没有得到保守复核确认 |
 
+大模型扩展使用 S1 到 S3 编号（加权图 Holm 检验）：
+
+| 代号 | 检验的问题 | 结果 |
+| --- | --- | --- |
+| S1 | 工具的通过率不比文字低超过 7.5 个百分点 | 通过（保守复核确认） |
+| S2 | 工具的输出 token 比文字少 | 通过 |
+| S3 | 文字规则比仅查看工具（基线）好 | 通过（保守复核确认） |
+
 ## 指标与判分
 
 | 名称 | 含义 |
@@ -114,7 +122,7 @@
 | 回本题数 | 工具要复用多少道题，省下的 token 才抵得过事先写工具的开销。 |
 | 95% 预测区间 | 换一个全新任务族时，效果可能落入的范围。 |
 | 判分状态 | `pass` 通过；`trap_*` 错得和某个已知误区一致；`near_miss` 接近正确；`ambiguous` 同时像两种误区；`unmatched` 其他错误。 |
-| 已用题登记 | 用过的题不再进入新实验。登记文件是 `benchmarks/BURNED_REGISTRY*.json`，共 9 份 1,179 题。 |
+| 已用题登记 | 用过的题不再进入新实验。登记文件是 `benchmarks/BURNED_REGISTRY*.json`，共 10 份 1,339 题。 |
 | CU | Colab 计算单元，算力消耗的单位。 |
 
 ## 模型
@@ -124,6 +132,8 @@
 | `qwen4` | `Qwen/Qwen4-35B-A3B-FP8` |
 | `gemma4` | `RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic` |
 | `gemini-4-neon` | 前沿模型对照，也是作者来源实验里的前沿作者 |
+| `DeepSeek 1017` | `deepseek-ai/deepseek-v4.1-flash-1017-maas`（Google Cloud 托管预览接口），用于大模型扩展 |
+| `Gemini Helium` | 大模型扩展选型试跑的候选模型，因基线通过 18/24 超过上限未采用 |
 
 ## 冻结文件里还会见到的代号
 
