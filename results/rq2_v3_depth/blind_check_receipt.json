@@ -1,0 +1,10 @@
+{
+  "pool_manifest_sha256": "a88c4e3a7a5bea86914a7cae3b56c2351cecaa3cdd73957ab500207bad00bee5",
+  "passed": true,
+  "counts": {
+    "pairs": 64,
+    "requirements": 13
+  },
+  "verifier_sha256": "0b9377de08cfe46cf375438939a01069e1fb3dd2d8cdd9573a09c0b75a10ae43",
+  "checked_at": "2026-12-25T03:24:38+00:00"
+}

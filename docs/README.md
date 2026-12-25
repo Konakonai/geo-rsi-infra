@@ -23,7 +23,7 @@
 
 预注册的可信度依赖这些文件保持原样，所以里面的代号也保留。
 
-- 预注册和研究方案：[RQ2_SPEC_V0.md](RQ2_SPEC_V0.md)、[E3_PLAN_V1.md](E3_PLAN_V1.md)、[PREREG_V1.md](PREREG_V1.md)、[PREREG_V2A.md](PREREG_V2A.md)、[PREREG_V2B.md](PREREG_V2B.md)、[P3_PLAN_V1.md](P3_PLAN_V1.md)、[P3_PLAN_V1_2_N_AMENDMENT.md](P3_PLAN_V1_2_N_AMENDMENT.md)
+- 预注册和研究方案：[RQ2_SPEC_V0.md](RQ2_SPEC_V0.md)、[E3_PLAN_V1.md](E3_PLAN_V1.md)、[PREREG_V1.md](PREREG_V1.md)、[PREREG_V2A.md](PREREG_V2A.md)、[PREREG_V2B.md](PREREG_V2B.md)、[P3_PLAN_V1.md](P3_PLAN_V1.md)、[P3_PLAN_V1_2_N_AMENDMENT.md](P3_PLAN_V1_2_N_AMENDMENT.md)、[PREREG_V3_SCALE.md](PREREG_V3_SCALE.md)、[PREREG_V3_DEPTH.md](PREREG_V3_DEPTH.md)
 - 偏离记录，只能在末尾追加：[prereg/DEVIATIONS.md](../prereg/DEVIATIONS.md)
 
 ## 历史材料
