@@ -14,6 +14,8 @@
 | 使用提示实验 | tool-use reminder study | Study 2，P2a，Stage 8a | [PREREG_V2A.md](PREREG_V2A.md)，`prereg-v2a`、`prereg-v2a.1` | [rq2_p2a](../results/rq2_p2a/) |
 | 新任务族实验 | new-family study | Study 3，P2b，Stage 8b | [PREREG_V2B.md](PREREG_V2B.md)，`p2b-pred-v1`、`prereg-v2b` | [p2b_pilot](../results/p2b_pilot/)、[rq2_p2b_confirmatory](../results/rq2_p2b_confirmatory/) |
 | 作者来源实验 | authorship study | Study 4，P3，Stage 8c；重做的路网题叫 N-v2 | [P3_PLAN_V1.md](P3_PLAN_V1.md)、[P3_PLAN_V1_2_N_AMENDMENT.md](P3_PLAN_V1_2_N_AMENDMENT.md)，`p3-plan-v1`、`v1.1`、`v1.2` | [rq2_p3](../results/rq2_p3/)、[rq2_p3_n_v2](../results/rq2_p3_n_v2/) |
+| 工具深浅对照 | tool-depth study | `v3_depth` | [PREREG_V3_DEPTH.md](PREREG_V3_DEPTH.md)，`prereg-v3-depth` | 冻结后运行，结果待补 |
+| 大模型扩展 | third-model extension | `v3_scale` | [PREREG_V3_SCALE.md](PREREG_V3_SCALE.md)，`prereg-v3-scale`。模型没有公开参数量，正文里不能写成“更大的模型” | [rq2_v3_scale](../results/rq2_v3_scale/) |
 
 所有偏离预注册的地方都记在 [prereg/DEVIATIONS.md](../prereg/DEVIATIONS.md)。
 
@@ -64,6 +66,21 @@
 | 自编工具 | self-compiled tool | `tool_SelfCompile` | 被测的 30B 模型自己把参考文字写成工具 |
 | 自改文字 | self-refined text | `text_SelfRefine` | 被测的 30B 模型自己修改参考文字 |
 
+工具深浅对照只用路网和公交时刻两族，系统提示里都写明关键规则，比较的是工具有没有替模型执行这条规则：
+
+| 名称 | English | 代号 | 模型拿到什么 |
+| --- | --- | --- | --- |
+| 深工具 | deep tool | `deep` | 冻结的参考工具，已执行关键规则（路网是转向限制，公交时刻是换算成 UTC） |
+| 浅工具 | shallow tool | `shallow` | 删掉关键规则那一步的同一个工具，放在同一路径下；其余输出不变 |
+| 浅工具加清楚规则 | shallow tool + clear rule | `shallow_clear` | 浅工具，提示里多一句换算步骤；只用于公交时刻的起作用题，只作描述 |
+
+同一个实验里每道题有两个版本，合称一个题对：
+
+| 名称 | English | 代号 | 含义 |
+| --- | --- | --- | --- |
+| 起作用题 | active instance | `active` | 不执行关键规则就会答错的题 |
+| 孪生题 | twin instance | `twin` | 数据和处理步骤相同，但关键规则不影响答案的题 |
+
 ## 预注册假设
 
 | 代号 | 检验的问题 | 所属研究 | 结果 |
@@ -76,6 +93,14 @@
 | H5b | 加了提示的工具不比文字低超过 7.5 个百分点 | 使用提示实验 | 未通过 |
 | H6 | 能否事前预测工具在哪些族上赢。先试过让其他模型盲写脚本，两轮校准都失败，后来改用先导题上的工具调用率 | 新任务族实验 | 入选的族太少，改为描述性报告 |
 | H7 | 使用提示在低调用率的新族上也有效 | 新任务族实验 | 未通过 |
+
+工具深浅对照重新从 H1 编号，与主实验的 H1 到 H3 不是同一组假设，引用时要写明是哪个实验：
+
+| 代号 | 检验的问题 | 结果 |
+| --- | --- | --- |
+| H1 | 起作用题上，深工具的通过率高于浅工具 | 未运行 |
+| H2 | 深工具的优势在起作用题上大于在孪生题上 | 未运行 |
+| H3 | H2 在路网、公交时刻两族分别成立 | 未运行 |
 
 ## 指标与判分
 
