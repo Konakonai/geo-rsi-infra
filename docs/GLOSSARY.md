@@ -14,7 +14,7 @@
 | 使用提示实验 | tool-use reminder study | Study 2，P2a，Stage 8a | [PREREG_V2A.md](PREREG_V2A.md)，`prereg-v2a`、`prereg-v2a.1` | [rq2_p2a](../results/rq2_p2a/) |
 | 新任务族实验 | new-family study | Study 3，P2b，Stage 8b | [PREREG_V2B.md](PREREG_V2B.md)，`p2b-pred-v1`、`prereg-v2b` | [p2b_pilot](../results/p2b_pilot/)、[rq2_p2b_confirmatory](../results/rq2_p2b_confirmatory/) |
 | 作者来源实验 | authorship study | Study 4，P3，Stage 8c；重做的路网题叫 N-v2 | [P3_PLAN_V1.md](P3_PLAN_V1.md)、[P3_PLAN_V1_2_N_AMENDMENT.md](P3_PLAN_V1_2_N_AMENDMENT.md)，`p3-plan-v1`、`v1.1`、`v1.2` | [rq2_p3](../results/rq2_p3/)、[rq2_p3_n_v2](../results/rq2_p3_n_v2/) |
-| 工具深浅对照 | tool-depth study | `v3_depth` | [PREREG_V3_DEPTH.md](PREREG_V3_DEPTH.md)，`prereg-v3-depth` | 冻结后运行，结果待补 |
+| 工具深浅对照 | tool-depth study | `v3_depth` | [PREREG_V3_DEPTH.md](PREREG_V3_DEPTH.md)，`prereg-v3-depth` | [rq2_v3_depth](../results/rq2_v3_depth/) |
 | 大模型扩展 | third-model extension | `v3_scale` | [PREREG_V3_SCALE.md](PREREG_V3_SCALE.md)，`prereg-v3-scale`。模型没有公开参数量，正文里不能写成“更大的模型” | [rq2_v3_scale](../results/rq2_v3_scale/) |
 
 所有偏离预注册的地方都记在 [prereg/DEVIATIONS.md](../prereg/DEVIATIONS.md)。
@@ -98,9 +98,9 @@
 
 | 代号 | 检验的问题 | 结果 |
 | --- | --- | --- |
-| H1 | 起作用题上，深工具的通过率高于浅工具 | 未运行 |
-| H2 | 深工具的优势在起作用题上大于在孪生题上 | 未运行 |
-| H3 | H2 在路网、公交时刻两族分别成立 | 未运行 |
+| H1 | 起作用题上，深工具的通过率高于浅工具 | 通过 |
+| H2 | 深工具的优势在起作用题上大于在孪生题上 | 通过 |
+| H3 | H2 在路网、公交时刻两族分别成立 | 两族均通过；路网没有得到保守复核确认 |
 
 ## 指标与判分
 

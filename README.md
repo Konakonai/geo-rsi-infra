@@ -17,7 +17,8 @@ Pass rates count a run as failed if it exceeds its step or time budget, even whe
 3. **The average hides a reversal.** Tools win by 45 points on road routing and 32 on transit timetables, but lose by 23 on satellite radiometry. On that family the models often skip the tool, or run it and then go back to the raw data.
 4. **One generic sentence fixes part of that.** Telling the model to use workspace tools where they fit raises the radiometry pass rate from 46% to 70% (+23.8 points [13.3, 34.2]). We could not show that this matches text, which passes 73%. On three new families the models already ran the tools on their own, and in the preregistered test on the flood family the sentence made no detectable difference (−3.0 points [−10.6, 4.6]).
 5. **The accuracy gain should not be assumed for new kinds of task.** Tools also win on three new families (+13, +13 and +23 points). Even so, across all six families the interval for the mean gain includes zero: +17.2 points [−7.1, 41.5]. The token saving is much more consistent.
-6. **Who writes the tool matters, and perhaps also how much work the tool does.** Tools and texts written by a frontier model show no detectable accuracy difference overall (+4.6 points [−5.8, 15.0]), and the tools use 27% fewer output tokens. The point estimates for the two models go in opposite directions, though neither interval excludes zero: `gemma4` gains 14.2 points and recovers the cost of writing the tool after about 92 tasks, while `qwen4` loses 5.0 points. Compared with the reference tools, the frontier tools are −5.8 points [−15.0, 3.3] overall and **−26.3 points [−46.7, −5.8]** on road routing. One possible reason is that the reference tool applies the turn restrictions itself, while the frontier tools leave them to the model. We did not test this. Tools that the 30B models write for themselves do much worse: they pass 43% of runs, 27.5 points [13.6, 41.4] below the frontier model's tools.
+6. **Who writes the tool matters, and perhaps also how much work the tool does.** Tools and texts written by a frontier model show no detectable accuracy difference overall (+4.6 points [−5.8, 15.0]), and the tools use 27% fewer output tokens. The point estimates for the two models go in opposite directions, though neither interval excludes zero: `gemma4` gains 14.2 points and recovers the cost of writing the tool after about 92 tasks, while `qwen4` loses 5.0 points. Compared with the reference tools, the frontier tools are −5.8 points [−15.0, 3.3] overall and **−26.3 points [−46.7, −5.8]** on road routing. One possible reason is that the reference tool applies the turn restrictions itself, while the frontier tools leave them to the model. This study did not test that; the next one does, with new tools. Tools that the 30B models write for themselves do much worse: they pass 43% of runs, 27.5 points [13.6, 41.4] below the frontier model's tools.
+7. **A tool that carries out the critical rule beats one that leaves it to the model.** Both versions come with the same prompt, which states the rule and asks the model to use the tool. On new tasks where the rule changes the answer, the deeper tool passes 46.1 points more runs [39.1, 53.1], averaged over road routing and transit timetables. On matched tasks where the rule changes nothing, the gain is 44.5 points smaller [36.7, 52.4]. The evidence for road routing alone is weaker: the preregistered test passes, but the stricter check that avoids the *t* approximation does not. This study has no text-only condition, so it does not say how much of the tools' lead over text comes from this step.
 
 Tables, limitations and links to the raw reports are in [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) (in Chinese).
 
@@ -34,8 +35,8 @@ Tables, limitations and links to the raw reports are in [docs/EXPERIMENTS.md](do
 | Family | What the agent must do | Used in |
 | --- | --- | --- |
 | Satellite radiometry | Turn raw Sentinel-2 and Landsat values into reflectance, mask clouds, compute zonal vegetation indices | Main study, reminder study, authorship study |
-| Road routing | Find shortest legal driving routes on OpenStreetMap, including one-way streets and turn restrictions | Main study, authorship study |
-| Transit timetables | Count departures from several GTFS feeds, including overnight trips and daylight-saving changes | Main study, authorship study |
+| Road routing | Find shortest legal driving routes on OpenStreetMap, including one-way streets and turn restrictions | Main study, authorship study, tool-depth study |
+| Transit timetables | Count departures from several GTFS feeds, including overnight trips and daylight-saving changes | Main study, authorship study, tool-depth study |
 | Population resampling | Move a population raster to a new grid without changing the total | New-family study |
 | Flood extent | Put gauges and terrain on one height reference, then map flooded area and exposed buildings | New-family study |
 | Flow accumulation | Fill pits in a terrain model and route water across it | New-family study |
@@ -60,7 +61,7 @@ The evaluation code is frozen: `scripts/check_repo.py` compares it with the hash
 The commands are for the `fish` shell. The second one rebuilds the main study's statistics from the archived records and needs no GPU or model access.
 
 ```fish
-# Check frozen files, links and documentation, then run all 36 test suites
+# Check frozen files, links and documentation, then run all 39 test suites
 python3 scripts/check_repo.py --run-tests
 
 # Recompute the main study's report from the archived records
@@ -82,6 +83,7 @@ File names and result fields use short codes such as `a7_active` or `p2b`. [docs
 | Tool-use reminder study | [run_rq2_p2a.py](run_rq2_p2a.py), [analyze_rq2_p2a.py](analyze_rq2_p2a.py) | [results/rq2_p2a](results/rq2_p2a/) |
 | New-family study | [run_rq2_p2b.py](run_rq2_p2b.py), [analyze_rq2_p2b.py](analyze_rq2_p2b.py) | [results/p2b_pilot](results/p2b_pilot/), [results/rq2_p2b_confirmatory](results/rq2_p2b_confirmatory/) |
 | Authorship study | [run_p3_authoring.py](run_p3_authoring.py), [run_rq2_p3.py](run_rq2_p3.py), [analyze_rq2_p3.py](analyze_rq2_p3.py) | [results/rq2_p3](results/rq2_p3/), [results/rq2_p3_n_v2](results/rq2_p3_n_v2/) |
+| Tool-depth study | [run_rq2_v3_depth.py](run_rq2_v3_depth.py), [analyze_rq2_v3_depth.py](analyze_rq2_v3_depth.py) | [results/rq2_v3_depth](results/rq2_v3_depth/) |
 
 Other places to look:
 
