@@ -1,0 +1,1430 @@
+{
+ "schema_version": "transit-spring-shortcut-audit-v1",
+ "status": "post hoc; no registered score is changed",
+ "scoring": "strict_itt_in_budget",
+ "main_study_tool_minus_text_all_tasks": {
+  "transit": {
+   "tasks": 100,
+   "points": 32.0,
+   "ci95": [
+    22.71,
+    41.29
+   ]
+  },
+  "three_families": {
+   "tasks": 300,
+   "points": 18.0,
+   "ci95": [
+    13.21,
+    22.79
+   ]
+  }
+ },
+ "skipped_readings_use_offset_before_jump": {
+  "passes_on_clock_change_tasks": {
+   "main_study": {
+    "shortcut_works": {
+     "tasks": 15,
+     "text": {
+      "passed": 18,
+      "runs": 30
+     },
+     "tool": {
+      "passed": 22,
+      "runs": 30
+     }
+    },
+    "shortcut_fails": {
+     "tasks": 25,
+     "text": {
+      "passed": 1,
+      "runs": 50
+     },
+     "tool": {
+      "passed": 43,
+      "runs": 50
+     }
+    }
+   },
+   "authorship_study": {
+    "shortcut_works": {
+     "tasks": 5,
+     "text": {
+      "passed": 7,
+      "runs": 10
+     },
+     "tool": {
+      "passed": 8,
+      "runs": 10
+     }
+    },
+    "shortcut_fails": {
+     "tasks": 11,
+     "text": {
+      "passed": 2,
+      "runs": 22
+     },
+     "tool": {
+      "passed": 16,
+      "runs": 22
+     }
+    }
+   }
+  },
+  "main_study_tool_minus_text_without_shortcut_tasks": {
+   "transit": {
+    "tasks": 85,
+    "points": 35.29,
+    "ci95": [
+     25.61,
+     44.97
+    ]
+   },
+   "three_families": {
+    "tasks": 285,
+    "points": 19.1,
+    "ci95": [
+     14.22,
+     23.97
+    ]
+   }
+  }
+ },
+ "skipped_readings_use_either_offset": {
+  "passes_on_clock_change_tasks": {
+   "main_study": {
+    "shortcut_works": {
+     "tasks": 20,
+     "text": {
+      "passed": 18,
+      "runs": 40
+     },
+     "tool": {
+      "passed": 30,
+      "runs": 40
+     }
+    },
+    "shortcut_fails": {
+     "tasks": 20,
+     "text": {
+      "passed": 1,
+      "runs": 40
+     },
+     "tool": {
+      "passed": 35,
+      "runs": 40
+     }
+    }
+   },
+   "authorship_study": {
+    "shortcut_works": {
+     "tasks": 7,
+     "text": {
+      "passed": 7,
+      "runs": 14
+     },
+     "tool": {
+      "passed": 10,
+      "runs": 14
+     }
+    },
+    "shortcut_fails": {
+     "tasks": 9,
+     "text": {
+      "passed": 2,
+      "runs": 18
+     },
+     "tool": {
+      "passed": 14,
+      "runs": 18
+     }
+    }
+   }
+  },
+  "main_study_tool_minus_text_without_shortcut_tasks": {
+   "transit": {
+    "tasks": 80,
+    "points": 32.5,
+    "ci95": [
+     22.62,
+     42.38
+    ]
+   },
+   "three_families": {
+    "tasks": 280,
+    "points": 18.17,
+    "ci95": [
+     13.25,
+     23.09
+    ]
+   }
+  }
+ },
+ "task_table": {
+  "main_study": [
+   {
+    "case": "rq2_s_001_vie_h1",
+    "city": "vienna",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_002_ber_h1",
+    "city": "berlin",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_003_hel_h1",
+    "city": "helsinki",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_004_mel_h1",
+    "city": "melbourne",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_005_vie_h1",
+    "city": "vienna",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_006_ber_h1",
+    "city": "berlin",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_007_hel_h1",
+    "city": "helsinki",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_008_mel_h1",
+    "city": "melbourne",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_009_vie_h1",
+    "city": "vienna",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_010_ber_h1",
+    "city": "berlin",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_011_hel_h1",
+    "city": "helsinki",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_012_mel_h1",
+    "city": "melbourne",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_013_vie_h1",
+    "city": "vienna",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_014_ber_h1",
+    "city": "berlin",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_015_hel_h1",
+    "city": "helsinki",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_016_mel_h1",
+    "city": "melbourne",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_017_vie_h1",
+    "city": "vienna",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_018_ber_h1",
+    "city": "berlin",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_019_hel_h1",
+    "city": "helsinki",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_020_mel_h1",
+    "city": "melbourne",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_021_vie_h1",
+    "city": "vienna",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_022_ber_h1",
+    "city": "berlin",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_023_hel_h1",
+    "city": "helsinki",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_024_mel_h1",
+    "city": "melbourne",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_025_vie_h1",
+    "city": "vienna",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_026_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_027_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_028_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_029_vie_h2",
+    "city": "vienna",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_030_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_031_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_032_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_033_vie_h2",
+    "city": "vienna",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_034_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_035_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_036_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_037_vie_h2",
+    "city": "vienna",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_038_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_039_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_040_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_041_vie_h2",
+    "city": "vienna",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_042_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_043_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_044_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_045_vie_h2",
+    "city": "vienna",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_046_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_047_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_048_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_049_vie_h2",
+    "city": "vienna",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_050_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_051_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_052_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_053_vie_h2",
+    "city": "vienna",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_054_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_055_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_056_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_057_vie_h2",
+    "city": "vienna",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_058_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_059_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_060_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_061_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_062_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_063_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_064_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_065_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_066_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_067_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_068_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_069_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_070_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_071_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_072_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_073_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_074_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_075_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_076_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_077_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_078_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_079_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_080_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_081_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_082_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_083_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_084_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_085_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_086_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_087_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_088_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_089_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_090_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_091_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_092_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_093_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_094_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_095_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_096_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_097_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_098_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_099_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_100_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   }
+  ],
+  "authorship_study": [
+   {
+    "case": "rq2_s_001_vie_h1",
+    "city": "vienna",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_002_ber_h1",
+    "city": "berlin",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_003_hel_h1",
+    "city": "helsinki",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_004_mel_h1",
+    "city": "melbourne",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_005_vie_h1",
+    "city": "vienna",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_006_ber_h1",
+    "city": "berlin",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_007_hel_h1",
+    "city": "helsinki",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_008_mel_h1",
+    "city": "melbourne",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_009_vie_h1",
+    "city": "vienna",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_010_ber_h1",
+    "city": "berlin",
+    "stratum": "h1",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_011_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_012_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_013_vie_h2",
+    "city": "vienna",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_014_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_015_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_016_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_017_vie_h2",
+    "city": "vienna",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_018_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_019_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_020_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_021_vie_h2",
+    "city": "vienna",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_022_ber_h2",
+    "city": "berlin",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_023_hel_h2",
+    "city": "helsinki",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_024_mel_h2",
+    "city": "melbourne",
+    "stratum": "h2",
+    "day": "no_clock_change",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_025_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_026_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_027_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_028_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_029_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_030_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_031_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_032_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_033_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_034_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": true,
+    "wall_clock_offset_after_matches": true
+   },
+   {
+    "case": "rq2_s_035_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_036_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_037_vie_h3",
+    "city": "vienna",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_038_ber_h3",
+    "city": "berlin",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_039_hel_h3",
+    "city": "helsinki",
+    "stratum": "h3",
+    "day": "autumn",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": false
+   },
+   {
+    "case": "rq2_s_040_mel_h3",
+    "city": "melbourne",
+    "stratum": "h3",
+    "day": "spring",
+    "gtfs_rule_matches": true,
+    "wall_clock_offset_before_matches": false,
+    "wall_clock_offset_after_matches": true
+   }
+  ]
+ },
+ "report_sha256": "5e5542a2ff2d8ddc3aa28aa1131dde5cf7ef7346cc54bd3f61d067d125c5d9c2"
+}
