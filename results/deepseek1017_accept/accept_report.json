@@ -1,0 +1,105 @@
+{
+  "note": "Text-rule and tool runs were not scored.",
+  "combined_40": {
+    "checks": {
+      "runs_finished": [
+        "40/40",
+        true
+      ],
+      "runs_ended_by_interface_error": [
+        0,
+        true
+      ],
+      "valid_tool_call_format": [
+        1.0,
+        true
+      ],
+      "valid_answer_file": [
+        "38/40",
+        true
+      ],
+      "wall_timeout_runs": [
+        0,
+        true
+      ],
+      "truncated_turns": [
+        "0/650",
+        true
+      ]
+    },
+    "gate2_pass": true,
+    "terminations": {
+      "final": 37,
+      "max_steps": 3
+    },
+    "tool_calls": 711,
+    "invalid_tool_calls": 0,
+    "context_overflow_raw": [],
+    "requests": {
+      "ok:tool_calls": 687,
+      "ok:stop": 37,
+      "http_error:429": 105,
+      "ok:content_filter": 1
+    },
+    "returned_models": {
+      "deepseek-ai/deepseek-v4.1-flash-1017-maas": 725
+    },
+    "deployments": {
+      "deepseek-v4p1-flash-1017-placeholder-1113r01": 672,
+      "exos-dsv41-fe-placeholder-20261209rc2": 53
+    },
+    "est_usd": 1.8717,
+    "mean_seconds": 149.7,
+    "mean_usd": 0.0468
+  },
+  "new_16_only": {
+    "checks": {
+      "runs_finished": [
+        "16/16",
+        true
+      ],
+      "runs_ended_by_interface_error": [
+        0,
+        true
+      ],
+      "valid_tool_call_format": [
+        1.0,
+        true
+      ],
+      "valid_answer_file": [
+        "16/16",
+        true
+      ],
+      "wall_timeout_runs": [
+        0,
+        true
+      ],
+      "truncated_turns": [
+        "0/220",
+        true
+      ]
+    },
+    "gate2_pass": true,
+    "terminations": {
+      "final": 16
+    },
+    "tool_calls": 237,
+    "invalid_tool_calls": 0,
+    "context_overflow_raw": [],
+    "requests": {
+      "ok:tool_calls": 204,
+      "ok:stop": 16,
+      "http_error:429": 12
+    },
+    "returned_models": {
+      "deepseek-ai/deepseek-v4.1-flash-1017-maas": 220
+    },
+    "deployments": {
+      "deepseek-v4p1-flash-1017-placeholder-1113r01": 205,
+      "exos-dsv41-fe-placeholder-20261209rc2": 15
+    },
+    "est_usd": 0.5375,
+    "mean_seconds": 131.5,
+    "mean_usd": 0.0336
+  }
+}

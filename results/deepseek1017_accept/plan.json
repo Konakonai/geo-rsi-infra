@@ -1,0 +1,115 @@
+{
+  "seed": 20261225,
+  "cases": {
+    "R": [
+      "rq2_r_003_hel_h1",
+      "rq2_r_008_mel_h2",
+      "rq2_r_014_ber_h3"
+    ],
+    "N": [
+      "rq2_n_006_ber_h1",
+      "rq2_n_011_hel_h2",
+      "rq2_n_015_hel_h2"
+    ],
+    "S": [
+      "rq2_s_007_hel_h2",
+      "rq2_s_010_ber_h3"
+    ]
+  },
+  "arms": [
+    "a5_passive_ksys",
+    "a7_active"
+  ],
+  "model": "deepseek-ai/deepseek-v4.1-flash-1017-maas",
+  "thinking": {
+    "thinking": {
+      "type": "enabled"
+    },
+    "reasoning_effort": "high"
+  },
+  "max_output_tokens": 16384,
+  "workers": 3,
+  "max_usd": 3.0,
+  "order": [
+    [
+      "R",
+      "a7_active",
+      "rq2_r_008_mel_h2"
+    ],
+    [
+      "R",
+      "a7_active",
+      "rq2_r_014_ber_h3"
+    ],
+    [
+      "N",
+      "a7_active",
+      "rq2_n_006_ber_h1"
+    ],
+    [
+      "R",
+      "a5_passive_ksys",
+      "rq2_r_003_hel_h1"
+    ],
+    [
+      "N",
+      "a5_passive_ksys",
+      "rq2_n_006_ber_h1"
+    ],
+    [
+      "N",
+      "a7_active",
+      "rq2_n_011_hel_h2"
+    ],
+    [
+      "N",
+      "a5_passive_ksys",
+      "rq2_n_011_hel_h2"
+    ],
+    [
+      "S",
+      "a7_active",
+      "rq2_s_010_ber_h3"
+    ],
+    [
+      "N",
+      "a5_passive_ksys",
+      "rq2_n_015_hel_h2"
+    ],
+    [
+      "S",
+      "a7_active",
+      "rq2_s_007_hel_h2"
+    ],
+    [
+      "R",
+      "a5_passive_ksys",
+      "rq2_r_008_mel_h2"
+    ],
+    [
+      "R",
+      "a5_passive_ksys",
+      "rq2_r_014_ber_h3"
+    ],
+    [
+      "R",
+      "a7_active",
+      "rq2_r_003_hel_h1"
+    ],
+    [
+      "N",
+      "a7_active",
+      "rq2_n_015_hel_h2"
+    ],
+    [
+      "S",
+      "a5_passive_ksys",
+      "rq2_s_010_ber_h3"
+    ],
+    [
+      "S",
+      "a5_passive_ksys",
+      "rq2_s_007_hel_h2"
+    ]
+  ]
+}

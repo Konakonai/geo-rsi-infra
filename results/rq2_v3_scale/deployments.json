@@ -1,0 +1,57 @@
+{
+ "by_arm": {
+  "a4_passive": {
+   "replies": {
+    "deepseek-v4p1-flash-1017-placeholder-1113r01": 1873,
+    "exos-dsv41-fe-placeholder-20261209rc2": 189
+   },
+   "regions": {
+    "us-central1": 1432,
+    "asia-southeast1": 441,
+    "us-south1": 189
+   },
+   "runs": 120,
+   "runs_with_two_deployments": 91
+  },
+  "a5_passive_ksys": {
+   "replies": {
+    "deepseek-v4p1-flash-1017-placeholder-1113r01": 1644,
+    "exos-dsv41-fe-placeholder-20261209rc2": 140
+   },
+   "regions": {
+    "us-central1": 1276,
+    "us-south1": 140,
+    "asia-southeast1": 368
+   },
+   "runs": 120,
+   "runs_with_two_deployments": 81
+  },
+  "a7_active": {
+   "replies": {
+    "deepseek-v4p1-flash-1017-placeholder-1113r01": 1515,
+    "exos-dsv41-fe-placeholder-20261209rc2": 122
+   },
+   "regions": {
+    "us-central1": 1138,
+    "asia-southeast1": 377,
+    "us-south1": 122
+   },
+   "runs": 120,
+   "runs_with_two_deployments": 77
+  }
+ },
+ "deployments": {
+  "deepseek-v4p1-flash-1017-placeholder-1113r01": {
+   "in_trial": true,
+   "first": 1798118262.3,
+   "last": 1798138974.9,
+   "replies": 5032
+  },
+  "exos-dsv41-fe-placeholder-20261209rc2": {
+   "in_trial": true,
+   "first": 1798118289.2,
+   "last": 1798138918.0,
+   "replies": 451
+  }
+ }
+}
