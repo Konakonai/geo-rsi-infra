@@ -4,9 +4,9 @@
 
 This repository holds the benchmark, sandbox and results for a controlled comparison on geospatial (GIS) coding tasks. Two open-weight models of about 30B parameters solve the same tasks with the same domain rules. Only the form of the rules changes: text in the system prompt, a tool that prints the text, or a command-line tool that carries the rules out. Every answer is checked by a script against a stored reference. No model grades another model.
 
-Target venue: NeurIPS 2027 Evaluations & Datasets track. The project continues [Konakonai/meta-rsi](https://github.com/Konakonai/meta-rsi).
+The project continues [Konakonai/meta-rsi](https://github.com/Konakonai/meta-rsi).
 
-All planned experiments are finished. The paper and the release package (Croissant metadata, public task bank, anonymous repository) are not.
+All planned experiments are finished. The paper is not. The programs in [release/](release/README.md) build the public task bank with its Croissant metadata, and a code package with an anonymous version for double-blind review. Neither has been published yet.
 
 ## What we found
 
@@ -62,7 +62,7 @@ The evaluation code is frozen: `scripts/check_repo.py` compares it with the hash
 The commands are for the `fish` shell. The second one rebuilds the main study's statistics from the archived records and needs no GPU or model access.
 
 ```fish
-# Check frozen files, links and documentation, then run all 40 test suites
+# Check frozen files, links and documentation, then run all 41 test suites
 python3 scripts/check_repo.py --run-tests
 
 # Recompute the main study's report from the archived records
