@@ -62,6 +62,7 @@ from benchmarks.v3_depth_gate import (  # noqa: E402
     assert_v3_depth_prereg_ready,
     require_item_files,
     require_receipts,
+    tag_commit,
 )
 
 # Only for the wording about the pooled difference in differences (H2); it changes no test.
@@ -671,10 +672,26 @@ def check_run_provenance(instances_dir: Path, runs_root: Path) -> dict[str, Any]
     release = configs[MODELS[0]]["release"]
     published = {"release": release, **require_receipts(instances_dir, release)}
     problems = [f"{m}: another {k}" for m, cfg in configs.items() for k, v in published.items() if cfg[k] != v]
+    # The generator and the runner checked the Release before they began; this repeats it from what they left on disk.
+    commit = tag_commit()
+    if release["commit"] != commit:
+        problems.append(f"the Release is of commit {release['commit'][:12]}, but tag {TAG_NAME} points to {commit[:12]}")
+    since = datetime.fromisoformat(release["published_at"])
+    first = {"items generated": published["generation_receipt"]["generated_at"]}
+    for m in MODELS:
+        starts = [r["started_at"] for r in rn.RunLog.read(runs_root / m / "attempts.jsonl") if r["event"] == "start"]
+        launches = rn.RunLog.read(runs_root / m / "launches.jsonl")
+        if not starts or not launches:
+            problems.append(f"{m}: attempts.jsonl or launches.jsonl records no start")
+            continue
+        first[f"{m}: first run started"] = min(starts, key=datetime.fromisoformat)
+        problems += [f"{m}: launch {r['launch_id']} ran commit {str(r['git_head'])[:12]}" for r in launches if r["git_head"] != commit]
+    problems += [f"{what} at {t}, not after the Release ({release['published_at']})"
+                 for what, t in first.items() if datetime.fromisoformat(t) <= since]
     if problems:
         raise SystemExit("REFUSED: the runs do not belong to this Release and pool:\n" + "\n".join(problems))
-    return {"git_head": here["git_head"], "tag": TAG_NAME, "instances_manifest_file_sha256": manifest_sha,
-            "config_sha256": config_sha, **published}
+    return {"git_head": here["git_head"], "tag": TAG_NAME, "tag_commit": commit, "instances_manifest_file_sha256": manifest_sha,
+            "config_sha256": config_sha, "first_after_release": first, **published}
 
 
 def _has_only_finite_numbers(x: Any) -> bool:
@@ -753,7 +770,7 @@ def score_attempt(instances_dir: Path, runs_root: Path, job: dict[str, Any], res
         rec["deep_output"] = steps("deep_output", "undetermined", tr.deep_output_use, adir, fam)
         rec["anchor_from_print"] = steps("anchor_from_print", None, tr.anchor_taken_from_print, adir) if fam == "S" else False
     else:
-        unknown = {"tool_never_completed": None, "output_parse_error": None}
+        unknown = dict.fromkeys(tr.SHALLOW_ERRORS)
         rec.update(steps("shallow_format_errors", unknown, tr.shallow_format_errors, adir, fam, call) if call else unknown)
     common = {"res": rec, "role": job["role"], "arm": arm, "answer": answer, "truth": truth, "variants": variants, "steps": steps}
     if fam == "S":
@@ -987,9 +1004,10 @@ def pilot_report(instances_dir: Path, runs_root: Path, *, cu_per_hour: float = C
         requirements.append({
             "item": f"deep_output_read/{f}", "value": used["read"], "of": used.total(), "required": f">= {PILOT_MIN_READ:.0%}",
             "met": used.total() > 0 and used["read"] >= PILOT_MIN_READ * used.total(), "of_which_undetermined": used["dynamic_column"]})
-        errors = [r["errors"]["output_parse_error"] for r in shallow if r["family"] == f]
-        requirements.append({"item": f"shallow_output_parse_error/{f}", "value": sum(errors), "of": len(errors), "required": "0",
-                             "met": not any(errors)})
+        errors = [r["errors"] for r in shallow if r["family"] == f]
+        k = sum(e["output_parse_error"] for e in errors)
+        requirements.append({"item": f"shallow_output_parse_error/{f}", "value": k, "of": len(errors), "required": "0", "met": not k,
+                             "not_counted": {x: sum(e[x] for e in errors) for x in ("late_hour_error", "mended_lookup_error")}})
     requirements.append(
         {"item": "runs_without_a_result", "value": len(to_repeat) + len(jobs) - len(runs), "of": len(jobs), "required": "0",
          "met": not to_repeat and len(runs) == len(jobs)})

@@ -91,6 +91,11 @@ def _git(repo_root: Path, *args: str) -> subprocess.CompletedProcess[str]:
                           capture_output=True, text=True, check=False)
 
 
+def tag_commit(repo_root: Path = REPO_ROOT) -> str:
+    """Commit that the study's tag points to; empty without the tag."""
+    return _git(repo_root, "rev-parse", "-q", "--verify", f"refs/tags/{TAG_NAME}^{{commit}}").stdout.strip()
+
+
 def assert_v3_depth_prereg_ready(allow_flag: bool, *, repo_root: Path = REPO_ROOT) -> None:
     """Fail closed unless flag, tag, frozen digests and a clean, undrifted tree are all in place."""
     if not allow_flag:
@@ -165,8 +170,7 @@ def check_release(
                 problems.append(f"SHA-256 mismatch: {rel}")
     except (KeyError, TypeError, ValueError) as exc:
         raise SystemExit(f"REFUSED: freeze manifest or Release record is incomplete ({type(exc).__name__}: {exc})") from exc
-    tag, head = (_git(repo_root, "rev-parse", "-q", "--verify", ref).stdout.strip()
-                 for ref in (f"refs/tags/{TAG_NAME}^{{commit}}", "HEAD^{commit}"))
+    tag, head = tag_commit(repo_root), _git(repo_root, "rev-parse", "-q", "--verify", "HEAD^{commit}").stdout.strip()
     if not head or tag != head:
         problems.append(f"tag {TAG_NAME} points to {tag[:12]}, but HEAD is {head[:12]}")
     if commit != head:

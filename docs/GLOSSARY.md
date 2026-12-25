@@ -14,8 +14,8 @@
 | 使用提示实验 | tool-use reminder study | Study 2，P2a，Stage 8a | [PREREG_V2A.md](PREREG_V2A.md)，`prereg-v2a`、`prereg-v2a.1` | [rq2_p2a](../results/rq2_p2a/) |
 | 新任务族实验 | new-family study | Study 3，P2b，Stage 8b | [PREREG_V2B.md](PREREG_V2B.md)，`p2b-pred-v1`、`prereg-v2b` | [p2b_pilot](../results/p2b_pilot/)、[rq2_p2b_confirmatory](../results/rq2_p2b_confirmatory/) |
 | 作者来源实验 | authorship study | Study 4，P3，Stage 8c；重做的路网题叫 N-v2 | [P3_PLAN_V1.md](P3_PLAN_V1.md)、[P3_PLAN_V1_2_N_AMENDMENT.md](P3_PLAN_V1_2_N_AMENDMENT.md)，`p3-plan-v1`、`v1.1`、`v1.2` | [rq2_p3](../results/rq2_p3/)、[rq2_p3_n_v2](../results/rq2_p3_n_v2/) |
-| 工具深浅对照 | tool-depth study | `v3_depth` | 尚未冻结；计划用 `docs/PREREG_V3_DEPTH.md`，`prereg-v3-depth` | 未运行 |
-| 大模型扩展 | third-model extension | `v3_scale` | 尚未冻结；计划用标签 `prereg-v3-scale`。候选模型没有公开参数量，正文里不能写成“更大的模型” | 未运行 |
+| 工具深浅对照 | tool-depth study | `v3_depth` | [PREREG_V3_DEPTH.md](PREREG_V3_DEPTH.md)，`prereg-v3-depth` | 冻结后运行，结果待补 |
+| 大模型扩展 | third-model extension | `v3_scale` | [PREREG_V3_SCALE.md](PREREG_V3_SCALE.md)，`prereg-v3-scale`。模型没有公开参数量，正文里不能写成“更大的模型” | [rq2_v3_scale](../results/rq2_v3_scale/) |
 
 所有偏离预注册的地方都记在 [prereg/DEVIATIONS.md](../prereg/DEVIATIONS.md)。
 
@@ -94,7 +94,7 @@
 | H6 | 能否事前预测工具在哪些族上赢。先试过让其他模型盲写脚本，两轮校准都失败，后来改用先导题上的工具调用率 | 新任务族实验 | 入选的族太少，改为描述性报告 |
 | H7 | 使用提示在低调用率的新族上也有效 | 新任务族实验 | 未通过 |
 
-工具深浅对照的草案重新从 H1 编号，与主实验的 H1 到 H3 不是同一组假设，引用时要写明是哪个实验：
+工具深浅对照重新从 H1 编号，与主实验的 H1 到 H3 不是同一组假设，引用时要写明是哪个实验：
 
 | 代号 | 检验的问题 | 结果 |
 | --- | --- | --- |

@@ -716,6 +716,11 @@ class TestTrajectoryReading(unittest.TestCase):
             ("AttributeError: 'float' object has no attribute 'split'", True),
             ("AttributeError: Can only use .str accessor with string values!", True),
             ("ValueError: time data '2033-03-27' does not match format '%Y%m%d'", True),
+            ("ValueError: invalid literal for int() with base 10: '2033-03-27'", True),
+            ("pandas.errors.ParserError: Error tokenizing data. C error: Expected 9 fields in line 3, saw 11", True),
+            ("UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte", True),
+            ("KeyError: 'date'", True),  # no later command works
+            ("IndexError: list index out of range", True),
             # Mistakes that have nothing to do with the table; both occurred in the pilots.
             ("TypeError: int() takes at most 2 arguments (3 given)", False),
             ("TypeError: Cannot compare tz-naive and tz-aware datetime-like objects.", False),
@@ -726,6 +731,40 @@ class TestTrajectoryReading(unittest.TestCase):
             call = {"command_matched": True, "tool_process_ok": True}
             self.assertEqual(tr.shallow_format_errors(d, "S", call)["output_parse_error"], want, error)
             self.assertFalse(tr.shallow_format_errors(d, "N", call)["output_parse_error"], error)
+
+    def test_errors_that_do_not_speak_against_the_shallow_output(self) -> None:
+        head = "Traceback (most recent call last):\n  File \"/work/s.py\", line 9, in <module>\n    t = f(row['gtfs_time'])\n"
+        chain = "KeyError: 'time'\n\nThe above exception was the direct cause of the following exception:\n\n"
+        works, fails, other = ("python3 s.py", 0, "ok"), ("cd /work && python3 s.py", 1, head + "KeyError: 'time'"), ("ls /work", 0, "s.csv")
+        late = "ValueError: time data '24:35:00' does not match format '%H:%M:%S'"
+        call = {"command_matched": True, "tool_process_ok": True}
+        for i, (events, want) in enumerate([
+            # GTFS counts on after midnight: a function that knows 0 to 23 h fails, whatever follows.
+            ([("python3 s.py", 1, head + late)], (False, True, False)),
+            ([("python3 s.py", 1, head + late.replace("24:35:00", "2033-03-27 25:01:00"))], (False, True, False)),
+            ([("python3 s.py", 1, head + 'ValueError: time data "24:35:00" doesn\'t match format "%H:%M:%S", at position 7.')], (False, True, False)),
+            ([("python3 s.py", 1, head + "ValueError: hour must be in 0..23")], (False, True, False)),
+            ([("python3 s.py", 1, head + "pandas._libs.tslibs.parsing.DateParseError: hour must be in 0..23: 2033-03-27 24:35:00, at position 0")],
+             (False, True, False)),
+            ([("python3 s.py", 1, head + "ValueError: Invalid isoformat string: '2033-03-27T24:35:00'")], (False, True, False)),
+            # The same message about a time or a date that every such function knows is a badly read table.
+            ([("python3 s.py", 1, head + late.replace("24:35:00", "23:35:00"))], (True, False, False)),
+            ([("python3 s.py", 1, head + "ValueError: time data '20330327' does not match format '%Y-%m-%d'")], (True, False, False)),
+            # A wrong column name is mended once a later Python command works. A command without Python shows nothing.
+            ([fails, works], (False, False, True)),
+            ([fails, other], (True, False, False)),
+            ([works, fails], (True, False, False)),
+            ([("python3 s.py", 1, head + chain + "KeyError: 'time'"), fails, works], (False, False, True)),
+            ([fails, ("python3 s.py | tail", 0, head + "KeyError: 'x'")], (True, False, False)),
+            # Each error counts by itself, and errors of format count even if mended.
+            ([fails, ("python3 s.py", 1, head + late), works], (False, True, True)),
+            ([("python3 s.py", 1, head + "TypeError: strptime() argument 1 must be str, not int"), works], (True, False, False)),
+        ]):
+            d = self.base / f"kinds{i}"
+            write_attempt(d, [GTFS_CALL, *events])
+            got = tr.shallow_format_errors(d, "S", call)
+            self.assertEqual(tuple(got.values()), (False, *want), events)
+            self.assertEqual(tuple(got), tr.SHALLOW_ERRORS)
 
     def test_reason_of_a_repeat_after_a_sandbox_failure(self) -> None:
         # as logged in the second bus pilot: the runner writes a sandbox failure as a transport error with 0 turns
@@ -755,7 +794,7 @@ class TestTrajectoryReading(unittest.TestCase):
 class TestReportsFromFiles(unittest.TestCase):
     """Pilot and formal report on made-up pools and runs below a temporary folder."""
 
-    RELEASE = {"id": 7, "url": "u", "published_at": "2027-01-01T00:00:00Z", "freeze_manifest_sha256": "0" * 64, "commit": "c" * 40}
+    RELEASE = {"id": 7, "url": "u", "published_at": "2026-12-20T00:00:00Z", "freeze_manifest_sha256": "0" * 64, "commit": "c" * 40}
 
     TRUTH, WRONG = {"T1": 100.0, "T2": 200.0}, {"T1": 100.0, "T2": 300.0}
 
@@ -763,6 +802,9 @@ class TestReportsFromFiles(unittest.TestCase):
         self._td = tempfile.TemporaryDirectory()
         self.addCleanup(self._td.cleanup)
         self.base = Path(self._td.name)
+        tag = mock.patch.object(an, "tag_commit", return_value=self.RELEASE["commit"])
+        tag.start()
+        self.addCleanup(tag.stop)
 
     def _pool(self, mode: str) -> tuple[Path, Path, list[dict]]:
         inst, runs = self.base / "inst", self.base / "runs"
@@ -851,6 +893,13 @@ class TestReportsFromFiles(unittest.TestCase):
         change(shallow[1], [GTFS_CALL], termination="transport_error")
         got = self._requirements(inst, runs)
         self.assertEqual((got["shallow_output_parse_error/S"], got["runs_without_a_result"]), ((1, 16, False), (1, 64, False)))
+        line = next(r for r in an.pilot_report(inst, runs)["requirements"] if r["item"] == "shallow_output_parse_error/S")
+        self.assertEqual(line["not_counted"], {"late_hour_error": 0, "mended_lookup_error": 0})
+        # The same error counts no longer once a later command works; it is still reported.
+        wrong = ("python3 s.py", 1, "Traceback (most recent call last)\n  d = r['gtfs_time']\nKeyError: 'gtfs_time'")
+        change(shallow[0], [GTFS_CALL, wrong, run])
+        line = next(r for r in an.pilot_report(inst, runs)["requirements"] if r["item"] == "shallow_output_parse_error/S")
+        self.assertEqual((line["value"], line["met"], line["not_counted"]), (0, True, {"late_hour_error": 0, "mended_lookup_error": 1}))
         # The road half is judged on its own.
         self.assertEqual({k: v for k, v in got.items() if "/N" in k}, {k: v for k, v in want.items() if "/N" in k})
         (an._attempt_dir(runs, shallow[2]) / "result.json").unlink()
@@ -894,6 +943,15 @@ class TestReportsFromFiles(unittest.TestCase):
                    "provenance": {"file_sha256": rn.collect_provenance()["file_sha256"]}}
             (runs / m).mkdir(parents=True, exist_ok=True)
             (runs / m / "config.json").write_text(json.dumps({**cfg, **(change if m == "gemma4" else {})}))
+            self._write_logs(runs / m)
+
+    def _write_logs(self, folder: Path, *, started: str = "2026-12-20T00:00:01.000+00:00", heads: tuple[str, ...] = ("c" * 40,)) -> None:
+        """launches.jsonl, and attempts.jsonl where the test has none of its own."""
+        (folder / "launches.jsonl").write_text("".join(json.dumps({"launch_id": f"l{i}", "git_head": h}) + "\n" for i, h in enumerate(heads)))
+        if not (folder / "attempts.jsonl").exists():
+            rows = [{"event": "start", "run": "N/deep/a", "attempt_number": 1, "started_at": t}
+                    for t in ("2027-01-01T05:00:00.000+00:00", started)]
+            (folder / "attempts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
 
     def test_formal_report_refuses_before_opening_hidden(self) -> None:
         inst, runs, instances = self._pool("formal")
@@ -924,6 +982,9 @@ class TestReportsFromFiles(unittest.TestCase):
                          {got["instances_manifest_file_sha256"]})
         self.assertEqual(got["config_sha256"], {m: gate.sha256_of(runs / m / "config.json") for m in an.MODELS})
         self.assertRegex(got["git_head"], r"^[0-9a-f]{40}$")
+        self.assertEqual(got["tag_commit"], self.RELEASE["commit"])
+        self.assertEqual({k: v for k, v in got["first_after_release"].items() if k != "items generated"},
+                         {f"{m}: first run started": "2026-12-20T00:00:01.000+00:00" for m in an.MODELS})
         files = rn.collect_provenance()["file_sha256"]
         for change, why in [
             ({"mode": "v3_depth_pilot_unscored"}, "mode"), ({"profile": "qwen4"}, "profile"),
@@ -940,6 +1001,32 @@ class TestReportsFromFiles(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, why) as cm:
                 an.check_run_provenance(inst, runs)
             self.assertNotIn("qwen4:", str(cm.exception))
+        self._write_configs(inst, runs)
+        # What the runs left on disk is held against the tag and the time of the Release once more.
+        with mock.patch.object(an, "tag_commit", return_value="d" * 40):
+            with self.assertRaisesRegex(SystemExit, "Release is of commit cccccccccccc, but tag prereg-v3-depth points to dddddddddddd"):
+                an.check_run_provenance(inst, runs)
+        (runs / "gemma4/attempts.jsonl").unlink()
+        for at in ("2026-12-20T00:00:00.000+00:00", "2026-12-19T23:59:59.000+00:00", "2026-12-20T07:59:00.000+08:00"):
+            self._write_logs(runs / "gemma4", started=at)
+            with self.assertRaisesRegex(SystemExit, "gemma4: first run started at .*, not after the Release") as cm:
+                an.check_run_provenance(inst, runs)
+            self.assertNotIn("qwen4:", str(cm.exception))
+            (runs / "gemma4/attempts.jsonl").unlink()
+        self._write_logs(runs / "gemma4", heads=("c" * 40, "e" * 40))
+        with self.assertRaisesRegex(SystemExit, "gemma4: launch l1 ran commit eeeeeeeeeeee"):
+            an.check_run_provenance(inst, runs)
+        (runs / "gemma4/launches.jsonl").unlink()
+        with self.assertRaisesRegex(SystemExit, "gemma4: attempts.jsonl or launches.jsonl records no start"):
+            an.check_run_provenance(inst, runs)
+        self._write_configs(inst, runs)
+        receipt = json.loads((inst / gate.GENERATION_RECEIPT).read_text())
+        (inst / gate.GENERATION_RECEIPT).write_text(json.dumps({**receipt, "generated_at": "2026-12-19T23:00:00+00:00"}))
+        for m in an.MODELS:
+            cfg = json.loads((runs / m / "config.json").read_text())
+            (runs / m / "config.json").write_text(json.dumps({**cfg, **gate.require_receipts(inst, self.RELEASE)}))
+        with self.assertRaisesRegex(SystemExit, "items generated at 2026-12-19T23:00:00.*, not after the Release"):
+            an.check_run_provenance(inst, runs)
         self._write_configs(inst, runs)
         (inst / gate.BLIND_CHECK_RECEIPT).unlink()
         with self.assertRaisesRegex(SystemExit, "receipt of the blind check"):

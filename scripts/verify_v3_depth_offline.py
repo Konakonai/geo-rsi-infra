@@ -54,6 +54,11 @@ for _p in (REPO_ROOT, REPO_ROOT / "scripts"):
 from benchmarks.score import score_answer  # noqa: E402
 
 NEW_FILES = (
+    "docs/PREREG_V3_DEPTH.md",
+    "scripts/v3_depth_design/check_n_twin_v3.py",
+    "scripts/v3_depth_design/check_s_items_v07.py",
+    "scripts/v3_depth_design/check_s_equivalents.py",
+    "scripts/v3_depth_design/h2_joint_counterexamples.py",
     "tools_rq2/shallow/osm_graph.py",
     "tools_rq2/shallow/gtfs_service.py",
     "tools_rq2/deep/gtfs_service.py",

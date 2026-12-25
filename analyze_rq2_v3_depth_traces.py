@@ -188,29 +188,48 @@ def read_tool_source_or_help(attempt_dir: Path, tool_name: str, invocation: dict
     )
 
 
-# Python errors that show a badly read table. Of the type errors only those of a script that expects text and finds a
-# number, such as a date `20330327` that pandas reads as an integer; other type errors are plain mistakes in the script.
+# Python errors in reading the tool's own output. This rule was written down on 2026-12-25, before any result of the
+# third pilot was read; section 2.3 of the pre-registration gives it in words.
+# - `format`: the script cannot read what the table holds. Of the type errors only those of a script that expects text and
+#   finds a number, such as a date `20330327` that pandas reads as an integer; other type errors are plain mistakes.
+# - `late_hour`: a time of 24:00 or later given to a function that knows the hours 0 to 23. GTFS allows such times, and
+#   turning them into instants is the step that the deep tool does for the model, so the table is not at fault.
+# - `lookup`: a column, position or key that is not there. It counts only if no later Python command of the run worked.
+SHALLOW_ERRORS = ("tool_never_completed", "output_parse_error", "late_hour_error", "mended_lookup_error")
 _NUMBER = r"(?:numpy\.)?(?:int|float)\d*"
-_READ_ERROR = re.compile(
-    r"\b(?:KeyError|IndexError|ValueError|ParserError|UnicodeDecodeError)\b"
-    rf"|\bTypeError: [^\n]*(?:must be str, not {_NUMBER}\b|argument must be str$|'{_NUMBER}' object is not (?:subscriptable|iterable)|expected string)"
-    rf"|\bAttributeError: (?:Can only use \.str accessor|'{_NUMBER}' object has no attribute)", re.M)
+_ERROR_LINE = re.compile(r"^(?:[A-Za-z_]\w*\.)*([A-Za-z_]\w*Error)\b:?(.*)$", re.M)
+_TEXT_EXPECTED = re.compile(
+    rf"must be str, not {_NUMBER}\b|argument must be str$|'{_NUMBER}' object is not (?:subscriptable|iterable)|expected string"
+    rf"|Can only use \.str accessor|'{_NUMBER}' object has no attribute|invalid index to scalar variable")
+_LATE_HOUR = re.compile(r"(?:time data|isoformat string)\b.*?(?<![\d:])(?:2[4-9]|[3-9]\d):[0-5]\d|hour must be in 0\.\.23")
+_VALUE_ERRORS = ("ValueError", "ParserError", "DateParseError", "UnicodeDecodeError")  # the last three are value errors too
+_PYTHON_COMMAND = re.compile(r"(?:^|[\s;&|(/])python3?(?:\s|$)")
+
+
+def _read_error_kind(name: str, message: str) -> str | None:
+    if name in ("TypeError", "AttributeError", "IndexError") and _TEXT_EXPECTED.search(message):
+        return "format"
+    if name in _VALUE_ERRORS and _LATE_HOUR.search(message):
+        return "late_hour"
+    if name in ("KeyError", "IndexError"):
+        return "lookup"
+    return "format" if name in _VALUE_ERRORS else None
 
 
 def shallow_format_errors(attempt_dir: Path, family: str, invocation: dict[str, Any]) -> dict[str, bool]:
-    """Tool call that never completed, or a Python error in reading the tool's own output."""
-    parse_error = False
-    for ev in inv._read_tool_exec_events(attempt_dir):
-        out = str(ev.get("output") or "")
-        if "Traceback (most recent call last)" not in out:
-            continue
-        tail = out[out.index("Traceback (most recent call last)"):]
-        if _READ_ERROR.search(tail) and re.search(SHALLOW_OUTPUT_PATTERN[family], tail):
-            parse_error = True
-    return {
-        "tool_never_completed": bool(invocation["command_matched"] and not invocation["tool_process_ok"]),
-        "output_parse_error": parse_error,
-    }
+    """Tool call that never completed, and Python errors in reading the tool's own output (kinds: see above)."""
+    start = "Traceback (most recent call last)"
+    events = [(str(ev.get("command") or ""), ev.get("exit_code"), str(ev.get("output") or ""))
+              for ev in inv._read_tool_exec_events(attempt_dir)]
+    works = [rc == 0 and start not in out and bool(_PYTHON_COMMAND.search(cmd)) for cmd, rc, out in events]
+    found = set()
+    for i, (_, _, out) in enumerate(events):
+        tail = out[out.index(start):] if start in out else ""
+        if re.search(SHALLOW_OUTPUT_PATTERN[family], tail):
+            kinds = {_read_error_kind(*m) for m in _ERROR_LINE.findall(tail)}
+            found |= {"mended" if k == "lookup" and any(works[i + 1:]) else k for k in kinds}
+    never = bool(invocation["command_matched"] and not invocation["tool_process_ok"])
+    return dict(zip(SHALLOW_ERRORS, (never, bool(found & {"format", "lookup"}), "late_hour" in found, "mended" in found)))
 
 
 # ---------------------------------------------------------------------------
