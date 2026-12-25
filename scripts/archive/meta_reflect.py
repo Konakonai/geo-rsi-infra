@@ -15,12 +15,15 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 
 import httpx
 
-from eval_kernel import API_BASE_URL, load_api_key
-from tasks import REPO_ROOT
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from eval_kernel import API_BASE_URL, load_api_key  # noqa: E402
+from tasks import REPO_ROOT  # noqa: E402
 
 TRAIN_TASKS = ["t02_probe_offset", "t01c_calendar"]
 

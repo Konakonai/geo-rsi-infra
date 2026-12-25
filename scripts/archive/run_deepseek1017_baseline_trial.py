@@ -12,7 +12,7 @@ swapped in this process, for three things the kernel does not do:
   3. log the returned model name and Vertex deployment id, and stop if either name changes.
 Temperature, top_p, top_k and seed are not sent (temperature has no effect in thinking mode).
 
-  python -B run_deepseek1017_baseline_trial.py --instances-dir <pool> --out <dir> --max-usd 5
+  python -B scripts/archive/run_deepseek1017_baseline_trial.py --instances-dir <pool> --out <dir> --max-usd 5
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from typing import Any
 os.environ["GEO_RSI_SANDBOX_MODE"] = "podman"
 os.environ.setdefault("GEO_RSI_OCI_IMAGE", "localhost/geo-rsi-sandbox:v1")
 
-REPO_ROOT = Path(__file__).resolve().parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
 import httpx  # noqa: E402

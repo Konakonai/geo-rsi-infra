@@ -107,7 +107,7 @@ grep -i -E "reflectance|offset|QUANTIFICATION|B04|B08" /work/data/S2/MTD_MSIL2A.
    - **元提示与反馈混杂**：`evolve.py` v1 提示点名了工具类别且明示“优先写工具”，失败摘要包含评分器陷阱标签，接受门仅为训练集 `+1/9`，并内置独立于 `meta_reflect.py`（27 项）的 **36 项**静态禁词表；
    - **题面剧透与评分器归类缺陷**：除 `c01` 外，`c02`–`c05` 题面均含显式避坑提示（导致 `c03` 基线即 3/3 满分）；`benchmarks/score.py` v1 采用无阈值最近邻强制归类（导致部分失败样本被标为 `reference` 且无法产出 `unmatched`）；
    - **`c02` 路网持续 `0/3`**：既受限于环境人为禁用 `scipy`，也因 Gate 2 冒烟测试偏弱放过了有缺陷的 `netdist.py`（v1 平面打断立交、v2 逐点重建空间索引、v3 触发 4 GB OOM）。
-4. **完整可视化**：参见交互式看板 [`docs/evolution_report.html`](../evolution_report.html) 与归档清单 [`results/evo_v1/`](../../results/evo_v1/)。
+4. **完整可视化**：参见交互式看板 [`docs/evolution_report.html`](evolution_report.html) 与归档清单 [`results/evo_v1/`](../../results/evo_v1/)。
 
 ---
 

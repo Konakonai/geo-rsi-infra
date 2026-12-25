@@ -10,9 +10,11 @@ import sys
 import time
 from pathlib import Path
 
-from eval_kernel import PYTHON_BIN, evaluate_attempt
-from policy import INSPECT_GEO_PY, AgentPolicy, make_policy
-from tasks import GWB_ROOT, REPO_ROOT, TASKS
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from eval_kernel import PYTHON_BIN, evaluate_attempt  # noqa: E402
+from policy import INSPECT_GEO_PY, AgentPolicy, make_policy  # noqa: E402
+from tasks import GWB_ROOT, REPO_ROOT, TASKS  # noqa: E402
 
 RUNS_ROOT = REPO_ROOT / "runs"
 WORK_ROOT = REPO_ROOT / ".work"

@@ -1,4 +1,4 @@
-"""Generate the Week 3 evolution report (docs/evolution_report.html) for local presentation.
+"""Generate the Week 3 evolution report (docs/archive/evolution_report.html) for local presentation.
 
 Reads the evolution run archive (``evolution/evo_v1``: lineage + every attempt's
 score, answer, log and final reply) and the benchmark truth files
@@ -26,7 +26,7 @@ import statistics
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 GEN_ORDER = ["gen_00", "gen_01", "gen_02", "gen_03"]
 
 # ---------------------------------------------------------------------------
@@ -1809,5 +1809,5 @@ if __name__ == "__main__":
     ap.add_argument("--out", action="append", help="Output HTML path(s)")
     ap.add_argument("--brand", default="第 3 周进展汇报", help="Top bar label")
     args = ap.parse_args()
-    outs = [Path(p) for p in args.out] if args.out else [ROOT / "docs/evolution_report.html"]
+    outs = [Path(p) for p in args.out] if args.out else [ROOT / "docs/archive/evolution_report.html"]
     generate_html(Path(args.exp_dir), Path(args.cases_dir), outs, brand=args.brand)

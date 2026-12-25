@@ -8,7 +8,7 @@ The answers of these 16 runs are NOT scored: this file never reads `hidden/` and
 `answer.json` parses as an object. Model settings and request code come from
 `run_deepseek1017_baseline_trial.py` unchanged.
 
-  python -B run_deepseek1017_accept.py --instances-dir <pool> --baseline <dir> --out <dir> --max-usd 3
+  python -B scripts/archive/run_deepseek1017_accept.py --instances-dir <pool> --baseline <dir> --out <dir> --max-usd 3
   (--plan-only writes the plan; --report-only recomputes the report)
 """
 

@@ -28,10 +28,14 @@
 
 ## 历史材料
 
-写作当时的记录，其中的数字和计划可能已经过时，以 EXPERIMENTS.md 为准。
+写作当时的记录，其中的数字和计划可能已经过时，以 EXPERIMENTS.md 为准。都在 [archive/](archive/) 里，只有 gemini-review 因为被冻结文件按路径引用，留在原处。
 
 - [archive/EXPERIMENTS_LEDGER_2026-12-24.md](archive/EXPERIMENTS_LEDGER_2026-12-24.md)：按时间记录的完整实验台账。冻结文件里引用的“EXPERIMENTS §x.x”指这份。
 - [archive/WEEK1_PIVOT_MEMO.md](archive/WEEK1_PIVOT_MEMO.md)、[archive/WEEK1_POSTMORTEM_PLAN.md](archive/WEEK1_POSTMORTEM_PLAN.md)：2026-12-10 前后的转向讨论。
-- [learning-notes/](learning-notes/)：各阶段的学习笔记。
-- [FREEHAND_NOTES.md](FREEHAND_NOTES.md)：Freehand 论文的阅读笔记。
+- 最后两项研究的预注册草案，定稿以冻结文件为准：[工具深浅对照 v0.8](archive/PREREG_V3_DEPTH_draft_v0.8.md)、[大模型扩展 v0.5](archive/PREREG_V3_SCALE_draft_v0.5.md) 和 [v0.6](archive/PREREG_V3_SCALE_draft_v0.6.md)。
+- [archive/learning-notes/](archive/learning-notes/)：各阶段的学习笔记。
+- [archive/FREEHAND_NOTES.md](archive/FREEHAND_NOTES.md)：Freehand 论文的阅读笔记。
+- [archive/evolution_report.html](archive/evolution_report.html)：早期自我进化试验的可视化页面，下载后用浏览器打开。
 - [gemini-review/](gemini-review/)：早期的外部审查和答复，部分代码注释会引用。
+
+结果目录的索引在 [../results/README.md](../results/README.md)，已停用脚本的说明在 [../scripts/archive/README.md](../scripts/archive/README.md)。

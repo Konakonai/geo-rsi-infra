@@ -25,10 +25,11 @@
 3. 决定题库怎么公开：完全公开，还是申请后开放。
 4. 打包匿名代码仓库。导出一份不带提交历史的副本，在副本里清理，原仓库的冻结文件不改。要清理的有：
    - 账号名和前序仓库链接：`README.md`、`LICENSE`、`docs/gemini-review/`。
-   - 本地路径：部分结果 JSON、`prereg/DEVIATIONS.md`、`docs/learning-notes/`。
+   - 本地路径：部分结果 JSON、`prereg/DEVIATIONS.md`、`docs/archive/learning-notes/`。
    - 代理节点名称：`docs/TOOLING_QUICKREF.md`、`scripts/repo_ops.py`。
    - 外部文档链接：`docs/archive/`。
-5. 固定运行环境。`Containerfile` 只写了各个库的最低版本，重新构建可能得到不同的版本，而洪水题对重投影的微小误差很敏感。要从当时跑实验的那个本地镜像导出版本清单和镜像摘要，不要重建后再导出。
+   - 云项目编号：`run_rq2_v3_scale.py`、`scripts/archive/run_deepseek1017_baseline_trial.py`。
+5. 固定运行环境。`Containerfile` 只写了各个库的最低版本，重新构建可能得到不同的版本，而洪水题对重投影的微小误差很敏感。最后两项研究所用镜像的编号和版本清单已经记在 [FREEZE_MANIFEST.json](../prereg/v3_scale/FREEZE_MANIFEST.json)。镜像本身只在本机有，发布前要导出一份，不要重建后再导出。
 6. 公开作者来源实验的全部产物。仓库里目前只有第一版的前沿文字和工具，重做的路网题产物，以及 30B 模型自编的工具和自改的文字，都只留了哈希值。
 
 如果再加实验，要另写预注册、用没用过的题，并在运行前把标签推送到远端。Colab 余额见 [EXPERIMENTS.md](EXPERIMENTS.md) 第 8 节。
@@ -66,6 +67,7 @@
 **必须披露**
 
 - 每个“模型 × 任务族”的单独结果，以及超时的分布。
+- 主实验有 15 道公交题用错误算法也能做对，要同时给出去掉它们之后的结果，见 [EXPERIMENTS.md](EXPERIMENTS.md) 第 2 节。不写“换时日题必须用对规则才能做对”。
 - 新任务族实验在分支首次推送之前就跑完了。
 - 作者来源实验里 9 次前沿写作会话有先后顺序带来的差异。
 - 参考规则和工具由大语言模型起草、研究者审定；盲审由大语言模型执行。

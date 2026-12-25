@@ -249,21 +249,21 @@ After each turn the framework appends one line with the turn number, the current
 
 | 维度 | 微软 Freehand (`v0.1.5`) | `geo-rsi-infra` 现状（已采纳 / 已超越） | 差距与下一步可直接吸收的改进 |
 | --- | --- | --- | --- |
-| **System Prompt（A1）** | ~200 词纯描述性，零流程规矩，零中轮唠叨 | **已采纳极简底座**：[`policy.py`](../policy.py) 的 `BASE_SYSTEM_PROMPT` 仅 ~70 词；预实验阶段 `meta_reflect.py`（27 词）与 `evolve.py`（36 词）配有独立长度与禁词门禁 | Phase-3 正式主实验将统一去除人工禁词黑名单，改由蜕变基准与留出城市自然检验过拟合（见 [`RESEARCH_PLAN.md`](RESEARCH_PLAN.md)） |
-| **动作接口（A2）** | 仅 1 个原生工具 `bash(command, timeout_s?)` | **已落地单工具 + 可控超时**：[`eval_kernel.py`](../eval_kernel.py) 仅暴露原生 Function Calling `bash(command, timeout_s?)`（上限 180s） | 保持极简，同时在 Phase-3 OCI 容器中装全 `scipy`/`xarray`/`netCDF4` 消除缺包伪难点 |
-| **观测输出与完整落盘** | 完整输出先落盘 `log/outputs/tXXX_cK.txt`，回传上下文按 40K 字符掐中间并告知文件路径 | **已落地**：[`eval_kernel.py`](../eval_kernel.py) 将超 6,000 字符的完整输出落盘到 `/work/.obs/step_XX_Y.txt`，[`policy.py`](../policy.py) 保留首尾各 3,500 字符并附完整路径 | 已完成；Phase-3 RQ2 将重点对照模型主动自截断（如 `grep \| head -40`）与观测截断机制 |
-| **仪表盘 Meter** | `[harness] turn t \| context c tokens \| total in/cached/out \| $cost \| m min` | **已落地**：[`policy.py`](../policy.py) 状态行已包含 `Step s/max`、`remaining`、`ctx` tokens、累计 `cost`、`exit` 与耗时 | 保持只报数不指挥 |
+| **System Prompt（A1）** | ~200 词纯描述性，零流程规矩，零中轮唠叨 | **已采纳极简底座**：[`policy.py`](../../policy.py) 的 `BASE_SYSTEM_PROMPT` 仅 ~70 词；预实验阶段 `meta_reflect.py`（27 词）与 `evolve.py`（36 词）配有独立长度与禁词门禁 | Phase-3 正式主实验将统一去除人工禁词黑名单，改由蜕变基准与留出城市自然检验过拟合（见 [`RESEARCH_PLAN.md`](../RESEARCH_PLAN.md)） |
+| **动作接口（A2）** | 仅 1 个原生工具 `bash(command, timeout_s?)` | **已落地单工具 + 可控超时**：[`eval_kernel.py`](../../eval_kernel.py) 仅暴露原生 Function Calling `bash(command, timeout_s?)`（上限 180s） | 保持极简，同时在 Phase-3 OCI 容器中装全 `scipy`/`xarray`/`netCDF4` 消除缺包伪难点 |
+| **观测输出与完整落盘** | 完整输出先落盘 `log/outputs/tXXX_cK.txt`，回传上下文按 40K 字符掐中间并告知文件路径 | **已落地**：[`eval_kernel.py`](../../eval_kernel.py) 将超 6,000 字符的完整输出落盘到 `/work/.obs/step_XX_Y.txt`，[`policy.py`](../../policy.py) 保留首尾各 3,500 字符并附完整路径 | 已完成；Phase-3 RQ2 将重点对照模型主动自截断（如 `grep \| head -40`）与观测截断机制 |
+| **仪表盘 Meter** | `[harness] turn t \| context c tokens \| total in/cached/out \| $cost \| m min` | **已落地**：[`policy.py`](../../policy.py) 状态行已包含 `Step s/max`、`remaining`、`ctx` tokens、累计 `cost`、`exit` 与耗时 | 保持只报数不指挥 |
 | **上下文记忆管理（A3）** | 暴露 `transcript.json` 供模型编辑 + `.state/transcript.last_good.json` 自动回滚 | 暂未暴露可编辑 `transcript.json`（当前 25 步短程任务上下文尚未成为主要瓶颈） | 按需预研；在 35B 模型上引入前须先做消融防改坏 tool_call 配对 |
 | **安全沙箱与资源隔离** | **无内置沙箱**（依赖外部 Docker/VM，仅 `os.killpg` 杀进程组） | **已显著超越 Freehand**：四层 OS 内核级防护（`bwrap --ro-bind data` + `--unshare-net/--clearenv` + `--unshare-pid` 封堵 `setsid` 逃逸 + `systemd-run` 4G 内存 cgroup 含 `OOMPolicy=stop` `-15/143` 检测） | Phase-3 迁至 rootless Podman OCI 镜像（每题一容器 + 单步进程组/PID 清理），实现跨机器复现 |
 | **跨任务演进能力（RSI）** | **静态脚手架**：不积累工具、不从失败中演化 | **核心研究问题所在**：不可变内核 vs 可变策略层 + Phase-2 探索性预实验观察到文本自反思易受 `grep \| head -40` 自截断影响 | **Phase-3 主线**：以 150 题 4 城市去剧透基准 + 读取-vs-记忆蜕变探针，通过 8 种子同算法受控对（`evolve-tools` vs `evolve-prompt`）、FlashRSI 生态对比与 80 实例配对 RQ2 正式检验迁移 vs 过拟合 |
 
 ### 5.2 我们如何清晰定位自己的研究贡献？（相对于 Freehand）
 
-相对于微软 Freehand，本课题的定位已收敛为**评测与诊断研究**（详见 [`RESEARCH_PLAN.md`](RESEARCH_PLAN.md)）：
+相对于微软 Freehand，本课题的定位已收敛为**评测与诊断研究**（详见 [`RESEARCH_PLAN.md`](../RESEARCH_PLAN.md)）：
 
 > **Freehand 证明了极简底座对前沿强模型有效，但在中低档模型上会出现明显掉分（-5.1 至 -6.7 pp）且不跨任务积累校验能力。我们沿用 Freehand 式的极简单 `bash` 内核作为共同起点 `gen_00`，核心并非宣称发明了更强的进化算法，而是构建一套去剧透、带五态陷阱标签与“读取 vs 记忆”蜕变探针的可执行地理数值基准，并用预注册的受控对照与配对机制实验回答：RSI 究竟学到了可迁移的领域校验能力，还是对评分器与题面的过拟合？改进产物形式（提示 vs 文字剧本 vs 可执行工具）是否存在因果差异？**
 
-我们在 [早期实验台账](archive/EXPERIMENTS_LEDGER_2026-12-24.md) 中的单题 2×2 探索性消融（每格 4 次，Fisher `p ≈ 0.43`，尚不具统计显著性）提供了最初的机制假设：
+我们在 [早期实验台账](EXPERIMENTS_LEDGER_2026-12-24.md) 中的单题 2×2 探索性消融（每格 4 次，Fisher `p ≈ 0.43`，尚不具统计显著性）提供了最初的机制假设：
 - 裸 Freehand 风格底座（`E0`）：`2/4`（50%）
 - 只加纯文本自反思规则（`E1`）：`2/4`（50%）——模型听话去查 XML，却主动写出 `grep | head -40` 将关键偏移量截断丢弃；
 - 只加通用可执行工具 `inspect_geo.py`（`E3`）：`2/4`（50%）——0.94 秒查出 `-1000`，但仍有 1 次翻错正负号；
@@ -300,6 +300,6 @@ After each turn the framework appends one line with the turn number, the current
   - 可选兜底压缩（默认关闭）：[`src/freehand/runtime/compaction.py`](https://github.com/microsoft/FreeHand/blob/main/src/freehand/runtime/compaction.py)
   - 环境变量过滤策略：[`src/freehand/runtime/shellenv.py`](https://github.com/microsoft/FreeHand/blob/main/src/freehand/runtime/shellenv.py)
 - 本仓库对照文档：
-  - [ARCHITECTURE.md](ARCHITECTURE.md) — 不可变内核与四层 OS 沙箱实战
-  - [早期实验台账](archive/EXPERIMENTS_LEDGER_2026-12-24.md) — `Qwen4-35B-A3B` 62 次受控实验与 2×2 消融
-  - [../eval_kernel.py](../eval_kernel.py) / [../policy.py](../policy.py) / [../meta_reflect.py](../meta_reflect.py)
+  - [ARCHITECTURE.md](../ARCHITECTURE.md) — 不可变内核与四层 OS 沙箱实战
+  - [早期实验台账](EXPERIMENTS_LEDGER_2026-12-24.md) — `Qwen4-35B-A3B` 62 次受控实验与 2×2 消融
+  - [../eval_kernel.py](../../eval_kernel.py) / [../policy.py](../../policy.py) / [../meta_reflect.py](../../scripts/archive/meta_reflect.py)

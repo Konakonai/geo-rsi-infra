@@ -27,6 +27,7 @@ Tables, limitations and links to the raw reports are in [docs/EXPERIMENTS.md](do
 - Two models of similar size and six task families. Nothing here speaks to much larger or smaller models.
 - The reference rules and tools were directed by the researchers, drafted by a language model and reviewed by the researchers. The blinded audits of run logs were done by a language model, not by people.
 - In the flood family, 54 of 62 tasks have a zone boundary that runs exactly through a row of grid cells, and the task text does not say which side owns them. We report the preregistered score (+23 points) next to a later rescoring that also accepts the other reasonable ways to assign that row (+40 points). No conclusion depends on which one is used.
+- In the main study, 15 of the 40 transit tasks set on a clock-change day can be solved without the rule they were meant to test: a common wrong way to convert the times gives the same answer, because no departure falls where the two methods disagree. Without them the tools' lead on transit is 35 points instead of 32, and the three-family average is 19 instead of 18.
 - The new-family runs finished about 13 hours before the preregistration was first pushed to a remote server. The locks were enforced locally, but there is no outside timestamp.
 - Every departure from the preregistered plans is logged in [prereg/DEVIATIONS.md](prereg/DEVIATIONS.md).
 
@@ -61,7 +62,7 @@ The evaluation code is frozen: `scripts/check_repo.py` compares it with the hash
 The commands are for the `fish` shell. The second one rebuilds the main study's statistics from the archived records and needs no GPU or model access.
 
 ```fish
-# Check frozen files, links and documentation, then run all 39 test suites
+# Check frozen files, links and documentation, then run all 40 test suites
 python3 scripts/check_repo.py --run-tests
 
 # Recompute the main study's report from the archived records
@@ -83,6 +84,7 @@ File names and result fields use short codes such as `a7_active` or `p2b`. [docs
 | Tool-use reminder study | [run_rq2_p2a.py](run_rq2_p2a.py), [analyze_rq2_p2a.py](analyze_rq2_p2a.py) | [results/rq2_p2a](results/rq2_p2a/) |
 | New-family study | [run_rq2_p2b.py](run_rq2_p2b.py), [analyze_rq2_p2b.py](analyze_rq2_p2b.py) | [results/p2b_pilot](results/p2b_pilot/), [results/rq2_p2b_confirmatory](results/rq2_p2b_confirmatory/) |
 | Authorship study | [run_p3_authoring.py](run_p3_authoring.py), [run_rq2_p3.py](run_rq2_p3.py), [analyze_rq2_p3.py](analyze_rq2_p3.py) | [results/rq2_p3](results/rq2_p3/), [results/rq2_p3_n_v2](results/rq2_p3_n_v2/) |
+| Third-model extension | [run_rq2_v3_scale.py](run_rq2_v3_scale.py), [analyze_rq2_v3_scale.py](analyze_rq2_v3_scale.py) | [results/rq2_v3_scale](results/rq2_v3_scale/) |
 | Tool-depth study | [run_rq2_v3_depth.py](run_rq2_v3_depth.py), [analyze_rq2_v3_depth.py](analyze_rq2_v3_depth.py) | [results/rq2_v3_depth](results/rq2_v3_depth/) |
 
 Other places to look:
@@ -90,7 +92,8 @@ Other places to look:
 - [eval_kernel.py](eval_kernel.py), [sandbox_podman.py](sandbox_podman.py), [policy.py](policy.py), [rq2_runner.py](rq2_runner.py): agent loop, sandbox, base prompt and experiment conditions.
 - [benchmarks/](benchmarks/): task generators, the scorer, and the ledgers that stop a task from being used twice.
 - [tools_rq2/](tools_rq2/): the rule texts and the tools given to the models.
-- [scripts/](scripts/): repository checks, audits and independent verification of the reference answers.
+- [results/](results/README.md): index of every result folder, including pilots and early exploration.
+- [scripts/](scripts/): repository checks, audits and independent verification of the reference answers. Finished one-off scripts are in [scripts/archive/](scripts/archive/README.md).
 - [docs/](docs/README.md): index of all documents, separating current ones from frozen and historical ones.
 
 ## Related benchmarks

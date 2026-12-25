@@ -21,7 +21,7 @@ curl -sf http://127.0.0.1:8000/v1/models | head -c 400
 echo ""
 
 echo "== 1/3: Qwen4-35B-A3B-FP8 baseline on Week-2 15-task prototype (3 repeats = 45 runs, 16 workers) $(date -u +%T)"
-"$PY" eval_models.py \
+"$PY" scripts/archive/eval_models.py \
   --instances-dir benchmarks/week2_proto15 \
   --out-dir runs/g4_proto15_qwen4_r3 \
   --model qwen4-35b-a3b \
