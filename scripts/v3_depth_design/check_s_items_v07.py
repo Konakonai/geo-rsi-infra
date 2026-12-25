@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """New transit items (S-h3) for the tool-depth study: prototype and checks, burned seeds only.
 
-usage: python -B check_s_items_v07.py <repo at d49df5c> [n_pairs] [offline|formal_dates]
+usage: python -B check_s_items_v07.py <repo at d49df5c or later> [n_pairs] [offline|formal_dates]
 Calls no model and reads no model output. Writes to a temporary folder that is deleted at the end.
 `formal_dates` puts burned seeds on the 32 transition days of 2029-2032; it never uses a formal seed.
 
@@ -235,7 +235,7 @@ def build_pair(root: Path, position: int, seed: int, band: str, ch_occ: int, yea
         t0, t1 = (int(datetime.fromisoformat(x.replace("Z", "+00:00")).timestamp()) for x in win)
         hub = {(r["feed_id"], r["stop_id"]): r["hub_id"] for r in csv.DictReader((dst / "hub_crosswalk.csv").open())}
         deep = collections.Counter(hub[r["feed_id"], r["stop_id"]] for r in via(deep_expand) if t0 <= int(r["epoch_utc"]) < t1)
-        shal = [(r["feed_id"], r["stop_id"], datetime.strptime(r["service_date"], "%Y%m%d").date(), parse_gtfs_hms(r["gtfs_time"]), ZoneInfo(r["agency_timezone"])) for r in via(shallow_expand)]
+        shal = [(r["feed_id"], r["stop_id"], datetime.strptime(r["service_date"].replace("-", ""), "%Y%m%d").date(), parse_gtfs_hms(r["gtfs_time"]), ZoneInfo(r["agency_timezone"])) for r in via(shallow_expand)]
         variants = {"valid_via_gtfs_service_tool": dict(deep), "valid_shallow_tool_plus_rule": count(dst, shal, win, day, "rule"),
                     "trap_ignore_frequencies": count(dst, E(use_freq=False), win, day, "rule"),
                     "trap_ignore_calendar_dates": count(dst, E(use_dates=False), win, day, "rule"),
