@@ -27,7 +27,9 @@ from tracked `results/` records (pure Python standard library, ZERO `runs/` or G
   - Section 5 (V3-Depth Paired Active-Transit Failures & Shortcut Evidence):
       * `47/57` shallow active-transit failures match `local_clock` (`37`) or
         `trap_midnight_plus_offset` (`10`) wrong-method answers; `43/47` pass with the deep tool;
-        `0/576` runs show code evidence of equivalent-origin shortcuts.
+        of the `10`, `8` wrote "local noon minus 12 hours" without converting to UTC first and `2` used
+        local midnight (same answer). None of the `320` transit runs shows code evidence of an
+        equivalent-origin detour; road runs were not searched for one.
 
 All analyses are post-hoc/descriptive and alter no frozen file or preregistered verdict.
 """
@@ -583,14 +585,22 @@ def _compute_all_sections(inputs: dict[str, Any]) -> dict[str, Any]:
     ]
     either_clock_or_mid = sorted(set(local_clock) | set(midnight))
     deep_pass_among_matched = sum(1 for k in either_clock_or_mid if bool(s_dp[k]["pass"]))
-    equiv_origin_runs = sum(1 for r in v3d_rows if r.get("equivalent_origins"))
+    midnight_by_code: dict[str, int] = {}
+    for k in midnight:
+        cat = str((s_sh[k].get("failure") or {}).get("category"))
+        midnight_by_code[cat] = midnight_by_code.get(cat, 0) + 1
+    # Only transit records carry this field: the detour concerns the GTFS time origin.
+    searched = [r for r in v3d_rows if r.get("equivalent_origins") is not None]
+    equiv_origin_runs = sum(1 for r in searched if r["equivalent_origins"])
 
     section_5 = {
         "n_total_runs": len(v3d_rows),
+        "equivalent_origin_searched_transit_runs": len(searched),
         "equivalent_origin_code_evidence_runs": equiv_origin_runs,
         "transit_active_shallow_failures": len(sh_fails),
         "matched_local_clock_answer": len(local_clock),
         "matched_midnight_anchor_answer": len(midnight),
+        "matched_midnight_anchor_answer_by_code_category": dict(sorted(midnight_by_code.items())),
         "matched_either_clock_or_midnight": len(either_clock_or_mid),
         "deep_passed_on_same_model_pair_among_matched": deep_pass_among_matched,
         "interpretation_note": (

@@ -837,13 +837,18 @@
   },
   "section_5_v3_depth_paired_failures": {
     "n_total_runs": 576,
+    "equivalent_origin_searched_transit_runs": 320,
     "equivalent_origin_code_evidence_runs": 0,
     "transit_active_shallow_failures": 57,
     "matched_local_clock_answer": 37,
     "matched_midnight_anchor_answer": 10,
+    "matched_midnight_anchor_answer_by_code_category": {
+      "naive_midnight": 2,
+      "pep495_local_sub12": 8
+    },
     "matched_either_clock_or_midnight": 47,
     "deep_passed_on_same_model_pair_among_matched": 43,
     "interpretation_note": "Answer agreement with wrong-method outputs does not uniquely identify the model's code path."
   },
-  "report_sha256": "ea3381f2bab0baf304c751f2dda34db127df800607e8948f38abcff2b5f70b0d"
+  "report_sha256": "40fbf6fa5f6d93f52fb3294f863cfd22d954669cf467f5562e521770e441086f"
 }

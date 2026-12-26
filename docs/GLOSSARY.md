@@ -15,7 +15,7 @@
 | 新任务族实验 | new-family study | Study 3，P2b，Stage 8b | [PREREG_V2B.md](PREREG_V2B.md)，`p2b-pred-v1`、`prereg-v2b` | [p2b_pilot](../results/p2b_pilot/)、[rq2_p2b_confirmatory](../results/rq2_p2b_confirmatory/) |
 | 作者来源实验 | authorship study | Study 4，P3，Stage 8c；重做的路网题叫 N-v2 | [P3_PLAN_V1.md](P3_PLAN_V1.md)、[P3_PLAN_V1_2_N_AMENDMENT.md](P3_PLAN_V1_2_N_AMENDMENT.md)，`p3-plan-v1`、`v1.1`、`v1.2` | [rq2_p3](../results/rq2_p3/)、[rq2_p3_n_v2](../results/rq2_p3_n_v2/) |
 | 工具深浅对照 | tool-depth study | `v3_depth` | [PREREG_V3_DEPTH.md](PREREG_V3_DEPTH.md)，`prereg-v3-depth` | [rq2_v3_depth](../results/rq2_v3_depth/) |
-| 大模型扩展 | third-model extension | `v3_scale` | [PREREG_V3_SCALE.md](PREREG_V3_SCALE.md)，`prereg-v3-scale`。模型没有公开参数量，正文里不能写成“更大的模型” | [rq2_v3_scale](../results/rq2_v3_scale/) |
+| 大模型扩展 | third-model extension | `v3_scale` | [PREREG_V3_SCALE.md](PREREG_V3_SCALE.md)，`prereg-v3-scale`。可以写成“参数量大得多的模型”，不能把结果归因于规模 | [rq2_v3_scale](../results/rq2_v3_scale/) |
 
 所有偏离预注册的地方都记在 [prereg/DEVIATIONS.md](../prereg/DEVIATIONS.md)（大模型扩展另记在 [prereg/v3_scale/DEVIATIONS.md](../prereg/v3_scale/DEVIATIONS.md)）。
 
@@ -132,7 +132,7 @@
 | `qwen4` | `Qwen/Qwen4-35B-A3B-FP8` |
 | `gemma4` | `RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic` |
 | `gemini-4-neon` | 前沿模型对照，也是作者来源实验里的前沿作者 |
-| `DeepSeek 1017` | `deepseek-ai/deepseek-v4.1-flash-1017-maas`（Google Cloud 托管预览接口），用于大模型扩展 |
+| `DeepSeek 1017` | `deepseek-ai/deepseek-v4.1-flash-1017-maas`（Google Cloud 托管预览接口），用于大模型扩展。主体 552B 参数，解码时激活 16B |
 | `Gemini Helium` | 大模型扩展选型试跑的候选模型，因基线通过 18/24 超过上限未采用 |
 
 ## 冻结文件里还会见到的代号

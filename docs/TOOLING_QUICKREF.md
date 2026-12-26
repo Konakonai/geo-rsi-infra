@@ -14,13 +14,14 @@
 ## 2. Local Verification & Ops Commands
 
 ```fish
-# Run all repo guards (frozen SHAs, git hygiene, ops lint, doc links, CLI drift) + all 42 test suites
+# Run all repo guards (frozen SHAs, git hygiene, ops lint, doc links, CLI drift) + all 43 test suites
 # (4 suites require untracked local task folders or benchmarks/.cache/cities/ basemaps; see README.md)
 python3 scripts/check_repo.py --run-tests
 
-# Clean-checkout statistical recomputation (stdlib python3 only; no GPU, caches, or container needed)
-python3 scripts/audit_itt_strict.py --mode all --verify
-python3 scripts/audit_review3_remediation.py --verify-only
+# Clean-checkout statistical recomputation (no GPU, caches, or container needed)
+python3 scripts/audit_itt_strict.py --mode all --verify       # needs httpx, imported through the frozen kernel
+python3 scripts/audit_review3_remediation.py --verify-only    # stdlib only
+python3 scripts/audit_transit_equivalent_origins.py --verify-only  # stdlib only
 
 # Resolve host GIS Python dynamically (from GEO_RSI_GIS_PYTHON or .nix-env; never hardcode /nix/store hashes)
 set -gx NIX_GIS_PY (python3 scripts/repo_ops.py find-gis-python)

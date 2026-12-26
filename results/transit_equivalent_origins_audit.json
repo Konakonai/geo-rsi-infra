@@ -1,0 +1,865 @@
+{
+ "schema_version": "transit-equivalent-origins-audit-v1",
+ "status": "post hoc; no registered score is changed",
+ "tasks_solved": {
+  "active": {
+   "tasks": 32,
+   "gtfs_rule": 32,
+   "window_start_floored": 32,
+   "next_midnight_minus_24h": 32,
+   "wall_clock": 0,
+   "local_midnight": 0
+  },
+  "twin": {
+   "tasks": 32,
+   "gtfs_rule": 32,
+   "window_start_floored": 32,
+   "next_midnight_minus_24h": 32,
+   "wall_clock": 32,
+   "local_midnight": 32
+  }
+ },
+ "runs_searched_for_a_detour": {
+  "runs_in_study": 576,
+  "searched": 320,
+  "searched_families": [
+   "S"
+  ],
+  "found": 0
+ },
+ "task_table": [
+  {
+   "case": "v3d_s_001_vie_h3_p",
+   "role": "twin",
+   "city": "vienna",
+   "service_date": "20290318",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_001_vie_h3_q",
+   "role": "active",
+   "city": "vienna",
+   "service_date": "20290325",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_002_ber_h3_p",
+   "role": "twin",
+   "city": "berlin",
+   "service_date": "20290318",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_002_ber_h3_q",
+   "role": "active",
+   "city": "berlin",
+   "service_date": "20290325",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_003_hel_h3_p",
+   "role": "twin",
+   "city": "helsinki",
+   "service_date": "20290318",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_003_hel_h3_q",
+   "role": "active",
+   "city": "helsinki",
+   "service_date": "20290325",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_004_mel_h3_p",
+   "role": "twin",
+   "city": "melbourne",
+   "service_date": "20290325",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_004_mel_h3_q",
+   "role": "active",
+   "city": "melbourne",
+   "service_date": "20290401",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_005_vie_h3_p",
+   "role": "active",
+   "city": "vienna",
+   "service_date": "20291028",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_005_vie_h3_q",
+   "role": "twin",
+   "city": "vienna",
+   "service_date": "20291021",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_006_ber_h3_p",
+   "role": "active",
+   "city": "berlin",
+   "service_date": "20291028",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_006_ber_h3_q",
+   "role": "twin",
+   "city": "berlin",
+   "service_date": "20291021",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_007_hel_h3_p",
+   "role": "active",
+   "city": "helsinki",
+   "service_date": "20291028",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_007_hel_h3_q",
+   "role": "twin",
+   "city": "helsinki",
+   "service_date": "20291021",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_008_mel_h3_p",
+   "role": "active",
+   "city": "melbourne",
+   "service_date": "20291007",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_008_mel_h3_q",
+   "role": "twin",
+   "city": "melbourne",
+   "service_date": "20290930",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_009_vie_h3_p",
+   "role": "twin",
+   "city": "vienna",
+   "service_date": "20300324",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_009_vie_h3_q",
+   "role": "active",
+   "city": "vienna",
+   "service_date": "20300331",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_010_ber_h3_p",
+   "role": "active",
+   "city": "berlin",
+   "service_date": "20300331",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_010_ber_h3_q",
+   "role": "twin",
+   "city": "berlin",
+   "service_date": "20300324",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_011_hel_h3_p",
+   "role": "twin",
+   "city": "helsinki",
+   "service_date": "20300324",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_011_hel_h3_q",
+   "role": "active",
+   "city": "helsinki",
+   "service_date": "20300331",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_012_mel_h3_p",
+   "role": "twin",
+   "city": "melbourne",
+   "service_date": "20300331",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_012_mel_h3_q",
+   "role": "active",
+   "city": "melbourne",
+   "service_date": "20300407",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_013_vie_h3_p",
+   "role": "active",
+   "city": "vienna",
+   "service_date": "20301027",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_013_vie_h3_q",
+   "role": "twin",
+   "city": "vienna",
+   "service_date": "20301020",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_014_ber_h3_p",
+   "role": "active",
+   "city": "berlin",
+   "service_date": "20301027",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_014_ber_h3_q",
+   "role": "twin",
+   "city": "berlin",
+   "service_date": "20301020",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_015_hel_h3_p",
+   "role": "active",
+   "city": "helsinki",
+   "service_date": "20301027",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_015_hel_h3_q",
+   "role": "twin",
+   "city": "helsinki",
+   "service_date": "20301020",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_016_mel_h3_p",
+   "role": "active",
+   "city": "melbourne",
+   "service_date": "20301006",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_016_mel_h3_q",
+   "role": "twin",
+   "city": "melbourne",
+   "service_date": "20300929",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_017_vie_h3_p",
+   "role": "twin",
+   "city": "vienna",
+   "service_date": "20310323",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_017_vie_h3_q",
+   "role": "active",
+   "city": "vienna",
+   "service_date": "20310330",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_018_ber_h3_p",
+   "role": "twin",
+   "city": "berlin",
+   "service_date": "20310323",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_018_ber_h3_q",
+   "role": "active",
+   "city": "berlin",
+   "service_date": "20310330",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_019_hel_h3_p",
+   "role": "active",
+   "city": "helsinki",
+   "service_date": "20310330",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_019_hel_h3_q",
+   "role": "twin",
+   "city": "helsinki",
+   "service_date": "20310323",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_020_mel_h3_p",
+   "role": "active",
+   "city": "melbourne",
+   "service_date": "20310406",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_020_mel_h3_q",
+   "role": "twin",
+   "city": "melbourne",
+   "service_date": "20310330",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_021_vie_h3_p",
+   "role": "twin",
+   "city": "vienna",
+   "service_date": "20311019",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_021_vie_h3_q",
+   "role": "active",
+   "city": "vienna",
+   "service_date": "20311026",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_022_ber_h3_p",
+   "role": "twin",
+   "city": "berlin",
+   "service_date": "20311019",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_022_ber_h3_q",
+   "role": "active",
+   "city": "berlin",
+   "service_date": "20311026",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_023_hel_h3_p",
+   "role": "active",
+   "city": "helsinki",
+   "service_date": "20311026",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_023_hel_h3_q",
+   "role": "twin",
+   "city": "helsinki",
+   "service_date": "20311019",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_024_mel_h3_p",
+   "role": "active",
+   "city": "melbourne",
+   "service_date": "20311005",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_024_mel_h3_q",
+   "role": "twin",
+   "city": "melbourne",
+   "service_date": "20310928",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_025_vie_h3_p",
+   "role": "twin",
+   "city": "vienna",
+   "service_date": "20320321",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_025_vie_h3_q",
+   "role": "active",
+   "city": "vienna",
+   "service_date": "20320328",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_026_ber_h3_p",
+   "role": "twin",
+   "city": "berlin",
+   "service_date": "20320321",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_026_ber_h3_q",
+   "role": "active",
+   "city": "berlin",
+   "service_date": "20320328",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_027_hel_h3_p",
+   "role": "active",
+   "city": "helsinki",
+   "service_date": "20320328",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_027_hel_h3_q",
+   "role": "twin",
+   "city": "helsinki",
+   "service_date": "20320321",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_028_mel_h3_p",
+   "role": "twin",
+   "city": "melbourne",
+   "service_date": "20320328",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_028_mel_h3_q",
+   "role": "active",
+   "city": "melbourne",
+   "service_date": "20320404",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_029_vie_h3_p",
+   "role": "active",
+   "city": "vienna",
+   "service_date": "20321031",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_029_vie_h3_q",
+   "role": "twin",
+   "city": "vienna",
+   "service_date": "20321024",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_030_ber_h3_p",
+   "role": "twin",
+   "city": "berlin",
+   "service_date": "20321024",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_030_ber_h3_q",
+   "role": "active",
+   "city": "berlin",
+   "service_date": "20321031",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_031_hel_h3_p",
+   "role": "twin",
+   "city": "helsinki",
+   "service_date": "20321024",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  },
+  {
+   "case": "v3d_s_031_hel_h3_q",
+   "role": "active",
+   "city": "helsinki",
+   "service_date": "20321031",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_032_mel_h3_p",
+   "role": "active",
+   "city": "melbourne",
+   "service_date": "20321003",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": false,
+    "local_midnight": false
+   }
+  },
+  {
+   "case": "v3d_s_032_mel_h3_q",
+   "role": "twin",
+   "city": "melbourne",
+   "service_date": "20320926",
+   "matches": {
+    "gtfs_rule": true,
+    "window_start_floored": true,
+    "next_midnight_minus_24h": true,
+    "wall_clock": true,
+    "local_midnight": true
+   }
+  }
+ ],
+ "report_sha256": "7e1b3eaad95e643a115ac3b5ae3469fa9a3754f1d73f8418055fb678489de420"
+}

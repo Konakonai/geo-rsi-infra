@@ -26,6 +26,7 @@
 | [audit_invocation_v2_summary.json](audit_invocation_v2_summary.json) | 修正后的工具调用统计 |
 | [review_remediation_report.json](review_remediation_report.json)、[review2_remediation_report.json](review2_remediation_report.json)、[review3_remediation_report.json](review3_remediation_report.json) | 历次审稿意见的补算，含六族汇总、分模型回本题数、题型敏感性与机制复核 |
 | [transit_spring_shortcut_audit.json](transit_spring_shortcut_audit.json) | 哪些公交题能用错误算法做对，去掉后结果怎么变 |
+| [transit_equivalent_origins_audit.json](transit_equivalent_origins_audit.json) | 工具深浅对照的公交题能不能绕开规则做对，模型有没有这样做 |
 
 ## 先导和准备工作
 

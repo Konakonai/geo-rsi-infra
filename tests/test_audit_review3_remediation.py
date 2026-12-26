@@ -117,6 +117,10 @@ class TestCommittedReport(unittest.TestCase):
         self.assertEqual(s5["transit_active_shallow_failures"], 57)
         self.assertEqual(s5["matched_either_clock_or_midnight"], 47)
         self.assertEqual(s5["deep_passed_on_same_model_pair_among_matched"], 43)
+        self.assertEqual(
+            s5["matched_midnight_anchor_answer_by_code_category"], {"naive_midnight": 2, "pep495_local_sub12": 8}
+        )
+        self.assertEqual(s5["equivalent_origin_searched_transit_runs"], 320)
         self.assertEqual(s5["equivalent_origin_code_evidence_runs"], 0)
 
 
