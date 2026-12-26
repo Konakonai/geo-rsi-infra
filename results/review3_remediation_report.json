@@ -1,0 +1,849 @@
+{
+  "schema_version": "review3-remediation-report-v1",
+  "source_artifacts_sha256": {
+    "results/rq2_confirmatory/qwen4/R/rq2_records.json": "15ae85a27ad91b4a3f3ed0d481ca038e2f22d7afb0386bc0875359d84a5aa314",
+    "results/rq2_confirmatory/qwen4/N/rq2_records.json": "b02d59e409b533976cb2b3202cff2743c1f65e9f0de9ebd16f95914c73a6999e",
+    "results/rq2_confirmatory/qwen4/S/rq2_records.json": "8f686f53233c81e7c0bda89b29da7f52910387ef95f2670b661e99101bc9bbef",
+    "results/rq2_confirmatory/gemma4/R/rq2_records.json": "bf87228f6c8825ec7e1d8fbd39a1a5dece6a55e969f0bbff10bda9241aadecb2",
+    "results/rq2_confirmatory/gemma4/N/rq2_records.json": "2c713b94735abc6437c4d18c2e5a2c0a8a93eb1eaa15b43fdf6c06bce7b144ed",
+    "results/rq2_confirmatory/gemma4/S/rq2_records.json": "ce2a4e2476d52101bee014c6fd55f0d799e2665bc2811e303584380f99b6ab14",
+    "results/rq2_confirmatory/qwen4/R/rq2_anchors_records.json": "aa0360938e3faa92cb986f91c92cbdec2372cf78fd1667acc7fcac5aef465b57",
+    "results/rq2_confirmatory/qwen4/N/rq2_anchors_records.json": "5f76aefabc5e2f27dc24f24eb26347f5c468fb68d7446c4125ad3cb9760a7cea",
+    "results/rq2_confirmatory/qwen4/S/rq2_anchors_records.json": "489dfe6c17a1460e69e4846765260d5a0eb8aafea8d0821a15bf1fd4c185c031",
+    "results/rq2_confirmatory/gemma4/R/rq2_anchors_records.json": "5761245082d77b5405e26e51af4b9cb2e61cc92dc983a9b697b65d3461f555e2",
+    "results/rq2_confirmatory/gemma4/N/rq2_anchors_records.json": "05f68ba7a439c4a73e786e9e290a91db113922c63c4a4d72983770c8a55af080",
+    "results/rq2_confirmatory/gemma4/S/rq2_anchors_records.json": "a964ebb449ae36171bdf204f67554d5f9bb6e25411787f10296d4d2ee5e182f8",
+    "results/rq2_gemini_ceiling/bare36_summary.json": "f94088fb5b53d1280b5d9781c750786a1ae0a9c04389cae560ed2afe32aa7529",
+    "results/rq2_p2b_confirmatory/p2b_confirmatory_report_strict_itt.json": "345e031d3d20b80a0a469a152cbe6ebb5099f8caf9fc2efeebfb128d9f39cea1",
+    "results/rq2_p3/p3_public_records.json": "93e0c3fc0ccbbdb581b92bf4ac3be3885d817fc3d616d9d7ebe07631192ce800",
+    "results/rq2_p3_n_v2/p3_n_v2_public_records.json": "bb849db86d0745da1cee6739514a824419db7ee3aab8dee072e2c93bd439fe05",
+    "results/rq2_p3_n_v2/p3_v1_2_composite_report.json": "86c3401467f4ce55959429a687603ccc1082703b646983c55b55db51adf2c517",
+    "results/rq2_v3_scale/records_R.json": "b12f1de638af64c76867981864c085e63cd69f83a88150b079d4469908fafee5",
+    "results/rq2_v3_scale/records_N.json": "dfdf9329529418b2517165421e27ad161815141df8e205f61d86c78cbf74f263",
+    "results/rq2_v3_scale/records_S.json": "0b0624ac0b5d6be9797ba0ad0c486867e5a5125f137df81e85c504c7c5b942ad",
+    "results/rq2_v3_depth/records.json": "88bf1726dc921ab8e587956b3b6512fa905bac11437f217ab0ba154a423b4f0d"
+  },
+  "section_1_task_type_sensitivity": {
+    "analysis_scope": "post_hoc_sensitivity_non_causal",
+    "framing_note": "Stratified post hoc by the two rules later selected for V3-Depth (N-h2 turn restrictions and S-h3 clock-change days). Does not alter preregistered verdicts or identify causal contributions.",
+    "stage6_stratum_breakdown": {
+      "N_h2": {
+        "n_tasks": 60,
+        "n_runs_per_arm": 120,
+        "tool_passed": 115,
+        "text_passed": 32,
+        "net_passed_diff": 83
+      },
+      "S_h3": {
+        "n_tasks": 40,
+        "n_runs_per_arm": 80,
+        "tool_passed": 65,
+        "text_passed": 19,
+        "net_passed_diff": 46
+      },
+      "remaining": {
+        "n_tasks": 200,
+        "n_runs_per_arm": 400,
+        "tool_passed": 281,
+        "text_passed": 302,
+        "net_passed_diff": -21
+      },
+      "all": {
+        "n_tasks": 300,
+        "n_runs_per_arm": 600,
+        "tool_passed": 461,
+        "text_passed": 353,
+        "net_passed_diff": 108
+      }
+    },
+    "stage6_subsets": {
+      "full_300": {
+        "excluded_strata": [],
+        "n_tasks": 300,
+        "n_runs_per_arm": 600,
+        "tool_passed": 461,
+        "text_passed": 353,
+        "net_passed_diff": 108,
+        "family_equal_delta_pp": 18.0,
+        "family_equal_se_pp": 2.44,
+        "family_equal_ci95_wald_pp": [
+          13.21,
+          22.79
+        ],
+        "completion_token_gmr": 0.4782,
+        "both_pass_efficiency_check": {
+          "descriptive_only": true,
+          "note": "Conditioned on both arms passing; descriptive robustness check only.",
+          "n_both_pass_pairs": 270,
+          "completion_token_gmr_6cell_equal": 0.4948
+        },
+        "per_family": {
+          "R": {
+            "n_tasks": 100,
+            "n_runs_per_arm": 200,
+            "tool_passed": 106,
+            "text_passed": 152,
+            "net_passed_diff": -46,
+            "delta_pp": -23.0,
+            "ci95_wald_pp": [
+              -30.81,
+              -15.19
+            ],
+            "completion_token_gmr": 0.9267,
+            "both_pass_pairs": 86
+          },
+          "N": {
+            "n_tasks": 100,
+            "n_runs_per_arm": 200,
+            "tool_passed": 194,
+            "text_passed": 104,
+            "net_passed_diff": 90,
+            "delta_pp": 45.0,
+            "ci95_wald_pp": [
+              37.31,
+              52.69
+            ],
+            "completion_token_gmr": 0.4309,
+            "both_pass_pairs": 104
+          },
+          "S": {
+            "n_tasks": 100,
+            "n_runs_per_arm": 200,
+            "tool_passed": 161,
+            "text_passed": 97,
+            "net_passed_diff": 64,
+            "delta_pp": 32.0,
+            "ci95_wald_pp": [
+              22.71,
+              41.29
+            ],
+            "completion_token_gmr": 0.2739,
+            "both_pass_pairs": 80
+          }
+        }
+      },
+      "exclude_N_h2_only_240": {
+        "excluded_strata": [
+          "N-h2"
+        ],
+        "n_tasks": 240,
+        "n_runs_per_arm": 480,
+        "tool_passed": 346,
+        "text_passed": 321,
+        "net_passed_diff": 25,
+        "family_equal_delta_pp": 5.92,
+        "family_equal_se_pp": 2.38,
+        "family_equal_ci95_wald_pp": [
+          1.26,
+          10.57
+        ],
+        "completion_token_gmr": 0.4404,
+        "both_pass_efficiency_check": {
+          "descriptive_only": true,
+          "note": "Conditioned on both arms passing; descriptive robustness check only.",
+          "n_both_pass_pairs": 238,
+          "completion_token_gmr_6cell_equal": 0.4876
+        },
+        "per_family": {
+          "R": {
+            "n_tasks": 100,
+            "n_runs_per_arm": 200,
+            "tool_passed": 106,
+            "text_passed": 152,
+            "net_passed_diff": -46,
+            "delta_pp": -23.0,
+            "ci95_wald_pp": [
+              -30.81,
+              -15.19
+            ],
+            "completion_token_gmr": 0.9267,
+            "both_pass_pairs": 86
+          },
+          "N": {
+            "n_tasks": 40,
+            "n_runs_per_arm": 80,
+            "tool_passed": 79,
+            "text_passed": 72,
+            "net_passed_diff": 7,
+            "delta_pp": 8.75,
+            "ci95_wald_pp": [
+              1.83,
+              15.67
+            ],
+            "completion_token_gmr": 0.3364,
+            "both_pass_pairs": 72
+          },
+          "S": {
+            "n_tasks": 100,
+            "n_runs_per_arm": 200,
+            "tool_passed": 161,
+            "text_passed": 97,
+            "net_passed_diff": 64,
+            "delta_pp": 32.0,
+            "ci95_wald_pp": [
+              22.71,
+              41.29
+            ],
+            "completion_token_gmr": 0.2739,
+            "both_pass_pairs": 80
+          }
+        }
+      },
+      "exclude_S_h3_only_260": {
+        "excluded_strata": [
+          "S-h3"
+        ],
+        "n_tasks": 260,
+        "n_runs_per_arm": 520,
+        "tool_passed": 396,
+        "text_passed": 334,
+        "net_passed_diff": 62,
+        "family_equal_delta_pp": 12.33,
+        "family_equal_se_pp": 2.42,
+        "family_equal_ci95_wald_pp": [
+          7.58,
+          17.08
+        ],
+        "completion_token_gmr": 0.5113,
+        "both_pass_efficiency_check": {
+          "descriptive_only": true,
+          "note": "Conditioned on both arms passing; descriptive robustness check only.",
+          "n_both_pass_pairs": 257,
+          "completion_token_gmr_6cell_equal": 0.5138
+        },
+        "per_family": {
+          "R": {
+            "n_tasks": 100,
+            "n_runs_per_arm": 200,
+            "tool_passed": 106,
+            "text_passed": 152,
+            "net_passed_diff": -46,
+            "delta_pp": -23.0,
+            "ci95_wald_pp": [
+              -30.81,
+              -15.19
+            ],
+            "completion_token_gmr": 0.9267,
+            "both_pass_pairs": 86
+          },
+          "N": {
+            "n_tasks": 100,
+            "n_runs_per_arm": 200,
+            "tool_passed": 194,
+            "text_passed": 104,
+            "net_passed_diff": 90,
+            "delta_pp": 45.0,
+            "ci95_wald_pp": [
+              37.31,
+              52.69
+            ],
+            "completion_token_gmr": 0.4309,
+            "both_pass_pairs": 104
+          },
+          "S": {
+            "n_tasks": 60,
+            "n_runs_per_arm": 120,
+            "tool_passed": 96,
+            "text_passed": 78,
+            "net_passed_diff": 18,
+            "delta_pp": 15.0,
+            "ci95_wald_pp": [
+              5.89,
+              24.11
+            ],
+            "completion_token_gmr": 0.3348,
+            "both_pass_pairs": 67
+          }
+        }
+      },
+      "exclude_N_h2_and_S_h3_200": {
+        "excluded_strata": [
+          "N-h2",
+          "S-h3"
+        ],
+        "n_tasks": 200,
+        "n_runs_per_arm": 400,
+        "tool_passed": 281,
+        "text_passed": 302,
+        "net_passed_diff": -21,
+        "family_equal_delta_pp": 0.25,
+        "family_equal_se_pp": 2.36,
+        "family_equal_ci95_wald_pp": [
+          -4.37,
+          4.87
+        ],
+        "completion_token_gmr": 0.4708,
+        "both_pass_efficiency_check": {
+          "descriptive_only": true,
+          "note": "Conditioned on both arms passing; descriptive robustness check only.",
+          "n_both_pass_pairs": 225,
+          "completion_token_gmr_6cell_equal": 0.5064
+        },
+        "per_family": {
+          "R": {
+            "n_tasks": 100,
+            "n_runs_per_arm": 200,
+            "tool_passed": 106,
+            "text_passed": 152,
+            "net_passed_diff": -46,
+            "delta_pp": -23.0,
+            "ci95_wald_pp": [
+              -30.81,
+              -15.19
+            ],
+            "completion_token_gmr": 0.9267,
+            "both_pass_pairs": 86
+          },
+          "N": {
+            "n_tasks": 40,
+            "n_runs_per_arm": 80,
+            "tool_passed": 79,
+            "text_passed": 72,
+            "net_passed_diff": 7,
+            "delta_pp": 8.75,
+            "ci95_wald_pp": [
+              1.83,
+              15.67
+            ],
+            "completion_token_gmr": 0.3364,
+            "both_pass_pairs": 72
+          },
+          "S": {
+            "n_tasks": 60,
+            "n_runs_per_arm": 120,
+            "tool_passed": 96,
+            "text_passed": 78,
+            "net_passed_diff": 18,
+            "delta_pp": 15.0,
+            "ci95_wald_pp": [
+              5.89,
+              24.11
+            ],
+            "completion_token_gmr": 0.3348,
+            "both_pass_pairs": 67
+          }
+        }
+      }
+    },
+    "cross_study_excluding_N_h2_and_S_h3": {
+      "main_study": {
+        "full": {
+          "excluded_strata": [],
+          "n_tasks": 300,
+          "n_runs_per_arm": 600,
+          "tool_passed": 461,
+          "text_passed": 353,
+          "net_passed_diff": 108,
+          "family_equal_delta_pp": 18.0,
+          "family_equal_se_pp": 2.44,
+          "family_equal_ci95_wald_pp": [
+            13.21,
+            22.79
+          ],
+          "completion_token_gmr": 0.4782,
+          "both_pass_efficiency_check": {
+            "descriptive_only": true,
+            "note": "Conditioned on both arms passing; descriptive robustness check only.",
+            "n_both_pass_pairs": 270,
+            "completion_token_gmr_6cell_equal": 0.4948
+          },
+          "per_family": {
+            "R": {
+              "n_tasks": 100,
+              "n_runs_per_arm": 200,
+              "tool_passed": 106,
+              "text_passed": 152,
+              "net_passed_diff": -46,
+              "delta_pp": -23.0,
+              "ci95_wald_pp": [
+                -30.81,
+                -15.19
+              ],
+              "completion_token_gmr": 0.9267,
+              "both_pass_pairs": 86
+            },
+            "N": {
+              "n_tasks": 100,
+              "n_runs_per_arm": 200,
+              "tool_passed": 194,
+              "text_passed": 104,
+              "net_passed_diff": 90,
+              "delta_pp": 45.0,
+              "ci95_wald_pp": [
+                37.31,
+                52.69
+              ],
+              "completion_token_gmr": 0.4309,
+              "both_pass_pairs": 104
+            },
+            "S": {
+              "n_tasks": 100,
+              "n_runs_per_arm": 200,
+              "tool_passed": 161,
+              "text_passed": 97,
+              "net_passed_diff": 64,
+              "delta_pp": 32.0,
+              "ci95_wald_pp": [
+                22.71,
+                41.29
+              ],
+              "completion_token_gmr": 0.2739,
+              "both_pass_pairs": 80
+            }
+          }
+        },
+        "excluded": {
+          "excluded_strata": [
+            "N-h2",
+            "S-h3"
+          ],
+          "n_tasks": 200,
+          "n_runs_per_arm": 400,
+          "tool_passed": 281,
+          "text_passed": 302,
+          "net_passed_diff": -21,
+          "family_equal_delta_pp": 0.25,
+          "family_equal_se_pp": 2.36,
+          "family_equal_ci95_wald_pp": [
+            -4.37,
+            4.87
+          ],
+          "completion_token_gmr": 0.4708,
+          "both_pass_efficiency_check": {
+            "descriptive_only": true,
+            "note": "Conditioned on both arms passing; descriptive robustness check only.",
+            "n_both_pass_pairs": 225,
+            "completion_token_gmr_6cell_equal": 0.5064
+          },
+          "per_family": {
+            "R": {
+              "n_tasks": 100,
+              "n_runs_per_arm": 200,
+              "tool_passed": 106,
+              "text_passed": 152,
+              "net_passed_diff": -46,
+              "delta_pp": -23.0,
+              "ci95_wald_pp": [
+                -30.81,
+                -15.19
+              ],
+              "completion_token_gmr": 0.9267,
+              "both_pass_pairs": 86
+            },
+            "N": {
+              "n_tasks": 40,
+              "n_runs_per_arm": 80,
+              "tool_passed": 79,
+              "text_passed": 72,
+              "net_passed_diff": 7,
+              "delta_pp": 8.75,
+              "ci95_wald_pp": [
+                1.83,
+                15.67
+              ],
+              "completion_token_gmr": 0.3364,
+              "both_pass_pairs": 72
+            },
+            "S": {
+              "n_tasks": 60,
+              "n_runs_per_arm": 120,
+              "tool_passed": 96,
+              "text_passed": 78,
+              "net_passed_diff": 18,
+              "delta_pp": 15.0,
+              "ci95_wald_pp": [
+                5.89,
+                24.11
+              ],
+              "completion_token_gmr": 0.3348,
+              "both_pass_pairs": 67
+            }
+          }
+        }
+      },
+      "p3_reference_author": {
+        "full": {
+          "excluded_strata": [],
+          "n_tasks": 120,
+          "n_tasks_by_family": {
+            "R": 40,
+            "N": 40,
+            "S": 40
+          },
+          "theta_pp": 17.92,
+          "se_two_level_pp": 3.95,
+          "df_satterthwaite": 5.8,
+          "ci95_satterthwaite_t_pp": [
+            8.17,
+            27.66
+          ],
+          "per_family_theta_pp": {
+            "R": -25.0,
+            "N": 47.5,
+            "S": 31.25
+          },
+          "completion_token_gmr": 0.5355,
+          "completion_token_gmr_ci95_satt": [
+            0.4812,
+            0.5959
+          ]
+        },
+        "excluded": {
+          "excluded_strata": [
+            "N-h2",
+            "S-h3"
+          ],
+          "n_tasks": 80,
+          "n_tasks_by_family": {
+            "R": 40,
+            "N": 16,
+            "S": 24
+          },
+          "theta_pp": 3.82,
+          "se_two_level_pp": 5.31,
+          "df_satterthwaite": 5.46,
+          "ci95_satterthwaite_t_pp": [
+            -9.5,
+            17.14
+          ],
+          "per_family_theta_pp": {
+            "R": -25.0,
+            "N": 15.62,
+            "S": 20.83
+          },
+          "completion_token_gmr": 0.5389,
+          "completion_token_gmr_ci95_satt": [
+            0.4372,
+            0.6643
+          ]
+        }
+      },
+      "p3_frontier_author": {
+        "full": {
+          "excluded_strata": [],
+          "n_tasks": 120,
+          "n_tasks_by_family": {
+            "R": 40,
+            "N": 40,
+            "S": 40
+          },
+          "theta_pp": 4.58,
+          "se_two_level_pp": 4.16,
+          "df_satterthwaite": 5.57,
+          "ci95_satterthwaite_t_pp": [
+            -5.79,
+            14.95
+          ],
+          "per_family_theta_pp": {
+            "R": -15.0,
+            "N": 17.5,
+            "S": 11.25
+          },
+          "completion_token_gmr": 0.7332,
+          "completion_token_gmr_ci95_satt": [
+            0.6028,
+            0.8918
+          ]
+        },
+        "excluded": {
+          "excluded_strata": [
+            "N-h2",
+            "S-h3"
+          ],
+          "n_tasks": 80,
+          "n_tasks_by_family": {
+            "R": 40,
+            "N": 16,
+            "S": 24
+          },
+          "theta_pp": -2.92,
+          "se_two_level_pp": 5.71,
+          "df_satterthwaite": 5.65,
+          "ci95_satterthwaite_t_pp": [
+            -17.09,
+            11.26
+          ],
+          "per_family_theta_pp": {
+            "R": -15.0,
+            "N": 0.0,
+            "S": 6.25
+          },
+          "completion_token_gmr": 0.7121,
+          "completion_token_gmr_ci95_satt": [
+            0.5738,
+            0.8836
+          ]
+        }
+      },
+      "v3_scale_deepseek_1017_anchor": {
+        "full": {
+          "excluded_strata": [],
+          "note": "Reuses Study 1 anchor tasks; not an independent new-task replication.",
+          "n_tasks": 120,
+          "tool_passed": 120,
+          "text_passed": 119,
+          "family_equal_delta_pp": 0.83,
+          "completion_token_gmr": 0.648,
+          "per_family": {
+            "R": {
+              "n_tasks": 40,
+              "tool_passed": 40,
+              "text_passed": 40,
+              "delta_pp": 0.0,
+              "completion_token_gmr": 0.874
+            },
+            "N": {
+              "n_tasks": 40,
+              "tool_passed": 40,
+              "text_passed": 39,
+              "delta_pp": 2.5,
+              "completion_token_gmr": 0.4188
+            },
+            "S": {
+              "n_tasks": 40,
+              "tool_passed": 40,
+              "text_passed": 40,
+              "delta_pp": 0.0,
+              "completion_token_gmr": 0.7432
+            }
+          }
+        },
+        "excluded": {
+          "excluded_strata": [
+            "N-h2",
+            "S-h3"
+          ],
+          "note": "Reuses Study 1 anchor tasks; not an independent new-task replication.",
+          "n_tasks": 80,
+          "tool_passed": 80,
+          "text_passed": 80,
+          "family_equal_delta_pp": 0.0,
+          "completion_token_gmr": 0.645,
+          "per_family": {
+            "R": {
+              "n_tasks": 40,
+              "tool_passed": 40,
+              "text_passed": 40,
+              "delta_pp": 0.0,
+              "completion_token_gmr": 0.874
+            },
+            "N": {
+              "n_tasks": 16,
+              "tool_passed": 16,
+              "text_passed": 16,
+              "delta_pp": 0.0,
+              "completion_token_gmr": 0.3659
+            },
+            "S": {
+              "n_tasks": 24,
+              "tool_passed": 24,
+              "text_passed": 24,
+              "delta_pp": 0.0,
+              "completion_token_gmr": 0.8393
+            }
+          }
+        }
+      }
+    },
+    "six_family_equal_weight_excluding_N_h2_and_S_h3": {
+      "note": "Post-hoc equal-weight summary across 6 non-randomly sampled task families after excluding N-h2 and S-h3.",
+      "per_family_delta_pp": {
+        "R": -23.0,
+        "N_excl_h2": 8.75,
+        "S_excl_h3": 15.0,
+        "P": 13.0,
+        "F": 23.0,
+        "H": 13.0
+      },
+      "mean_pp": 8.29,
+      "se_pp": 6.54,
+      "df": 5,
+      "ci95_t_pp": [
+        -8.53,
+        25.12
+      ]
+    }
+  },
+  "section_2_p3_author_did_and_same_model": {
+    "post_hoc_author_did_ref_minus_frontier": {
+      "definition": "(a7_H - a5_H) - (tool_F - text_F), paired by (task, model, artifact_slot)",
+      "ref_theta_pp": 17.92,
+      "frontier_theta_pp": 4.58,
+      "excluded_strata": [],
+      "n_tasks": 120,
+      "n_tasks_by_family": {
+        "R": 40,
+        "N": 40,
+        "S": 40
+      },
+      "theta_pp": 13.33,
+      "se_two_level_pp": 5.39,
+      "df_satterthwaite": 4.98,
+      "ci95_satterthwaite_t_pp": [
+        -0.53,
+        27.2
+      ],
+      "per_family_theta_pp": {
+        "R": -10.0,
+        "N": 30.0,
+        "S": 20.0
+      },
+      "limitations": "Only 9 frontier authoring sessions; differs in tool output scope and authoring order as well as author identity."
+    },
+    "same_model_same_feedback_self_compile_vs_self_refine": {
+      "tool_SelfCompile_passed": 103,
+      "text_SelfRefine_passed": 142,
+      "n_per_arm": 240,
+      "theta_pp": -16.25,
+      "ci95_satterthwaite_t_pp": [
+        -33.84,
+        1.34
+      ],
+      "df_satterthwaite": 3.87,
+      "completion_token_gmr": 0.7776,
+      "completion_token_gmr_ci95_satt": [
+        0.5537,
+        1.0921
+      ]
+    }
+  },
+  "section_3_bare36_strict_itt": {
+    "n_cases": 36,
+    "gemini4_neon_a1_bare": {
+      "strict_itt_passed": 30,
+      "strict_itt_pct": 83.3
+    },
+    "open_weight_models_on_same_36_cases": {
+      "qwen4": {
+        "a1_bare": {
+          "n": 36,
+          "archived_passed": 7,
+          "archived_pct": 19.4,
+          "strict_itt_passed": 7,
+          "strict_itt_pct": 19.4,
+          "flips": []
+        },
+        "a5_passive_ksys": {
+          "n": 36,
+          "archived_passed": 31,
+          "archived_pct": 86.1,
+          "strict_itt_passed": 30,
+          "strict_itt_pct": 83.3,
+          "flips": [
+            {
+              "family": "S",
+              "case": "rq2_s_051_hel_h2",
+              "termination": "max_steps"
+            }
+          ]
+        },
+        "a7_active": {
+          "n": 36,
+          "archived_passed": 32,
+          "archived_pct": 88.9,
+          "strict_itt_passed": 32,
+          "strict_itt_pct": 88.9,
+          "flips": []
+        },
+        "a8_active_ksys": {
+          "n": 36,
+          "archived_passed": 34,
+          "archived_pct": 94.4,
+          "strict_itt_passed": 34,
+          "strict_itt_pct": 94.4,
+          "flips": []
+        }
+      },
+      "gemma4": {
+        "a1_bare": {
+          "n": 36,
+          "archived_passed": 3,
+          "archived_pct": 8.3,
+          "strict_itt_passed": 3,
+          "strict_itt_pct": 8.3,
+          "flips": []
+        },
+        "a5_passive_ksys": {
+          "n": 36,
+          "archived_passed": 18,
+          "archived_pct": 50.0,
+          "strict_itt_passed": 18,
+          "strict_itt_pct": 50.0,
+          "flips": []
+        },
+        "a7_active": {
+          "n": 36,
+          "archived_passed": 28,
+          "archived_pct": 77.8,
+          "strict_itt_passed": 28,
+          "strict_itt_pct": 77.8,
+          "flips": []
+        },
+        "a8_active_ksys": {
+          "n": 36,
+          "archived_passed": 32,
+          "archived_pct": 88.9,
+          "strict_itt_passed": 32,
+          "strict_itt_pct": 88.9,
+          "flips": []
+        }
+      }
+    }
+  },
+  "section_4_main_study_mechanism_bounds": {
+    "a6_passive_kstdout_rule_prefix_detection": {
+      "detected_runs": 510,
+      "total_runs": 600,
+      "rate_pct": 85.0,
+      "by_cell": {
+        "R:qwen4": {
+          "prefix_detected": 95,
+          "n": 100
+        },
+        "R:gemma4": {
+          "prefix_detected": 50,
+          "n": 100
+        },
+        "N:qwen4": {
+          "prefix_detected": 100,
+          "n": 100
+        },
+        "N:gemma4": {
+          "prefix_detected": 100,
+          "n": 100
+        },
+        "S:qwen4": {
+          "prefix_detected": 100,
+          "n": 100
+        },
+        "S:gemma4": {
+          "prefix_detected": 65,
+          "n": 100
+        }
+      }
+    },
+    "a7_opaque_minus_a7_active_anchor_120_strict_itt": {
+      "n_tasks": 120,
+      "n_runs_per_arm": 240,
+      "a7_opaque_passed": 195,
+      "a7_active_passed": 185,
+      "delta_pp": 4.17,
+      "ci95_wald_pp": [
+        -2.1,
+        10.44
+      ],
+      "interpretation_note": "No drop detected; not an equivalence proof."
+    }
+  },
+  "section_5_v3_depth_paired_failures": {
+    "n_total_runs": 576,
+    "equivalent_origin_code_evidence_runs": 0,
+    "transit_active_shallow_failures": 57,
+    "matched_local_clock_answer": 37,
+    "matched_midnight_anchor_answer": 10,
+    "matched_either_clock_or_midnight": 47,
+    "deep_passed_on_same_model_pair_among_matched": 43,
+    "interpretation_note": "Answer agreement with wrong-method outputs does not uniquely identify the model's code path."
+  },
+  "report_sha256": "ea3381f2bab0baf304c751f2dda34db127df800607e8948f38abcff2b5f70b0d"
+}

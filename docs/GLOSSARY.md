@@ -78,8 +78,8 @@
 
 | 名称 | English | 代号 | 含义 |
 | --- | --- | --- | --- |
-| 起作用题 | active instance | `active` | 不执行关键规则就会答错的题 |
-| 孪生题 | twin instance | `twin` | 数据和处理步骤相同，但关键规则不影响答案的题 |
+| 起作用题 | active instance | `active` | 会让预设错误算法算错的题 |
+| 孪生题 | twin instance | `twin` | 预设错误算法不改变答案的题（路网更换目标点、公交调整日期与班次，难度可能仍有差别） |
 
 ## 预注册假设
 

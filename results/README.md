@@ -24,7 +24,7 @@
 | [independent_reference_verification.json](independent_reference_verification.json)、[independent_reference_verification_p2b_p3.json](independent_reference_verification_p2b_p3.json) | 用另一套求解程序核对参考答案 |
 | [audit_task_reuse_spatial_iou.json](audit_task_reuse_spatial_iou.json) | 题目有没有重复 |
 | [audit_invocation_v2_summary.json](audit_invocation_v2_summary.json) | 修正后的工具调用统计 |
-| [review_remediation_report.json](review_remediation_report.json)、[review2_remediation_report.json](review2_remediation_report.json) | 两轮审稿意见的补算，含六族汇总和分模型回本题数 |
+| [review_remediation_report.json](review_remediation_report.json)、[review2_remediation_report.json](review2_remediation_report.json)、[review3_remediation_report.json](review3_remediation_report.json) | 历次审稿意见的补算，含六族汇总、分模型回本题数、题型敏感性与机制复核 |
 | [transit_spring_shortcut_audit.json](transit_spring_shortcut_audit.json) | 哪些公交题能用错误算法做对，去掉后结果怎么变 |
 
 ## 先导和准备工作
