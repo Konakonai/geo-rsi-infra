@@ -14,7 +14,7 @@
 ## 2. Local Verification & Ops Commands
 
 ```fish
-# Run all repo guards (frozen SHAs, git hygiene, ops lint, doc links, CLI drift) + all 41 test suites
+# Run all repo guards (frozen SHAs, git hygiene, ops lint, doc links, CLI drift) + all 42 test suites
 # (4 suites require untracked local task folders or benchmarks/.cache/cities/ basemaps; see README.md)
 python3 scripts/check_repo.py --run-tests
 

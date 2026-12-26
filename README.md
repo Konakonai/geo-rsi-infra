@@ -4,9 +4,9 @@
 
 This repository holds the benchmark, sandbox and results for a controlled comparison on geospatial (GIS) coding tasks. Two open-weight models of about 30B parameters solve the same tasks with the same domain rules. Only the form of the rules changes: text in the system prompt, a tool that prints the text, or a command-line tool that carries the rules out. Every answer is checked by a script against a stored reference. No model grades another model.
 
-Target venue: NeurIPS 2027 Evaluations & Datasets track. The project continues [Konakonai/meta-rsi](https://github.com/Konakonai/meta-rsi).
+The project continues [Konakonai/meta-rsi](https://github.com/Konakonai/meta-rsi).
 
-All planned experiments are finished. The paper and the release package (Croissant metadata, public task bank, anonymous repository) are not.
+All planned experiments are finished. The paper is not. The programs in [release/](release/README.md) build the public task bank with its Croissant metadata, and a code package with an anonymous version for double-blind review. Neither has been published yet.
 
 ## What we found
 
@@ -84,14 +84,14 @@ $GIS_PY run_rq2_confirmatory.py --out-root results/rq2_confirmatory --analyze-co
 # Check frozen hashes, git hygiene, ops rules, links, and CLI flags (clean checkout, stdlib python3)
 python3 scripts/check_repo.py
 
-# Run guards plus all 41 test suites
+# Run guards plus all 42 test suites
 python3 scripts/check_repo.py --run-tests
 ```
 
 Dependencies for `--run-tests`:
 
-- **Clean checkout (guards + 37/41 suites)**: requires host GIS Python (`geopandas`, `rasterio`, `httpx`) and rootless Podman image `localhost/geo-rsi-sandbox:v1` (for `test_podman_sandbox.py` and `test_p2b_tools.py`, plus `test_p2b_generators.py` when city caches are present).
-- **Remaining 4/41 suites (full local acceptance)**:
+- **Clean checkout (guards + 38/42 suites)**: requires host GIS Python (`geopandas`, `rasterio`, `httpx`) and rootless Podman image `localhost/geo-rsi-sandbox:v1` (for `test_podman_sandbox.py` and `test_p2b_tools.py`, plus `test_p2b_generators.py` when city caches are present).
+- **Remaining 4/42 suites (full local acceptance)**:
   - `tests/test_gemini_ceiling.py`: requires generated confirmatory task folders under `benchmarks/rq2_rns_confirmatory/` (only `manifest.json` and `anchor_subset_40.json` are tracked in git).
   - `tests/test_p2b_generators.py`, `tests/test_p3_pipeline.py`, `tests/test_v3_depth.py`: require untracked local city basemap caches under `benchmarks/.cache/cities/` (DEM, population, Sentinel-2 bands, OSM roads, parks).
 
