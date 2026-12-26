@@ -155,11 +155,17 @@ told nothing about it. So all 40 road tasks of `rq2_p3_eval` and their runs are 
 The road prompts of the main study also do not say how to treat a few rare road tags. All six road failures of the
 frontier model came from such tags.
 
+The 32 `active` transit tasks of the tool-depth study defeat the common wrong ways to convert clock-change times. A
+detour gives the right counts without the official rule, though: count the day's times from the start of the time window,
+rounded down to the hour in UTC. A right answer therefore does not prove that a model knew the rule. We searched the
+code of the 320 transit runs in that study and found no use of the detour.
+
 ## Limits
 
 - Four cities, all well mapped and in high-income countries. English prompts only.
 - Tasks were chosen so that common mistakes change the answer. Pass rates are therefore lower than on arbitrary tasks.
-- Most runs come from two open-weight models of similar size.
+- Most runs come from two open-weight models of similar size. A much larger hosted model ran 120 of the tasks. One such
+  model cannot show what size does.
 - The reference rules and tools were directed by the researchers, drafted by a language model and reviewed by the
   researchers.
 - A program that shares no code with the generators recomputed the reference answers of all formal tasks except the 10

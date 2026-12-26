@@ -82,7 +82,7 @@ TASK_COLUMNS: dict[str, tuple[type, str]] = {
     "tolerance_json": (str, "Tolerance used by the scorer, as JSON."),
     "n_answer_values": (int, "Number of values in the reference answer. All must be right to pass."),
     "pair_id": (str, "Tool-depth study only: id of the matched pair."),
-    "role": (str, "Tool-depth study only: 'active' if skipping the critical rule gives a wrong answer, else 'twin'."),
+    "role": (str, "Tool-depth study only: 'active' if the known wrong methods fail, 'twin' if they do not matter."),
     "ablation_subset": (bool, "True for the 120 main-study tasks that were run under all nine conditions."),
     "superseded": (bool, "True for the 40 road tasks of the authorship study that a corrected pool replaced."),
     "known_issues": (str, "Known issues, separated by semicolons. The README explains the codes."),
@@ -150,8 +150,8 @@ RAI: Json = {
         "can be solved with a wrong time rule; 148 road tasks have data with turn restrictions that the task prompt "
         "does not mention, so a model without the rule texts or tools has to notice them itself. Reference answers "
         "were computed by the authors' programs and checked by separately written ones, not by "
-        "field measurement. The runs come from two open-weight models of similar size, plus one hosted model and one "
-        "frontier model on subsets, so they say little about other model sizes. Do not use the reference answers for "
+        "field measurement. The runs come from two open-weight models of similar size, plus one much larger hosted "
+        "model and one frontier model on subsets, so they do not show what model size does. Do not use the reference answers for "
         "training if you want to use the tasks for evaluation."
     ),
     "rai:dataBiases": (
