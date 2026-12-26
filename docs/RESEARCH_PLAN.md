@@ -22,22 +22,14 @@
 ## 2. 还要做的事
 
 1. 写论文。
-2. 准备 Croissant 元数据。NeurIPS 的这个赛道缺了它会直接退稿。
-3. 决定题库怎么公开：完全公开，还是申请后开放。
-4. 打包匿名代码仓库。导出一份不带提交历史的副本，在副本里清理，原仓库的冻结文件不改。要清理的有：
-   - 账号名和前序仓库链接：`README.md`、`LICENSE`、`docs/gemini-review/`。
-   - 本地路径：部分结果 JSON、`prereg/DEVIATIONS.md`、`docs/archive/learning-notes/`。
-   - 代理节点名称：`docs/TOOLING_QUICKREF.md`、`scripts/repo_ops.py`。
-   - 外部文档链接：`docs/archive/`。
-   - 云项目编号：`run_rq2_v3_scale.py`、`scripts/archive/run_deepseek1017_baseline_trial.py`。
-5. 固定运行环境。`Containerfile` 只写了各个库的最低版本，重新构建可能得到不同的版本，而洪水题对重投影的微小误差很敏感。最后两项研究所用镜像的编号和版本清单已经记在 [FREEZE_MANIFEST.json](../prereg/v3_scale/FREEZE_MANIFEST.json)。镜像本身只在本机有，发布前要导出一份，不要重建后再导出。
-6. 公开作者来源实验的全部产物。仓库里目前只有第一版的前沿文字和工具，重做的路网题产物，以及 30B 模型自编的工具和自改的文字，都只留了哈希值。
+2. 发布公开题库、代码和匿名版。打包程序、Croissant 元数据和发布步骤都在 [release/](../release/README.md)，包已经能打出来并通过自检，还没有对外发布。发布前要定下数据集名称、作者署名、托管平台，以及题库完全公开还是申请后开放。
+3. 导出跑实验用的沙箱镜像。两次构建可能得到不同的库版本，而洪水题对重投影的微小误差很敏感。最后两项研究所用镜像的编号和版本清单已经记在 [FREEZE_MANIFEST.json](../prereg/v3_scale/FREEZE_MANIFEST.json)，代码包里的 `requirements.lock.txt` 就取自它。镜像本身只在本机有，发布前要导出一份，不要重建后再导出。
 
 如果再加实验，要另写预注册、用没用过的题，并在运行前把标签推送到远端。Colab 余额见 [EXPERIMENTS.md](EXPERIMENTS.md) 第 9 节。
 
 ## 3. 投稿
 
-主投 NeurIPS 2027 Evaluations & Datasets，预计 2027 年 5 月初截稿。备选 SIGSPATIAL 2027，两者审稿期重叠，不能同时投。
+投会议还是投期刊还没有定。投会议的话，首选 NeurIPS 2027 Evaluations & Datasets，预计 2027 年 5 月初截稿，投稿时缺 Croissant 元数据会直接退稿；备选 SIGSPATIAL 2027，两者审稿期重叠，不能同时投。发布材料对两种情况通用，匿名版只在双盲评审时需要。
 
 ## 4. 论文里必须守住的说法
 
