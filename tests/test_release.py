@@ -3,10 +3,12 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -17,6 +19,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO), str(REPO / "release"), str(REPO / "benchmarks")]
 
 import anonymize  # noqa: E402
+import build_release  # noqa: E402
 import croissant  # noqa: E402
 import tables  # noqa: E402
 import verify  # noqa: E402
@@ -61,6 +64,41 @@ class TestTables(unittest.TestCase):
             expected = compute_instance_content_sha256(Path(tmp))
         self.assertEqual(tables.content_sha256({f: sha(b) for f, b in files.items()}), expected)
         self.assertEqual(verify.content_sha256(files), expected)
+
+
+class TestPackages(unittest.TestCase):
+    def test_receipt_of_the_blind_check_is_not_part_of_a_pool(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pool = Path(tmp)
+            (pool / "manifest.json").write_text("{}")
+            before = tables.tree_digest(pool)
+            (pool / "blind_check_receipt.json").write_text("{}")
+            self.assertEqual(tables.tree_digest(pool), before)
+            (pool / "other.json").write_text("{}")
+            self.assertNotEqual(tables.tree_digest(pool), before)
+
+    def test_anonymization_table_lists_every_changed_file_with_the_right_hashes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp) / "tree"
+            for name, text in {
+                "README.md": "the repository's own page",
+                "a.py": "# by konakonai\n",
+                "same.txt": "same\n",
+                "prereg/v3_scale/FREEZE_MANIFEST.json": json.dumps({"sandbox": {"packages": ["numpy==2.0.0"]}}),
+            }.items():
+                (tree / name).parent.mkdir(parents=True, exist_ok=True)
+                (tree / name).write_text(text, encoding="utf-8")
+            packages = {}
+            for anonymous in (False, True):
+                args = argparse.Namespace(anonymous=anonymous, name="x", out=Path(tmp))
+                with zipfile.ZipFile(build_release.Builder(args).code(tree)) as z:
+                    packages[anonymous] = {n.partition("/")[2]: z.read(n) for n in z.namelist()}
+        table = packages[True].pop("ANONYMIZATION.md").decode("utf-8")
+        listed = {m[1]: (m[2], m[3]) for m in re.finditer(r"^\| `(.+)` \| `(\w{16})` \| `(\w{16})` \|$", table, re.M)}
+        expected = {n: (sha(packages[False][n])[:16], sha(b)[:16]) for n, b in packages[True].items()
+                    if b != packages[False][n]}
+        self.assertEqual(listed, expected)
+        self.assertEqual(set(listed), {"README.md", "a.py"})
 
 
 class TestCroissant(unittest.TestCase):

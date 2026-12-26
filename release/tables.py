@@ -47,6 +47,7 @@ FAMILIES: dict[str, Family] = {
 
 # pool -> (study, number of tasks, digest of all files as `sha256sum` prints them, see tree_digest).
 # The digests were taken on the machine that ran the experiments, so a rebuilt pool can be checked against them.
+# They leave out POOL_EXTRAS.
 POOLS: dict[str, tuple[str, int, str]] = {
     "rq2_rns_confirmatory": ("main", 300, "0b7a26a314b1774a"),
     "rq2_p2a_confirmatory": ("reminder", 90, "088228535f198151"),
@@ -56,6 +57,10 @@ POOLS: dict[str, tuple[str, int, str]] = {
     "rq2_p3_n_v2_eval": ("authorship", 40, "74c4807e8f93740c"),
     "rq2_v3_depth_formal": ("tool_depth", 128, "1b6bcc5ea5e3da9b"),
 }
+
+# Files that later steps put next to the tasks. They are not part of the pool, so digests and packages skip them.
+# The blind check of the tool-depth pool leaves this receipt; the repository has it in results/rq2_v3_depth/.
+POOL_EXTRAS = {"blind_check_receipt.json"}
 
 MODELS = {
     "qwen4": "Qwen/Qwen4-35B-A3B-FP8",
@@ -118,8 +123,11 @@ def sha256_file(path: Path) -> str:
 
 
 def tree_digest(root: Path) -> str:
-    """First 16 hex digits of the sha256 over `find . -type f | LC_ALL=C sort | xargs sha256sum`."""
-    names = sorted("./" + p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+    """First 16 hex digits of the sha256 over `find . -type f | LC_ALL=C sort | xargs sha256sum`.
+
+    Files in POOL_EXTRAS are left out."""
+    files = (p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+    names = sorted(f"./{f}" for f in files if f not in POOL_EXTRAS)
     return hashlib.sha256("".join(f"{sha256_file(root / n)}  {n}\n" for n in names).encode()).hexdigest()[:16]
 
 

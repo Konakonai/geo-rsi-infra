@@ -101,7 +101,7 @@ RUN_COLUMNS: dict[str, tuple[type, str]] = {
     "condition": (str, "How the domain rules were given to the model."),
     "condition_code": (str, "Code of the condition in the archived records."),
     "artifact_sha256": (str, "Authorship study only: hash of the rule text or tool used, see artifacts.csv."),
-    "passed": (bool, "Primary score: the answer is right and the run stayed within its step and time budget."),
+    "passed": (bool, "Primary score: the answer is right and neither the step nor the time budget stopped the run."),
     "answer_correct": (bool, "The answer is right, whether or not the run stayed within its budget."),
     "termination": (str, "How the run ended."),
     "passed_flood_rescored": (bool, "Flood tasks only: post hoc score that also accepts other ways to assign a row "
@@ -112,7 +112,8 @@ RUN_COLUMNS: dict[str, tuple[type, str]] = {
     "diagnosis_label": (str, "Known mistake that the answer matches, if any."),
     "worst_key": (str, "Answer value with the largest error."),
     "worst_deviation": (float, "Largest error, in multiples of the tolerance."),
-    "seconds": (float, "Wall-clock time of the run."),
+    "seconds": (float, "Wall-clock time of the run. The budget of 900 s (1,800 s in the frontier check) is checked at "
+                "the start of each step, so a run can last longer."),
     "turns": (int, "Number of model calls."),
     "prompt_tokens": (int, "Input tokens, summed over all calls."),
     "completion_tokens": (int, "Output tokens, summed over all calls."),
@@ -151,8 +152,8 @@ RAI: Json = {
         "does not mention, so a model without the rule texts or tools has to notice them itself. Reference answers "
         "were computed by the authors' programs and checked by separately written ones, not by "
         "field measurement. The runs come from two open-weight models of similar size, plus one much larger hosted "
-        "model and one frontier model on subsets, so they do not show what model size does. Do not use the reference answers for "
-        "training if you want to use the tasks for evaluation."
+        "model and one frontier model on subsets, so they do not show what model size does. Do not use the reference "
+        "answers for training if you want to use the tasks for evaluation."
     ),
     "rai:dataBiases": (
         "Three of the four cities are in Europe and all are in high-income countries with well-mapped open data. "

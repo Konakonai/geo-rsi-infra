@@ -66,7 +66,7 @@ hidden/meta.json    seed, city, origin and other generator notes
 ```
 
 Give the agent only the `input` folder. In our runs it had a shell in a container without network access, 4 GB of
-memory, 40 steps and 15 minutes.
+memory, 40 steps and a time budget of 15 minutes (30 minutes in the frontier check).
 
 ## Tasks
 
@@ -131,8 +131,10 @@ Do not use the inputs as observations of these cities. The flood extents are not
 | `deep_tool`, `shallow_tool` | The tool with and without the step that applies the critical rule |
 | `shallow_tool_plus_clear_rule` | Shallow tool, and one more sentence that spells out the step |
 
-`passed` is the primary score: the answer is right and the run stayed within its budget. `answer_correct` ignores the
-budget. Whether a model called the tool is not included, because the archived counts miss some multi-line commands;
+`passed` is the primary score: the answer is right and the budget did not stop the run. `answer_correct` ignores the
+budget. The time budget is checked at the start of each step, and a request sent before the limit may finish. So
+`seconds` can exceed the budget in a run that counts as passed. This happened in 3 runs outside the frontier check.
+Whether a model called the tool is not included, because the archived counts miss some multi-line commands;
 the code package has a corrected summary.
 
 ## Known issues
@@ -156,9 +158,9 @@ The road prompts of the main study also do not say how to treat a few rare road 
 frontier model came from such tags.
 
 The 32 `active` transit tasks of the tool-depth study defeat the common wrong ways to convert clock-change times. A
-detour gives the right counts without the official rule, though: count the day's times from the start of the time window,
-rounded down to the hour in UTC. A right answer therefore does not prove that a model knew the rule. We searched the
-code of the 320 transit runs in that study and found no use of the detour.
+detour gives the right counts without the official rule, though: count the day's times from the start of the time
+window, rounded down to the hour in UTC. A right answer therefore does not prove that a model knew the rule. We searched
+the code of the 320 transit runs in that study and found no use of the detour.
 
 ## Limits
 
