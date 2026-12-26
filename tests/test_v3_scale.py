@@ -262,7 +262,7 @@ USAGE = {"prompt_tokens": 1000, "completion_tokens": 100}
 @contextlib.contextmanager
 def kernel(steps: list[tuple[float, Any]] | dict[str, list[tuple[float, Any]]]):
     """The real kernel and runner against scripted `(seconds, choice | status | exception)` replies, by case name."""
-    orig = eval_kernel.SANDBOX_MODE, eval_kernel.call_llm_httpx, R.WORK_ROOT
+    orig = eval_kernel.SANDBOX_MODE, eval_kernel.PYTHON_BIN, eval_kernel.call_llm_httpx, R.WORK_ROOT
     left = steps if isinstance(steps, dict) else {"c": list(steps)}
 
     def handler(req: httpx.Request) -> httpx.Response:
@@ -284,6 +284,11 @@ def kernel(steps: list[tuple[float, Any]] | dict[str, list[tuple[float, Any]]]):
         (root / "out").mkdir()
         R.WORK_ROOT = root / "work"
         eval_kernel.SANDBOX_MODE = "subprocess"
+        bash_path = shutil.which("bash")
+        if bash_path:
+            bash_dir = str(Path(bash_path).parent)
+            if bash_dir not in ("/usr/local/bin", "/usr/bin", "/bin") and bash_dir not in eval_kernel.PYTHON_BIN.split(":"):
+                eval_kernel.PYTHON_BIN = f"{eval_kernel.PYTHON_BIN}:{bash_dir}"
         eval_kernel.call_llm_httpx = lambda _c, *a, **k: R.call_vertex(fake, *a, **k)
 
         def launch(max_usd: float = 50.0) -> R.Session:
@@ -298,7 +303,7 @@ def kernel(steps: list[tuple[float, Any]] | dict[str, list[tuple[float, Any]]]):
         try:
             yield run, left if isinstance(steps, dict) else left["c"]
         finally:
-            eval_kernel.SANDBOX_MODE, eval_kernel.call_llm_httpx, R.WORK_ROOT = orig
+            eval_kernel.SANDBOX_MODE, eval_kernel.PYTHON_BIN, eval_kernel.call_llm_httpx, R.WORK_ROOT = orig
 
 
 class Killed(BaseException):
