@@ -20,8 +20,10 @@ pip install -r requirements.lock.txt httpx
 **Recompute the published statistics.** The reports are rebuilt from the archived records in `results/`:
 
 ```bash
-python run_rq2_confirmatory.py --out-root results/rq2_confirmatory --analyze-confirmatory   # main study
-python scripts/audit_itt_strict.py --verify        # primary scores of the first four studies
+python scripts/audit_itt_strict.py --verify        # primary scores of the first four studies (budget overruns fail)
+python run_rq2_confirmatory.py --out-root results/rq2_confirmatory --analyze-confirmatory   # main study, answer only
+python scripts/audit_review3_remediation.py --verify-only           # split of the main result by task type
+python scripts/audit_transit_equivalent_origins.py --verify-only    # detours around the clock-change rule
 python scripts/audit_review_remediation.py --help  # six-family mean, invocation counts, reuse costs
 ```
 
@@ -46,9 +48,9 @@ done
 Only `test_podman_sandbox.py` needs more: a running Podman or Docker, and the image built below.
 
 **Check the reference answers** with solvers that share no code with the generators. This takes a few minutes and needs
-the tasks unpacked as above. The second program also expects 18 development tasks like the ones that the tool authors saw. They
-are not in the dataset, so generate them first. The generator skips places that the ledgers list as used, so 12 of the
-18 will differ from the original ones:
+the tasks unpacked as above. The second program also expects 18 development tasks like the ones that the tool authors
+saw. They are not in the dataset, so generate them first. The generator skips places that the ledgers list as used, so
+12 of the 18 will differ from the original ones:
 
 ```bash
 python scripts/verify_reference_solutions_independent.py --benchmarks-root benchmarks --out reference_check_1.json
