@@ -77,9 +77,9 @@ class Builder:
             return "Anonymous submission under review."
         return "The paper is in preparation. Until then, cite this dataset by its title, version and address."
 
-    def template(self, name: str) -> bytes:
+    def template(self, name: str, suffix: str | None = None) -> bytes:
         text = (HERE / "templates" / name).read_text(encoding="utf-8")
-        for key, value in self.fill.items():
+        for key, value in (self.fill | ({} if suffix is None else {"{{SUFFIX}}": suffix})).items():
             text = text.replace(key, value)
         if left := re.findall(r"\{\{\w+\}\}", text):
             raise SystemExit(f"{name}: unfilled placeholders {left}")
@@ -99,7 +99,7 @@ class Builder:
                 raise SystemExit(f"{pool}: digest {got}, expected {digest}. These are not the files used in the studies")
             pools[pool] = {}
             before: dict[str, dict[str, bytes]] = {}
-            for rel, blob in read_tree(root).items():
+            for rel, blob in read_tree(root, lambda f: f not in T.POOL_EXTRAS).items():
                 case, _, inner = rel.partition("/")
                 if inner:
                     before.setdefault(case, {})[inner] = blob
@@ -180,14 +180,17 @@ class Builder:
 
     def code(self, tree: Path) -> Path:
         original = read_tree(tree, lambda f: not any(fnmatch.fnmatch(f, p) for p in CODE_EXCLUDE))
-        files = anonymize.clean_tree(original, self.clean, self.hashes) if self.args.anonymous else dict(original)
-        changed = {n: (hashlib.sha256(original[n]).hexdigest(), hashlib.sha256(files[n]).hexdigest())
-                   for n in files if files[n] != original[n]}
-        files["README.md"] = self.clean(self.template("CODE_README.md"))
+        # `original` is the package without anonymization, so ANONYMIZATION.md can list both versions of every file.
+        original["README.md"] = self.template("CODE_README.md", suffix="")
         # The exact package versions of the sandbox image, as read from the image when the last study was frozen.
         packages = json.loads(original["prereg/v3_scale/FREEZE_MANIFEST.json"])["sandbox"]["packages"]
-        files["requirements.lock.txt"] = ("\n".join(packages) + "\n").encode()
+        original["requirements.lock.txt"] = ("\n".join(packages) + "\n").encode()
+        files = dict(original)
         if self.args.anonymous:
+            files = anonymize.clean_tree(original, self.clean, self.hashes)
+            files["README.md"] = self.clean(self.template("CODE_README.md"))
+            changed = {n: (hashlib.sha256(original[n]).hexdigest(), hashlib.sha256(files[n]).hexdigest())
+                       for n in files if files[n] != original[n]}
             rows = "".join(f"| `{self.clean(n.encode()).decode()}` | `{a[:16]}` | `{b[:16]}` |\n"
                            for n, (a, b) in sorted(changed.items()))
             files["ANONYMIZATION.md"] = self.template("ANONYMIZATION.md") + rows.encode()

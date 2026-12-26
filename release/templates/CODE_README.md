@@ -17,15 +17,30 @@ python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.lock.txt httpx
 ```
 
-**Recompute the published statistics.** The reports are rebuilt from the archived records in `results/`:
+**Recompute the published statistics.** The published pass rates count a run as failed if the step or time budget
+stopped it, even when its answer is right. These commands recompute the archived reports from the records in `results/`
+and compare the two:
 
 ```bash
-python scripts/audit_itt_strict.py --verify        # primary scores of the first four studies (budget overruns fail)
-python run_rq2_confirmatory.py --out-root results/rq2_confirmatory --analyze-confirmatory   # main study, answer only
-python scripts/audit_review3_remediation.py --verify-only           # split of the main result by task type
+python scripts/audit_itt_strict.py --mode all --verify              # main, reminder and new-family studies
+python scripts/export_p3_n_v2_public_records.py --verify-only       # authorship study
+python scripts/audit_review_remediation.py --verify-only            # six-family mean, invocation counts, reuse costs
+python scripts/audit_review2_remediation.py --verify-only           # reuse costs by model, order of authoring sessions
+python scripts/audit_review3_remediation.py --verify-only           # main result by task type, author comparison
+python scripts/audit_transit_spring_shortcut.py --verify-only       # clock-change tasks that a wrong rule solves
 python scripts/audit_transit_equivalent_origins.py --verify-only    # detours around the clock-change rule
-python scripts/audit_review_remediation.py --help  # six-family mean, invocation counts, reuse costs
 ```
+
+The analysis program that was frozen before the main study looks at the answer alone. It gives slightly different
+numbers (+17.67 instead of +18.00 points for tool minus text) and the same four decisions:
+
+```bash
+python run_rq2_confirmatory.py --out-root results/rq2_confirmatory --analyze-confirmatory
+```
+
+The analysis programs of the tool-depth and third-model studies need the raw run folders, which are not in this
+package. Their reports are in `results/`, and `verify.py` in the dataset package recomputes the main pass rates from
+`runs.csv`.
 
 **Run the tests.** Some tests compare files with a git branch named `main`, and some need the tasks. So make a snapshot
 first, then unpack the dataset package into the places where the programs look for the tasks:

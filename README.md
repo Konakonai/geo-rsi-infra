@@ -10,7 +10,7 @@ All planned experiments are finished. The paper is not. The programs in [release
 
 ## What we found
 
-Pass rates count a run as failed if it exceeds its step or time budget, even when its answer is right. Brackets are 95% confidence intervals; "points" are percentage points.
+Pass rates count a run as failed if it is stopped by its step or time budget, even when its answer is right. The time budget is 15 minutes (30 in the frontier check) and is checked at the start of each step, so the last reply can arrive a little later. Brackets are 95% confidence intervals; "points" are percentage points.
 
 1. **On average, tools beat text and use about half the output tokens, though the accuracy lead is concentrated in two task types.** Over 300 tasks, two models and three task families, the tool passes 76.8% of runs and the same rules as text pass 58.8%: +18.0 points [13.2, 22.8], with 52% fewer output tokens (ratio 0.48). The preregistered primary test was for non-inferiority (−7.5-point margin); superiority is descriptive. In a post-hoc split, the net accuracy lead comes from road turn-restriction tasks (+83 net passes) and transit clock-change tasks (+46); on the remaining 200 tasks at equal family weights, the difference is +0.25 points [−4.4, +4.9]. That average hides opposite signs: radiometry (−23.0) cancels road routing (+8.75) and transit (+15.0), so it does not mean that tools gain nothing elsewhere. The output-token saving survives the split (ratio 0.47, and 0.49 across the 270 pairs where both arms pass), but over all tasks it comes mostly from road routing (0.43) and transit (0.27); on radiometry there is almost none (0.93).
 2. **Running the rule beats merely making the printed text available, with exposure and equivalence caveats.** Making an executable tool available beats making a rule-printing tool available by 24.2 points [19.6, 28.8] (a comparison of tool availability: the printed-rule prefix was detected in command output in 510/600 runs, so not every run exposed the rules). A version whose source code cannot be read differs by +4.2 points [−2.1, +10.4] from the readable one—no drop was detected, which does not constitute an equivalence proof—and adding an unrelated tool does not help.
@@ -48,7 +48,7 @@ The tasks are set in Vienna, Berlin, Helsinki and Melbourne. Satellite images, r
 
 ```mermaid
 flowchart LR
-    LLM["Model\n(called from the host)"] <--> LOOP["Agent loop\n40 steps, 15 minutes, one bash tool"]
+    LLM["Model\n(called from the host)"] <--> LOOP["Agent loop\n40 steps, 15-minute budget, one bash tool"]
     LOOP --> BOX["Sandbox container\n4 GB memory, no network,\nread-only data and tools"]
     BOX --> SCORE["Offline scorer\n(reference answers stay on the host)"]
     RULES["Rules as text"] -.-> LLM
